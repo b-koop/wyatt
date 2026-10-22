@@ -1,0 +1,16 @@
+# Finance/spend: edge cases, questions for research
+
+Scenarios below identify behavior to confirm. They do not establish universal policy. See the [capability map](../hr-erp/classification-map.md) plus the [source register](../hr-erp/source-register.md).
+
+| Case | Known boundary | Research needed |
+|---|---|---|
+| Duplicate claim or invoice | APQC identifies financial-resource processes but does not define duplicate matching or disposition. [APQC](https://www.apqc.org/resource-library/resource-listing/apqc-process-classification-framework-pcf-cross-industry-pdf-13) | Determine matching fields, warning/block behavior, review owner, plus duplicate resolution history. |
+| Missing or illegible evidence | No universal receipt requirement or missing-evidence exception was established. | Check jurisdiction-specific tax rules, organization policy, acceptable substitutes, plus the decision notice. |
+| Currency; transaction date | IAS 21 governs foreign-currency accounting within its scope, not a universal application conversion workflow. [IAS 21](https://www.ifrs.org/issued-standards/list-of-standards/ias-21-the-effects-of-changes-in-foreign-exchange-rates/) | Confirm transaction, approval, posting, settlement dates; source plus timing of exchange rates; rounding; display. |
+| Approval conflict | GAO Green Book provides U.S. federal internal-control standards, not a universal private organization approval rule. [GAO Green Book](https://www.gao.gov/greenbook) | Confirm self-approval restrictions, delegation, unavailable approvers, reassignment history. |
+| Rejected payment | Payment exception handling depends on the payment arrangement plus organizational controls. [APQC](https://www.apqc.org/resource-library/resource-listing/apqc-process-classification-framework-pcf-cross-industry-pdf-13) | Confirm status visibility, notification, correction authority, retry controls, duplicate-transfer prevention, plus recovery evidence. |
+| Posting correction; reconciliation mismatch | Correction methods plus error treatment depend on the applicable accounting framework, as well as reporting context; this research does not assert a universal method. | Determine whether correction uses reversal or adjustment, approval, period reopening, linkage to original, plus reconciliation sign-off. |
+| Period closed or report already issued | Reporting standards provide context but do not settle organization-specific close controls. [IAS 1](https://www.ifrs.org/issued-standards/list-of-standards/ias-1-presentation-of-financial-statements/) | Confirm late transactions, restatement decisions, report versioning, who may reopen or amend a period. |
+| Asset purchase; custody mismatch | IAS 16 concerns accounting for property, plant, equipment within its scope. [IAS 16](https://www.ifrs.org/issued-standards/list-of-standards/ias-16-property-plant-and-equipment/) | Confirm capitalization policy, asset identifiers, custodian handoff, transfer, loss, return, plus disposal records. |
+
+No receipt thresholds, reimbursement deadlines, tax treatment, exchange-rate source, or retention duration is asserted. These require the specific jurisdiction, tax year, accounting framework, plus organizational policy.

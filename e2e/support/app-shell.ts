@@ -1,0 +1,40 @@
+import type { Page } from "@playwright/test";
+
+/** Page object for the app shell, plus helpers for reading the vanilla-extract theme tokens. */
+export class AppShell {
+  constructor(readonly page: Page) {}
+
+  async open(path = "/") {
+    await this.page.goto(path);
+  }
+
+  heading(name: string) {
+    return this.page.getByRole("heading", { level: 1, name });
+  }
+
+  domainCards() {
+    return this.page.getByRole("main").getByRole("listitem");
+  }
+
+  button(name: string) {
+    return this.page.getByRole("button", { name });
+  }
+
+  /** Resolved value of a --wy-* token on <html>, normalised to rgb() by the browser. */
+  async token(name: `--wy-${string}`) {
+    return this.page.evaluate((n) => {
+      const probe = document.createElement("div");
+      probe.style.color = `var(${n})`;
+      document.body.append(probe);
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    }, name);
+  }
+
+  /** Raw value a token is given inside the tenant <style> block (undefined if the tenant doesn't set it). */
+  async tenantValue(name: `--wy-${string}`) {
+    const css = await this.page.locator("style#wy-tenant").textContent();
+    return css?.match(new RegExp(`:root\\{[^}]*${name}:([^;}]+)`))?.[1];
+  }
+}

@@ -1,0 +1,72 @@
+@lifecycle_active_work @worker_employee
+Feature: Administrator scheduling, attendance, pay preparation
+  These scenarios describe generic process candidates, not guaranteed platform behavior.
+
+  # Capability taxonomy only; it does not establish a product workflow. [APQC Cross-Industry PCF](https://www.apqc.org/resource-library/resource-listing/apqc-process-classification-framework-pcf-cross-industry-pdf-13)
+  @important
+  @actor_people_ops @process_workforce_planning @operation_create @platform_generic @coverage_suggested
+  Scenario: Publish an approved schedule
+    Given a schedule has been reviewed for its effective dates, including assigned workers
+    When an administrator publishes the schedule
+    Then affected workers can access the published shifts with their effective dates
+    # Schedule approvers, conflict handling, worker notifications: all remain organization-specific questions.
+
+  # Schedule conflict handling is an unverified process proposal. [APQC Cross-Industry PCF](https://www.apqc.org/resource-library/resource-listing/apqc-process-classification-framework-pcf-cross-industry-pdf-13)
+  @actor_people_ops @process_workforce_planning @operation_review @platform_generic @coverage_unknown
+  Scenario: Review conflicting schedule assignments
+    Given a worker has overlapping shifts or a schedule that conflicts with approved time away
+    When an administrator reviews the schedule conflict
+    Then the conflicting assignments are identifiable before the schedule is finalized
+    # Conflict detection, priority rules, resolution authority remain unknown; no universal rule is asserted.
+
+  @actor_approver @process_approval @process_timekeeping @operation_approve @platform_generic @coverage_suggested
+  Scenario: Approve a submitted time record
+    Given an employee has submitted worked hours for review
+    When an authorized approver records a decision
+    Then the employee can see whether the record was approved or returned for correction
+    # Federal recordkeeping rules do not require this approval workflow. [U.S. DOL Fact Sheet 21](https://www.dol.gov/agencies/whd/fact-sheets/21-flsa-recordkeeping)
+
+  # This generic correction proposal is not a legal requirement. [U.S. DOL Fact Sheet 21](https://www.dol.gov/agencies/whd/fact-sheets/21-flsa-recordkeeping)
+  @actor_approver @process_approval @process_timekeeping @operation_reject @platform_generic @coverage_suggested
+  Scenario: Decline an incorrect time record
+    Given an approver finds an error in a submitted time record
+    When the approver declines the record, stating the issue
+    Then the worker can see the decision, including the next correction step
+    # Employer policy governs correction routes, appeal routes; product evidence is also required.
+
+  # Delegation or escalation raises product, organization questions. [APQC Cross-Industry PCF](https://www.apqc.org/resource-library/resource-listing/apqc-process-classification-framework-pcf-cross-industry-pdf-13)
+  @actor_people_ops @process_approval @process_timekeeping @operation_review @platform_generic @coverage_unknown
+  Scenario: Route work when the assigned approver is unavailable
+    Given a time record requires approval; its assigned approver is unavailable
+    When an administrator reviews the pending approval
+    Then the administrator can identify the pending item, including its configured reassignment or escalation route
+    # A replacement approver, escalation deadline, authorization remain unknown; confirm them for each organization.
+
+  @actor_people_ops @process_timekeeping @operation_reconcile @platform_generic @coverage_suggested
+  Scenario Outline: Review a time-record exception
+    Given an administrator is reviewing attendance records
+    When the administrator identifies a <exception>
+    Then the administrator can document the issue, then determine a correction or review action
+    # Accurate records matter for covered U.S. FLSA workers; law does not prescribe exception handling. [U.S. DOL Fact Sheet 21](https://www.dol.gov/agencies/whd/fact-sheets/21-flsa-recordkeeping)
+
+    Examples:
+      | exception                  |
+      | missing clock-out          |
+      | duplicate punch            |
+      | late submitted hours       |
+      | shift differs from schedule|
+      | missing time record        |
+
+  @actor_approver @process_approval @process_leave @operation_approve @platform_generic @coverage_suggested
+  Scenario: Decide a leave request
+    Given a leave request is awaiting an authorized decision
+    When an authorized approver approves or declines the request
+    Then the worker can see the decision, including relevant dates
+    # Leave entitlements, notice rules are specific to jurisdiction, policy. [CIPD annual leave guidance](https://www.cipd.org/en/knowledge/guides/annual-leave/)
+
+  @actor_payroll @process_payroll @process_timekeeping @operation_reconcile @platform_payroll @coverage_unknown
+  Scenario: Reconcile approved time before payroll
+    Given approved time records are prepared for a pay period
+    When payroll staff compare the prepared pay inputs with the approved records
+    Then each difference is resolved or documented before payroll is finalized
+    # Do not assume automatic transfer, payroll inclusion, or a universal cutoff. U.S. overtime for covered non-exempt employees is generally based on each fixed workweek, not averaged across weeks. [DOL Fact Sheet 23](https://www.dol.gov/agencies/whd/fact-sheets/23-flsa-overtime-pay)

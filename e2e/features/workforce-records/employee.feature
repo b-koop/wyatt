@@ -1,0 +1,34 @@
+@lifecycle_active_work @worker_employee @platform_workforce
+Feature: Employee workforce records
+
+  # ILO ICSE-18 distinguishes employment status from occupation; this scenario documents a generic workflow, not legal status determination.
+  # https://www.ilo.org/publications/international-classification-status-employment-icse-18-manual
+  @actor_worker @process_workforce_record @operation_review @evidence_domain_reference @coverage_suggested
+  Scenario: Review the employee's own profile
+    Given an employee has an active workforce profile
+    When the employee reviews the profile
+    Then the employee can see the profile information available to them; the employee can identify information that needs correction.
+
+  # GDPR Articles 15–16 support rights to access or rectify personal data in scope; the controller determines rights applicability, while circumstances shape the process.
+  # https://eur-lex.europa.eu/eli/reg/2016/679/oj
+  @actor_worker @process_workforce_record @operation_amend @jurisdiction_unknown @condition_country_specific @evidence_regulation @coverage_partial
+  Scenario: Ask to correct an inaccurate profile detail
+    Given an employee believes a personal detail in the workforce profile is inaccurate
+    When the employee submits a correction request with the accurate detail
+    Then the request is available for review by an authorized record owner; the employee can see that it is awaiting a decision.
+
+  # GDPR Article 16 supports rectification in applicable cases; it does not prescribe this particular workflow or its response time.
+  # https://eur-lex.europa.eu/eli/reg/2016/679/oj
+  @actor_worker @process_workforce_record @operation_amend @jurisdiction_unknown @evidence_regulation @coverage_partial
+  Scenario: Receive the outcome of a correction request
+    Given an employee has submitted a correction request
+    When an authorized record owner decides the request
+    Then the employee can see whether the record was corrected or the request declined; authorized reviewers can see the decision, including its reason.
+
+  # GDPR Articles 5, 15, 16; applicable law, purpose, plus access controls determine whether a worker can see a particular field.
+  # https://eur-lex.europa.eu/eli/reg/2016/679/oj
+  @actor_worker @process_access @operation_review @jurisdiction_unknown @condition_permission_limited @evidence_regulation @coverage_partial
+  Scenario: Request information that is not visible in the profile
+    Given an employee cannot see a personal-data item they believe the organization holds
+    When the employee submits a request for access to that data
+    Then the request is routed under the applicable access process; the employee receives an outcome without exposing another person's data.

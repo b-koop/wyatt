@@ -1,0 +1,21 @@
+# Workflow integration edge cases
+
+These cases identify questions for product/process research. They do not assert that a generic system handles them in a particular way. See [processing/legal notes](./back-end-and-legal.md), the [capability map](../hr-erp/classification-map.md), [tag rules](../hr-erp/tags.md), plus the [source register](../hr-erp/source-register.md).
+
+| Case | What is known | Product or process question |
+|---|---|---|
+| Duplicate transfer | RFC 9110 defines idempotent HTTP method semantics, but does not guarantee business-level de-duplication for every exchange. [RFC 9110 §9.2.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2) | What stable identifier distinguishes a replay from a new business event? Who resolves a duplicate already acted on by the receiving party? |
+| Late transfer | No universal business deadline or late-arrival decision follows from HTTP semantics. [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html) | Does the receiving team accept, reject, or hold a late record? Which effective date applies? Who owns the decision? |
+| Missing acknowledgement | Protocol responses do not necessarily confirm business acceptance or completion. [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html) | What event counts as acknowledgement? At what point does the item enter an exception queue? Who owns follow-up? |
+| Partial failure | HTTP does not establish atomicity for a multi-record business exchange. [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html) | How are accepted items separated from failed items? Can only the failed subset be retried? Who approves that recovery? |
+| Permission revoked | Access-control, audit; related areas are recognized security control areas. Exact revocation timing, queued-transfer behavior remain implementation-specific. [NIST SP 800-53 Rev. 5](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final) | Does revocation stop queued work, active transfers, or recipient access? What records remain visible to reviewers? |
+| Schema or meaning mismatch | W3C recommends descriptions of data quality, vocabularies; it does not define the meaning of a particular business field. [W3C Data on the Web Best Practices](https://www.w3.org/TR/dwbp/) | Who owns each field mapping? How are units, code lists, dates, time zones, nulls, versions, or changed meanings reviewed? |
+| Retry after uncertain outcome | RFC 9110 distinguishes idempotent methods but does not define business retry safety. [RFC 9110 §9.2.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2) | Can the sender establish whether the receiver committed the action before retry? What prevents duplicate consequences? |
+| Stale approval | No cited source establishes how long an approval remains valid or which changes invalidate it. | Which changes to amount, recipient, purpose, or record version require a new decision? |
+| Privacy in exception handling | GDPR data minimisation, security principles apply within the regulation's scope; they do not prescribe an exception-queue design. [GDPR Articles 5 & 32](https://eur-lex.europa.eu/eli/reg/2016/679/oj) | Which sensitive fields may exception staff see? How are exports, screenshots, notifications, or retained error details controlled? |
+| Retention/deletion across parties | GDPR storage limitation applies within its scope, but does not give a universal retention period for these records. [GDPR Article 5](https://eur-lex.europa.eu/eli/2016/679/oj) | Which party owns retention, correction, legal hold, or deletion when copies exist in source, transit, receiving systems? |
+| Monitoring unavailable | No domain or standards source establishes a monitoring service level for this generic process. | Who notices silent failures? What review interval applies? How is work handed over during an outage or staff absence? |
+
+## Recovery research checklist
+
+For each transfer type, determine the business owner, deadline, acknowledgement evidence, authorization check, retry authority, duplicate detection rule, correction path, audit trail, plus escalation route. Test duplicate or late records, missing acknowledgements, partial acceptance, changed permissions, malformed data, changed field meaning, or uncertain outcomes. Record the observed result, evidence; do not turn an unknown into a product rule.

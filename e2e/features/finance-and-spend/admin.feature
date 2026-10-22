@@ -1,0 +1,59 @@
+@lifecycle_active_work @worker_unknown
+Feature: Finance review, payment, accounting, plus reporting
+  Generic workflows for authorized finance roles; approval rules plus accounting policies require confirmation.
+
+  @actor_approver @process_finance @operation_approve @platform_generic @coverage_suggested
+  Scenario: Review an expense claim before deciding
+    # APQC classifies financial resources plus procure-to-pay work, but does not prescribe an approval chain. [APQC Cross-Industry PCF](https://www.apqc.org/resource-library/resource-listing/apqc-process-classification-framework-pcf-cross-industry-pdf-13)
+    Given an authorized approver has a submitted claim with its supporting evidence
+    When the approver approves or rejects the claim with a recorded reason
+    Then the claimant can see the decision alongside the claim's next status
+
+  @actor_approver @process_approval @operation_review @platform_generic @coverage_partial
+  Scenario: Resolve an approval conflict
+    # Separation-of-duties requirements depend on the organization plus its applicable control framework; no universal approver rule is asserted. [GAO Green Book](https://www.gao.gov/greenbook)
+    Given the claimant also has assignment as the claim approver
+    When the approval assignment is reviewed
+    Then the conflict is visible, while the claim remains pending until an authorized decision occurs
+
+  @actor_payroll @process_finance @operation_pay @platform_generic @coverage_partial
+  Scenario: Review a rejected reimbursement payment
+    # Payment rejection handling plus retry authority depend on bank arrangements alongside organizational policy. [APQC Cross-Industry PCF](https://www.apqc.org/resource-library/resource-listing/apqc-process-classification-framework-pcf-cross-industry-pdf-13)
+    Given an approved reimbursement has a rejected payment result
+    When finance reviews the payment exception
+    Then the payment status plus reason are visible; the reimbursement is not shown as successfully paid
+
+  @actor_payroll @process_finance @operation_invoice @platform_generic @coverage_suggested
+  Scenario: Review an approved supplier invoice before posting it
+    # Invoice review, payment, plus accounting are process categories; this source does not prescribe software behavior. [APQC Cross-Industry PCF](https://www.apqc.org/resource-library/resource-listing/apqc-process-classification-framework-pcf-cross-industry-pdf-13)
+    Given an invoice has passed the organization's required review
+    When an authorized finance user records its accounting treatment
+    Then the invoice status alongside the resulting accounting record can be reviewed
+
+  @actor_payroll @process_finance @operation_reconcile @platform_generic @coverage_suggested
+  Scenario: Reconcile a payment with accounting records
+    # IAS 1 covers presentation of financial statements, not a prescribed reconciliation workflow. [IAS 1](https://www.ifrs.org/issued-standards/list-of-standards/ias-1-presentation-of-financial-statements/)
+    Given payment activity alongside accounting records exists for a reporting period
+    When an authorized finance user reconciles the records
+    Then unmatched items plus reconciliation results are visible for follow-up
+
+  @actor_payroll @process_finance @operation_amend @platform_generic @coverage_partial
+  Scenario: Correct a posted accounting entry
+    # Correction methods depend on accounting policy plus reporting context; no universal correction method is asserted.
+    Given a posted accounting entry is found to be incorrect
+    When an authorized finance user records a correction under the applicable accounting policy
+    Then the original entry, correction, reason, alongside approval history remain reviewable
+
+  @actor_payroll @process_finance @operation_export @platform_generic @coverage_partial
+  Scenario: Prepare a financial report
+    # IAS 1 provides financial statement presentation requirements within IFRS scope, not a report-generation feature claim. [IAS 1](https://www.ifrs.org/issued-standards/list-of-standards/ias-1-presentation-of-financial-statements/)
+    Given an authorized finance user selects a reporting period alongside a reporting currency
+    When the user prepares a financial report
+    Then the report shows its period, currency basis, plus source records available to that user
+
+  @actor_buyer @process_equipment @operation_assign @platform_generic @coverage_partial
+  Scenario: Record work asset acquisition alongside custody
+    # IAS 16 addresses accounting for property, plant, plus equipment; custody workflows are organizational choices. [IAS 16](https://www.ifrs.org/issued-standards/list-of-standards/ias-16-property-plant-and-equipment/)
+    Given an organization acquires an asset for work use
+    When an authorized user records its acquisition with the assigned custodian
+    Then the asset's accounting classification alongside its custody record can be reviewed
