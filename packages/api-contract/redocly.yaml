@@ -1,0 +1,11 @@
+apis:
+  wyatt@v1:
+    root: openapi/openapi.yaml
+extends:
+  - recommended-strict
+rules:
+  operation-4xx-problem-details-rfc7807: error
+  rule/operation-id-camel-case:
+    subject: { type: Operation, property: operationId }
+    assertions: { casing: camelCase }
+    message: operationId must be camelCase.

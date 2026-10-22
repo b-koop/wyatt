@@ -1,0 +1,50 @@
+parameters:
+- $ref: ../components/parameters/common.yaml#/RequestId
+post:
+  operationId: decideRequest
+  tags:
+  - Requests
+  summary: Decide a request
+  description: Approve, reject or return for more information. The decider must hold authority for the request's
+    subject; otherwise `404`.
+  security:
+  - oauth2:
+    - requests.write
+  parameters:
+  - $ref: ../components/parameters/common.yaml#/IdempotencyKey
+  - $ref: ../components/parameters/common.yaml#/IfMatch
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/requests.yaml#/DecisionCreate
+  responses:
+    '200':
+      description: Decision recorded.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/requests.yaml#/Request
+    '400':
+      $ref: ../components/responses/common.yaml#/BadRequest
+    '401':
+      $ref: ../components/responses/common.yaml#/Unauthorized
+    '403':
+      $ref: ../components/responses/common.yaml#/Forbidden
+    '404':
+      $ref: ../components/responses/common.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/common.yaml#/Conflict
+    '412':
+      $ref: ../components/responses/common.yaml#/PreconditionFailed
+    '422':
+      $ref: ../components/responses/common.yaml#/BusinessRuleViolation
+    '429':
+      $ref: ../components/responses/common.yaml#/TooManyRequests
+  x-wyatt-scenarios:
+  - 'workflow-and-integrations/approver.feature: Review a complete request within assigned authority'
+  - 'workflow-and-integrations/approver.feature: Return a request that lacks decision-critical information'

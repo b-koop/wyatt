@@ -1,0 +1,97 @@
+get:
+  operationId: listPositions
+  tags:
+  - Positions
+  summary: List positions
+  security:
+  - oauth2:
+    - workforce.read
+  parameters:
+  - $ref: ../components/parameters/common.yaml#/AsOf
+  - name: orgUnitId
+    in: query
+    schema:
+      $ref: ../components/schemas/common.yaml#/Id
+  - name: status
+    in: query
+    schema:
+      type: string
+      enum:
+      - open
+      - filled
+      - frozen
+      - closed
+  - $ref: ../components/parameters/common.yaml#/Cursor
+  - $ref: ../components/parameters/common.yaml#/Limit
+  responses:
+    '200':
+      description: Positions effective on `asOf`.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - data
+            - page
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: ../components/schemas/workforce.yaml#/Position
+              page:
+                $ref: ../components/schemas/common.yaml#/PageInfo
+    '400':
+      $ref: ../components/responses/common.yaml#/BadRequest
+    '401':
+      $ref: ../components/responses/common.yaml#/Unauthorized
+    '403':
+      $ref: ../components/responses/common.yaml#/Forbidden
+    '429':
+      $ref: ../components/responses/common.yaml#/TooManyRequests
+post:
+  operationId: createPosition
+  tags:
+  - Positions
+  summary: Create a position
+  security:
+  - oauth2:
+    - workforce.write
+  parameters:
+  - $ref: ../components/parameters/common.yaml#/IdempotencyKey
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/workforce.yaml#/PositionCreate
+  responses:
+    '201':
+      description: Created.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+        ETag:
+          $ref: ../components/responses/common.yaml#/_headers/ETag
+        Location:
+          $ref: ../components/responses/common.yaml#/_headers/Location
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workforce.yaml#/Position
+    '400':
+      $ref: ../components/responses/common.yaml#/BadRequest
+    '401':
+      $ref: ../components/responses/common.yaml#/Unauthorized
+    '403':
+      $ref: ../components/responses/common.yaml#/Forbidden
+    '409':
+      $ref: ../components/responses/common.yaml#/Conflict
+    '422':
+      $ref: ../components/responses/common.yaml#/BusinessRuleViolation
+    '429':
+      $ref: ../components/responses/common.yaml#/TooManyRequests
+  x-wyatt-scenarios:
+  - 'workforce-records/administrator.feature: Establish an organization structure with a position'

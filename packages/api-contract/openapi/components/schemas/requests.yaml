@@ -1,0 +1,80 @@
+RequestType:
+  type: string
+  enum: [profile_correction, information_request, mobility_arrangement, change_approval, general]
+RequestState:
+  type: string
+  description: |
+    `returned` means the decision-maker sent it back for missing information; the requester can update and resubmit.
+  enum: [submitted, in_review, returned, approved, rejected, withdrawn]
+Request:
+  type: object
+  required: [id, type, state, subject, requester, submittedAt, updatedAt]
+  properties:
+    id: { $ref: './common.yaml#/Id' }
+    type: { $ref: '#/RequestType' }
+    state: { $ref: '#/RequestState' }
+    subject:
+      type: object
+      description: What the request is about.
+      required: [type, id]
+      properties:
+        type: { type: string, enum: [worker, worker_change, mobility_arrangement, other] }
+        id: { $ref: './common.yaml#/Id' }
+    requester: { $ref: './common.yaml#/ActorRef' }
+    assignee:
+      oneOf: [{ $ref: './common.yaml#/ActorRef' }, { type: 'null' }]
+      description: Who is responsible for the next step. Always present unless the request is closed.
+    summary: { type: string }
+    details:
+      type: object
+      description: Type-specific content. Omitted fields are listed in `access`.
+      additionalProperties: true
+    dueBy: { type: [string, 'null'], format: date-time }
+    decision: { oneOf: [{ $ref: '#/Decision' }, { type: 'null' }] }
+    submittedAt: { type: string, format: date-time }
+    updatedAt: { type: string, format: date-time }
+    access: { $ref: './common.yaml#/Access' }
+    capabilities: { $ref: './common.yaml#/Capabilities' }
+RequestCreate:
+  type: object
+  required: [type, subject, summary]
+  properties:
+    type: { $ref: '#/RequestType' }
+    subject:
+      type: object
+      required: [type, id]
+      properties:
+        type: { type: string, enum: [worker, worker_change, mobility_arrangement, other] }
+        id: { $ref: './common.yaml#/Id' }
+    summary: { type: string, minLength: 1, maxLength: 500 }
+    details:
+      type: object
+      additionalProperties: true
+      description: Type-specific content, validated against the request type's schema.
+    onBehalfOf:
+      $ref: './common.yaml#/ActorRef'
+      description: The person the integration is submitting for, when the client acts on a user's behalf.
+DecisionCreate:
+  type: object
+  required: [outcome, reason]
+  properties:
+    outcome: { type: string, enum: [approve, reject, return] }
+    reason: { type: string, minLength: 1, maxLength: 1000 }
+    missingInformation:
+      type: array
+      description: Required when `outcome` is `return`.
+      items: { type: string, maxLength: 200 }
+    decidedBy:
+      $ref: './common.yaml#/ActorRef'
+      description: The authorized person who made the decision, when the client relays it.
+Decision:
+  type: object
+  required: [outcome, decidedBy, decidedAt]
+  properties:
+    outcome: { type: string, enum: [approve, reject, return] }
+    reason: { type: string }
+    missingInformation:
+      type: array
+      items: { type: string }
+    decidedBy: { $ref: './common.yaml#/ActorRef' }
+    decidedAt: { type: string, format: date-time }

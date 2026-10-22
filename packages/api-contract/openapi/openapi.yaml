@@ -1,0 +1,131 @@
+openapi: 3.1.0
+info:
+  title: Wyatt API
+  version: 1.0.0-draft.1
+  summary: Integration API for the Wyatt HR/ERP service.
+  description: |
+    The Wyatt API is for **integrations**: payroll and benefits providers, identity sync,
+    supplier portals and other systems that exchange records with a Wyatt tenant.
+    The Wyatt web UI does not use this API; both call the same application layer.
+
+    **Status: draft.** Resources and conventions will be refined as integrations become concrete.
+    Breaking changes are allowed until `1.0.0`.
+
+    ## Conventions
+
+    - **Tenant**: every credential belongs to exactly one tenant. There is no tenant in the URL.
+    - **Authority**: OAuth scopes limit what a client may call. Within a scope, the client's
+      assigned authority (for example, specific org units) further limits which records it sees or changes.
+      Records outside that authority return `404`, not `403`, so their existence isn't disclosed.
+    - **Restricted fields**: fields the caller may not see are omitted and listed in `access.restrictedFields`
+      with a privacy-safe reason.
+    - **Dates**: calendar dates are `YYYY-MM-DD` and have no time zone. Timestamps are RFC 3339 with an offset.
+    - **Effective dating**: workforce records change over time. Reads accept `asOf` (default: today in the
+      tenant's time zone). Changes carry `effectiveFrom` and may be future-dated.
+    - **Business acceptance is not HTTP success.** A `202 Accepted` means the request was recorded and is
+      waiting for approval, review or a downstream handoff. Check the returned `state`.
+    - **Idempotency**: every `POST` requires an `Idempotency-Key`. Repeating a key with the same body returns
+      the original result. Reusing a key with a different body returns `409` with `code: idempotency_key_reused`.
+    - **Errors** use `application/problem+json` (RFC 9457) with a stable `code`.
+    - **Pagination** is cursor-based: pass `page.nextCursor` back as `cursor`.
+    - **Concurrency**: single resources return an `ETag`. Send it in `If-Match` on state-changing calls to
+      avoid acting on a stale version (`412` if it changed).
+  contact:
+    name: Wyatt platform team
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: https://api.wyatt.example/v1
+    description: Production (placeholder host)
+security:
+  - oauth2: []
+tags:
+  - name: Org units
+    description: Organization structure (workforce module).
+  - name: Positions
+    description: Positions within org units (workforce module).
+  - name: Workers
+    description: Worker profiles. Engagement type, occupation and legal employment status are separate fields.
+  - name: Worker changes
+    description: Effective-dated changes and corrections to worker records, with their evidence and downstream handoffs.
+  - name: Requests
+    description: Requests that need a decision (corrections, mobility arrangements, …) and their decisions (workflow module).
+  - name: Exchanges
+    description: Record transfers to and from partner systems, with business-level acknowledgement and recovery.
+  - name: Webhooks
+    description: Subscriptions for event notifications sent to your endpoint.
+paths:
+  /org-units:
+    $ref: paths/org-units.yaml
+  /org-units/{orgUnitId}:
+    $ref: paths/org-units@{orgUnitId}.yaml
+  /positions:
+    $ref: paths/positions.yaml
+  /positions/{positionId}:
+    $ref: paths/positions@{positionId}.yaml
+  /workers:
+    $ref: paths/workers.yaml
+  /workers/{workerId}:
+    $ref: paths/workers@{workerId}.yaml
+  /workers/{workerId}/history:
+    $ref: paths/workers@{workerId}@history.yaml
+  /workers/{workerId}/changes:
+    $ref: paths/workers@{workerId}@changes.yaml
+  /workers/{workerId}/changes/{changeId}:
+    $ref: paths/workers@{workerId}@changes@{changeId}.yaml
+  /workers/{workerId}/changes/{changeId}/cancel:
+    $ref: paths/workers@{workerId}@changes@{changeId}@cancel.yaml
+  /workers/{workerId}/corrections:
+    $ref: paths/workers@{workerId}@corrections.yaml
+  /requests:
+    $ref: paths/requests.yaml
+  /requests/{requestId}:
+    $ref: paths/requests@{requestId}.yaml
+  /requests/{requestId}/decisions:
+    $ref: paths/requests@{requestId}@decisions.yaml
+  /requests/{requestId}/withdraw:
+    $ref: paths/requests@{requestId}@withdraw.yaml
+  /exchanges:
+    $ref: paths/exchanges.yaml
+  /exchanges/{exchangeId}:
+    $ref: paths/exchanges@{exchangeId}.yaml
+  /exchanges/{exchangeId}/acknowledgements:
+    $ref: paths/exchanges@{exchangeId}@acknowledgements.yaml
+  /exchanges/{exchangeId}/retry:
+    $ref: paths/exchanges@{exchangeId}@retry.yaml
+  /exchanges/{exchangeId}/cancel:
+    $ref: paths/exchanges@{exchangeId}@cancel.yaml
+  /webhook-subscriptions:
+    $ref: paths/webhook-subscriptions.yaml
+  /webhook-subscriptions/{subscriptionId}:
+    $ref: paths/webhook-subscriptions@{subscriptionId}.yaml
+webhooks:
+  worker.engaged:
+    $ref: paths/webhooks/worker.engaged.yaml
+  worker.change.recorded:
+    $ref: paths/webhooks/worker.change.recorded.yaml
+  worker.change.effective:
+    $ref: paths/webhooks/worker.change.effective.yaml
+  request.decided:
+    $ref: paths/webhooks/request.decided.yaml
+  exchange.failed:
+    $ref: paths/webhooks/exchange.failed.yaml
+components:
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      description: |
+        OAuth 2.0 client credentials. Each client belongs to one tenant and is granted scopes and an authority scope
+        (for example, specific org units). **Draft:** the final client-authentication method is still open (ADR 0005).
+      flows:
+        clientCredentials:
+          tokenUrl: https://auth.wyatt.example/oauth/token
+          scopes:
+            workforce.read: Read org units, positions, workers and their history.
+            workforce.write: Create workers, org units and positions; record changes and corrections.
+            requests.read: Read requests and decisions.
+            requests.write: Submit, decide and withdraw requests.
+            exchanges.read: Read exchanges and their attempts.
+            exchanges.write: Acknowledge, retry and cancel exchanges.
+            webhooks.manage: Manage webhook subscriptions.

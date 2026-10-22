@@ -1,0 +1,60 @@
+get:
+  operationId: listExchanges
+  tags:
+  - Exchanges
+  summary: List exchanges
+  description: Use `state` and `overdue=true` to work the exception queue.
+  security:
+  - oauth2:
+    - exchanges.read
+  parameters:
+  - name: state
+    in: query
+    style: form
+    explode: false
+    schema:
+      type: array
+      items:
+        $ref: ../components/schemas/exchanges.yaml#/ExchangeState
+  - name: partnerId
+    in: query
+    schema:
+      $ref: ../components/schemas/common.yaml#/Id
+  - name: overdue
+    in: query
+    description: Only exchanges past `acknowledgeBy`.
+    schema:
+      type: boolean
+  - $ref: ../components/parameters/common.yaml#/Cursor
+  - $ref: ../components/parameters/common.yaml#/Limit
+  responses:
+    '200':
+      description: Exchanges.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - data
+            - page
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: ../components/schemas/exchanges.yaml#/Exchange
+              page:
+                $ref: ../components/schemas/common.yaml#/PageInfo
+    '400':
+      $ref: ../components/responses/common.yaml#/BadRequest
+    '401':
+      $ref: ../components/responses/common.yaml#/Unauthorized
+    '403':
+      $ref: ../components/responses/common.yaml#/Forbidden
+    '429':
+      $ref: ../components/responses/common.yaml#/TooManyRequests
+  x-wyatt-scenarios:
+  - 'workflow-and-integrations/integration-admin.feature: Review a failed transfer in the exception queue'
+  - 'workflow-and-integrations/integration-admin.feature: Identify unresolved exchanges during routine monitoring'

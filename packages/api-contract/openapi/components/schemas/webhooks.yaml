@@ -1,0 +1,75 @@
+WebhookSubscription:
+  type: object
+  required: [id, url, events, active, createdAt]
+  properties:
+    id: { $ref: './common.yaml#/Id' }
+    url: { type: string, format: uri }
+    events:
+      type: array
+      items: { $ref: '#/EventType' }
+    active: { type: boolean }
+    secretLastFour: { type: string, description: Last four characters of the signing secret. }
+    createdAt: { type: string, format: date-time }
+WebhookSubscriptionCreate:
+  type: object
+  required: [url, events]
+  properties:
+    url: { type: string, format: uri, description: Must be HTTPS. }
+    events:
+      type: array
+      minItems: 1
+      items: { $ref: '#/EventType' }
+WebhookSubscriptionCreated:
+  allOf:
+    - $ref: '#/WebhookSubscription'
+    - type: object
+      required: [secret]
+      properties:
+        secret:
+          type: string
+          description: Signing secret. Returned **only once**, on creation.
+EventType:
+  type: string
+  enum: [worker.engaged, worker.change.recorded, worker.change.effective, request.decided, exchange.failed]
+EventEnvelope:
+  type: object
+  description: |
+    Every webhook body. Delivery is at least once: deduplicate on `id`. Events carry identifiers and a minimal
+    summary only; fetch the resource for details (so access checks apply).
+  required: [id, type, version, occurredAt, data]
+  properties:
+    id: { $ref: './common.yaml#/Id' }
+    type: { $ref: '#/EventType' }
+    version: { type: integer, minimum: 1 }
+    occurredAt: { type: string, format: date-time }
+    data: { type: object }
+WorkerEngagedData:
+  type: object
+  required: [workerId, engagementType, startDate]
+  properties:
+    workerId: { $ref: './common.yaml#/Id' }
+    engagementType: { $ref: './workforce.yaml#/EngagementType' }
+    startDate: { type: string, format: date }
+WorkerChangeData:
+  type: object
+  required: [workerId, changeId, kind, effectiveFrom, state]
+  properties:
+    workerId: { $ref: './common.yaml#/Id' }
+    changeId: { $ref: './common.yaml#/Id' }
+    kind: { $ref: './workforce.yaml#/ChangeKind' }
+    effectiveFrom: { type: string, format: date }
+    state: { $ref: './workforce.yaml#/ChangeState' }
+RequestDecidedData:
+  type: object
+  required: [requestId, type, outcome]
+  properties:
+    requestId: { $ref: './common.yaml#/Id' }
+    type: { $ref: './requests.yaml#/RequestType' }
+    outcome: { type: string, enum: [approve, reject, return] }
+ExchangeFailedData:
+  type: object
+  required: [exchangeId, state]
+  properties:
+    exchangeId: { $ref: './common.yaml#/Id' }
+    state: { $ref: './exchanges.yaml#/ExchangeState' }
+    reason: { type: string, enum: [transport_error, acknowledgement_overdue, rejected_by_recipient, permission_revoked] }

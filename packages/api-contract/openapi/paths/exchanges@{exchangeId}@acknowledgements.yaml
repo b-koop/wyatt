@@ -1,0 +1,52 @@
+parameters:
+- $ref: ../components/parameters/common.yaml#/ExchangeId
+post:
+  operationId: acknowledgeExchange
+  tags:
+  - Exchanges
+  summary: Record a business acknowledgement
+  description: A duplicate acknowledgement for the same record version is accepted and ignored. A late or mismatched
+    one returns `409`.
+  security:
+  - oauth2:
+    - exchanges.write
+  parameters:
+  - $ref: ../components/parameters/common.yaml#/IdempotencyKey
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/exchanges.yaml#/AcknowledgementCreate
+  responses:
+    '200':
+      description: Acknowledgement recorded.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/exchanges.yaml#/Exchange
+    '400':
+      $ref: ../components/responses/common.yaml#/BadRequest
+    '401':
+      $ref: ../components/responses/common.yaml#/Unauthorized
+    '403':
+      $ref: ../components/responses/common.yaml#/Forbidden
+    '404':
+      $ref: ../components/responses/common.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/common.yaml#/Conflict
+    '412':
+      $ref: ../components/responses/common.yaml#/PreconditionFailed
+    '422':
+      $ref: ../components/responses/common.yaml#/BusinessRuleViolation
+    '429':
+      $ref: ../components/responses/common.yaml#/TooManyRequests
+  x-wyatt-scenarios:
+  - 'workflow-and-integrations/integration-admin.feature: Transfer an approved record under an active permission'
+  - 'workflow-and-integrations/integration-admin.feature: Resolve a duplicate or late transfer without silently
+    duplicating work'
+  - 'workflow-and-integrations/integration-admin.feature: Correct a mismatch in field format or business meaning'
+  - 'workflow-and-integrations/integration-admin.feature: Recover a partially completed exchange'

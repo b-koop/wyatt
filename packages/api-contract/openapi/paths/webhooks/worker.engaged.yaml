@@ -1,0 +1,30 @@
+post:
+  operationId: onWorkerEngaged
+  tags:
+  - Webhooks
+  summary: A worker profile was created from an engagement
+  description: 'Sent when a worker profile is created.
+
+
+    Signed with `Wyatt-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`. Reject if `t` is more
+    than 5 minutes old. Respond `2xx` within 10 seconds; failures are retried with backoff for 24 hours.'
+  parameters:
+  - name: Wyatt-Signature
+    in: header
+    required: true
+    schema:
+      type: string
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhooks.yaml#/EventEnvelope
+          - type: object
+            properties:
+              data:
+                $ref: ../../components/schemas/webhooks.yaml#/WorkerEngagedData
+  responses:
+    2XX:
+      description: Received.

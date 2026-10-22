@@ -1,0 +1,7 @@
+# Workspace packages (apps/*, packages/**) are added in Phase 0 – see docs/architecture.md.
+
+# pnpm 12 runs dependency install scripts only when approved here.
+allowBuilds:
+  '@swc/core': true      # native compiler used by the vanilla-extract Turbopack plugin
+  esbuild: true          # vanilla-extract compiles .css.ts files with esbuild
+  unrs-resolver: true    # native resolver used by eslint-config-next

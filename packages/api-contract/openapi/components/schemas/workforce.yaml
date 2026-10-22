@@ -1,0 +1,322 @@
+OrgUnit:
+  type: object
+  required: [id, name, parentId, validFrom, validTo]
+  properties:
+    id: { $ref: './common.yaml#/Id' }
+    name: { type: string }
+    code: { type: string, description: Tenant's own stable code for the unit. }
+    parentId: { oneOf: [{ $ref: './common.yaml#/Id' }, { type: 'null' }] }
+    ownerWorkerId:
+      oneOf: [{ $ref: './common.yaml#/Id' }, { type: 'null' }]
+      description: Accountable owner of the unit.
+    validFrom: { type: string, format: date }
+    validTo: { type: [string, 'null'], format: date }
+OrgUnitCreate:
+  type: object
+  required: [name, effectiveFrom, evidence]
+  properties:
+    name: { type: string, minLength: 1, maxLength: 200 }
+    code: { type: string, maxLength: 64 }
+    parentId: { $ref: './common.yaml#/Id' }
+    ownerWorkerId: { $ref: './common.yaml#/Id' }
+    effectiveFrom: { type: string, format: date }
+    evidence: { $ref: './common.yaml#/EvidenceInput' }
+Position:
+  type: object
+  required: [id, title, orgUnitId, status, validFrom, validTo]
+  properties:
+    id: { $ref: './common.yaml#/Id' }
+    title: { type: string }
+    orgUnitId: { $ref: './common.yaml#/Id' }
+    occupation: { $ref: '#/Occupation' }
+    status: { type: string, enum: [open, filled, frozen, closed] }
+    ownerWorkerId: { oneOf: [{ $ref: './common.yaml#/Id' }, { type: 'null' }] }
+    validFrom: { type: string, format: date }
+    validTo: { type: [string, 'null'], format: date }
+PositionCreate:
+  type: object
+  required: [title, orgUnitId, effectiveFrom, evidence]
+  properties:
+    title: { type: string, minLength: 1, maxLength: 200 }
+    orgUnitId: { $ref: './common.yaml#/Id' }
+    occupation: { $ref: '#/Occupation' }
+    ownerWorkerId: { $ref: './common.yaml#/Id' }
+    effectiveFrom: { type: string, format: date }
+    evidence: { $ref: './common.yaml#/EvidenceInput' }
+Occupation:
+  type: object
+  description: What the work is. Says nothing about employment status.
+  properties:
+    iscoCode:
+      type: string
+      pattern: '^[0-9]{1,4}$'
+      description: ILO ISCO-08 code, if classified.
+    localCode:
+      type: object
+      properties:
+        system: { type: string, examples: [US-SOC-2018] }
+        code: { type: string }
+EngagementType:
+  type: string
+  description: |
+    The kind of working arrangement the organization *entered into*. It does **not** decide legal employment
+    status (see `Classification`).
+  enum: [employee, contractor, agency_worker, intern, volunteer, other]
+Engagement:
+  type: object
+  required: [type, startDate]
+  properties:
+    type: { $ref: '#/EngagementType' }
+    legalEmployer:
+      type: [string, 'null']
+      description: Legal entity that engages the worker; `null` when not yet determined.
+    startDate: { type: string, format: date }
+    endDate: { type: [string, 'null'], format: date }
+Classification:
+  type: object
+  description: |
+    Legal employment status for a jurisdiction, as decided by an authorized person. It starts as `undetermined`
+    and is never inferred from a job title or contract label.
+  required: [status, jurisdiction]
+  properties:
+    status: { type: string, enum: [undetermined, employee, independent_contractor, worker, other] }
+    jurisdiction: { $ref: './common.yaml#/Jurisdiction' }
+    evidence: { $ref: './common.yaml#/Evidence' }
+WorkLocation:
+  type: object
+  required: [countryCode]
+  properties:
+    countryCode: { $ref: './common.yaml#/CountryCode' }
+    jurisdiction: { $ref: './common.yaml#/Jurisdiction' }
+    siteId: { oneOf: [{ $ref: './common.yaml#/Id' }, { type: 'null' }] }
+    arrangement: { type: string, enum: [on_site, hybrid, remote] }
+    timeZone: { type: string, description: IANA time zone., examples: [America/New_York] }
+PersonName:
+  type: object
+  required: [given, family]
+  properties:
+    given: { type: string }
+    family: { type: string }
+    preferred: { type: string, description: Name the worker prefers to be called. }
+WorkerStatus:
+  type: string
+  enum: [pending_start, active, on_leave, suspended, ended]
+Worker:
+  type: object
+  description: A worker profile as effective on `asOf`. Fields outside the caller's authority are omitted and listed in `access`.
+  required: [id, displayName, status, engagement, asOf, links]
+  properties:
+    id: { $ref: './common.yaml#/Id' }
+    displayName: { type: string }
+    legalName: { $ref: '#/PersonName' }
+    status: { $ref: '#/WorkerStatus' }
+    engagement: { $ref: '#/Engagement' }
+    classification: { $ref: '#/Classification' }
+    positionId: { oneOf: [{ $ref: './common.yaml#/Id' }, { type: 'null' }] }
+    orgUnitId: { oneOf: [{ $ref: './common.yaml#/Id' }, { type: 'null' }] }
+    managerId: { oneOf: [{ $ref: './common.yaml#/Id' }, { type: 'null' }] }
+    workLocation: { $ref: '#/WorkLocation' }
+    asOf: { type: string, format: date }
+    pendingChanges:
+      type: integer
+      minimum: 0
+      description: Number of scheduled or pending changes after `asOf`.
+    retention:
+      type: object
+      description: Present when the record is near or past its retention limit, or under legal hold.
+      properties:
+        reviewBy: { type: string, format: date }
+        legalHold: { type: boolean }
+    access: { $ref: './common.yaml#/Access' }
+    capabilities: { $ref: './common.yaml#/Capabilities' }
+    links:
+      type: object
+      required: [self, history, changes]
+      properties:
+        self: { type: string, format: uri-reference }
+        history: { type: string, format: uri-reference }
+        changes: { type: string, format: uri-reference }
+WorkerCreate:
+  type: object
+  description: Create a profile from approved engagement details.
+  required: [legalName, engagement, workLocation, effectiveFrom, evidence]
+  properties:
+    legalName: { $ref: '#/PersonName' }
+    displayName: { type: string, description: Defaults to preferred or given + family name. }
+    engagement: { $ref: '#/Engagement' }
+    positionId: { $ref: './common.yaml#/Id' }
+    orgUnitId: { $ref: './common.yaml#/Id' }
+    managerId: { $ref: './common.yaml#/Id' }
+    workLocation: { $ref: '#/WorkLocation' }
+    effectiveFrom: { type: string, format: date }
+    evidence: { $ref: './common.yaml#/EvidenceInput' }
+    duplicateReview:
+      type: object
+      description: |
+        Send after a `409 possible_duplicate` once a person has confirmed this is a different worker.
+        The listed candidates must match the ones Wyatt returned.
+      required: [confirmedDistinctFrom]
+      properties:
+        confirmedDistinctFrom:
+          type: array
+          items: { $ref: './common.yaml#/Id' }
+        note: { type: string, maxLength: 500 }
+PossibleDuplicateProblem:
+  allOf:
+    - $ref: './common.yaml#/Problem'
+    - type: object
+      required: [candidates]
+      properties:
+        candidates:
+          type: array
+          items:
+            type: object
+            required: [workerId, matchedOn]
+            properties:
+              workerId: { $ref: './common.yaml#/Id' }
+              matchedOn:
+                type: array
+                items: { type: string, enum: [name, date_of_birth, national_identifier, email, source_ref] }
+ChangeKind:
+  type: string
+  enum: [reporting_line, work_location, status, position, org_unit, engagement_terms]
+ChangeState:
+  type: string
+  description: |
+    `pending_approval` – waiting for an authorized approver.
+    `requires_review` – a jurisdiction or policy check needs a person (for example, a new country).
+    `scheduled` – approved, takes effect on `effectiveFrom`.
+    `effective` – in force. `cancelled`, `rejected` – will not take effect.
+  enum: [pending_approval, requires_review, scheduled, effective, cancelled, rejected]
+ReportingLineChange:
+  type: object
+  required: [kind, managerId]
+  properties:
+    kind: { const: reporting_line }
+    managerId: { $ref: './common.yaml#/Id' }
+WorkLocationChange:
+  type: object
+  required: [kind, workLocation]
+  properties:
+    kind: { const: work_location }
+    workLocation: { $ref: '#/WorkLocation' }
+StatusChange:
+  type: object
+  required: [kind, status]
+  properties:
+    kind: { const: status }
+    status: { $ref: '#/WorkerStatus' }
+PositionChange:
+  type: object
+  required: [kind, positionId]
+  properties:
+    kind: { const: position }
+    positionId: { $ref: './common.yaml#/Id' }
+OrgUnitChange:
+  type: object
+  required: [kind, orgUnitId]
+  properties:
+    kind: { const: org_unit }
+    orgUnitId: { $ref: './common.yaml#/Id' }
+EngagementTermsChange:
+  type: object
+  required: [kind, engagement]
+  properties:
+    kind: { const: engagement_terms }
+    engagement: { $ref: '#/Engagement' }
+ChangeValues:
+  oneOf:
+    - $ref: '#/ReportingLineChange'
+    - $ref: '#/WorkLocationChange'
+    - $ref: '#/StatusChange'
+    - $ref: '#/PositionChange'
+    - $ref: '#/OrgUnitChange'
+    - $ref: '#/EngagementTermsChange'
+  discriminator:
+    propertyName: kind
+    mapping:
+      reporting_line: '#/ReportingLineChange'
+      work_location: '#/WorkLocationChange'
+      status: '#/StatusChange'
+      position: '#/PositionChange'
+      org_unit: '#/OrgUnitChange'
+      engagement_terms: '#/EngagementTermsChange'
+WorkerChangeCreate:
+  type: object
+  required: [change, effectiveFrom, reason, evidence]
+  properties:
+    change: { $ref: '#/ChangeValues' }
+    effectiveFrom:
+      type: string
+      format: date
+      description: May be in the future. A past date records a late change; use corrections to fix a wrong value.
+    reason: { type: string, minLength: 1, maxLength: 500 }
+    evidence: { $ref: './common.yaml#/EvidenceInput' }
+WorkerChange:
+  type: object
+  required: [id, workerId, change, effectiveFrom, state, evidence, handoffs, recordedAt]
+  properties:
+    id: { $ref: './common.yaml#/Id' }
+    workerId: { $ref: './common.yaml#/Id' }
+    change: { $ref: '#/ChangeValues' }
+    effectiveFrom: { type: string, format: date }
+    state: { $ref: '#/ChangeState' }
+    reason: { type: string }
+    lateEntry:
+      type: boolean
+      description: True when recorded after `effectiveFrom`; downstream processes may need to reprocess.
+    evidence: { $ref: './common.yaml#/Evidence' }
+    handoffs:
+      type: array
+      items: { $ref: './common.yaml#/Handoff' }
+    requestId:
+      oneOf: [{ $ref: './common.yaml#/Id' }, { type: 'null' }]
+      description: The approval or review request, when `state` is `pending_approval` or `requires_review`.
+    recordedAt: { type: string, format: date-time }
+WorkerCorrectionCreate:
+  type: object
+  description: |
+    Correct a value that was wrong, as opposed to a change that happened. The prior value and the decision are kept
+    as evidence only where policy requires.
+  required: [field, correctedValue, appliesFrom, reason, evidence]
+  properties:
+    field:
+      type: string
+      description: JSON Pointer of the corrected field.
+      examples: [/legalName/family]
+    correctedValue: { description: New value; must match the field's schema. }
+    appliesFrom:
+      type: string
+      format: date
+      description: First date the corrected value should have applied.
+    reason: { type: string, minLength: 1, maxLength: 500 }
+    correctionRequestId:
+      $ref: './common.yaml#/Id'
+      description: The worker's correction request this resolves, if any.
+    evidence: { $ref: './common.yaml#/EvidenceInput' }
+WorkerCorrection:
+  type: object
+  required: [id, workerId, field, appliesFrom, state, evidence, handoffs, recordedAt]
+  properties:
+    id: { $ref: './common.yaml#/Id' }
+    workerId: { $ref: './common.yaml#/Id' }
+    field: { type: string }
+    appliesFrom: { type: string, format: date }
+    state: { type: string, enum: [pending_approval, applied, rejected] }
+    evidence: { $ref: './common.yaml#/Evidence' }
+    handoffs:
+      type: array
+      items: { $ref: './common.yaml#/Handoff' }
+    recordedAt: { type: string, format: date-time }
+HistoryEntry:
+  type: object
+  required: [id, type, effectiveFrom, recordedAt, summary]
+  properties:
+    id: { $ref: './common.yaml#/Id' }
+    type: { type: string, enum: [created, change, correction] }
+    effectiveFrom: { type: string, format: date }
+    effectiveTo: { type: [string, 'null'], format: date }
+    recordedAt: { type: string, format: date-time }
+    summary: { type: string, description: Privacy-safe one-line description. }
+    state: { $ref: '#/ChangeState' }
+    href: { type: string, format: uri-reference }

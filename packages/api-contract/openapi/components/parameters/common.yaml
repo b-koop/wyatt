@@ -1,0 +1,62 @@
+IdempotencyKey:
+  name: Idempotency-Key
+  in: header
+  required: true
+  description: Unique key per logical operation (UUID recommended). Keys are kept for 24 hours.
+  schema: { type: string, minLength: 8, maxLength: 128 }
+IfMatch:
+  name: If-Match
+  in: header
+  required: false
+  description: ETag of the resource you are acting on. If it no longer matches, the call fails with `412`.
+  schema: { type: string }
+Cursor:
+  name: cursor
+  in: query
+  description: Opaque cursor from `page.nextCursor` of the previous response.
+  schema: { type: string }
+Limit:
+  name: limit
+  in: query
+  description: Maximum items to return.
+  schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+AsOf:
+  name: asOf
+  in: query
+  description: Return the record as effective on this date. Defaults to today in the tenant's time zone.
+  schema: { type: string, format: date }
+OrgUnitId:
+  name: orgUnitId
+  in: path
+  required: true
+  schema: { $ref: '../schemas/common.yaml#/Id' }
+PositionId:
+  name: positionId
+  in: path
+  required: true
+  schema: { $ref: '../schemas/common.yaml#/Id' }
+WorkerId:
+  name: workerId
+  in: path
+  required: true
+  schema: { $ref: '../schemas/common.yaml#/Id' }
+ChangeId:
+  name: changeId
+  in: path
+  required: true
+  schema: { $ref: '../schemas/common.yaml#/Id' }
+RequestId:
+  name: requestId
+  in: path
+  required: true
+  schema: { $ref: '../schemas/common.yaml#/Id' }
+ExchangeId:
+  name: exchangeId
+  in: path
+  required: true
+  schema: { $ref: '../schemas/common.yaml#/Id' }
+SubscriptionId:
+  name: subscriptionId
+  in: path
+  required: true
+  schema: { $ref: '../schemas/common.yaml#/Id' }

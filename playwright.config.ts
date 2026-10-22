@@ -45,7 +45,7 @@ export default defineConfig({
   webServer: process.env.BASE_URL
     ? undefined
     : {
-        command: CI ? "npm run build && npm run start" : "npm run dev",
+        command: CI ? "pnpm build && pnpm start" : "pnpm dev",
         url: baseURL,
         reuseExistingServer: !CI,
         timeout: 180_000,

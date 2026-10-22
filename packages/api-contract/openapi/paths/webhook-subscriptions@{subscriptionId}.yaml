@@ -1,0 +1,54 @@
+parameters:
+- $ref: ../components/parameters/common.yaml#/SubscriptionId
+get:
+  operationId: getWebhookSubscription
+  tags:
+  - Webhooks
+  summary: Get a webhook subscription
+  security:
+  - oauth2:
+    - webhooks.manage
+  responses:
+    '200':
+      description: The subscription.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/webhooks.yaml#/WebhookSubscription
+    '400':
+      $ref: ../components/responses/common.yaml#/BadRequest
+    '401':
+      $ref: ../components/responses/common.yaml#/Unauthorized
+    '403':
+      $ref: ../components/responses/common.yaml#/Forbidden
+    '404':
+      $ref: ../components/responses/common.yaml#/NotFound
+    '429':
+      $ref: ../components/responses/common.yaml#/TooManyRequests
+delete:
+  operationId: deleteWebhookSubscription
+  tags:
+  - Webhooks
+  summary: Delete a webhook subscription
+  security:
+  - oauth2:
+    - webhooks.manage
+  responses:
+    '204':
+      description: Deleted.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+    '400':
+      $ref: ../components/responses/common.yaml#/BadRequest
+    '401':
+      $ref: ../components/responses/common.yaml#/Unauthorized
+    '403':
+      $ref: ../components/responses/common.yaml#/Forbidden
+    '404':
+      $ref: ../components/responses/common.yaml#/NotFound
+    '429':
+      $ref: ../components/responses/common.yaml#/TooManyRequests

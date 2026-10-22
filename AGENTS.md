@@ -7,3 +7,14 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Wyatt architecture rules
+
+Read `docs/architecture.md` before adding code; decisions are in `docs/adr/`. In short:
+
+- **Isolated monolith.** One deployable, domain modules in `packages/modules/*`. Import another module only through its package entry (`@wyatt/<module>` or `@wyatt/<module>/contracts`), never a deep path.
+- **Logic is not UI.** Modules, `@wyatt/kernel`, `@wyatt/db` and `@wyatt/service` must not import React, Next or vanilla-extract. `apps/web` only builds an `ExecutionContext`, calls a command/query, and maps the `Result` to a view model or response. `@wyatt/ui` is presentational and never imports modules or fetches.
+- **Writes across modules go through domain events** (outbox), not direct calls.
+- **Every DB access is tenant-scoped** via `withTenant(ctx, …)`; never query outside it.
+- **Business rules return `Result`**; don't throw for expected failures. Error wording lives in web i18n.
+- **Gherkin specs** in `e2e/features/<domain>/` are implemented with service-level steps in `e2e/steps/service/`; browser steps only for UI features.

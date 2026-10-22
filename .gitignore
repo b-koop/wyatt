@@ -58,3 +58,6 @@ next-env.d.ts
 /cucumber-report/
 /playwright/.cache/
 /playwright/.auth/
+
+# api contract build output
+/packages/api-contract/dist/

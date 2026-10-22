@@ -5,13 +5,8 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 First, run the development server:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
@@ -48,16 +43,16 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 Gherkin `.feature` files run on the Playwright test runner through [playwright-bdd](https://vitalets.github.io/playwright-bdd/).
 
 ```bash
-npx playwright install chromium   # once per machine
-npm run test:e2e                  # generate tests from .feature files, then run them all
-npm run test:e2e:app              # only e2e/features (app behaviour)
-npm run test:e2e:ui               # Playwright UI mode
-npm run test:e2e:report           # open the last HTML report
+pnpm exec playwright install chromium   # once per machine
+pnpm test:e2e                      # generate tests from .feature files, then run them all
+pnpm test:e2e:app                  # only e2e/features (app behaviour)
+pnpm test:e2e:ui                   # Playwright UI mode
+pnpm test:e2e:report              # open the last HTML report
 ```
 
 - **Two projects.** `app` runs the top-level files in `e2e/features/` (e.g. `app-shell.feature`) and fails if a step is missing. `spec` runs the domain folders, `e2e/features/<domain>/*.feature`, and *skips* any scenario whose steps aren't implemented yet, so the run shows how much of the spec is covered.
 - **Steps** go in `e2e/steps/*.steps.ts` and import `Given/When/Then` from `e2e/support/fixtures.ts`. Add page objects as fixtures there.
 - Steps match on text, not keyword, so one `Given("I open the home page")` also serves `When I open the home page`.
-- Filter with tags: `npx bddgen --tags "@important" && npx playwright test`.
+- Filter with tags: `pnpm exec bddgen --tags "@important" && pnpm exec playwright test`.
 - Reports: Playwright's in `playwright-report/`, Cucumber's in `cucumber-report/index.html`. Generated tests go in `.features-gen/` (gitignored).
-- Locally the tests start `npm run dev` (or reuse one already running). With `CI=1` they build and run `npm start`. Set `BASE_URL` to test an already-deployed server instead.
+- Locally the tests start `pnpm dev` (or reuse one already running). With `CI=1` they build and run `pnpm start`. Set `BASE_URL` to test an already-deployed server instead.

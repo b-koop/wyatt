@@ -1,0 +1,54 @@
+parameters:
+- $ref: ../components/parameters/common.yaml#/WorkerId
+get:
+  operationId: listWorkerHistory
+  tags:
+  - Worker changes
+  summary: List a worker's history
+  description: Creation, changes and corrections in effective-date order, including scheduled future changes.
+  security:
+  - oauth2:
+    - workforce.read
+  parameters:
+  - name: from
+    in: query
+    schema:
+      type: string
+      format: date
+  - name: to
+    in: query
+    schema:
+      type: string
+      format: date
+  - $ref: ../components/parameters/common.yaml#/Cursor
+  - $ref: ../components/parameters/common.yaml#/Limit
+  responses:
+    '200':
+      description: History entries.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - data
+            - page
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: ../components/schemas/workforce.yaml#/HistoryEntry
+              page:
+                $ref: ../components/schemas/common.yaml#/PageInfo
+    '400':
+      $ref: ../components/responses/common.yaml#/BadRequest
+    '401':
+      $ref: ../components/responses/common.yaml#/Unauthorized
+    '403':
+      $ref: ../components/responses/common.yaml#/Forbidden
+    '404':
+      $ref: ../components/responses/common.yaml#/NotFound
+    '429':
+      $ref: ../components/responses/common.yaml#/TooManyRequests

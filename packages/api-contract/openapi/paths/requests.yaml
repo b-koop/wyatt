@@ -1,0 +1,101 @@
+get:
+  operationId: listRequests
+  tags:
+  - Requests
+  summary: List requests
+  description: 'Requests the client may see: submitted by it, assigned to an authority it holds, or about records
+    within its authority.'
+  security:
+  - oauth2:
+    - requests.read
+  parameters:
+  - name: state
+    in: query
+    schema:
+      $ref: ../components/schemas/requests.yaml#/RequestState
+  - name: type
+    in: query
+    schema:
+      $ref: ../components/schemas/requests.yaml#/RequestType
+  - name: subjectId
+    in: query
+    schema:
+      $ref: ../components/schemas/common.yaml#/Id
+  - $ref: ../components/parameters/common.yaml#/Cursor
+  - $ref: ../components/parameters/common.yaml#/Limit
+  responses:
+    '200':
+      description: Requests.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - data
+            - page
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: ../components/schemas/requests.yaml#/Request
+              page:
+                $ref: ../components/schemas/common.yaml#/PageInfo
+    '400':
+      $ref: ../components/responses/common.yaml#/BadRequest
+    '401':
+      $ref: ../components/responses/common.yaml#/Unauthorized
+    '403':
+      $ref: ../components/responses/common.yaml#/Forbidden
+    '429':
+      $ref: ../components/responses/common.yaml#/TooManyRequests
+  x-wyatt-scenarios:
+  - 'workflow-and-integrations/requester.feature: Track a request awaiting a decision'
+post:
+  operationId: submitRequest
+  tags:
+  - Requests
+  summary: Submit a request
+  security:
+  - oauth2:
+    - requests.write
+  parameters:
+  - $ref: ../components/parameters/common.yaml#/IdempotencyKey
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/requests.yaml#/RequestCreate
+  responses:
+    '201':
+      description: Submitted.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+        ETag:
+          $ref: ../components/responses/common.yaml#/_headers/ETag
+        Location:
+          $ref: ../components/responses/common.yaml#/_headers/Location
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/requests.yaml#/Request
+    '400':
+      $ref: ../components/responses/common.yaml#/BadRequest
+    '401':
+      $ref: ../components/responses/common.yaml#/Unauthorized
+    '403':
+      $ref: ../components/responses/common.yaml#/Forbidden
+    '409':
+      $ref: ../components/responses/common.yaml#/Conflict
+    '422':
+      $ref: ../components/responses/common.yaml#/BusinessRuleViolation
+    '429':
+      $ref: ../components/responses/common.yaml#/TooManyRequests
+  x-wyatt-scenarios:
+  - 'workflow-and-integrations/requester.feature: Submit a request with the information needed for a decision'
+  - 'workforce-records/employee.feature: Ask to correct an inaccurate profile detail'
+  - 'global-workforce/worker.feature: Request permission to work temporarily from another country'

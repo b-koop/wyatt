@@ -1,0 +1,88 @@
+get:
+  operationId: listOrgUnits
+  tags:
+  - Org units
+  summary: List org units
+  security:
+  - oauth2:
+    - workforce.read
+  parameters:
+  - $ref: ../components/parameters/common.yaml#/AsOf
+  - name: parentId
+    in: query
+    schema:
+      $ref: ../components/schemas/common.yaml#/Id
+  - $ref: ../components/parameters/common.yaml#/Cursor
+  - $ref: ../components/parameters/common.yaml#/Limit
+  responses:
+    '200':
+      description: Org units effective on `asOf`.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - data
+            - page
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: ../components/schemas/workforce.yaml#/OrgUnit
+              page:
+                $ref: ../components/schemas/common.yaml#/PageInfo
+    '400':
+      $ref: ../components/responses/common.yaml#/BadRequest
+    '401':
+      $ref: ../components/responses/common.yaml#/Unauthorized
+    '403':
+      $ref: ../components/responses/common.yaml#/Forbidden
+    '429':
+      $ref: ../components/responses/common.yaml#/TooManyRequests
+post:
+  operationId: createOrgUnit
+  tags:
+  - Org units
+  summary: Create an org unit
+  security:
+  - oauth2:
+    - workforce.write
+  parameters:
+  - $ref: ../components/parameters/common.yaml#/IdempotencyKey
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/workforce.yaml#/OrgUnitCreate
+  responses:
+    '201':
+      description: Created.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+        ETag:
+          $ref: ../components/responses/common.yaml#/_headers/ETag
+        Location:
+          $ref: ../components/responses/common.yaml#/_headers/Location
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workforce.yaml#/OrgUnit
+    '400':
+      $ref: ../components/responses/common.yaml#/BadRequest
+    '401':
+      $ref: ../components/responses/common.yaml#/Unauthorized
+    '403':
+      $ref: ../components/responses/common.yaml#/Forbidden
+    '409':
+      $ref: ../components/responses/common.yaml#/Conflict
+    '422':
+      $ref: ../components/responses/common.yaml#/BusinessRuleViolation
+    '429':
+      $ref: ../components/responses/common.yaml#/TooManyRequests
+  x-wyatt-scenarios:
+  - 'workforce-records/administrator.feature: Establish an organization structure with a position'

@@ -11,7 +11,11 @@
     "test:e2e": "bddgen && playwright test",
     "test:e2e:app": "bddgen && playwright test --project=app",
     "test:e2e:ui": "bddgen && playwright test --ui",
-    "test:e2e:report": "playwright show-report"
+    "test:e2e:report": "playwright show-report",
+    "api:lint": "redocly lint --config packages/api-contract/redocly.yaml",
+    "api:bundle": "redocly bundle --config packages/api-contract/redocly.yaml wyatt@v1 --ext json -o packages/api-contract/dist/openapi.json",
+    "api:check": "pnpm api:lint && pnpm api:bundle && node packages/api-contract/scripts/check.mjs",
+    "api:docs": "redocly build-docs --config packages/api-contract/redocly.yaml wyatt@v1 -o packages/api-contract/dist/index.html"
   },
   "dependencies": {
     "@vanilla-extract/css": "^1.21.3",
@@ -23,6 +27,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",
+    "@redocly/cli": "^2.69.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -31,5 +36,10 @@
     "eslint-config-next": "16.4.2",
     "playwright-bdd": "^9.2.1",
     "typescript": "^5"
+  },
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=12"
   }
 }

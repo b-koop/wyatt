@@ -1,0 +1,79 @@
+get:
+  operationId: listWebhookSubscriptions
+  tags:
+  - Webhooks
+  summary: List webhook subscriptions
+  security:
+  - oauth2:
+    - webhooks.manage
+  parameters:
+  - $ref: ../components/parameters/common.yaml#/Cursor
+  - $ref: ../components/parameters/common.yaml#/Limit
+  responses:
+    '200':
+      description: Subscriptions.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - data
+            - page
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: ../components/schemas/webhooks.yaml#/WebhookSubscription
+              page:
+                $ref: ../components/schemas/common.yaml#/PageInfo
+    '400':
+      $ref: ../components/responses/common.yaml#/BadRequest
+    '401':
+      $ref: ../components/responses/common.yaml#/Unauthorized
+    '403':
+      $ref: ../components/responses/common.yaml#/Forbidden
+    '429':
+      $ref: ../components/responses/common.yaml#/TooManyRequests
+post:
+  operationId: createWebhookSubscription
+  tags:
+  - Webhooks
+  summary: Create a webhook subscription
+  security:
+  - oauth2:
+    - webhooks.manage
+  parameters:
+  - $ref: ../components/parameters/common.yaml#/IdempotencyKey
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/webhooks.yaml#/WebhookSubscriptionCreate
+  responses:
+    '201':
+      description: Created. The signing secret is returned only in this response.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+        Location:
+          $ref: ../components/responses/common.yaml#/_headers/Location
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/webhooks.yaml#/WebhookSubscriptionCreated
+    '400':
+      $ref: ../components/responses/common.yaml#/BadRequest
+    '401':
+      $ref: ../components/responses/common.yaml#/Unauthorized
+    '403':
+      $ref: ../components/responses/common.yaml#/Forbidden
+    '409':
+      $ref: ../components/responses/common.yaml#/Conflict
+    '422':
+      $ref: ../components/responses/common.yaml#/BusinessRuleViolation
+    '429':
+      $ref: ../components/responses/common.yaml#/TooManyRequests

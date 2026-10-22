@@ -1,0 +1,102 @@
+ExchangeState:
+  type: string
+  description: |
+    Transport and business outcomes are separate. `delivered` means the partner's endpoint received it;
+    only `acknowledged` means the partner confirmed business acceptance.
+  enum: [queued, sending, delivered, acknowledged, rejected_by_recipient, failed, partially_completed, cancelled]
+Exchange:
+  type: object
+  required: [id, direction, partner, recordType, recordRef, state, permission, attempts, createdAt, updatedAt]
+  properties:
+    id: { $ref: './common.yaml#/Id' }
+    direction: { type: string, enum: [outbound, inbound] }
+    partner:
+      type: object
+      required: [id, name]
+      properties:
+        id: { $ref: './common.yaml#/Id' }
+        name: { type: string }
+    recordType: { type: string, examples: [worker_change] }
+    recordRef:
+      type: object
+      required: [type, id]
+      properties:
+        type: { type: string }
+        id: { $ref: './common.yaml#/Id' }
+        version: { type: string, description: Version of the record that was sent. }
+    state: { $ref: '#/ExchangeState' }
+    permission:
+      type: object
+      description: The data-sharing permission the transfer relies on.
+      required: [id, active]
+      properties:
+        id: { $ref: './common.yaml#/Id' }
+        active: { type: boolean }
+        revokedAt: { type: [string, 'null'], format: date-time }
+    acknowledgement: { oneOf: [{ $ref: '#/Acknowledgement' }, { type: 'null' }] }
+    attempts:
+      type: array
+      items: { $ref: '#/Attempt' }
+    acknowledgeBy:
+      type: [string, 'null']
+      format: date-time
+      description: When an acknowledgement is overdue and the exchange enters the exception queue.
+    duplicateOf: { oneOf: [{ $ref: './common.yaml#/Id' }, { type: 'null' }] }
+    createdAt: { type: string, format: date-time }
+    updatedAt: { type: string, format: date-time }
+Attempt:
+  type: object
+  required: [number, startedAt, outcome]
+  properties:
+    number: { type: integer, minimum: 1 }
+    startedAt: { type: string, format: date-time }
+    outcome: { type: string, enum: [in_progress, delivered, transport_error, rejected, timeout] }
+    httpStatus: { type: [integer, 'null'] }
+    detail: { type: string, description: Privacy-safe failure description. }
+    initiatedBy: { $ref: './common.yaml#/ActorRef' }
+Acknowledgement:
+  type: object
+  required: [outcome, receivedAt]
+  properties:
+    outcome: { type: string, enum: [accepted, rejected, partially_accepted] }
+    partnerReference: { type: string }
+    issues:
+      type: array
+      items:
+        type: object
+        required: [code]
+        properties:
+          code: { type: string, examples: [field_format_mismatch] }
+          field: { type: string }
+          detail: { type: string }
+    receivedAt: { type: string, format: date-time }
+AcknowledgementCreate:
+  type: object
+  description: Sent by a partner (or an integration admin on its behalf) to confirm business-level receipt.
+  required: [outcome]
+  properties:
+    outcome: { type: string, enum: [accepted, rejected, partially_accepted] }
+    partnerReference: { type: string, maxLength: 200 }
+    recordVersion:
+      type: string
+      description: Version the partner processed. A mismatch with the latest attempt is rejected with `409`.
+    issues:
+      type: array
+      items:
+        type: object
+        required: [code]
+        properties:
+          code: { type: string }
+          field: { type: string }
+          detail: { type: string, maxLength: 500 }
+RetryCreate:
+  type: object
+  description: |
+    Retry only after confirming what happened to the prior attempt, so the partner doesn't process it twice.
+  required: [priorOutcome, reason]
+  properties:
+    priorOutcome:
+      type: string
+      enum: [confirmed_not_received, confirmed_rejected, unknown_accept_duplicate_risk]
+      description: '`unknown_accept_duplicate_risk` needs `exchanges.write` plus the force-retry authority.'
+    reason: { type: string, minLength: 1, maxLength: 500 }

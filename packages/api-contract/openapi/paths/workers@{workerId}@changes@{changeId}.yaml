@@ -1,0 +1,33 @@
+parameters:
+- $ref: ../components/parameters/common.yaml#/WorkerId
+- $ref: ../components/parameters/common.yaml#/ChangeId
+get:
+  operationId: getWorkerChange
+  tags:
+  - Worker changes
+  summary: Get a change
+  security:
+  - oauth2:
+    - workforce.read
+  responses:
+    '200':
+      description: The change, with its evidence and handoffs.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+        ETag:
+          $ref: ../components/responses/common.yaml#/_headers/ETag
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workforce.yaml#/WorkerChange
+    '400':
+      $ref: ../components/responses/common.yaml#/BadRequest
+    '401':
+      $ref: ../components/responses/common.yaml#/Unauthorized
+    '403':
+      $ref: ../components/responses/common.yaml#/Forbidden
+    '404':
+      $ref: ../components/responses/common.yaml#/NotFound
+    '429':
+      $ref: ../components/responses/common.yaml#/TooManyRequests

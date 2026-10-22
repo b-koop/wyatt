@@ -1,0 +1,64 @@
+parameters:
+- $ref: ../components/parameters/common.yaml#/WorkerId
+post:
+  operationId: correctWorkerRecord
+  tags:
+  - Worker changes
+  summary: Correct an inaccurate value
+  description: Fixes a value that was wrong (not a change that happened), keeping the decision as evidence where
+    policy requires.
+  security:
+  - oauth2:
+    - workforce.write
+  parameters:
+  - $ref: ../components/parameters/common.yaml#/IdempotencyKey
+  - $ref: ../components/parameters/common.yaml#/IfMatch
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/workforce.yaml#/WorkerCorrectionCreate
+  responses:
+    '201':
+      description: Correction applied.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+        Location:
+          $ref: ../components/responses/common.yaml#/_headers/Location
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workforce.yaml#/WorkerCorrection
+    '202':
+      description: Correction recorded; waiting for approval.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+        Location:
+          $ref: ../components/responses/common.yaml#/_headers/Location
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workforce.yaml#/WorkerCorrection
+    '400':
+      $ref: ../components/responses/common.yaml#/BadRequest
+    '401':
+      $ref: ../components/responses/common.yaml#/Unauthorized
+    '403':
+      $ref: ../components/responses/common.yaml#/Forbidden
+    '404':
+      $ref: ../components/responses/common.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/common.yaml#/Conflict
+    '412':
+      $ref: ../components/responses/common.yaml#/PreconditionFailed
+    '422':
+      $ref: ../components/responses/common.yaml#/BusinessRuleViolation
+    '429':
+      $ref: ../components/responses/common.yaml#/TooManyRequests
+  x-wyatt-scenarios:
+  - 'workforce-records/administrator.feature: Correct an inaccurate worker record while preserving review evidence'
+  - 'workforce-records/administrator.feature: Correct a change entered after its effective date'
+  - 'workforce-records/administrator.feature: Resolve conflicting workforce details'

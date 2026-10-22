@@ -1,0 +1,116 @@
+get:
+  operationId: listWorkers
+  tags:
+  - Workers
+  summary: List workers
+  description: Only workers within the client's authority are returned.
+  security:
+  - oauth2:
+    - workforce.read
+  parameters:
+  - $ref: ../components/parameters/common.yaml#/AsOf
+  - name: orgUnitId
+    in: query
+    schema:
+      $ref: ../components/schemas/common.yaml#/Id
+  - name: status
+    in: query
+    schema:
+      $ref: ../components/schemas/workforce.yaml#/WorkerStatus
+  - name: engagementType
+    in: query
+    schema:
+      $ref: ../components/schemas/workforce.yaml#/EngagementType
+  - name: sourceRef
+    in: query
+    description: Find workers created from a given source record.
+    schema:
+      type: string
+  - $ref: ../components/parameters/common.yaml#/Cursor
+  - $ref: ../components/parameters/common.yaml#/Limit
+  responses:
+    '200':
+      description: Workers effective on `asOf`.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - data
+            - page
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: ../components/schemas/workforce.yaml#/Worker
+              page:
+                $ref: ../components/schemas/common.yaml#/PageInfo
+    '400':
+      $ref: ../components/responses/common.yaml#/BadRequest
+    '401':
+      $ref: ../components/responses/common.yaml#/Unauthorized
+    '403':
+      $ref: ../components/responses/common.yaml#/Forbidden
+    '429':
+      $ref: ../components/responses/common.yaml#/TooManyRequests
+post:
+  operationId: createWorker
+  tags:
+  - Workers
+  summary: Create a worker profile
+  description: 'Creates a profile from approved engagement details. If Wyatt finds possible duplicates it returns
+    `409` with `code: possible_duplicate` and the candidates; after a person confirms, resend with `duplicateReview`
+    and a new `Idempotency-Key`. `classification.status` always starts as `undetermined`.'
+  security:
+  - oauth2:
+    - workforce.write
+  parameters:
+  - $ref: ../components/parameters/common.yaml#/IdempotencyKey
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/workforce.yaml#/WorkerCreate
+  responses:
+    '201':
+      description: Created.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+        ETag:
+          $ref: ../components/responses/common.yaml#/_headers/ETag
+        Location:
+          $ref: ../components/responses/common.yaml#/_headers/Location
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workforce.yaml#/Worker
+    '400':
+      $ref: ../components/responses/common.yaml#/BadRequest
+    '401':
+      $ref: ../components/responses/common.yaml#/Unauthorized
+    '403':
+      $ref: ../components/responses/common.yaml#/Forbidden
+    '409':
+      description: '`possible_duplicate`, or another conflict (see `code`).'
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+      content:
+        application/problem+json:
+          schema:
+            oneOf:
+            - $ref: ../components/schemas/workforce.yaml#/PossibleDuplicateProblem
+            - $ref: ../components/schemas/common.yaml#/Problem
+    '422':
+      $ref: ../components/responses/common.yaml#/BusinessRuleViolation
+    '429':
+      $ref: ../components/responses/common.yaml#/TooManyRequests
+  x-wyatt-scenarios:
+  - 'workforce-records/administrator.feature: Create an employee profile from approved engagement details'
+  - 'workforce-records/administrator.feature: Record a contractor without deciding legal status from title alone'
+  - 'workforce-records/administrator.feature: Flag a possible duplicate profile'

@@ -1,0 +1,62 @@
+BadRequest:
+  description: The request is malformed or fails validation.
+  headers: { X-Request-Id: { $ref: '#/_headers/RequestId' } }
+  content:
+    application/problem+json:
+      schema: { $ref: '../schemas/common.yaml#/ValidationProblem' }
+Unauthorized:
+  description: Missing or invalid credentials.
+  headers: { X-Request-Id: { $ref: '#/_headers/RequestId' } }
+  content:
+    application/problem+json:
+      schema: { $ref: '../schemas/common.yaml#/Problem' }
+Forbidden:
+  description: The client lacks the scope for this operation.
+  headers: { X-Request-Id: { $ref: '#/_headers/RequestId' } }
+  content:
+    application/problem+json:
+      schema: { $ref: '../schemas/common.yaml#/Problem' }
+NotFound:
+  description: The resource doesn't exist, or it is outside the client's authority (not disclosed).
+  headers: { X-Request-Id: { $ref: '#/_headers/RequestId' } }
+  content:
+    application/problem+json:
+      schema: { $ref: '../schemas/common.yaml#/Problem' }
+Conflict:
+  description: The request conflicts with current state (for example, a reused idempotency key or overlapping effective periods).
+  headers: { X-Request-Id: { $ref: '#/_headers/RequestId' } }
+  content:
+    application/problem+json:
+      schema: { $ref: '../schemas/common.yaml#/Problem' }
+PreconditionFailed:
+  description: The `If-Match` ETag no longer matches the resource.
+  headers: { X-Request-Id: { $ref: '#/_headers/RequestId' } }
+  content:
+    application/problem+json:
+      schema: { $ref: '../schemas/common.yaml#/Problem' }
+BusinessRuleViolation:
+  description: The request is valid but a business rule prevents it. See `code`.
+  headers: { X-Request-Id: { $ref: '#/_headers/RequestId' } }
+  content:
+    application/problem+json:
+      schema: { $ref: '../schemas/common.yaml#/Problem' }
+TooManyRequests:
+  description: Rate limit exceeded.
+  headers:
+    X-Request-Id: { $ref: '#/_headers/RequestId' }
+    Retry-After:
+      description: Seconds to wait before retrying.
+      schema: { type: integer }
+  content:
+    application/problem+json:
+      schema: { $ref: '../schemas/common.yaml#/Problem' }
+_headers:
+  RequestId:
+    description: Identifier for this request; quote it when contacting support.
+    schema: { type: string }
+  ETag:
+    description: Version of the returned resource, for `If-Match`.
+    schema: { type: string }
+  Location:
+    description: URL of the created resource.
+    schema: { type: string, format: uri-reference }

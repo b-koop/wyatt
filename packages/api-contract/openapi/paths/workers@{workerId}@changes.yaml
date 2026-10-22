@@ -1,0 +1,120 @@
+parameters:
+- $ref: ../components/parameters/common.yaml#/WorkerId
+get:
+  operationId: listWorkerChanges
+  tags:
+  - Worker changes
+  summary: List changes for a worker
+  security:
+  - oauth2:
+    - workforce.read
+  parameters:
+  - name: state
+    in: query
+    schema:
+      $ref: ../components/schemas/workforce.yaml#/ChangeState
+  - $ref: ../components/parameters/common.yaml#/Cursor
+  - $ref: ../components/parameters/common.yaml#/Limit
+  responses:
+    '200':
+      description: Changes.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - data
+            - page
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: ../components/schemas/workforce.yaml#/WorkerChange
+              page:
+                $ref: ../components/schemas/common.yaml#/PageInfo
+    '400':
+      $ref: ../components/responses/common.yaml#/BadRequest
+    '401':
+      $ref: ../components/responses/common.yaml#/Unauthorized
+    '403':
+      $ref: ../components/responses/common.yaml#/Forbidden
+    '404':
+      $ref: ../components/responses/common.yaml#/NotFound
+    '429':
+      $ref: ../components/responses/common.yaml#/TooManyRequests
+post:
+  operationId: recordWorkerChange
+  tags:
+  - Worker changes
+  summary: Record an effective-dated change
+  description: 'Records a change that takes effect on `effectiveFrom` (past, today or future).
+
+
+    - `201`: recorded and `scheduled` or `effective`.
+
+    - `202`: recorded but `pending_approval` or `requires_review` (for example, a work location in a new country).
+    Follow `requestId`.
+
+
+    Overlapping changes of the same kind return `409 effective_period_overlap`. Downstream handoffs are listed in
+    `handoffs`; a recorded change doesn''t mean they completed.'
+  security:
+  - oauth2:
+    - workforce.write
+  parameters:
+  - $ref: ../components/parameters/common.yaml#/IdempotencyKey
+  - $ref: ../components/parameters/common.yaml#/IfMatch
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/workforce.yaml#/WorkerChangeCreate
+  responses:
+    '201':
+      description: Recorded and scheduled or effective.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+        Location:
+          $ref: ../components/responses/common.yaml#/_headers/Location
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workforce.yaml#/WorkerChange
+    '202':
+      description: Recorded; waiting for approval or review.
+      headers:
+        X-Request-Id:
+          $ref: ../components/responses/common.yaml#/_headers/RequestId
+        Location:
+          $ref: ../components/responses/common.yaml#/_headers/Location
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workforce.yaml#/WorkerChange
+    '400':
+      $ref: ../components/responses/common.yaml#/BadRequest
+    '401':
+      $ref: ../components/responses/common.yaml#/Unauthorized
+    '403':
+      $ref: ../components/responses/common.yaml#/Forbidden
+    '404':
+      $ref: ../components/responses/common.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/common.yaml#/Conflict
+    '412':
+      $ref: ../components/responses/common.yaml#/PreconditionFailed
+    '422':
+      $ref: ../components/responses/common.yaml#/BusinessRuleViolation
+    '429':
+      $ref: ../components/responses/common.yaml#/TooManyRequests
+  x-wyatt-scenarios:
+  - 'workforce-records/administrator.feature: Record a change with a future effective date'
+  - 'workforce-records/administrator.feature: Update a worker''s reporting line with a work location'
+  - 'workforce-records/administrator.feature: Record an approved worker status change'
+  - 'global-workforce/people-ops.feature: Route a proposed new-country work arrangement for local review'
+  - 'global-workforce/people-ops.feature: Reassess a work-location change before its effective date'
