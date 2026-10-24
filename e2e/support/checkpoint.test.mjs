@@ -75,11 +75,11 @@ test("checkpoint CLI selects every expanded outline example without matching pre
 const args = process.argv.slice(2);
 if (args.includes("test")) {
   const titles = [
-    "Process (<item>?) › Process (first?)",
-    "Process (<item>?) › Process (next?)",
-    "Process payments",
-    "Also Process (<item>?) › Process (first?)",
-    "Process (<item>?) › Process (next?) extra",
+    "e2e/features/generated/app/case.spec.js Selection › Process (<item>?) › Process (first?)",
+    "e2e/features/generated/app/case.spec.js Selection › Process (<item>?) › Process (next?)",
+    "e2e/features/generated/app/case.spec.js Selection › Process payments",
+    "e2e/features/generated/app/case.spec.js Selection › Also Process (<item>?) › Process (first?)",
+    "e2e/features/generated/app/case.spec.js Selection › Process (<item>?) › Process (next?) extra",
   ];
   const pattern = args[args.indexOf("--grep") + 1];
   const selected = titles.filter((title) => new RegExp(pattern).test(title));
@@ -90,12 +90,59 @@ if (args.includes("test")) {
   assert.equal(result.code, 0, `${result.stderr}\n${result.stdout}`);
   const selection = JSON.parse(result.stdout.match(/\{"pattern".+\}/)?.[0] ?? "null");
   assert.deepEqual(selection.selected, [
-    "Process (<item>?) › Process (first?)",
-    "Process (<item>?) › Process (next?)",
+    "e2e/features/generated/app/case.spec.js Selection › Process (<item>?) › Process (first?)",
+    "e2e/features/generated/app/case.spec.js Selection › Process (<item>?) › Process (next?)",
   ]);
   assert.equal(result.evidence.commands[1].phase, "checkpoint");
 });
 
+test("checkpoint CLI honors named and comment-formatted Examples titles", async () => {
+  const source = `Feature: Named examples
+
+  Scenario Outline: Process <item>
+    Given setup
+    When I process <item>
+
+    Examples: Action <item>
+      | item  |
+      | first |
+      | next  |
+    # title-format: Comment <item>
+    Examples: Ignored <item>
+      | item   |
+      | third  |
+      | fourth |
+`;
+  const target = source.split("\n").findIndex((line) => line.includes("When I process")) + 1;
+  const result = await runCheckpoint({
+    feature: source,
+    title: "Process <item>",
+    target,
+    pnpmScript: `
+const args = process.argv.slice(2);
+if (args.includes("test")) {
+  const titles = [
+    "e2e/features/generated/app/case.spec.js Named examples › Process <item> › Action first",
+    "e2e/features/generated/app/case.spec.js Named examples › Process <item> › Action next",
+    "e2e/features/generated/app/case.spec.js Named examples › Process <item> › Process first",
+    "e2e/features/generated/app/case.spec.js Named examples › Process <item> › Comment third",
+    "e2e/features/generated/app/case.spec.js Named examples › Process <item> › Comment fourth",
+  ];
+  const pattern = args[args.indexOf("--grep") + 1];
+  const selected = titles.filter((title) => new RegExp(pattern).test(title));
+  console.log(JSON.stringify({ selected }));
+  process.exitCode = selected.length === 4 ? 0 : 1;
+}`,
+  });
+  assert.equal(result.code, 0, `${result.stderr}\n${result.stdout}`);
+  const selection = JSON.parse(result.stdout.match(/\{"selected".+\}/)?.[0] ?? "null");
+  assert.deepEqual(selection.selected, [
+    "e2e/features/generated/app/case.spec.js Named examples › Process <item> › Action first",
+    "e2e/features/generated/app/case.spec.js Named examples › Process <item> › Action next",
+    "e2e/features/generated/app/case.spec.js Named examples › Process <item> › Comment third",
+    "e2e/features/generated/app/case.spec.js Named examples › Process <item> › Comment fourth",
+  ]);
+});
 test("checkpoint CLI recognizes a target that ends its Rule before another Rule", async () => {
   const source = `Feature: Rules
   Rule: First
@@ -123,6 +170,10 @@ test("checkpoint CLI recognizes a target that ends its Rule before another Rule"
     "original-scenario",
     "original-scenario",
   ]);
+  assert.deepEqual(
+    result.evidence.commands[3].args,
+    ["exec", "playwright", "test", "--project=app", "--grep", "(?:(?:^|\\s)Rules › First › Target$)"],
+  );
 });
 
 test("checkpoint CLI records a later spawn failure with its command and phase", async () => {
@@ -147,7 +198,7 @@ if (process.argv.includes("bddgen")) {
   assert.equal(failed.phase, "checkpoint");
   assert.deepEqual(
     failed.args,
-    ["exec", "playwright", "test", "--project=app", "--grep", "(?:^Target$)"],
+    ["exec", "playwright", "test", "--project=app", "--grep", "(?:(?:^|\\s)Spawn failure › Target$)"],
     JSON.stringify(result.evidence.commands),
   );
   assert.match(failed.error, /spawn pnpm ENOENT/);

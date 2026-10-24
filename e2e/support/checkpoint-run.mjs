@@ -27,10 +27,9 @@ const sourceLines = (await readFile(sourcePath, "utf8")).split(/\r?\n/);
 const verifiesOriginal = checkpoint.isFinalStep;
 function titlePattern(checkpoint) {
   const escape = (title) => title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const titlePath = checkpoint.scenarioTitlePath.map(escape).join(" › ");
   const alternatives = checkpoint.scenarioTitles.map((title) =>
-    checkpoint.isOutline
-      ? `^${escape(checkpoint.scenarioTitle)}.*${escape(title)}$`
-      : `^${escape(title)}$`,
+    `(?:^|\\s)${titlePath}${checkpoint.isOutline ? ` › ${escape(title)}` : ""}$`,
   );
   return `(?:${alternatives.join("|")})`;
 }

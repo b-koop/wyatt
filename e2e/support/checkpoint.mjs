@@ -54,7 +54,23 @@ function parseFeature(source, sourcePath) {
   }
   const document = envelopes.find((envelope) => envelope.gherkinDocument)?.gherkinDocument;
   if (!document?.feature) throw new Error(`No Gherkin Feature found in ${sourcePath}`);
-  return document.feature;
+  return document;
+}
+function outlineTitleTemplate(scenario, examples, comments) {
+  const firstTagLine = examples.tags.length
+    ? Math.min(...examples.tags.map((tag) => tag.location.line))
+    : Infinity;
+  const candidateLines = [examples.location.line - 1, firstTagLine - 1];
+  for (const line of candidateLines) {
+    const comment = comments.find(({ location }) => location.line === line)?.text.trim();
+    if (comment?.startsWith("# title-format:")) return comment.slice("# title-format:".length).trim();
+  }
+
+  const headers = examples.tableHeader?.cells.map((cell) => cell.value) ?? [];
+  const usesExampleColumn = (title) =>
+    [...title.matchAll(/<([^>]+)>/g)].some(([, column]) => headers.includes(column));
+  if (usesExampleColumn(examples.name)) return examples.name;
+  if (usesExampleColumn(scenario.name)) return scenario.name;
 }
 
 function backgroundSegment(lines, background, followingNode) {
@@ -126,7 +142,8 @@ export function createCheckpoint({ source, sourcePath, scenarioTitle, targetLine
   if (!targetMatch) {
     throw new Error(`Target line ${targetLine} is not a Gherkin step in ${sourcePath}`);
   }
-  const feature = parseFeature(source, sourcePath);
+  const document = parseFeature(source, sourcePath);
+  const feature = document.feature;
   const selected = matchingScenarios(feature).find(({ scenario }) =>
     scenario.name === scenarioTitle && scenario.steps.some((step) => step.location.line === targetLine),
   );
@@ -135,14 +152,21 @@ export function createCheckpoint({ source, sourcePath, scenarioTitle, targetLine
   }
   const relativePath = path.isAbsolute(sourcePath) ? path.relative(process.cwd(), sourcePath) : sourcePath;
   const relativeSource = path.normalize(relativePath).split(path.sep).join("/");
+  let exampleIndex = 0;
   const scenarioTitles = selected.scenario.examples.flatMap((examples) => {
-    const headers = examples.tableHeader.cells.map((cell) => cell.value);
+    const titleTemplate = outlineTitleTemplate(selected.scenario, examples, document.comments);
+    const headers = examples.tableHeader?.cells.map((cell) => cell.value) ?? [];
     return examples.tableBody.map((row) => {
+      exampleIndex += 1;
       const values = new Map(headers.map((header, index) => [header, row.cells[index].value]));
-      const expandedName = selected.scenario.name.replace(/<([^>]+)>/g, (placeholder, header) =>
-        values.has(header) ? values.get(header) : placeholder,
+      const template = titleTemplate ?? "Example #<_index_>";
+      return template.replace(/<([^>]+)>/g, (placeholder, column) =>
+        column === "_index_"
+          ? String(exampleIndex)
+          : values.has(column)
+            ? values.get(column)
+            : placeholder,
       );
-      return expandedName;
     });
   });
   if (scenarioTitles.length === 0) {
@@ -155,6 +179,11 @@ export function createCheckpoint({ source, sourcePath, scenarioTitle, targetLine
     targetStep: target.trim(),
     isFinalStep: selected.scenario.steps.at(-1) === targetStep,
     isOutline: selected.scenario.keyword.includes("Outline"),
+    scenarioTitlePath: [
+      feature.name,
+      ...(selected.parent === feature ? [] : [selected.parent.name]),
+      selected.scenario.name,
+    ],
     scenarioTitles,
     sourceLocation: `${relativeSource}:${targetLine}`,
     feature: `${sourceSegments(lines, feature, { ...selected, targetLine }).trimEnd()}\n`,
