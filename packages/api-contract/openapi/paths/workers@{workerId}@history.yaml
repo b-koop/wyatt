@@ -2,6 +2,7 @@ parameters:
 - $ref: ../components/parameters/common.yaml#/WorkerId
 get:
   operationId: listWorkerHistory
+  x-experimental: true
   tags:
   - Worker changes
   summary: List a worker's history

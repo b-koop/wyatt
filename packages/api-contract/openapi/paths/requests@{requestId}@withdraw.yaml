@@ -2,6 +2,7 @@ parameters:
 - $ref: ../components/parameters/common.yaml#/RequestId
 post:
   operationId: withdrawRequest
+  x-experimental: true
   tags:
   - Requests
   summary: Withdraw a request

@@ -3,6 +3,7 @@ parameters:
 - $ref: ../components/parameters/common.yaml#/ChangeId
 post:
   operationId: cancelWorkerChange
+  x-experimental: true
   tags:
   - Worker changes
   summary: Cancel a change before it takes effect

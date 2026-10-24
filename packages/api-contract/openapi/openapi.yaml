@@ -1,27 +1,29 @@
 openapi: 3.1.0
 info:
   title: Wyatt API
-  version: 1.0.0-draft.1
-  summary: Integration API for the Wyatt HR/ERP service.
+  version: 0.1.0-experimental
+  summary: Integration API for the Wyatt HR/ERP service (experimental).
   description: |
     The Wyatt API is for **integrations**: payroll and benefits providers, identity sync,
-    supplier portals and other systems that exchange records with a Wyatt tenant.
+    supplier portals and other systems that exchange records with a Wyatt organization.
     The Wyatt web UI does not use this API; both call the same application layer.
 
-    **Status: draft.** Resources and conventions will be refined as integrations become concrete.
-    Breaking changes are allowed until `1.0.0`.
+    **Status: experimental.** Every operation is marked `x-experimental: true`. Resources, fields and conventions
+    may change or be removed without notice or a version bump. Don't build production integrations on it yet.
+    Operations will be promoted to stable one group at a time; stable operations then only change additively.
 
     ## Conventions
 
-    - **Tenant**: every credential belongs to exactly one tenant. There is no tenant in the URL.
+    - **Organization**: every credential belongs to exactly one organization. There is no organization in the URL.
     - **Authority**: OAuth scopes limit what a client may call. Within a scope, the client's
       assigned authority (for example, specific org units) further limits which records it sees or changes.
-      Records outside that authority return `404`, not `403`, so their existence isn't disclosed.
+      A record that exists but is outside that authority returns `403` with `code: outside_authority` and a
+      `howToRequest` pointer, and never any of the record's data. `404` means the record doesn't exist.
     - **Restricted fields**: fields the caller may not see are omitted and listed in `access.restrictedFields`
       with a privacy-safe reason.
     - **Dates**: calendar dates are `YYYY-MM-DD` and have no time zone. Timestamps are RFC 3339 with an offset.
     - **Effective dating**: workforce records change over time. Reads accept `asOf` (default: today in the
-      tenant's time zone). Changes carry `effectiveFrom` and may be future-dated.
+      organization's time zone). Changes carry `effectiveFrom` and may be future-dated.
     - **Business acceptance is not HTTP success.** A `202 Accepted` means the request was recorded and is
       waiting for approval, review or a downstream handoff. Check the returned `state`.
     - **Idempotency**: every `POST` requires an `Idempotency-Key`. Repeating a key with the same body returns
@@ -38,6 +40,7 @@ info:
 servers:
   - url: https://api.wyatt.example/v1
     description: Production (placeholder host)
+x-experimental: true
 security:
   - oauth2: []
 tags:
@@ -116,7 +119,7 @@ components:
     oauth2:
       type: oauth2
       description: |
-        OAuth 2.0 client credentials. Each client belongs to one tenant and is granted scopes and an authority scope
+        OAuth 2.0 client credentials. Each client belongs to one organization and is granted scopes and an authority scope
         (for example, specific org units). **Draft:** the final client-authentication method is still open (ADR 0005).
       flows:
         clientCredentials:

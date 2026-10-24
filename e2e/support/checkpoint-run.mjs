@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const args = process.argv.slice(2);
 if (args[0] === "--") args.shift();
 const [sourcePathArg, scenarioTitle, targetLineArg, projectArg] = args;
-const project = projectArg === "ui" ? "app" : projectArg === "service" ? "service" : undefined;
+const project = projectArg === "ui" ? "ui" : projectArg === "service" ? "service" : undefined;
 if (!sourcePathArg || !scenarioTitle || !targetLineArg || !project) {
   console.error("Usage: pnpm checkpoint -- <feature-path> <scenario-title> <target-line> <ui|service>");
   process.exit(2);

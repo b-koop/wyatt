@@ -1,0 +1,1 @@
+{"name":"@wyatt/auth-providers","version":"0.1.0","private":true,"type":"module","exports":{".":{"types":"./src/index.ts","default":"./src/index.ts"},"./dev":{"types":"./src/dev.ts","default":"./src/dev.ts"}},"dependencies":{"@wyatt/auth":"workspace:*","@wyatt/kernel":"workspace:*"}}

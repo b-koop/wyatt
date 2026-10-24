@@ -1,8 +1,8 @@
 # Wyatt
 
-A white-label, multi-tenant HR/ERP service. Tenants can change Wyatt's look and its words. The business behaviour comes from the Gherkin specs in `e2e/features/`, one folder per area and one file per persona.
+A white-label, multi-organization HR/ERP service. Organizations can change Wyatt's look and its words. The business behaviour comes from the Gherkin specs in `e2e/features/`, one folder per area and one file per persona.
 
-> **Status: restructuring.** pnpm workspaces are active; the Next.js app lives in `apps/web`, and the theme and presentational components live in `packages/ui`. Platform packages, domain modules, the service composition root, and boundary enforcement remain roadmap work. The architecture below is the target; progress is tracked in the [Roadmap](#roadmap). Detailed reasoning lives in [`docs/architecture.md`](docs/architecture.md) and the decision records in [`docs/adr/`](docs/adr). Review findings are in [`docs/reviews/`](docs/reviews).
+> **Status: Phase 0 restructuring.** pnpm workspaces are active; the Next.js app lives in `apps/web`, and the theme and presentational components live in `packages/ui`. Platform foundations and service composition are being established; business modules are added only when implemented, not as placeholders. The architecture below is the target; progress is tracked in the [Roadmap](#roadmap). Detailed reasoning lives in [`docs/architecture.md`](docs/architecture.md) and the decision records in [`docs/adr/`](docs/adr). Review findings are in [`docs/reviews/`](docs/reviews).
 
 ---
 
@@ -25,13 +25,13 @@ Wyatt is an **isolated (modular) monolith**: one deployable service built from m
                         ▼                                ▼
                 ┌──────────────── packages/service ─────────────────┐       ┌──── packages/ui ────┐
                 │ composition root: createWyatt(adapters)           │       │ theme + components  │
-                │ wires modules, opens tenant transactions,         │       │ (presentational,    │
+                │ wires modules, opens organization transactions,         │       │ (presentational,    │
                 │ runs the approval gate and the outbox             │       │  no data, no logic) │
                 └───────┬───────────────────────────────────────────┘       └─────────────────────┘
                         ▼                                                          ▲
                 ┌──────────── packages/modules/* ────────────┐                     │ apps/web renders
-                │ workforce · lifecycle · pay · …            │                     │ view models with it
-                │ domain → application → infrastructure      │
+                │ implemented modules only; domain →         │                     │ view models
+                │ application → infrastructure               │
                 └───────┬────────────────────────────────────┘
                         ▼
                 ┌──────────── packages/platform/* ───────────┐
@@ -39,15 +39,16 @@ Wyatt is an **isolated (modular) monolith**: one deployable service built from m
                 └────────────────────────────────────────────┘
 ```
 
-Imports only go **downwards**. Nothing in a lower layer imports anything above it.
+Imports follow the dependency rules below: the service composes modules and platform adapters; the service wrapper owns each transaction/unit of work (UoW). Contracts are independent, dependency-free leaf packages.
 
 | Layer | What lives there | May import | Must not import |
 |---|---|---|---|
-| `apps/web` | Routes, screens, view-model mappers, server actions, `/api/v1` handlers, i18n wiring | `service`, `ui`, module **contracts**, `kernel`, `auth` | module internals, `db`, Drizzle |
-| `apps/worker` | Background process: outbox, scheduled jobs | `service`, `kernel` | React, Next, `ui` |
-| `packages/service` | The monolith itself. `createWyatt()` wires every module to its adapters and exposes `wyatt.<module>.<command>(ctx, input)` | modules, platform | React, Next, `ui` |
-| `packages/modules/*` | One business area each (catalogue below) | own code, `kernel`, other modules' **contracts** | other modules' internals, React, Next, `ui` |
-| `packages/platform/*` | Shared building blocks with no business rules | each other (downwards only) | modules, React, Next |
+| `apps/web` | Routes, screens, view-model mappers, server actions, `/api/v1` handlers, i18n wiring | `service`, `ui`, module **contracts**, public platform APIs | module internals, `db`, Drizzle |
+| `apps/worker` | Background process: claims platform jobs/outbox/deliveries and dispatches registered handlers | `service`, `kernel`, worker claim API | React, Next, `ui` |
+| `packages/service` | `createWyatt()` composition root; validates adapters, binds transaction-scoped ports, owns organization transaction/UoW, approval gate and outbox | modules, platform, contracts | React, Next, `ui` |
+| `packages/modules/*` | Implemented business areas only | own code, `kernel`, dependency-free contract leaves | other modules' internals, React, Next, `ui` |
+| `packages/contracts/*` | Public module commands, queries, events and identifiers | no runtime/package dependencies | all implementation packages |
+| `packages/platform/*` | Shared building blocks with no business rules | downward/platform dependencies | modules, React, Next |
 | `packages/ui` | vanilla-extract theme and presentational components | `theme-core` | modules, `service`, data fetching |
 
 ### Inside every module
@@ -75,7 +76,7 @@ Contracts are separate **leaf packages**. Modules can then subscribe to each oth
 |---|---|---|
 | **Read** another module's data | A port in the reader's `ports.ts`, wired by the service to the other module's public query | onboarding reads a worker's start date |
 | **Change** something in another module | Publish a **domain event** to the transactional outbox; the other module reacts | `workforce.WorkerEngaged` → lifecycle creates onboarding tasks |
-| **Ask for an approval** | The **approval gate**: the one synchronous cross-module write. It opens a workflow request inside the same transaction; the decision comes back as `workflow.RequestDecided` | a reporting-line change returns `pending_approval` |
+| **Ask for an approval** | Subject owns its state machine; workflow owns requests/routing/decisions. `ApprovalGate` is the sole synchronous cross-module write; same organization UoW, decision returns as `workflow.RequestDecided`. Use `requests.submit` / `requests.decide`; requester/submitter self-approval is forbidden. Phase 1 adds the minimal request/decision capability. | subject change awaits workflow decision |
 | **Report across modules** | `analytics` builds read models from events and each module's bulk export queries | headcount as of a date |
 
 There are no cross-module database joins or foreign keys. Modules refer to each other by id only.
@@ -86,21 +87,21 @@ There are no cross-module database joins or foreign keys. Modules refer to each 
 
 | Package | Owns |
 |---|---|
-| `@wyatt/kernel` | `ExecutionContext` (tenant, principal, clock), `Result` and error codes, ids, effective dating types, event envelope, the `JobRunner` port |
-| `@wyatt/db` | Drizzle client, `withTenant()` (row-level security), outbox and inbox tables, database roles and policy helpers |
-| `@wyatt/auth` | Provider-neutral `Principal`, `SessionAuth`, `ClientAuth` ports ([ADR 0010](docs/adr/0010-authentication-oauth.md)) |
-| `@wyatt/auth-providers` | One file per identity provider: Google, Entra ID, Okta, generic OIDC/SAML, dev login |
-| `@wyatt/auth-adapter-better-auth` | The **only** code that imports Better Auth: sign-in, per-tenant SSO, and the OAuth server for API clients |
-| `@wyatt/i18n` | Message catalogues and tenant terminology overrides (no React, so notifications can use them) |
-| `@wyatt/theme-core` | Tenant theme schema and contrast validation, shared by `ui` and `tenancy` |
-| `@wyatt/ui` | vanilla-extract theme (today's `theme/`) and components |
+| `@wyatt/kernel` | Organization ID/principal/clock `ExecutionContext`, typed `Result` and errors, ids, effective-date types, versioned event envelope, `JobRunner` port |
+| `@wyatt/db` | Drizzle client, service-owned `withOrganization()` transaction binding, platform outbox/inbox/job/delivery tables, migration/role/policy tooling |
+| `@wyatt/auth` | Provider-neutral `Principal`, `SessionAuth`, `ClientAuth`, provider definition and principal-to-context ports ([ADR 0010](docs/adr/0010-authentication-oauth.md)) |
+| `@wyatt/auth-providers` | Provider definitions/registry, including development identity for local and test use |
+| `@wyatt/auth-adapter-better-auth` | Dedicated Phase 1 adapter; the only code allowed to import Better Auth |
+| `@wyatt/i18n` | Framework-free messages and organization terminology (no React) |
+| `@wyatt/theme-core` | Pure organization theme schema, validation and contrast findings |
+| `@wyatt/ui` | vanilla-extract token mapping, CSS generation, inline variables, pre-paint script and components |
 | `@wyatt/api-contract` | OpenAPI 3.1 spec for `/api/v1` (contract-first, all experimental) |
 
 **Platform modules** (have data, but serve every business area):
 
 | Module | Owns |
 |---|---|
-| `tenancy` | Tenants, settings, jurisdictions in use, approval policies, theme and terminology config |
+| `organization` | Organizations, settings, jurisdictions in use, approval policies, theme and terminology config |
 | `access` | Wyatt's own roles, grants and authority scopes (self, team, org unit), resolved into the request context |
 | `workflow` | Requests, routing, assignees, decisions: the approval gate |
 | `integrations` | Partners, data-sharing permissions, exchanges/transfers, webhooks (experimental; redesign pending) |
@@ -136,10 +137,9 @@ Some spec folders don't map one-to-one to a module. In those cases scenarios are
 
 These come from the `back-end-and-legal.md` notes in each spec folder. Each rule has exactly one home:
 
-- **Tenancy.** Every call carries the tenant in its context. Every tenant table has `tenant_id`, with forced row-level security, so a missing filter can't leak data.
+- **Organization.** Every call carries the organization in its context. Every organization table has `organization_id`, with forced row-level security, so a missing filter can't leak data.
 - **Authority.** Each command declares the permission it needs. Scope, data category and purpose are checked in the application layer, along with separation of duties (nobody approves their own request). The UI only *reflects* `capabilities`.
-- **Effective dating.** Changes take an effective date and may be future-dated. Corrections are separate from changes. History is stored bitemporally (ADR 0009, planned).
-- **Evidence.** Each change records its source, submitter, approver, decision date and effective date. Access to personal data is logged separately in `audit`.
+- **Effective dating.** Approved changes are materialized with valid-time `date` ranges and system-time `tstzrange`; corrections append and retain superseded rows (ADR 0009).
 - **Retention and privacy.** Each record type declares its purpose and retention period. Legal holds block deletion, and erasure is an event every module must handle.
 - **Jurisdiction.** Unknown jurisdiction → an explicit `requires_review` outcome, never a guess.
 - **Handoffs.** "Recorded" never means "done downstream". Handoffs to payroll, access and other areas carry their own status.
@@ -150,7 +150,7 @@ These come from the `back-end-and-legal.md` notes in each spec folder. Each rule
 | App | Role |
 |---|---|
 | `apps/web` | The Next.js app. It turns the session or token into an `ExecutionContext`, calls one command or query, and maps the `Result` to a view model (UI) or a response (`/api/v1`). It holds no business rules. |
-| `apps/worker` | Runs the background jobs: outbox dispatch, scheduled changes taking effect, deadline sweeps, housekeeping. Jobs go through the `JobRunner` port, so the hosting choice (containers with pg-boss, or serverless) can be made later. See the [job inventory](docs/architecture.md#12-background-job-inventory). |
+| `apps/worker` | Claims platform work rows and dispatches registered handlers. Failed deliveries retry at most 10 times with exponential delays from 1 second to 15 minutes; the tenth failure persists dead-letter state. Hosting/job-runner choice is deferred; work uses the `JobRunner` port. |
 
 ### Target repository layout
 
@@ -158,21 +158,21 @@ These come from the `back-end-and-legal.md` notes in each spec folder. Each rule
 wyatt/
 ├─ apps/
 │  ├─ web/                    Next.js 16 – rendering and transport only
-│  └─ worker/                 background jobs
+│  └─ worker/                 Node worker; hosting/job-runner choice deferred
 ├─ packages/
-│  ├─ platform/               kernel, db, auth, auth-providers, auth-adapters/*, i18n, theme-core
-│  ├─ contracts/              <module>-contracts (leaf packages)
-│  ├─ modules/                one package per module
-│  ├─ service/                composition root
-│  ├─ ui/                     theme and components
+│  ├─ platform/               kernel, db, auth, auth-providers, i18n, theme-core, auth-adapters/*
+│  ├─ contracts/              dependency-free leaf public module contracts
+│  ├─ modules/                implemented packages only; no placeholders
+│  ├─ service/                transaction-owning composition root
+│  ├─ ui/                     vanilla-extract rendering and components
 │  └─ api-contract/           OpenAPI spec
 ├─ e2e/
-│  ├─ features/               Gherkin: top level = UI features, <domain>/ = specs
-│  ├─ steps/service/          steps that drive the service in-process (most scenarios)
-│  ├─ steps/ui/               steps that drive the browser
-│  └─ support/                fixtures, test tenants, builders
+│  ├─ features/
+│  ├─ steps/service/          in-process service project
+│  ├─ steps/ui/               browser project
+│  └─ support/
 ├─ docs/                      architecture, ADRs, reviews
-└─ tooling/                   shared tsconfig, eslint, dependency-cruiser rules
+└─ tooling/                   shared config and boundary rules
 ```
 
 ### How the boundaries are enforced
@@ -181,11 +181,10 @@ wyatt/
 - **`package.json#exports`:** only public entry points resolve, so deep imports fail.
 - **dependency-cruiser:**
   - imports follow the layer rules;
-  - modules, kernel, db and service never import React, Next or vanilla-extract;
-  - only `auth-adapters/*` import auth libraries;
-  - `'use client'` files can't reach the service.
-- **`import 'server-only'`** guards `apps/web/src/server/*`.
-- **Database:** Postgres row-level security, with a catalog test that every module table has a forced policy.
+  - package imports follow the layer rules; modules, kernel, db and service never import React, Next or vanilla-extract;
+  - only the dedicated Better Auth adapter imports Better Auth; `'use client'` files can't reach service or modules;
+  - `'import server-only'` is confined to `apps/web/src/server/*`;
+  - PostgreSQL roles separate migrations (`wyatt_owner`), organization-scoped DML (`wyatt_app`), and platform-work claiming (`wyatt_worker`); forced RLS fails closed without `app.organization_id`.
 
 ---
 
@@ -193,9 +192,9 @@ wyatt/
 
 | Phase | Goal | Done when |
 |---|---|---|
-| **0 – Restructure** | Move to the target layout with no behaviour change | pnpm workspaces; Next app in `apps/web`; theme in `packages/ui` (proved by a `.css.ts` build spike first); `kernel`, `db`, `service`, `auth` skeletons; dependency rules in CI; ADRs for the approval gate, background work and temporal records accepted |
-| **1 – First slice: workforce** | One module end to end | Workforce module plus minimal `workflow` requests and approvals; `access` with authority scopes; Better Auth with the dev provider; service-level steps for the `workforce-records` specs; screens; `/api/v1` workers endpoints |
-| **2 – Collaboration** | Modules working together | Outbox and worker app; `lifecycle` reacting to engagement and separation; failed handoffs surfaced; `notifications`; integrations redesign |
+| **0 – Restructure** | Move to the target layout with no behaviour change | workspace and platform/service foundations; enforced boundaries; accepted ADRs 0007–0009; no placeholder modules |
+| **1 – First slice: workforce** | One module end to end | Workforce plus minimal workflow requests/decisions, access authority, service/UI/API slice |
+| **2 – Collaboration** | Modules working together | outbox and worker dispatch; lifecycle reactions; failed handoffs surfaced |
 | **3+ – Remaining modules** | Breadth | In dependency order: agreements → time → pay → benefits → …, with `@important` scenarios as the tiebreaker |
 
 ## Decisions so far
@@ -204,14 +203,15 @@ wyatt/
 |---|---|
 | Isolated monolith in pnpm workspaces; Turborepo later if needed | [ADR 0001](docs/adr/0001-modular-monolith-pnpm-workspaces.md) |
 | Business logic and UI in separate packages, enforced | [ADR 0002](docs/adr/0002-separate-business-logic-from-ui.md) |
-| Postgres + Drizzle, schema per module, row-level security | [ADR 0003](docs/adr/0003-postgres-drizzle-tenancy.md) |
+| Postgres + Drizzle, schema per module, row-level security | [ADR 0003](docs/adr/0003-postgres-drizzle-organization.md) |
 | Contracts and outbox events between modules | [ADR 0004](docs/adr/0004-module-communication.md) |
 | Contract-first API; **the whole API is experimental for now**; `403` outside authority | [ADR 0005](docs/adr/0005-api-surface.md) |
 | Specs run at service level, UI features in the browser | [ADR 0006](docs/adr/0006-testing-strategy.md) |
 | OAuth 2.0 / OIDC behind isolated ports and adapters; Better Auth | [ADR 0010](docs/adr/0010-authentication-oauth.md) |
-| **Deferred:** hosting and job runner (containers + pg-boss vs serverless) | [architecture §11](docs/architecture.md#11-open-questions) |
-
-Still to write (from the [review](docs/reviews/2026-10-22-architecture-api-review.md)): ADR 0007 approval gate, ADR 0008 background work and database roles, ADR 0009 temporal records.
+| Approval gate: subject-owned state, workflow requests/decisions | [ADR 0007](docs/adr/0007-approval-gate.md) |
+| Database roles, forced RLS and background work/retries | [ADR 0008](docs/adr/0008-database-roles-background-work.md) |
+| Append-only corrections and bitemporal materialized records | [ADR 0009](docs/adr/0009-bitemporal-records.md) |
+| **Deferred:** worker-host/job-runner product choice | architecture §11 (open questions) |
 
 ---
 
@@ -223,26 +223,25 @@ pnpm install
 pnpm dev                                 # http://localhost:3000
 ```
 
-**Styling.** vanilla-extract with the white-label theme in `packages/ui/theme/` (see [`packages/ui/README.md`](packages/ui/README.md)), imported through `@wyatt/ui/theme/*` exports. `apps/web/src/app/layout.tsx` imports the layer definitions first, then the base theme, and injects the active tenant's `<style>` (tenant chosen in `apps/web/src/lib/tenant.ts`). The Next.js config is in `apps/web/next.config.ts`.
+**Styling.** vanilla-extract theme rendering and components live in `packages/ui`; pure organization theme schema, validation and contrast functions live in `packages/platform/theme-core`. Import UI features through `@wyatt/ui` and styles/assets through declared package exports. `apps/web/src/app/layout.tsx` loads the layer and base styles, then injects the active organization's compiled stylesheet. The Next.js config is in `apps/web/next.config.ts`.
 
-**Tests and behavior specs.** Gherkin in `e2e/features/` is the behavior contract. The intended test layers are package-level unit tests for domain/application logic, service-level domain specs that exercise the composed service, and a small browser suite for user-facing flows. See [ADR 0006](docs/adr/0006-testing-strategy.md).
-
-The current Playwright harness has two projects: `app` runs top-level feature files (`e2e/features/*.feature`) in Desktop Chrome, and `service` discovers domain feature files (`e2e/features/*/**/*.feature`) without launching a browser. Domain step definitions are not yet wired to the in-process service; unimplemented scenarios are skipped in regular runs, while checkpoint runs fail generation if the requested prefix contains an unimplemented step.
+**Tests and behavior specs.** `pnpm check` runs web lint/typecheck/build, package tests, dependency-boundary checks and `pnpm api:check`. The Playwright BDD harness has `service` and `ui` projects: `service` discovers domain scenarios without a browser/web server and skips unimplemented steps; `ui` runs top-level app-shell scenarios in the browser. Gherkin in `e2e/features/` remains the behavior contract. Checkpoint runs fail generation if the requested prefix contains an unimplemented step.
 
 ```bash
-pnpm exec playwright install chromium                  # once per machine
-pnpm test:e2e                                          # generate and run both projects
-pnpm test:e2e:app                                      # top-level app features only
-pnpm bddgen && pnpm exec playwright test --project=service # domain feature files only
-pnpm test:e2e:ui                                       # Playwright UI mode
-pnpm test:e2e:report                                   # open the last HTML report
+pnpm exec playwright install chromium                         # once per machine
+pnpm test:e2e                                                  # generate and run both projects
+pnpm test:e2e:app                                               # top-level UI features
+pnpm bddgen && pnpm exec playwright test --project=service     # domain specifications
+pnpm check                                                     # lint, types, boundaries, tests, build, API contract
+docker compose up -d postgres
+DATABASE_URL=postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt pnpm db:migrate
+DATABASE_OWNER_URL=postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt DATABASE_APP_URL=postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt pnpm --filter @wyatt/db test
+WORKER_DATABASE_URL=postgres://wyatt_worker:wyatt_worker_local@localhost:5432/wyatt DATABASE_URL=postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt pnpm --filter @wyatt/worker test
+```
 ```
 
-- **App features:** top-level files in `e2e/features/`; their steps must be implemented.
-- **Domain specs:** files in `e2e/features/<domain>/`; scenarios with unimplemented steps are skipped so the report shows remaining coverage.
-- **Steps:** `e2e/steps/` definitions import `Given`/`When`/`Then` from `e2e/support/fixtures.ts` and match step text, not the Gherkin keyword.
-- **Planned unit tests:** each package's `test/` folder, focused on domain/application behavior with in-memory ports; this is not yet a configured root test command.
-- **Planned service specs:** domain scenarios should call the service in-process against Postgres, reserving browser tests for a few focused UI journeys.
+- **UI features:** top-level files in `e2e/features/`; their steps live in `e2e/steps/ui/`.
+- **Domain specs:** files in `e2e/features/<domain>/`; implementations belong in `e2e/steps/service/` and call `createWyatt()` in-process.
 
 **API contract.**
 

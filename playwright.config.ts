@@ -10,9 +10,10 @@ const serviceFeatures = checkpointFeature ?? "e2e/features/*/**/*.feature";
 const checkpointOutputDir = process.env.WYATT_BDD_CHECKPOINT_OUTPUT;
 const CI = !!process.env.CI;
 
-// Step definitions and fixtures are shared by both projects.
+// UI features use browser steps; domain scenarios are in-process service specs.
 const steps = ["e2e/support/**/*.ts", "e2e/steps/**/*.ts"];
 
+const serviceOnly = process.argv.includes("--project=service") || (process.argv.includes("--project") && process.argv.includes("service"));
 export default defineConfig({
   fullyParallel: true,
   forbidOnly: CI,
@@ -29,12 +30,11 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    // The app project drives top-level UI features; every step must be implemented.
     {
       ...defineBddProject({
-        name: "app",
+        name: "ui",
         features: appFeatures,
-        ...(checkpointOutputDir ? { outputDir: path.join(checkpointOutputDir, "app") } : {}),
+        ...(checkpointOutputDir ? { outputDir: path.join(checkpointOutputDir, "ui") } : {}),
         steps,
         ...(checkpointFeature ? { missingSteps: "fail-on-gen" as const } : {}),
       }),
@@ -53,7 +53,7 @@ export default defineConfig({
       use: {},
     },
   ],
-  webServer: process.env.BASE_URL
+  webServer: serviceOnly || process.env.BASE_URL
     ? undefined
     : {
         command: CI ? "pnpm build && pnpm start" : "pnpm dev",

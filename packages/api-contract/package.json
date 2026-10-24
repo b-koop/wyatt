@@ -1,0 +1,6 @@
+{
+  "name": "@wyatt/api-contract",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Experimental OpenAPI 3.1 contract for the Wyatt API"
+}

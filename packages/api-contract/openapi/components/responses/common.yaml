@@ -11,13 +11,15 @@ Unauthorized:
     application/problem+json:
       schema: { $ref: '../schemas/common.yaml#/Problem' }
 Forbidden:
-  description: The client lacks the scope for this operation.
+  description: |
+    The client lacks the scope for this operation (`code: insufficient_scope`), or the record exists but is outside
+    the client's authority (`code: outside_authority`). The body never contains the record's data.
   headers: { X-Request-Id: { $ref: '#/_headers/RequestId' } }
   content:
     application/problem+json:
-      schema: { $ref: '../schemas/common.yaml#/Problem' }
+      schema: { $ref: '../schemas/common.yaml#/ForbiddenProblem' }
 NotFound:
-  description: The resource doesn't exist, or it is outside the client's authority (not disclosed).
+  description: The resource doesn't exist.
   headers: { X-Request-Id: { $ref: '#/_headers/RequestId' } }
   content:
     application/problem+json:

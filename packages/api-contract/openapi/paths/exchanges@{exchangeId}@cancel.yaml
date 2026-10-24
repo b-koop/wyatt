@@ -2,6 +2,7 @@ parameters:
 - $ref: ../components/parameters/common.yaml#/ExchangeId
 post:
   operationId: cancelExchange
+  x-experimental: true
   tags:
   - Exchanges
   summary: Cancel an exchange

@@ -2,6 +2,7 @@ parameters:
 - $ref: ../components/parameters/common.yaml#/PositionId
 get:
   operationId: getPosition
+  x-experimental: true
   tags:
   - Positions
   summary: Get a position

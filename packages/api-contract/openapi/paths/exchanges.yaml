@@ -1,5 +1,6 @@
 get:
   operationId: listExchanges
+  x-experimental: true
   tags:
   - Exchanges
   summary: List exchanges

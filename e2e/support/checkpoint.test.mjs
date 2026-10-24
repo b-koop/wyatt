@@ -78,7 +78,7 @@ const args = process.argv.slice(2);
 if (args.includes("test")) {
   const path = require("node:path");
   const feature = process.env.WYATT_BDD_CHECKPOINT_FEATURE;
-  const selectedFile = path.resolve(process.env.WYATT_BDD_CHECKPOINT_OUTPUT, "app", feature + ".spec.js");
+  const selectedFile = path.resolve(process.env.WYATT_BDD_CHECKPOINT_OUTPUT, "ui", feature + ".spec.js");
   const selected = args.includes(selectedFile) ? ["Process first", "Process next"] : [];
   console.log(JSON.stringify({ selected, selectedFile }));
   process.exitCode = selected.length === 2 ? 0 : 1;
@@ -122,7 +122,7 @@ if (args.includes("bddgen")) {
 if (args.includes("test")) {
   const path = require("node:path");
   const feature = process.env.WYATT_BDD_CHECKPOINT_FEATURE;
-  const selectedFile = path.resolve(process.env.WYATT_BDD_CHECKPOINT_OUTPUT, "app", feature + ".spec.js");
+  const selectedFile = path.resolve(process.env.WYATT_BDD_CHECKPOINT_OUTPUT, "ui", feature + ".spec.js");
   const selected = args.includes(selectedFile)
     ? ["Action first", "Action next", "Comment third", "Comment fourth"]
     : [];
@@ -200,7 +200,7 @@ test("checkpoint CLI recognizes a target that ends its Rule before another Rule"
     "original-scenario",
     "original-scenario",
   ]);
-  assert.match(result.evidence.commands[3].args.at(-1), /\/generated\/original-scenario\/app\/e2e\/features\/\.checkpoint-[^/]+\/original\.feature\.spec\.js$/);
+  assert.match(result.evidence.commands[3].args.at(-1), /\/generated\/original-scenario\/ui\/e2e\/features\/\.checkpoint-[^/]+\/original\.feature\.spec\.js$/);
 });
 
 test("checkpoint CLI records a later spawn failure with its command and phase", async () => {
@@ -223,7 +223,7 @@ if (process.argv.includes("bddgen")) {
   assert.notEqual(result.evidence.exitCode, 0);
   const failed = result.evidence.commands.find(({ exitCode }) => exitCode !== 0);
   assert.equal(failed.phase, "checkpoint");
-  assert.match(failed.args.at(-1), /\/generated\/checkpoint\/app\/e2e\/features\/\.checkpoint-[^/]+\/checkpoint\.feature\.spec\.js$/);
+  assert.match(failed.args.at(-1), /\/generated\/checkpoint\/ui\/e2e\/features\/\.checkpoint-[^/]+\/checkpoint\.feature\.spec\.js$/);
   assert.match(failed.error, /spawn pnpm ENOENT/);
 });
 const feature = `@ui\nFeature: Example\n  Background:\n    Given shared setup\n\n  Scenario: First context\n    Given I prepare\n    When I repeat this\n    Then I assert it\n    And later behavior\n\n  Scenario: Second context\n    Given another setup\n    When I repeat this\n    Then another assertion\n`;

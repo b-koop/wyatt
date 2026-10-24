@@ -23,7 +23,7 @@ Limit:
 AsOf:
   name: asOf
   in: query
-  description: Return the record as effective on this date. Defaults to today in the tenant's time zone.
+  description: Return the record as effective on this date. Defaults to today in the organization's time zone.
   schema: { type: string, format: date }
 OrgUnitId:
   name: orgUnitId

@@ -6,6 +6,19 @@ Feature: Contractor onboarding
 
   Rule: Contractor onboarding steps depend on the agreed engagement or applicable jurisdiction.
 
+    @actor_contractor @process_workforce_record @operation_create @condition_country_specific @jurisdiction_us @coverage_unknown
+    Scenario: Start United States contractor onboarding
+      # Flow stub only. This does not decide classification or establish a universal required-field list.
+      Given an organization has approved a contractor engagement in the United States
+      And the engagement's work state and start date are recorded
+      When the contractor starts onboarding
+      Then Wyatt creates a pending contractor onboarding record
+      And Wyatt shows the applicable engagement, tax, and reporting tasks with their owner and status
+      And Wyatt explains why each sensitive field or document is requested
+      And the organization retains responsibility for the worker-classification decision
+      # Research: request Form W-9 only when needed for payer information reporting; determine state-specific fields and deadlines before automating.
+      # Sources: https://www.irs.gov/forms-pubs/about-form-w-9 ; https://www.irs.gov/businesses/small-businesses-self-employed/employee-common-law-employee ; https://ocsp.acf.hhs.gov/irg/irgpdf.pdf?addrClassType=EMP&addrType=NHR&geoType=OGP&groupCode=EMP
+
     @actor_people_ops @process_agreement @operation_create @coverage_suggested
     Scenario: Prepare an agreement for a contractor engagement
       # Process source: human-capital process categories are broad; this is not proof of a software agreement workflow. [APQC Cross-Industry PCF, Version 8.0](https://www.apqc.org/resource-library/resource-listing/apqc-process-classification-framework-pcf-cross-industry-pdf-13); [IRS worker classification](https://www.irs.gov/businesses/small-businesses-self-employed/independent-contractor-self-employed-or-employee)

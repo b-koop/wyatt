@@ -1,5 +1,6 @@
 get:
   operationId: listPositions
+  x-experimental: true
   tags:
   - Positions
   summary: List positions
@@ -53,6 +54,7 @@ get:
       $ref: ../components/responses/common.yaml#/TooManyRequests
 post:
   operationId: createPosition
+  x-experimental: true
   tags:
   - Positions
   summary: Create a position

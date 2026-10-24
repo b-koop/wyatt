@@ -2,6 +2,7 @@ parameters:
 - $ref: ../components/parameters/common.yaml#/WorkerId
 post:
   operationId: correctWorkerRecord
+  x-experimental: true
   tags:
   - Worker changes
   summary: Correct an inaccurate value

@@ -32,9 +32,9 @@ export class AppShell {
     }, name);
   }
 
-  /** Raw value a token is given inside the tenant <style> block (undefined if the tenant doesn't set it). */
-  async tenantValue(name: `--wy-${string}`) {
-    const css = await this.page.locator("style#wy-tenant").textContent();
+  /** Raw value a token is given inside the organization <style> block (undefined if the organization doesn't set it). */
+  async organizationValue(name: `--wy-${string}`) {
+    const css = await this.page.locator("style#wy-organization").textContent();
     return css?.match(new RegExp(`:root\\{[^}]*${name}:([^;}]+)`))?.[1];
   }
 }
