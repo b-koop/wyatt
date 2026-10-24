@@ -26,10 +26,10 @@ const relativeSource = path.relative(root, sourcePath).split(path.sep).join("/")
 const sourceLines = (await readFile(sourcePath, "utf8")).split(/\r?\n/);
 const verifiesOriginal = checkpoint.isFinalStep;
 function titlePattern(checkpoint) {
-  const escape = (title) => title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const titlePath = checkpoint.scenarioTitlePath.map(escape).join(" › ");
+  const component = (title) => `${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\s+@[^\\s]+)*`;
+  const titlePath = checkpoint.scenarioTitlePath.map(component).join(" › ");
   const alternatives = checkpoint.scenarioTitles.map((title) =>
-    `(?:^|\\s)${titlePath}${checkpoint.isOutline ? ` › ${escape(title)}` : ""}$`,
+    `(?:^|\\s)${titlePath}${checkpoint.isOutline ? ` › ${component(title)}` : ""}$`,
   );
   return `(?:${alternatives.join("|")})`;
 }
