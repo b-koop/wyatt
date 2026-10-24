@@ -53,7 +53,7 @@ async function runCheckpoint({ feature, title, target, pnpmScript }) {
   }
 }
 
-test("checkpoint CLI selects every expanded outline example despite regex characters", async () => {
+test("checkpoint CLI selects every expanded outline example without matching prefixed scenarios", async () => {
   const source = `Feature: Selection
 
   Scenario Outline: Process (<item>?)
@@ -75,11 +75,10 @@ test("checkpoint CLI selects every expanded outline example despite regex charac
 const args = process.argv.slice(2);
 if (args.includes("test")) {
   const titles = [
-    "Scenario Outline: Process (first?)",
-    "Scenario Outline: Process (next?)",
-    "Scenario Outline: Process payments",
-    "Scenario Outline: Process (next?) extra",
-    "Scenario: Process (first?)",
+    "Process (first?)",
+    "Process (next?)",
+    "Process payments",
+    "Process (next?) extra",
   ];
   const pattern = args[args.indexOf("--grep") + 1];
   const selected = titles.filter((title) => new RegExp(pattern).test(title));
@@ -89,7 +88,7 @@ if (args.includes("test")) {
   });
   assert.equal(result.code, 0, `${result.stderr}\n${result.stdout}`);
   const selection = JSON.parse(result.stdout.match(/\{"pattern".+\}/)?.[0] ?? "null");
-  assert.deepEqual(selection.selected, ["Scenario Outline: Process (first?)", "Scenario Outline: Process (next?)"]);
+  assert.deepEqual(selection.selected, ["Process (first?)", "Process (next?)"]);
   assert.equal(result.evidence.commands[1].phase, "checkpoint");
 });
 
@@ -144,7 +143,7 @@ if (process.argv.includes("bddgen")) {
   assert.equal(failed.phase, "checkpoint");
   assert.deepEqual(
     failed.args,
-    ["exec", "playwright", "test", "--project=app", "--grep", "(?:Scenario: Target)$"],
+    ["exec", "playwright", "test", "--project=app", "--grep", "(?:Target)$"],
     JSON.stringify(result.evidence.commands),
   );
   assert.match(failed.error, /spawn pnpm ENOENT/);

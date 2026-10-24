@@ -142,11 +142,11 @@ export function createCheckpoint({ source, sourcePath, scenarioTitle, targetLine
       const expandedName = selected.scenario.name.replace(/<([^>]+)>/g, (placeholder, header) =>
         values.has(header) ? values.get(header) : placeholder,
       );
-      return `${selected.scenario.keyword}: ${expandedName}`;
+      return expandedName;
     });
   });
   if (scenarioTitles.length === 0) {
-    scenarioTitles.push(`${selected.scenario.keyword}: ${selected.scenario.name}`);
+    scenarioTitles.push(selected.scenario.name);
   }
   const targetStep = selected.scenario.steps.find((step) => step.location.line === targetLine);
   return {
