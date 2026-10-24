@@ -1,8 +1,120 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { generateMessages } from "@cucumber/gherkin";
 
-const scenarioHeading = /^\s*Scenario(?: Outline| Template)?:\s*(.*?)\s*(?:#.*)?$/;
+const sourceType = "text/x.cucumber.gherkin+plain";
 const stepLine = /^\s*(?:Given|When|Then|And|But|\*)\s+(.+?)\s*$/;
+
+function nodeOf(child) {
+  return child.background ?? child.scenario ?? child.rule;
+}
+
+function nodeStart(node) {
+  return Math.min(node.location.line, ...(node.tags ?? []).map((tag) => tag.location.line));
+}
+function stepEndLine(step) {
+  if (step.dataTable) return step.dataTable.rows.at(-1).location.line;
+  if (step.docString) {
+    return step.docString.location.line + step.docString.content.split("\n").length + 1;
+  }
+  return step.location.line;
+}
+
+function matchingScenarios(feature) {
+  const matches = [];
+  for (const [featureIndex, child] of feature.children.entries()) {
+    if (child.scenario) {
+      matches.push({ scenario: child.scenario, parent: feature, featureIndex });
+    }
+    if (child.rule) {
+      for (const [ruleIndex, ruleChild] of child.rule.children.entries()) {
+        if (ruleChild.scenario) {
+          matches.push({
+            scenario: ruleChild.scenario,
+            parent: child.rule,
+            featureIndex,
+            ruleIndex,
+          });
+        }
+      }
+    }
+  }
+  return matches;
+}
+
+function parseFeature(source, sourcePath) {
+  let id = 0;
+  const envelopes = generateMessages(source, sourcePath, sourceType, {
+    includeGherkinDocument: true,
+    newId: () => `${id++}`,
+  });
+  const parseError = envelopes.find((envelope) => envelope.parseError)?.parseError;
+  if (parseError) {
+    throw new Error(`Invalid Gherkin in ${sourcePath}:${parseError.source.location.line}: ${parseError.message}`);
+  }
+  const document = envelopes.find((envelope) => envelope.gherkinDocument)?.gherkinDocument;
+  if (!document?.feature) throw new Error(`No Gherkin Feature found in ${sourcePath}`);
+  return document.feature;
+}
+
+function backgroundSegment(lines, background, followingNode) {
+  const start = background.location.line;
+  const end = followingNode ? nodeStart(followingNode) : lines.length + 1;
+  return lines.slice(start - 1, end - 1).join("\n");
+}
+
+function sourceSegments(lines, feature, selected) {
+  const segments = [];
+  const selectedFeatureChild = feature.children[selected.featureIndex];
+  const firstFeatureChild = feature.children[0];
+  const headerEnd = firstFeatureChild ? nodeStart(nodeOf(firstFeatureChild)) : lines.length + 1;
+  segments.push(lines.slice(0, headerEnd - 1).join("\n"));
+
+  for (let index = 0; index < selected.featureIndex; index += 1) {
+    const child = feature.children[index];
+    if (child.background) {
+      segments.push(backgroundSegment(lines, child.background, feature.children[index + 1] && nodeOf(feature.children[index + 1])));
+    }
+  }
+
+  if (selectedFeatureChild.rule) {
+    const rule = selectedFeatureChild.rule;
+    const ruleStart = nodeStart(rule);
+    const firstRuleChild = rule.children[0];
+    const ruleHeaderEnd = firstRuleChild ? nodeStart(nodeOf(firstRuleChild)) : selected.scenario.location.line;
+    segments.push(lines.slice(ruleStart - 1, ruleHeaderEnd - 1).join("\n"));
+    for (let index = 0; index < selected.ruleIndex; index += 1) {
+      const child = rule.children[index];
+      if (child.background) {
+        segments.push(backgroundSegment(lines, child.background, rule.children[index + 1] && nodeOf(rule.children[index + 1])));
+      }
+    }
+  }
+
+  const scenario = selected.scenario;
+  const scenarioStart = nodeStart(scenario);
+  const targetStep = scenario.steps.find((step) => step.location.line === selected.targetLine);
+  const scenarioBodyEnd = stepEndLine(targetStep);
+  segments.push(lines.slice(scenarioStart - 1, scenarioBodyEnd).join("\n"));
+
+  if (scenario.examples.length) {
+    const examplesStart = Math.min(...scenario.examples.map(nodeStart));
+    const siblingIndex = selected.parent === feature ? selected.featureIndex : selected.ruleIndex;
+    const nextScenario = selected.parent.children
+      .slice(siblingIndex + 1)
+      .find((child) => child.scenario || child.rule);
+    const nextOuterChild = selected.parent === feature
+      ? undefined
+      : feature.children[selected.featureIndex + 1];
+    const examplesEnd = nextScenario
+      ? nodeStart(nodeOf(nextScenario))
+      : nextOuterChild
+        ? nodeStart(nodeOf(nextOuterChild))
+        : lines.length + 1;
+    segments.push(lines.slice(examplesStart - 1, examplesEnd - 1).join("\n"));
+  }
+  return segments.filter(Boolean).join("\n\n");
+}
 
 export function createCheckpoint({ source, sourcePath, scenarioTitle, targetLine }) {
   if (!Number.isSafeInteger(targetLine) || targetLine < 1) {
@@ -11,38 +123,24 @@ export function createCheckpoint({ source, sourcePath, scenarioTitle, targetLine
   const lines = source.split(/\r?\n/);
   const target = lines[targetLine - 1];
   const targetMatch = target?.match(stepLine);
-  const selectedScenarioIndex = lines.findLastIndex((line, index) =>
-    index < targetLine - 1 && scenarioHeading.test(line),
+  if (!targetMatch) {
+    throw new Error(`Target line ${targetLine} is not a Gherkin step in ${sourcePath}`);
+  }
+  const feature = parseFeature(source, sourcePath);
+  const selected = matchingScenarios(feature).find(({ scenario }) =>
+    scenario.name === scenarioTitle && scenario.steps.some((step) => step.location.line === targetLine),
   );
-  const selectedTitle = selectedScenarioIndex === -1 ? undefined : lines[selectedScenarioIndex].match(scenarioHeading)?.[1];
-  if (selectedTitle !== scenarioTitle) {
+  if (!selected) {
     throw new Error(`Scenario not found at target line ${targetLine} in ${sourcePath}: ${scenarioTitle}`);
   }
-  const nextScenarioIndex = lines.findIndex((line, index) => index > selectedScenarioIndex && scenarioHeading.test(line));
-  if (nextScenarioIndex !== -1 && targetLine - 1 >= nextScenarioIndex) {
-    throw new Error(`Target line ${targetLine} is outside scenario: ${scenarioTitle}`);
-  }
-  const prefix = lines.slice(0, targetLine);
-  const isOutline = /^Scenario (?:Outline|Template):/.test(lines[selectedScenarioIndex].trim());
-  const scenarioEnd = nextScenarioIndex === -1 ? lines.length : nextScenarioIndex;
-  const examplesIndex = isOutline
-    ? lines.findIndex((line, index) => index >= targetLine && index < scenarioEnd && /^\s*Examples(?::|\s|$)/.test(line))
-    : -1;
-  const checkpointLines = examplesIndex === -1
-    ? prefix
-    : [...prefix, ...lines.slice(examplesIndex, scenarioEnd)];
-  if (!prefix.slice(selectedScenarioIndex + 1).some((line) => stepLine.test(line))) {
-    throw new Error(`Target step is not in scenario: ${scenarioTitle}`);
-  }
-
   const relativePath = path.isAbsolute(sourcePath) ? path.relative(process.cwd(), sourcePath) : sourcePath;
   const relativeSource = path.normalize(relativePath).split(path.sep).join("/");
   return {
-    scenarioId: `${relativeSource}#${scenarioTitle}@${selectedScenarioIndex + 1}`,
+    scenarioId: `${relativeSource}#${scenarioTitle}@${selected.scenario.location.line}`,
     scenarioTitle,
     targetStep: target.trim(),
     sourceLocation: `${relativeSource}:${targetLine}`,
-    feature: `${checkpointLines.join("\n").replace(/\n+$/, "")}\n`,
+    feature: `${sourceSegments(lines, feature, { ...selected, targetLine }).trimEnd()}\n`,
     source,
   };
 }
