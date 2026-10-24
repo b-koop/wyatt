@@ -22,6 +22,7 @@ const targetLine = Number(targetLineArg);
 const checkpoint = await loadCheckpoint({ sourcePath, scenarioTitle, targetLine });
 const scratch = await mkdtemp(path.join(root, "e2e/features/.checkpoint-"));
 const featurePath = path.join(scratch, "checkpoint.feature");
+const originalFeaturePath = path.join(scratch, "original.feature");
 const relativeSource = path.relative(root, sourcePath).split(path.sep).join("/");
 const sourceLines = (await readFile(sourcePath, "utf8")).split(/\r?\n/);
 const verifiesOriginal = checkpoint.isFinalStep;
@@ -47,12 +48,12 @@ const commands = [
   ...(verifiesOriginal ? [
     {
       args: ["bddgen"],
-      feature: relativeSource,
+      feature: path.relative(root, originalFeaturePath),
       phase: "original-scenario",
     },
     {
       args: ["exec", "playwright", "test", `--project=${project}`, "--grep", titlePattern(checkpoint)],
-      feature: relativeSource,
+      feature: path.relative(root, originalFeaturePath),
       phase: "original-scenario",
     },
   ] : []),
@@ -62,6 +63,7 @@ let status = 1;
 let output = "";
 try {
   await writeFile(featurePath, checkpoint.feature);
+  if (verifiesOriginal) await writeFile(originalFeaturePath, checkpoint.originalFeature);
   for (const step of commands) {
     const run = spawn("pnpm", step.args, {
       cwd: root,

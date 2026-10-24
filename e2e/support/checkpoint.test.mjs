@@ -105,15 +105,15 @@ test("checkpoint CLI honors named and comment-formatted Examples titles", async 
     Given setup
     When I process <item>
 
-    Examples: Action <item>
-      | item  |
-      | first |
-      | next  |
     # title-format: Comment <item>
     Examples: Ignored <item>
       | item   |
       | third  |
       | fourth |
+    Examples: Action <item>
+      | item  |
+      | first |
+      | next  |
 `;
   const target = source.split("\n").findIndex((line) => line.includes("When I process")) + 1;
   const result = await runCheckpoint({
@@ -122,6 +122,10 @@ test("checkpoint CLI honors named and comment-formatted Examples titles", async 
     target,
     pnpmScript: `
 const args = process.argv.slice(2);
+if (args.includes("bddgen")) {
+  const feature = require("node:fs").readFileSync(process.env.WYATT_BDD_CHECKPOINT_FEATURE, "utf8");
+  if (!feature.includes("# title-format: Comment <item>")) process.exitCode = 1;
+}
 if (args.includes("test")) {
   const titles = [
     "e2e/features/generated/app/case.spec.js Named examples › Process <item> › Action first",
@@ -144,6 +148,38 @@ if (args.includes("test")) {
     "e2e/features/generated/app/case.spec.js Named examples › Process <item> › Comment third",
     "e2e/features/generated/app/case.spec.js Named examples › Process <item> › Comment fourth",
   ]);
+});
+test("checkpoint original phase isolates a selected duplicate scenario title", async () => {
+  const source = `Feature: Duplicate titles
+  Background:
+    Given shared setup
+
+  Scenario: Same action
+    Given first-only setup
+    When I act
+
+  Scenario: Same action
+    Given second-only setup
+    When I act
+    Then I finish
+`;
+  const target = source.split("\n").findIndex((line) => line.includes("Then I finish")) + 1;
+  const result = await runCheckpoint({
+    feature: source,
+    title: "Same action",
+    target,
+    pnpmScript: `
+if (process.argv.includes("bddgen") && process.env.WYATT_BDD_CHECKPOINT_FEATURE.endsWith("original.feature")) {
+  const feature = require("node:fs").readFileSync(process.env.WYATT_BDD_CHECKPOINT_FEATURE, "utf8");
+  const selectedOnly = feature.includes("second-only setup") && !feature.includes("first-only setup");
+  console.log(JSON.stringify({ selectedOnly }));
+  process.exitCode = selectedOnly ? 0 : 1;
+}`,
+  });
+  assert.equal(result.code, 0, result.stderr);
+  assert.match(result.stdout, /"selectedOnly":true/);
+  assert.equal(result.evidence.verifiesOriginal, true);
+  assert.equal(result.evidence.commands[2].phase, "original-scenario");
 });
 test("checkpoint CLI recognizes a target that ends its Rule before another Rule", async () => {
   const source = `Feature: Rules

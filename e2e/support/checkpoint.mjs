@@ -79,7 +79,21 @@ function backgroundSegment(lines, background, followingNode) {
   return lines.slice(start - 1, end - 1).join("\n");
 }
 
-function sourceSegments(lines, feature, selected) {
+function examplesStartLine(scenario, comments) {
+  let start = Math.min(...scenario.examples.map(nodeStart));
+  for (const examples of scenario.examples) {
+    const firstTagLine = examples.tags.length
+      ? Math.min(...examples.tags.map((tag) => tag.location.line))
+      : Infinity;
+    const titleFormatComment = comments.find(({ location, text }) =>
+      [examples.location.line - 1, firstTagLine - 1].includes(location.line) &&
+      text.trim().startsWith("# title-format:"),
+    );
+    if (titleFormatComment) start = Math.min(start, titleFormatComment.location.line);
+  }
+  return start;
+}
+function sourceSegments(lines, feature, selected, comments) {
   const segments = [];
   const selectedFeatureChild = feature.children[selected.featureIndex];
   const firstFeatureChild = feature.children[0];
@@ -109,12 +123,14 @@ function sourceSegments(lines, feature, selected) {
 
   const scenario = selected.scenario;
   const scenarioStart = nodeStart(scenario);
-  const targetStep = scenario.steps.find((step) => step.location.line === selected.targetLine);
+  const targetStep = selected.fullScenario
+    ? scenario.steps.at(-1)
+    : scenario.steps.find((step) => step.location.line === selected.targetLine);
   const scenarioBodyEnd = stepEndLine(targetStep);
   segments.push(lines.slice(scenarioStart - 1, scenarioBodyEnd).join("\n"));
 
   if (scenario.examples.length) {
-    const examplesStart = Math.min(...scenario.examples.map(nodeStart));
+    const examplesStart = examplesStartLine(scenario, comments);
     const siblingIndex = selected.parent === feature ? selected.featureIndex : selected.ruleIndex;
     const nextScenario = selected.parent.children
       .slice(siblingIndex + 1)
@@ -144,6 +160,7 @@ export function createCheckpoint({ source, sourcePath, scenarioTitle, targetLine
   }
   const document = parseFeature(source, sourcePath);
   const feature = document.feature;
+  const comments = document.comments ?? [];
   const selected = matchingScenarios(feature).find(({ scenario }) =>
     scenario.name === scenarioTitle && scenario.steps.some((step) => step.location.line === targetLine),
   );
@@ -154,7 +171,7 @@ export function createCheckpoint({ source, sourcePath, scenarioTitle, targetLine
   const relativeSource = path.normalize(relativePath).split(path.sep).join("/");
   let exampleIndex = 0;
   const scenarioTitles = selected.scenario.examples.flatMap((examples) => {
-    const titleTemplate = outlineTitleTemplate(selected.scenario, examples, document.comments);
+    const titleTemplate = outlineTitleTemplate(selected.scenario, examples, comments);
     const headers = examples.tableHeader?.cells.map((cell) => cell.value) ?? [];
     return examples.tableBody.map((row) => {
       exampleIndex += 1;
@@ -173,11 +190,12 @@ export function createCheckpoint({ source, sourcePath, scenarioTitle, targetLine
     scenarioTitles.push(selected.scenario.name);
   }
   const targetStep = selected.scenario.steps.find((step) => step.location.line === targetLine);
+  const isFinalStep = selected.scenario.steps.at(-1) === targetStep;
   return {
     scenarioId: `${relativeSource}#${scenarioTitle}@${selected.scenario.location.line}`,
     scenarioTitle,
     targetStep: target.trim(),
-    isFinalStep: selected.scenario.steps.at(-1) === targetStep,
+    isFinalStep,
     isOutline: selected.scenario.keyword.includes("Outline"),
     scenarioTitlePath: [
       feature.name,
@@ -186,7 +204,10 @@ export function createCheckpoint({ source, sourcePath, scenarioTitle, targetLine
     ],
     scenarioTitles,
     sourceLocation: `${relativeSource}:${targetLine}`,
-    feature: `${sourceSegments(lines, feature, { ...selected, targetLine }).trimEnd()}\n`,
+    feature: `${sourceSegments(lines, feature, { ...selected, targetLine }, comments).trimEnd()}\n`,
+    ...(isFinalStep
+      ? { originalFeature: `${sourceSegments(lines, feature, { ...selected, targetLine, fullScenario: true }, comments).trimEnd()}\n` }
+      : {}),
     source,
   };
 }
