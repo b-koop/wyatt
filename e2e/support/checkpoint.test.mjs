@@ -1,8 +1,148 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { createCheckpoint } from "./checkpoint.mjs";
 
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const runner = path.join(root, "e2e/support/checkpoint-run.mjs");
+
+async function runCheckpoint({ feature, title, target, pnpmScript }) {
+  const scratch = await mkdtemp(path.join(root, "e2e/features/.checkpoint-test-"));
+  const tools = await mkdtemp(path.join(os.tmpdir(), "checkpoint-pnpm-"));
+  const featurePath = path.join(scratch, "case.feature");
+  const executable = path.join(tools, "pnpm");
+  await writeFile(featurePath, feature);
+  await writeFile(executable, `#!/usr/bin/env node\n${pnpmScript}\n`);
+  await chmod(executable, 0o755);
+  let evidencePath;
+  try {
+    const result = await new Promise((resolve) => {
+      const child = spawn(process.execPath, [
+        runner,
+        path.relative(root, featurePath),
+        title,
+        String(target),
+        "ui",
+      ], {
+        cwd: root,
+        env: {
+          ...process.env,
+          PATH: [tools, path.dirname(process.execPath), "/usr/bin", "/bin"].join(path.delimiter),
+        },
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+      let stdout = "";
+      child.stdout.setEncoding("utf8").on("data", (chunk) => { stdout += chunk; });
+      let stderr = "";
+      child.stderr.setEncoding("utf8").on("data", (chunk) => { stderr += chunk; });
+      child.once("close", (code) => resolve({ code, stdout, stderr }));
+    });
+    evidencePath = result.stdout.match(/Checkpoint evidence: (.+)/)?.[1];
+    const evidence = evidencePath
+      ? JSON.parse(await readFile(path.join(root, evidencePath), "utf8"))
+      : undefined;
+    return { ...result, evidence };
+  } finally {
+    if (evidencePath) await rm(path.join(root, evidencePath), { force: true });
+    await rm(scratch, { recursive: true, force: true });
+    await rm(tools, { recursive: true, force: true });
+  }
+}
+
+test("checkpoint CLI selects every expanded outline example despite regex characters", async () => {
+  const source = `Feature: Selection
+
+  Scenario Outline: Process (<item>?)
+    Given setup
+    When I process <item>
+    Then later behavior
+
+    Examples:
+      | item  |
+      | first |
+      | next  |
+`;
+  const target = source.split("\n").findIndex((line) => line.includes("When I process")) + 1;
+  const result = await runCheckpoint({
+    feature: source,
+    title: "Process (<item>?)",
+    target,
+    pnpmScript: `
+const args = process.argv.slice(2);
+if (args.includes("test")) {
+  const titles = ["Process (first?)", "Process (next?)", "Other scenario"];
+  const pattern = args[args.indexOf("--grep") + 1];
+  const selected = titles.filter((title) => new RegExp(pattern).test(title));
+  console.log(JSON.stringify({ pattern, selected }));
+  process.exitCode = selected.length === 2 ? 0 : 1;
+}`,
+  });
+  assert.equal(result.code, 0, result.stderr);
+  const selection = JSON.parse(result.stdout.match(/\{"pattern".+\}/)?.[0] ?? "null");
+  assert.deepEqual(selection.selected, ["Process (first?)", "Process (next?)"]);
+  assert.equal(result.evidence.commands[1].phase, "checkpoint");
+});
+
+test("checkpoint CLI recognizes a target that ends its Rule before another Rule", async () => {
+  const source = `Feature: Rules
+  Rule: First
+    Scenario: Target
+      Given setup
+      When target action
+  Rule: Second
+    Background:
+      Given unrelated setup
+    Scenario: Other
+      Given unrelated step
+`;
+  const target = source.split("\n").findIndex((line) => line.includes("When target action")) + 1;
+  const result = await runCheckpoint({
+    feature: source,
+    title: "Target",
+    target,
+    pnpmScript: "",
+  });
+  assert.equal(result.code, 0, result.stderr);
+  assert.equal(result.evidence.verifiesOriginal, true);
+  assert.deepEqual(result.evidence.commands.map(({ phase }) => phase), [
+    "checkpoint",
+    "checkpoint",
+    "original-scenario",
+    "original-scenario",
+  ]);
+});
+
+test("checkpoint CLI records a later spawn failure with its command and phase", async () => {
+  const source = `Feature: Spawn failure
+  Scenario: Target
+    Given setup
+    When target action
+`;
+  const target = source.split("\n").findIndex((line) => line.includes("When target action")) + 1;
+  const result = await runCheckpoint({
+    feature: source,
+    title: "Target",
+    target,
+    pnpmScript: `
+if (process.argv.includes("bddgen")) {
+  require("node:fs").unlinkSync(process.argv[1]);
+}`,
+  });
+  assert.equal(result.evidence.commands[0].exitCode, 0);
+  assert.notEqual(result.evidence.exitCode, 0);
+  const failed = result.evidence.commands.find(({ exitCode }) => exitCode !== 0);
+  assert.equal(failed.phase, "checkpoint");
+  assert.deepEqual(
+    failed.args,
+    ["exec", "playwright", "test", "--project=app", "--grep", "Target"],
+    JSON.stringify(result.evidence.commands),
+  );
+  assert.match(failed.error, /spawn pnpm ENOENT/);
+});
 const feature = `@ui\nFeature: Example\n  Background:\n    Given shared setup\n\n  Scenario: First context\n    Given I prepare\n    When I repeat this\n    Then I assert it\n    And later behavior\n\n  Scenario: Second context\n    Given another setup\n    When I repeat this\n    Then another assertion\n`;
 
 test("checkpoint includes setup through the selected repeated step only", () => {

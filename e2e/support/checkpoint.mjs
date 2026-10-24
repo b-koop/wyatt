@@ -135,10 +135,12 @@ export function createCheckpoint({ source, sourcePath, scenarioTitle, targetLine
   }
   const relativePath = path.isAbsolute(sourcePath) ? path.relative(process.cwd(), sourcePath) : sourcePath;
   const relativeSource = path.normalize(relativePath).split(path.sep).join("/");
+  const targetStep = selected.scenario.steps.find((step) => step.location.line === targetLine);
   return {
     scenarioId: `${relativeSource}#${scenarioTitle}@${selected.scenario.location.line}`,
     scenarioTitle,
     targetStep: target.trim(),
+    isFinalStep: selected.scenario.steps.at(-1) === targetStep,
     sourceLocation: `${relativeSource}:${targetLine}`,
     feature: `${sourceSegments(lines, feature, { ...selected, targetLine }).trimEnd()}\n`,
     source,

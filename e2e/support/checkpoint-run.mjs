@@ -24,11 +24,12 @@ const scratch = await mkdtemp(path.join(root, "e2e/features/.checkpoint-"));
 const featurePath = path.join(scratch, "checkpoint.feature");
 const relativeSource = path.relative(root, sourcePath).split(path.sep).join("/");
 const sourceLines = (await readFile(sourcePath, "utf8")).split(/\r?\n/);
-const scenarioEnd = sourceLines.findIndex((line, index) =>
-  index > targetLine - 1 && /^\s*Scenario(?: Outline| Template)?:/.test(line),
-);
-const scenarioTail = sourceLines.slice(targetLine, scenarioEnd === -1 ? undefined : scenarioEnd);
-const verifiesOriginal = !scenarioTail.some((line) => /^\s*(?:Given|When|Then|And|But|\*)\s+/.test(line));
+const verifiesOriginal = checkpoint.isFinalStep;
+function titlePattern(title) {
+  return title.replace(/<[^>]+>|[.*+?^${}()|[\]\\]/g, (part) =>
+    part.startsWith("<") ? ".*" : `\\${part}`,
+  );
+}
 const commands = [
   {
     args: ["bddgen"],
@@ -36,7 +37,7 @@ const commands = [
     phase: "checkpoint",
   },
   {
-    args: ["exec", "playwright", "test", `--project=${project}`, "--grep", scenarioTitle],
+    args: ["exec", "playwright", "test", `--project=${project}`, "--grep", titlePattern(scenarioTitle)],
     feature: path.relative(root, featurePath),
     phase: "checkpoint",
   },
@@ -47,7 +48,7 @@ const commands = [
       phase: "original-scenario",
     },
     {
-      args: ["exec", "playwright", "test", `--project=${project}`, "--grep", scenarioTitle],
+      args: ["exec", "playwright", "test", `--project=${project}`, "--grep", titlePattern(scenarioTitle)],
       feature: relativeSource,
       phase: "original-scenario",
     },
@@ -72,11 +73,16 @@ try {
     run.stderr.setEncoding("utf8");
     run.stdout.on("data", (chunk) => { output += chunk; process.stdout.write(chunk); });
     run.stderr.on("data", (chunk) => { output += chunk; process.stderr.write(chunk); });
-    status = await new Promise((resolve, reject) => {
-      run.once("error", reject);
-      run.once("close", (code) => resolve(code ?? 1));
+    const result = await new Promise((resolve) => {
+      run.once("error", (error) => resolve({ code: 1, error }));
+      run.once("close", (code) => resolve({ code: code ?? 1 }));
     });
+    status = result.code;
     step.exitCode = status;
+    if (result.error) {
+      step.error = result.error.message;
+      console.error(`Failed to start ${step.phase} command (pnpm ${step.args.join(" ")}): ${result.error.message}`);
+    }
     if (status !== 0) break;
   }
 } finally {
