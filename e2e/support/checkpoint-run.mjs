@@ -26,34 +26,52 @@ const originalFeaturePath = path.join(scratch, "original.feature");
 const relativeSource = path.relative(root, sourcePath).split(path.sep).join("/");
 const sourceLines = (await readFile(sourcePath, "utf8")).split(/\r?\n/);
 const verifiesOriginal = checkpoint.isFinalStep;
-function titlePattern(checkpoint) {
-  const component = (title) => `${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\s+@[^\\s]+)*`;
-  const titlePath = checkpoint.scenarioTitlePath.map(component).join(" › ");
-  const alternatives = checkpoint.scenarioTitles.map((title) =>
-    `(?:^|\\s)${titlePath}${checkpoint.isOutline ? ` › ${component(title)}` : ""}$`,
-  );
-  return `(?:${alternatives.join("|")})`;
+function generatedTestFile(feature, output) {
+  const outputDir = path.join(root, output, project);
+  return path.join(outputDir, `${feature}.spec.js`);
 }
 const commands = [
   {
     args: ["bddgen"],
     feature: path.relative(root, featurePath),
+    output: path.relative(root, path.join(scratch, "generated", "checkpoint")),
     phase: "checkpoint",
   },
   {
-    args: ["exec", "playwright", "test", `--project=${project}`, "--grep", titlePattern(checkpoint)],
+    args: [
+      "exec",
+      "playwright",
+      "test",
+      `--project=${project}`,
+      generatedTestFile(
+        path.relative(root, featurePath),
+        path.relative(root, path.join(scratch, "generated", "checkpoint")),
+      ),
+    ],
     feature: path.relative(root, featurePath),
+    output: path.relative(root, path.join(scratch, "generated", "checkpoint")),
     phase: "checkpoint",
   },
   ...(verifiesOriginal ? [
     {
       args: ["bddgen"],
       feature: path.relative(root, originalFeaturePath),
+      output: path.relative(root, path.join(scratch, "generated", "original-scenario")),
       phase: "original-scenario",
     },
     {
-      args: ["exec", "playwright", "test", `--project=${project}`, "--grep", titlePattern(checkpoint)],
+      args: [
+        "exec",
+        "playwright",
+        "test",
+        `--project=${project}`,
+        generatedTestFile(
+          path.relative(root, originalFeaturePath),
+          path.relative(root, path.join(scratch, "generated", "original-scenario")),
+        ),
+      ],
       feature: path.relative(root, originalFeaturePath),
+      output: path.relative(root, path.join(scratch, "generated", "original-scenario")),
       phase: "original-scenario",
     },
   ] : []),
@@ -70,7 +88,7 @@ try {
       env: {
         ...process.env,
         WYATT_BDD_CHECKPOINT_FEATURE: step.feature,
-        WYATT_BDD_CHECKPOINT_OUTPUT: path.relative(root, path.join(scratch, "generated", step.phase)),
+        WYATT_BDD_CHECKPOINT_OUTPUT: step.output,
       },
       stdio: ["inherit", "pipe", "pipe"],
     });

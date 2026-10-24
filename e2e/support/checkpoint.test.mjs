@@ -53,7 +53,7 @@ async function runCheckpoint({ feature, title, target, pnpmScript }) {
   }
 }
 
-test("checkpoint CLI selects every expanded outline example without matching prefixed scenarios", async () => {
+test("checkpoint CLI runs only the generated file for the selected outline scenario", async () => {
   const source = `@ui
 Feature: Selection
 
@@ -76,29 +76,22 @@ Feature: Selection
     pnpmScript: `
 const args = process.argv.slice(2);
 if (args.includes("test")) {
-  const titles = [
-    "e2e/features/generated/app/case.spec.js Selection @ui › Process (<item>?) @outline › Process (first?)",
-    "e2e/features/generated/app/case.spec.js Selection @ui › Process (<item>?) @outline › Process (next?)",
-    "e2e/features/generated/app/case.spec.js Selection @ui › Process payments",
-    "e2e/features/generated/app/case.spec.js Selection @ui › Also Process (<item>?) @outline › Process (first?)",
-    "e2e/features/generated/app/case.spec.js Selection @ui › Process (<item>?) @outline › Process (next?) extra",
-  ];
-  const pattern = args[args.indexOf("--grep") + 1];
-  const selected = titles.filter((title) => new RegExp(pattern).test(title));
-  console.log(JSON.stringify({ pattern, selected }));
+  const path = require("node:path");
+  const feature = process.env.WYATT_BDD_CHECKPOINT_FEATURE;
+  const selectedFile = path.resolve(process.env.WYATT_BDD_CHECKPOINT_OUTPUT, "app", feature + ".spec.js");
+  const selected = args.includes(selectedFile) ? ["Process first", "Process next"] : [];
+  console.log(JSON.stringify({ selected, selectedFile }));
   process.exitCode = selected.length === 2 ? 0 : 1;
 }`,
   });
   assert.equal(result.code, 0, `${result.stderr}\n${result.stdout}`);
-  const selection = JSON.parse(result.stdout.match(/\{"pattern".+\}/)?.[0] ?? "null");
-  assert.deepEqual(selection.selected, [
-    "e2e/features/generated/app/case.spec.js Selection @ui › Process (<item>?) @outline › Process (first?)",
-    "e2e/features/generated/app/case.spec.js Selection @ui › Process (<item>?) @outline › Process (next?)",
-  ]);
+  const selection = JSON.parse(result.stdout.match(/\{"selected".+\}/)?.[0] ?? "null");
+  assert.deepEqual(selection.selected, ["Process first", "Process next"]);
+  assert.equal(result.evidence.commands[1].args.at(-1), selection.selectedFile);
   assert.equal(result.evidence.commands[1].phase, "checkpoint");
 });
 
-test("checkpoint CLI honors named and comment-formatted Examples titles", async () => {
+test("checkpoint CLI runs the selected file containing intended named and comment-formatted outline rows", async () => {
   const source = `Feature: Named examples
 
   Scenario Outline: Process <item>
@@ -127,28 +120,27 @@ if (args.includes("bddgen")) {
   if (!feature.includes("# title-format: Comment <item>")) process.exitCode = 1;
 }
 if (args.includes("test")) {
-  const titles = [
-    "e2e/features/generated/app/case.spec.js Named examples › Process <item> › Action first",
-    "e2e/features/generated/app/case.spec.js Named examples › Process <item> › Action next",
-    "e2e/features/generated/app/case.spec.js Named examples › Process <item> › Process first",
-    "e2e/features/generated/app/case.spec.js Named examples › Process <item> › Comment third",
-    "e2e/features/generated/app/case.spec.js Named examples › Process <item> › Comment fourth",
-  ];
-  const pattern = args[args.indexOf("--grep") + 1];
-  const selected = titles.filter((title) => new RegExp(pattern).test(title));
-  console.log(JSON.stringify({ selected }));
+  const path = require("node:path");
+  const feature = process.env.WYATT_BDD_CHECKPOINT_FEATURE;
+  const selectedFile = path.resolve(process.env.WYATT_BDD_CHECKPOINT_OUTPUT, "app", feature + ".spec.js");
+  const selected = args.includes(selectedFile)
+    ? ["Action first", "Action next", "Comment third", "Comment fourth"]
+    : [];
+  console.log(JSON.stringify({ selected, selectedFile }));
   process.exitCode = selected.length === 4 ? 0 : 1;
 }`,
   });
   assert.equal(result.code, 0, `${result.stderr}\n${result.stdout}`);
   const selection = JSON.parse(result.stdout.match(/\{"selected".+\}/)?.[0] ?? "null");
   assert.deepEqual(selection.selected, [
-    "e2e/features/generated/app/case.spec.js Named examples › Process <item> › Action first",
-    "e2e/features/generated/app/case.spec.js Named examples › Process <item> › Action next",
-    "e2e/features/generated/app/case.spec.js Named examples › Process <item> › Comment third",
-    "e2e/features/generated/app/case.spec.js Named examples › Process <item> › Comment fourth",
+    "Action first",
+    "Action next",
+    "Comment third",
+    "Comment fourth",
   ]);
+  assert.equal(result.evidence.commands[1].args.at(-1), selection.selectedFile);
 });
+
 test("checkpoint original phase isolates a selected duplicate scenario title", async () => {
   const source = `Feature: Duplicate titles
   Background:
@@ -208,10 +200,7 @@ test("checkpoint CLI recognizes a target that ends its Rule before another Rule"
     "original-scenario",
     "original-scenario",
   ]);
-  assert.deepEqual(
-    result.evidence.commands[3].args,
-    ["exec", "playwright", "test", "--project=app", "--grep", "(?:(?:^|\\s)Rules(?:\\s+@[^\\s]+)* › First(?:\\s+@[^\\s]+)* › Target(?:\\s+@[^\\s]+)*$)"],
-  );
+  assert.match(result.evidence.commands[3].args.at(-1), /\/generated\/original-scenario\/app\/e2e\/features\/\.checkpoint-[^/]+\/original\.feature\.spec\.js$/);
 });
 
 test("checkpoint CLI records a later spawn failure with its command and phase", async () => {
@@ -234,11 +223,7 @@ if (process.argv.includes("bddgen")) {
   assert.notEqual(result.evidence.exitCode, 0);
   const failed = result.evidence.commands.find(({ exitCode }) => exitCode !== 0);
   assert.equal(failed.phase, "checkpoint");
-  assert.deepEqual(
-    failed.args,
-    ["exec", "playwright", "test", "--project=app", "--grep", "(?:(?:^|\\s)Spawn failure(?:\\s+@[^\\s]+)* › Target(?:\\s+@[^\\s]+)*$)"],
-    JSON.stringify(result.evidence.commands),
-  );
+  assert.match(failed.args.at(-1), /\/generated\/checkpoint\/app\/e2e\/features\/\.checkpoint-[^/]+\/checkpoint\.feature\.spec\.js$/);
   assert.match(failed.error, /spawn pnpm ENOENT/);
 });
 const feature = `@ui\nFeature: Example\n  Background:\n    Given shared setup\n\n  Scenario: First context\n    Given I prepare\n    When I repeat this\n    Then I assert it\n    And later behavior\n\n  Scenario: Second context\n    Given another setup\n    When I repeat this\n    Then another assertion\n`;
