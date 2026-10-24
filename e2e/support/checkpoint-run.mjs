@@ -25,10 +25,9 @@ const featurePath = path.join(scratch, "checkpoint.feature");
 const relativeSource = path.relative(root, sourcePath).split(path.sep).join("/");
 const sourceLines = (await readFile(sourcePath, "utf8")).split(/\r?\n/);
 const verifiesOriginal = checkpoint.isFinalStep;
-function titlePattern(title) {
-  return title.replace(/<[^>]+>|[.*+?^${}()|[\]\\]/g, (part) =>
-    part.startsWith("<") ? ".*" : `\\${part}`,
-  );
+function titlePattern(titles) {
+  const escape = (title) => title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return `(?:${titles.map(escape).join("|")})$`;
 }
 const commands = [
   {
@@ -37,7 +36,7 @@ const commands = [
     phase: "checkpoint",
   },
   {
-    args: ["exec", "playwright", "test", `--project=${project}`, "--grep", titlePattern(scenarioTitle)],
+    args: ["exec", "playwright", "test", `--project=${project}`, "--grep", titlePattern(checkpoint.scenarioTitles)],
     feature: path.relative(root, featurePath),
     phase: "checkpoint",
   },
@@ -48,7 +47,7 @@ const commands = [
       phase: "original-scenario",
     },
     {
-      args: ["exec", "playwright", "test", `--project=${project}`, "--grep", titlePattern(scenarioTitle)],
+      args: ["exec", "playwright", "test", `--project=${project}`, "--grep", titlePattern(checkpoint.scenarioTitles)],
       feature: relativeSource,
       phase: "original-scenario",
     },

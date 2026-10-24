@@ -135,12 +135,26 @@ export function createCheckpoint({ source, sourcePath, scenarioTitle, targetLine
   }
   const relativePath = path.isAbsolute(sourcePath) ? path.relative(process.cwd(), sourcePath) : sourcePath;
   const relativeSource = path.normalize(relativePath).split(path.sep).join("/");
+  const scenarioTitles = selected.scenario.examples.flatMap((examples) => {
+    const headers = examples.tableHeader.cells.map((cell) => cell.value);
+    return examples.tableBody.map((row) => {
+      const values = new Map(headers.map((header, index) => [header, row.cells[index].value]));
+      const expandedName = selected.scenario.name.replace(/<([^>]+)>/g, (placeholder, header) =>
+        values.has(header) ? values.get(header) : placeholder,
+      );
+      return `${selected.scenario.keyword}: ${expandedName}`;
+    });
+  });
+  if (scenarioTitles.length === 0) {
+    scenarioTitles.push(`${selected.scenario.keyword}: ${selected.scenario.name}`);
+  }
   const targetStep = selected.scenario.steps.find((step) => step.location.line === targetLine);
   return {
     scenarioId: `${relativeSource}#${scenarioTitle}@${selected.scenario.location.line}`,
     scenarioTitle,
     targetStep: target.trim(),
     isFinalStep: selected.scenario.steps.at(-1) === targetStep,
+    scenarioTitles,
     sourceLocation: `${relativeSource}:${targetLine}`,
     feature: `${sourceSegments(lines, feature, { ...selected, targetLine }).trimEnd()}\n`,
     source,
