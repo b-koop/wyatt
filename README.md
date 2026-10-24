@@ -225,7 +225,7 @@ pnpm dev                                 # http://localhost:3000
 
 **Styling.** vanilla-extract theme rendering and components live in `packages/ui`; pure organization theme schema, validation and contrast functions live in `packages/platform/theme-core`. Import UI features through `@wyatt/ui` and styles/assets through declared package exports. `apps/web/src/app/layout.tsx` loads the layer and base styles, then injects the active organization's compiled stylesheet. The Next.js config is in `apps/web/next.config.ts`.
 
-**Tests and behavior specs.** `pnpm check` runs web lint/typecheck/build, package tests, dependency-boundary checks and `pnpm api:check`. The Playwright BDD harness has `service` and `ui` projects: `service` discovers domain scenarios without a browser/web server and skips unimplemented steps; `ui` runs top-level app-shell scenarios in the browser.
+**Tests and behavior specs.** `pnpm check` runs web lint/typecheck/build, package tests, dependency-boundary checks and `pnpm api:check`. The Playwright BDD harness has `service` and `ui` projects: `service` discovers domain scenarios without a browser/web server and skips unimplemented steps; `ui` runs top-level app-shell scenarios in the browser. Gherkin in `e2e/features/` remains the behavior contract. Checkpoint runs fail generation if the requested prefix contains an unimplemented step.
 
 ```bash
 pnpm exec playwright install chromium                         # once per machine
@@ -237,6 +237,7 @@ docker compose up -d postgres
 DATABASE_URL=postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt pnpm db:migrate
 DATABASE_OWNER_URL=postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt DATABASE_APP_URL=postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt pnpm --filter @wyatt/db test
 WORKER_DATABASE_URL=postgres://wyatt_worker:wyatt_worker_local@localhost:5432/wyatt DATABASE_URL=postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt pnpm --filter @wyatt/worker test
+```
 ```
 
 - **UI features:** top-level files in `e2e/features/`; their steps live in `e2e/steps/ui/`.

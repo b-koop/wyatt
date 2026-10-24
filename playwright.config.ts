@@ -1,8 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 import { cucumberReporter, defineBddProject } from "playwright-bdd";
+import path from "node:path";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const baseURL = process.env.BASE_URL ?? `http://localhost:${PORT}`;
+const checkpointFeature = process.env.WYATT_BDD_CHECKPOINT_FEATURE;
+const appFeatures = checkpointFeature ?? "e2e/features/*.feature";
+const serviceFeatures = checkpointFeature ?? "e2e/features/*/**/*.feature";
+const checkpointOutputDir = process.env.WYATT_BDD_CHECKPOINT_OUTPUT;
 const CI = !!process.env.CI;
 
 // UI features use browser steps; domain scenarios are in-process service specs.
@@ -26,11 +31,26 @@ export default defineConfig({
   },
   projects: [
     {
-      ...defineBddProject({ name: "ui", features: "e2e/features/*.feature", steps }),
+      ...defineBddProject({
+        name: "ui",
+        features: appFeatures,
+        ...(checkpointOutputDir ? { outputDir: path.join(checkpointOutputDir, "ui") } : {}),
+        steps,
+        ...(checkpointFeature ? { missingSteps: "fail-on-gen" as const } : {}),
+      }),
       use: { ...devices["Desktop Chrome"] },
     },
+    // The service project runs domain specs without a browser; unimplemented steps skip normal runs,
+    // so the report doubles as a coverage view while service steps get written.
     {
-      ...defineBddProject({ name: "service", features: "e2e/features/*/**/*.feature", steps: ["e2e/steps/service/**/*.ts"], missingSteps: "skip-scenario" }),
+      ...defineBddProject({
+        name: "service",
+        features: serviceFeatures,
+        ...(checkpointOutputDir ? { outputDir: path.join(checkpointOutputDir, "service") } : {}),
+        steps,
+        missingSteps: checkpointFeature ? "fail-on-gen" : "skip-scenario",
+      }),
+      use: {},
     },
   ],
   webServer: serviceOnly || process.env.BASE_URL
