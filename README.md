@@ -227,13 +227,13 @@ pnpm dev                                 # http://localhost:3000
 
 **Tests and behavior specs.** Gherkin in `e2e/features/` is the behavior contract. The intended test layers are package-level unit tests for domain/application logic, service-level domain specs that exercise the composed service, and a small browser suite for user-facing flows. See [ADR 0006](docs/adr/0006-testing-strategy.md).
 
-The current Playwright harness has two projects: `app` runs top-level feature files (`e2e/features/*.feature`), and `spec` discovers domain feature files (`e2e/features/*/**/*.feature`). **Both currently use Desktop Chrome.** The service-level, in-process domain-spec runner and package unit-test setup are target architecture, not yet wired into this harness.
+The current Playwright harness has two projects: `app` runs top-level feature files (`e2e/features/*.feature`) in Desktop Chrome, and `service` discovers domain feature files (`e2e/features/*/**/*.feature`) without launching a browser. Domain step definitions are not yet wired to the in-process service; unimplemented scenarios are skipped in regular runs, while checkpoint runs fail generation if the requested prefix contains an unimplemented step.
 
 ```bash
 pnpm exec playwright install chromium                  # once per machine
 pnpm test:e2e                                          # generate and run both projects
 pnpm test:e2e:app                                      # top-level app features only
-pnpm bddgen && pnpm exec playwright test --project=spec # domain feature files only
+pnpm bddgen && pnpm exec playwright test --project=service # domain feature files only
 pnpm test:e2e:ui                                       # Playwright UI mode
 pnpm test:e2e:report                                   # open the last HTML report
 ```

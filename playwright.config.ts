@@ -1,8 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 import { cucumberReporter, defineBddProject } from "playwright-bdd";
+import path from "node:path";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const baseURL = process.env.BASE_URL ?? `http://localhost:${PORT}`;
+const checkpointFeature = process.env.WYATT_BDD_CHECKPOINT_FEATURE;
+const appFeatures = checkpointFeature ?? "e2e/features/*.feature";
+const serviceFeatures = checkpointFeature ?? "e2e/features/*/**/*.feature";
+const checkpointOutputDir = process.env.WYATT_BDD_CHECKPOINT_OUTPUT;
 const CI = !!process.env.CI;
 
 // Step definitions and fixtures are shared by both projects.
@@ -24,22 +29,28 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    // Feature files sit at the top of e2e/features; domain specs sit one folder down.
-    // app: top-level files only (app behaviour). Every step must be implemented.
-    {
-      ...defineBddProject({ name: "app", features: "e2e/features/*.feature", steps }),
-      use: { ...devices["Desktop Chrome"] },
-    },
-    // spec: the domain folders (e2e/features/<domain>/*.feature). Scenarios with unimplemented steps are skipped,
-    // so the report doubles as a coverage view while the steps get written.
+    // The app project drives top-level UI features; every step must be implemented.
     {
       ...defineBddProject({
-        name: "spec",
-        features: "e2e/features/*/**/*.feature",
+        name: "app",
+        features: appFeatures,
+        ...(checkpointOutputDir ? { outputDir: path.join(checkpointOutputDir, "app") } : {}),
         steps,
-        missingSteps: "skip-scenario",
+        ...(checkpointFeature ? { missingSteps: "fail-on-gen" as const } : {}),
       }),
       use: { ...devices["Desktop Chrome"] },
+    },
+    // The service project runs domain specs without a browser; unimplemented steps skip normal runs,
+    // so the report doubles as a coverage view while service steps get written.
+    {
+      ...defineBddProject({
+        name: "service",
+        features: serviceFeatures,
+        ...(checkpointOutputDir ? { outputDir: path.join(checkpointOutputDir, "service") } : {}),
+        steps,
+        missingSteps: checkpointFeature ? "fail-on-gen" : "skip-scenario",
+      }),
+      use: {},
     },
   ],
   webServer: process.env.BASE_URL
