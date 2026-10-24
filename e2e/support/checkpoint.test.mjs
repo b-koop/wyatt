@@ -75,10 +75,11 @@ test("checkpoint CLI selects every expanded outline example without matching pre
 const args = process.argv.slice(2);
 if (args.includes("test")) {
   const titles = [
-    "Process (first?)",
-    "Process (next?)",
+    "Process (<item>?) › Process (first?)",
+    "Process (<item>?) › Process (next?)",
     "Process payments",
-    "Process (next?) extra",
+    "Also Process (<item>?) › Process (first?)",
+    "Process (<item>?) › Process (next?) extra",
   ];
   const pattern = args[args.indexOf("--grep") + 1];
   const selected = titles.filter((title) => new RegExp(pattern).test(title));
@@ -88,7 +89,10 @@ if (args.includes("test")) {
   });
   assert.equal(result.code, 0, `${result.stderr}\n${result.stdout}`);
   const selection = JSON.parse(result.stdout.match(/\{"pattern".+\}/)?.[0] ?? "null");
-  assert.deepEqual(selection.selected, ["Process (first?)", "Process (next?)"]);
+  assert.deepEqual(selection.selected, [
+    "Process (<item>?) › Process (first?)",
+    "Process (<item>?) › Process (next?)",
+  ]);
   assert.equal(result.evidence.commands[1].phase, "checkpoint");
 });
 
@@ -143,7 +147,7 @@ if (process.argv.includes("bddgen")) {
   assert.equal(failed.phase, "checkpoint");
   assert.deepEqual(
     failed.args,
-    ["exec", "playwright", "test", "--project=app", "--grep", "(?:Target)$"],
+    ["exec", "playwright", "test", "--project=app", "--grep", "(?:^Target$)"],
     JSON.stringify(result.evidence.commands),
   );
   assert.match(failed.error, /spawn pnpm ENOENT/);

@@ -154,6 +154,7 @@ export function createCheckpoint({ source, sourcePath, scenarioTitle, targetLine
     scenarioTitle,
     targetStep: target.trim(),
     isFinalStep: selected.scenario.steps.at(-1) === targetStep,
+    isOutline: selected.scenario.keyword.includes("Outline"),
     scenarioTitles,
     sourceLocation: `${relativeSource}:${targetLine}`,
     feature: `${sourceSegments(lines, feature, { ...selected, targetLine }).trimEnd()}\n`,
