@@ -1,6 +1,7 @@
 // Convention checks Redocly can't express. Runs on the bundled spec (dist/openapi.json).
 //   1. Every POST declares the Idempotency-Key header.
 //   2. Every x-wyatt-scenarios entry names a real scenario in e2e/features.
+//   3. While the API is experimental, every operation carries x-experimental: true (remove when promoting).
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,6 +33,9 @@ for (const [route, item] of Object.entries(spec.paths ?? {})) {
     const params = [...(item.parameters ?? []), ...(op.parameters ?? [])].map(resolve);
     if (method === "post" && !params.some((p) => p.in === "header" && p.name === "Idempotency-Key")) {
       problems.push(`${id}: POST without Idempotency-Key`);
+    }
+    if (spec["x-experimental"] && op["x-experimental"] !== true) {
+      problems.push(`${id}: missing x-experimental while the API is experimental`);
     }
     for (const ref of op["x-wyatt-scenarios"] ?? []) {
       linked++;

@@ -1,5 +1,6 @@
 get:
   operationId: listWebhookSubscriptions
+  x-experimental: true
   tags:
   - Webhooks
   summary: List webhook subscriptions
@@ -39,6 +40,7 @@ get:
       $ref: ../components/responses/common.yaml#/TooManyRequests
 post:
   operationId: createWebhookSubscription
+  x-experimental: true
   tags:
   - Webhooks
   summary: Create a webhook subscription

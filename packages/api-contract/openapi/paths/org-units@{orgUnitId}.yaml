@@ -2,6 +2,7 @@ parameters:
 - $ref: ../components/parameters/common.yaml#/OrgUnitId
 get:
   operationId: getOrgUnit
+  x-experimental: true
   tags:
   - Org units
   summary: Get an org unit

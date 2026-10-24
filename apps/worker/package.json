@@ -1,0 +1,1 @@
+{"name":"@wyatt/worker","version":"0.1.0","private":true,"type":"module","scripts":{"start":"tsx src/main.ts","test":"tsx --test test/*.test.ts"},"dependencies":{"@wyatt/db":"workspace:*","@wyatt/kernel":"workspace:*","@wyatt/service":"workspace:*"},"devDependencies":{"@types/node":"^22.19.7","tsx":"^4.20.6","typescript":"^5"}}

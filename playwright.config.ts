@@ -5,9 +5,10 @@ const PORT = Number(process.env.PORT ?? 3000);
 const baseURL = process.env.BASE_URL ?? `http://localhost:${PORT}`;
 const CI = !!process.env.CI;
 
-// Step definitions and fixtures are shared by both projects.
+// UI features use browser steps; domain scenarios are in-process service specs.
 const steps = ["e2e/support/**/*.ts", "e2e/steps/**/*.ts"];
 
+const serviceOnly = process.argv.includes("--project=service") || (process.argv.includes("--project") && process.argv.includes("service"));
 export default defineConfig({
   fullyParallel: true,
   forbidOnly: CI,
@@ -24,25 +25,15 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    // Feature files sit at the top of e2e/features; domain specs sit one folder down.
-    // app: top-level files only (app behaviour). Every step must be implemented.
     {
-      ...defineBddProject({ name: "app", features: "e2e/features/*.feature", steps }),
+      ...defineBddProject({ name: "ui", features: "e2e/features/*.feature", steps }),
       use: { ...devices["Desktop Chrome"] },
     },
-    // spec: the domain folders (e2e/features/<domain>/*.feature). Scenarios with unimplemented steps are skipped,
-    // so the report doubles as a coverage view while the steps get written.
     {
-      ...defineBddProject({
-        name: "spec",
-        features: "e2e/features/*/**/*.feature",
-        steps,
-        missingSteps: "skip-scenario",
-      }),
-      use: { ...devices["Desktop Chrome"] },
+      ...defineBddProject({ name: "service", features: "e2e/features/*/**/*.feature", steps: ["e2e/steps/service/**/*.ts"], missingSteps: "skip-scenario" }),
     },
   ],
-  webServer: process.env.BASE_URL
+  webServer: serviceOnly || process.env.BASE_URL
     ? undefined
     : {
         command: CI ? "pnpm build && pnpm start" : "pnpm dev",

@@ -4,7 +4,7 @@ OrgUnit:
   properties:
     id: { $ref: './common.yaml#/Id' }
     name: { type: string }
-    code: { type: string, description: Tenant's own stable code for the unit. }
+    code: { type: string, description: Organization's own stable code for the unit. }
     parentId: { oneOf: [{ $ref: './common.yaml#/Id' }, { type: 'null' }] }
     ownerWorkerId:
       oneOf: [{ $ref: './common.yaml#/Id' }, { type: 'null' }]

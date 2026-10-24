@@ -1,5 +1,6 @@
 get:
   operationId: listWorkers
+  x-experimental: true
   tags:
   - Workers
   summary: List workers
@@ -58,6 +59,7 @@ get:
       $ref: ../components/responses/common.yaml#/TooManyRequests
 post:
   operationId: createWorker
+  x-experimental: true
   tags:
   - Workers
   summary: Create a worker profile

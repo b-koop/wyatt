@@ -2,6 +2,8 @@
 
 Status: Draft, to be refined · 2026-10-22
 
+**The whole API is experimental for now** (decided 2026-10-22): every operation carries `x-experimental: true`, the spec version is `0.1.0-experimental`, and nothing is promised to integrators. Groups are promoted to stable one at a time, starting with workforce once Phase 1 ships them.
+
 ## Decision so far
 - **UI** uses server components for reads and **server actions** for writes. These are internal and may change with the UI.
 - **Integrations** (supplier portals, payroll providers, identity sync – see `workflow-and-integrations`) use a **versioned HTTP API** at `/api/v1/*`, implemented as Next route handlers.
@@ -11,14 +13,14 @@ Status: Draft, to be refined · 2026-10-22
 - Module `contracts.ts` (zod) stay internal. Route handlers translate between the public contract and module contracts,
   so refactoring a module can't silently change the API. Request and response types for the handlers are generated from
   the spec (`openapi-typescript`), and API tests validate real responses against it.
-- Conventions (see the spec's `info.description`): tenant from credentials, `Idempotency-Key` on every `POST`, `If-Match`
+- Conventions (see the spec's `info.description`): organization from credentials, `Idempotency-Key` on every `POST`, `If-Match`
   for state changes, `application/problem+json` errors with a stable `code`, cursor pagination, `asOf` for effective-dated
-  reads, `202` + `state` when a change is waiting for approval or review, `404` for records outside the caller's authority.
+  reads, `202` + `state` when a change is waiting for approval or review, `403 outside_authority` (with a `howToRequest` pointer and no record data) for records outside the caller's authority, `404` only when the record doesn't exist.
 - Each operation lists the Gherkin scenarios it serves (`x-wyatt-scenarios`); `pnpm api:check` fails on a broken link.
 - Webhooks out are driven by domain events through the `workflow` module.
 
 ## To decide
-- Client authentication. The spec drafts OAuth 2.0 client credentials with per-area scopes.
+- ~~Client authentication~~ – decided in ADR 0010: OAuth 2.0 client credentials issued by Wyatt, short-lived JWTs.
 - Rate limits and quotas per client.
 - Which resources follow workforce, workflow and exchanges into v1.
 - Whether the API ever moves to its own process; the application layer already allows it.

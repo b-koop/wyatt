@@ -2,6 +2,7 @@ parameters:
 - $ref: ../components/parameters/common.yaml#/SubscriptionId
 get:
   operationId: getWebhookSubscription
+  x-experimental: true
   tags:
   - Webhooks
   summary: Get a webhook subscription
@@ -30,6 +31,7 @@ get:
       $ref: ../components/responses/common.yaml#/TooManyRequests
 delete:
   operationId: deleteWebhookSubscription
+  x-experimental: true
   tags:
   - Webhooks
   summary: Delete a webhook subscription

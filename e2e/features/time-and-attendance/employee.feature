@@ -9,7 +9,7 @@ Feature: Employee schedules, time, time away
     Given an employee has an assigned schedule
     When the employee reviews the schedule for a date range
     Then the employee can see assigned shifts with their effective dates
-    # Schedule visibility, notifications, edit rights depend on tenant policy; they remain product questions.
+    # Schedule visibility, notifications, edit rights depend on organization policy; they remain product questions.
 
   @actor_worker @process_timekeeping @operation_create @platform_generic @coverage_suggested
   Scenario: Record a worked shift
@@ -53,5 +53,5 @@ Feature: Employee schedules, time, time away
   Scenario: Review a shift near a time-zone change
     Given an employee records a shift near a time-zone or daylight-saving transition
     When the employee reviews the recorded shift
-    Then the displayed times, elapsed hours follow the confirmed tenant policy
+    Then the displayed times, elapsed hours follow the confirmed organization policy
     # U.S. DOL guidance does not set a universal timekeeping method or timezone implementation. [U.S. DOL Fact Sheet 21](https://www.dol.gov/agencies/whd/fact-sheets/21-flsa-recordkeeping)

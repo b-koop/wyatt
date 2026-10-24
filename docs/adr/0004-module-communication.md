@@ -1,14 +1,14 @@
-# 0004 – Modules talk through contracts and events
+# 0004 – Modules communicate through contracts and events
 
-Status: Proposed · 2026-10-22
+Status: Accepted · 2026-10-23
 
 ## Decision
-- **Reads across modules:** a module declares the read it needs as a port in `application/ports.ts`. The service wires that port to the other module's public query. Only types from the other module's `/contracts` entry are imported.
-- **Writes across modules:** never a direct call. The originating module publishes a **domain event** (e.g. `workforce.WorkerEngaged`) into a **transactional outbox** in the same transaction as its state change. A dispatcher delivers events to subscribed handlers in other modules.
-- Events are versioned contracts (`type`, `version`, `tenantId`, `occurredAt`, `payload`) defined in the publisher's `contracts.ts`.
-- Handlers are idempotent (deduplicated by event id) and record their own status, so a failed downstream handoff is visible. The specs require surfacing these failures rather than assuming completion.
-- The dispatcher starts in-process (poll the outbox after commit plus on an interval). Moving to `pg-boss` or a queue is an adapter change.
+- Cross-module reads are declared as ports and wired by the service to another module's public query. Only its independent, dependency-free contract package is imported.
+- Cross-module writes use versioned domain events in the transactional outbox, committed with the originating change. Handlers are idempotent; inbox deduplication records delivery status.
+- The approval gate is the sole synchronous cross-module write, as defined by ADR 0007. The subject module owns its state machine; workflow owns requests and decisions.
+- The service owns the transaction/UoW and binds module ports to it; module handlers do not open or own the cross-module transaction.
+- Worker-host and job-runner product choice is deferred. The worker dispatches through the `JobRunner` port, with platform claiming and retry semantics in ADR 0008; no host such as pg-boss is selected here.
 
 ## Consequences
-- No module can corrupt another's state, and the coupling is listed in one place (the service wiring).
-- Eventual consistency between modules. Screens that span modules must show pending handoffs honestly.
+- Module coupling is explicit in service wiring; no module can directly mutate another module's state.
+- Eventual consistency applies to ordinary events; approval requests are the explicitly defined synchronous exception.

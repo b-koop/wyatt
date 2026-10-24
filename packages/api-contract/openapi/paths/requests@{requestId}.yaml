@@ -2,6 +2,7 @@ parameters:
 - $ref: ../components/parameters/common.yaml#/RequestId
 get:
   operationId: getRequest
+  x-experimental: true
   tags:
   - Requests
   summary: Get a request

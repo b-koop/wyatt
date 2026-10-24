@@ -27,6 +27,10 @@ For covered U.S. employment, the employee generally completes Section 1 no later
 
 The U.S. rule does not establish identity or work-authorization evidence requirements in other countries. Keep the employment authorization review distinct from generic identity-data collection. Do not imply that every onboarding task must finish before a start date.
 
+### United States: contractor onboarding stub
+
+The contractor feature contains a starting workflow only. IRS federal tax classification depends on the full working relationship, including behavioral control, financial control, and the relationship of the parties; a contract label or onboarding choice does not decide it. Form W-9 supplies a U.S. payee's TIN to a payer that needs it for information reporting, so it belongs in the applicable payer/tax workflow rather than as an unconditional contractor signup field. State new-hire reporting requirements, including whether contractor reporting applies, vary by state. Do not automate a fixed contractor field list or deadline until the states, payment service, reporting party, and record-retention rules are confirmed. [IRS worker classification](https://www.irs.gov/businesses/small-businesses-self-employed/employee-common-law-employee), [IRS Form W-9](https://www.irs.gov/forms-pubs/about-form-w-9), [HHS state new-hire reporting reference](https://ocsp.acf.hhs.gov/irg/irgpdf.pdf?addrClassType=EMP&addrType=NHR&geoType=OGP&groupCode=EMP)
+
 ### United Kingdom: right-to-work checks
 
 The UK Home Office employer guidance describes prescribed right-to-work checks that employers must complete before employment starts to establish a statutory excuse against a civil penalty. The method or evidence depends on the person's circumstances. Follow current guidance; avoid treating this as a global rule. [Home Office employer's guide to right-to-work checks](https://www.gov.uk/government/publications/right-to-work-checks-employers-guide)

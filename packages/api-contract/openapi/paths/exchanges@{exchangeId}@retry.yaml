@@ -2,6 +2,7 @@ parameters:
 - $ref: ../components/parameters/common.yaml#/ExchangeId
 post:
   operationId: retryExchange
+  x-experimental: true
   tags:
   - Exchanges
   summary: Retry an exchange

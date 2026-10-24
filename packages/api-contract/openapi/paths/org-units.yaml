@@ -1,5 +1,6 @@
 get:
   operationId: listOrgUnits
+  x-experimental: true
   tags:
   - Org units
   summary: List org units
@@ -44,6 +45,7 @@ get:
       $ref: ../components/responses/common.yaml#/TooManyRequests
 post:
   operationId: createOrgUnit
+  x-experimental: true
   tags:
   - Org units
   summary: Create an org unit

@@ -8,13 +8,13 @@ See the [capability map](../hr-erp/classification-map.md), [tag system](../hr-er
 2. **Time capture, attendance:** a worker or authorized source records actual work. An employee or contractor may review or correct a record according to their relationship, agreement, plus policy. Missing, duplicate, late, inconsistent records need visible exception handling.
 3. **Leave, holidays:** a worker requests time away; an authorized decision-maker reviews the request against applicable policy, law. Leave approval, public-holiday calendars are separate from scheduled shifts, time worked. Entitlement, notice, carryover, evidence rules depend on jurisdiction, worker coverage.
 4. **Approval:** an authorized approver reviews records or requests. The organization must define denial reasons, correction routes, delegation, the process when the approver is unavailable. No universal escalation path is established here.
-5. **Payroll handoff:** approved time may become a pay input after reconciliation. Record the period, source, approval status, adjustments, transfer outcome where the process supports them. Whether transfer is automatic, its cutoff, correction window, payroll inclusion are unknown without tenant evidence.
+5. **Payroll handoff:** approved time may become a pay input after reconciliation. Record the period, source, approval status, adjustments, transfer outcome where the process supports them. Whether transfer is automatic, its cutoff, correction window, payroll inclusion are unknown without organization evidence.
 
 Attendance records, schedules, leave decisions, payroll inputs serve different purposes. Do not treat a scheduled shift as proof of hours worked, an approved leave request as a time record, or an approved time entry as proof it reached payroll.
 
 ## Records, access, privacy, retention
 
-Limit access to workers' own records, plus roles that need them for scheduling, approval, people administration, payroll. The actual permission model is product-specific, tenant-specific; it requires verification. Record the reason, authority for corrections where applicable policy requires it; the cited laws establish record duties, not a universal software audit-log design.
+Limit access to workers' own records, plus roles that need them for scheduling, approval, people administration, payroll. The actual permission model is product-specific, organization-specific; it requires verification. Record the reason, authority for corrections where applicable policy requires it; the cited laws establish record duties, not a universal software audit-log design.
 
 Collect only the time, schedule, leave, supporting details needed for the defined purpose. Health-related leave details can be sensitive personal information; applicable privacy law, access restrictions, retention schedules, disclosure duties must be researched for each jurisdiction. No single global retention period is asserted.
 
@@ -42,5 +42,5 @@ The legal sources do not establish an exact product workflow for schedules, exce
 - Confirm leave, public-holiday calendars, request rules, denial information, appeal route, privacy controls for sensitive supporting details.
 - Confirm approver delegation, unavailability escalation, deadlines, whether approval is required before payroll preparation.
 - Verify payroll transfer existence, cutoff plus timezone, late amendments, rejected transfers, reconciliation ownership, whether a correction changes a closed pay period.
-- Test daylight-saving transitions, overnight shifts, time-zone views only in an authorized non-production tenant. Compare worker, approver, report, payroll views.
+- Test daylight-saving transitions, overnight shifts, time-zone views only in an authorized non-production organization. Compare worker, approver, report, payroll views.
 - Ask the applicable labor authority or qualified local counsel to confirm current legal scope. This document is not legal advice.

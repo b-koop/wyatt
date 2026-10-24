@@ -2,11 +2,12 @@ parameters:
 - $ref: ../components/parameters/common.yaml#/RequestId
 post:
   operationId: decideRequest
+  x-experimental: true
   tags:
   - Requests
   summary: Decide a request
   description: Approve, reject or return for more information. The decider must hold authority for the request's
-    subject; otherwise `404`.
+    subject; otherwise `403 outside_authority`.
   security:
   - oauth2:
     - requests.write

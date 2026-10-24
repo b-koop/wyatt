@@ -2,6 +2,7 @@ parameters:
 - $ref: ../components/parameters/common.yaml#/ExchangeId
 get:
   operationId: getExchange
+  x-experimental: true
   tags:
   - Exchanges
   summary: Get an exchange with its attempts

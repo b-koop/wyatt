@@ -117,3 +117,16 @@ ReasonInput:
   required: [reason]
   properties:
     reason: { type: string, minLength: 1, maxLength: 500 }
+ForbiddenProblem:
+  allOf:
+    - $ref: '#/Problem'
+    - type: object
+      properties:
+        code:
+          type: string
+          description: '`insufficient_scope` (token lacks the OAuth scope) or `outside_authority` (record is outside the client''s assigned authority).'
+          examples: [outside_authority]
+        howToRequest:
+          type: string
+          format: uri-reference
+          description: Where an authorized person can request access or review. Present for `outside_authority`.

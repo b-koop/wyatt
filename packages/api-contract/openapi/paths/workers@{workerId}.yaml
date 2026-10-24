@@ -2,6 +2,7 @@ parameters:
 - $ref: ../components/parameters/common.yaml#/WorkerId
 get:
   operationId: getWorker
+  x-experimental: true
   tags:
   - Workers
   summary: Get a worker profile

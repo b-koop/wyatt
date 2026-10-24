@@ -1,5 +1,6 @@
 post:
   operationId: onWorkerChangeRecorded
+  x-experimental: true
   tags:
   - Webhooks
   summary: A worker change was recorded

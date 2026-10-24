@@ -1,5 +1,6 @@
 post:
   operationId: onExchangeFailed
+  x-experimental: true
   tags:
   - Webhooks
   summary: An exchange needs attention
