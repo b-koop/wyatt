@@ -124,13 +124,15 @@ Feature: Sign in to Wyatt
     Then I can continue creating the organization
 
   @id-auth-015 @accepted @category-core @auth
-  Scenario: Join an existing organization with authorization
-    Given I have signed up with GitHub or Discord
+  Scenario: Join an existing organization with a valid invitation
+    Given a pre-approved organization has invited the verified email of my provider account
+    And I have signed up with GitHub or Discord
     And I do not yet belong to a Wyatt organization
     And I have a verified contact email address
-    When I join an existing organization with a valid invitation or administrator approval
-    Then Wyatt associates my account with that organization
-    And my session is scoped to that organization
+    When I open the contractor invitation link
+    Then Wyatt associates my account with the organization authorized by the invitation
+    And Wyatt grants me access only to that organization
+    And my session is scoped to the invited organization
 
   @id-auth-020 @mvp @accepted @category-core @auth
   Scenario: Enter contractor onboarding when my verified provider email matches the invitation
@@ -175,7 +177,7 @@ Feature: Sign in to Wyatt
     Then Wyatt asks me to provide and verify a contact email address
     And Wyatt does not associate my account with the organization until that email is verified
     When I verify the contact email address
-    Then I can continue with the invitation or administrator approval process
+    Then I can continue with the invitation process
 
   @id-auth-019 @draft @category-core @auth @needs-human-validation
   Scenario: Complete the organization creation form

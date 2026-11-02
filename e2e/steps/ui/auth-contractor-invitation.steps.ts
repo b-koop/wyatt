@@ -116,6 +116,16 @@ Then("Wyatt does not ask me to create or choose another organization", async ({ 
   await expect(page.getByRole("heading", { name: "Create a Wyatt account" })).toHaveCount(0);
   await expect(page.getByRole("radio", { name: /create a new organization|join an existing organization/i })).toHaveCount(0);
 });
+Then("my session is scoped to the invited organization", async ({ authScenario, page, contractorInvitationScenario }) => {
+  const session = await page.evaluate(async () => {
+    const response = await fetch("/api/auth/get-session", { credentials: "include" });
+    const payload = await response.json() as { user?: { id?: string } };
+    return { ok: response.ok, userId: payload.user?.id };
+  });
+  expect(session.ok).toBe(true);
+  expect(session.userId).toBe(authScenario.getProviderUserId());
+  await expect(page).toHaveURL(contractorInvitationScenario.getInvitedWorkspaceURL("/onboarding/contractor"));
+});
 Given("I have a valid contractor onboarding invitation addressed to one email", async ({ authScenario, contractorInvitationScenario }) => {
   await contractorInvitationScenario.createPreApprovedOrganization();
   contractorInvitationScenario.setCurrentTime(new Date());

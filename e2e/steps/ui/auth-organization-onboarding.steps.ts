@@ -7,14 +7,16 @@ Given("I have signed up with GitHub or Discord", async ({ authScenario, page, sc
   }
   await authScenario.signUpWithProvider("development-discord");
   await expect(page.getByText(/^Signed in as /)).toBeVisible();
+  await authScenario.rememberExistingAccount();
 });
 
-Given("I do not yet belong to a Wyatt organization", async ({ page }) => {
+Given("I do not yet belong to a Wyatt organization", async ({ page, authScenario, contractorInvitationScenario }) => {
   const response = await page.request.get("/api/auth/get-session");
   expect(response.ok()).toBeTruthy();
   const session = await response.json() as { user?: { organizationId?: string } };
   expect(session.user).toBeDefined();
   expect(session.user?.organizationId).toBeUndefined();
+  expect(await contractorInvitationScenario.isMemberOfInvitedOrganization(authScenario.getProviderUserId())).toBe(false);
 });
 Given("I do not have a verified contact email address", async ({ page }) => {
   const response = await page.request.get("/api/auth/get-session");

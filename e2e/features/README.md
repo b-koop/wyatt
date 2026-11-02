@@ -64,7 +64,7 @@ The proposed Wyatt pattern is a direct email invitation with one clear action to
 
 ## Scope and non-goals
 
-Authentication work currently means a browser login route and provider-based people sign-in. Social account creation is accepted. Signup offers creating an organization (creator becomes initial administrator) or joining an existing one (valid invitation or administrator approval required). Organization routing, implementing the catalogued organization owner ahead of its current roadmap position, authorized organization bootstrap, and operational details are still open. Workforce provisioning, enterprise SSO, API client tokens, logout, and account recovery are not specified here.
+Authentication work currently means a browser login route and provider-based people sign-in. Social account creation is accepted. Signup offers creating an organization (creator becomes initial administrator) or joining an existing one through a valid invitation; administrator approval alone does not authorize membership. Organization routing, implementing the catalogued organization owner ahead of its current roadmap position, authorized organization bootstrap, and operational details are still open. Workforce provisioning, enterprise SSO, API client tokens, logout, and account recovery are not specified here.
 
 ## Tag registry
 

@@ -16,7 +16,7 @@ Wyatt permits a person to create an authentication account with GitHub or Discor
 
 Before a person can create or join an organization, Wyatt must have a verified contact email address for that person. If they do not, Wyatt asks them to provide and verify one. Organization membership and organization-scoped access wait until verification succeeds. The social sign-up account itself may be created before email verification.
 
-The requirement applies whether the person creates an organization, joins through an invitation, or joins after administrator approval.
+The requirement applies before any organization membership. DEC-0003 currently requires a valid invitation for joins; administrator approval alone is not an accepted authorization path.
 
 ## Consequences and resolved detail
 
