@@ -11,7 +11,7 @@ Feature: Sign in to Wyatt
     Then I see the available sign-in providers
     And I can choose GitHub or Discord
 
-  @id-auth-002 @mvp @draft @category-core @auth @needs-human-validation
+  @id-auth-002 @mvp @accepted @category-core @auth
   Scenario: Authenticate with a configured provider without sharing my password
     Given I am viewing the login route
     When I choose a configured sign-in provider

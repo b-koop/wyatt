@@ -91,7 +91,7 @@ For regions covered by GDPR, provide privacy information at collection and minim
 
 ## Scenario lifecycle and verification
 
-`e2e/features/login.feature` contains 21 scenarios. The user previously stated that all scenarios were validated; AUTH-002 is the remaining active draft lifecycle tag to reconcile during scenario work. AUTH-008, AUTH-010, AUTH-011, and AUTH-019 are superseded. AUTH-018 covers the invitation-required join choice, contact-email verification, and subsequent contractor-invitation path. AUTH-019 is superseded by accepted AUTH-014 and DEC-0010: its type-specific/legal-detail requirements are not part of general workspace creation, and AUTH-014 already verifies the accepted form and creation outcome. Active AUTH scenario generation (`@auth and not @superseded`) succeeds with zero unresolved steps. Unfiltered BDD generation still reports unresolved steps in other feature domains. No skip tag is applied.
+`e2e/features/login.feature` contains 21 scenarios. The user previously stated that all scenarios were validated; every active login scenario is now `@accepted`, and AUTH-008, AUTH-010, AUTH-011, and AUTH-019 are `@superseded`. AUTH-018 covers the invitation-required join choice, contact-email verification, and subsequent contractor-invitation path. AUTH-019 is superseded by accepted AUTH-014 and DEC-0010: its type-specific/legal-detail requirements are not part of general workspace creation, and AUTH-014 already verifies the accepted form and creation outcome. Active AUTH scenario generation (`@auth and not @superseded`) succeeds with zero unresolved steps. Unfiltered BDD generation still reports unresolved steps in other feature domains. No active login scenario is skipped.
 
 ## Concerns
 
