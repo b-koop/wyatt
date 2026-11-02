@@ -183,7 +183,8 @@ Feature: Sign in to Wyatt
     Then Wyatt associates my account with the organization authorized by the invitation
     And my session is scoped to the invited organization
 
-  @id-auth-019 @draft @category-core @auth @needs-human-validation
+  # Superseded by accepted AUTH-014 under DEC-0010; general workspace creation does not collect type-specific details.
+  @id-auth-019 @superseded @category-core @auth
   Scenario: Complete the organization creation form
     Given I have signed up with GitHub or Discord
     And I have a verified contact email address
