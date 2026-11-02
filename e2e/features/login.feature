@@ -4,7 +4,7 @@ Feature: Sign in to Wyatt
   After sign-up, the person can create an organization or join an existing one through its access process.
   Provider credentials and identity claims are handled by the authentication boundary, not by the page.
 
-  @id-auth-001 @mvp @draft @category-core @auth @needs-human-validation
+  @id-auth-001 @mvp @accepted @category-core @auth
   Scenario: See and choose configured sign-in providers on Wyatt's login page
     Given I am not signed in
     When I visit the Wyatt login page
