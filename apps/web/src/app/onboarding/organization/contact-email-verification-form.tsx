@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { requestContactEmailChange } from "@wyatt/auth-adapter-better-auth/client";
 import * as styles from "./organization-choice.css";
 
-export function ContactEmailVerificationForm() {
+export function ContactEmailVerificationForm({ callbackURL }: { readonly callbackURL?: string }) {
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -20,7 +20,7 @@ export function ContactEmailVerificationForm() {
     setSent(false);
     setFailed(false);
     try {
-      await requestContactEmailChange(email);
+      await requestContactEmailChange(email, callbackURL);
       setSent(true);
     } catch {
       setFailed(true);

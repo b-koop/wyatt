@@ -11,6 +11,55 @@ Given("a pre-approved organization has invited the verified email of my provider
   await contractorInvitationScenario.issueInvitation("Riley Morgan", authScenario.getMatchingVerifiedProviderEmail());
 });
 
+Given("a pre-approved organization has invited a specific contractor email", async ({ authScenario, contractorInvitationScenario }) => {
+  await contractorInvitationScenario.createPreApprovedOrganization();
+  await contractorInvitationScenario.createUnrelatedOrganization();
+  contractorInvitationScenario.setCurrentTime(new Date());
+  await contractorInvitationScenario.recordBusinessIdentity();
+  await contractorInvitationScenario.configureExpiry(30);
+  await contractorInvitationScenario.issueInvitation("Riley Morgan", authScenario.getContactEmailAddress());
+});
+
+Given("I authenticate with a provider that supplies no verified email", async ({ authScenario, page }) => {
+  await authScenario.useUnverifiedProviderEmail();
+  await authScenario.signIn("development-github");
+  await authScenario.rememberExistingAccount();
+  const response = await page.request.get("/api/auth/get-session");
+  const session = await response.json() as { user?: { emailVerified?: boolean } };
+  expect(response.ok()).toBeTruthy();
+  expect(session.user?.emailVerified).toBe(false);
+});
+
+When("I continue from the contractor invitation", async ({ page, contractorInvitationScenario }) => {
+  const link = await contractorInvitationScenario.getInvitationLink();
+  if (!link) throw new Error("The contractor invitation email did not include a link");
+  await contractorInvitationScenario.startMembershipWorker();
+  await page.goto(link);
+});
+
+Then("Wyatt asks me to provide and verify the invitation email as my contact email", async ({ page }) => {
+  await expect(page.getByRole("heading", { name: "Verify your invitation email" })).toBeVisible();
+  await expect(page.getByText("Enter the email address that received your contractor invitation. Wyatt will grant organization access only after you verify it.")).toBeVisible();
+  const emailField = page.getByLabel("Contact email address");
+  await expect(emailField).toBeVisible();
+  await expect(emailField).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Send verification email" })).toBeVisible();
+});
+
+Then("Wyatt does not associate my account with the organization until that email is verified", async ({ authScenario, contractorInvitationScenario }) => {
+  expect(await contractorInvitationScenario.isMemberOfInvitedOrganization(authScenario.getProviderUserId())).toBe(false);
+  expect(await contractorInvitationScenario.readPendingInvitation()).toMatchObject({ status: "pending" });
+});
+
+When("I verify the invitation email as my contact email", async ({ page, authScenario, contractorInvitationScenario }) => {
+  const email = authScenario.getContactEmailAddress();
+  await page.getByLabel("Contact email address").fill(email);
+  await page.getByRole("button", { name: "Send verification email" }).click();
+  expect(await contractorInvitationScenario.isMemberOfInvitedOrganization(authScenario.getProviderUserId())).toBe(false);
+  expect(await contractorInvitationScenario.readPendingInvitation()).toMatchObject({ status: "pending" });
+  await page.goto(await authScenario.waitForEmailVerificationLink(email, "Verify your Wyatt contact email"));
+});
+
 When("I open the contractor invitation link", async ({ page, contractorInvitationScenario }) => {
   const link = await contractorInvitationScenario.getInvitationLink();
   if (!link) throw new Error("The contractor invitation email did not include a link");
@@ -44,7 +93,10 @@ Then("Wyatt authenticates or links my account according to the account-linking r
 });
 
 Then("Wyatt associates my account with the organization authorized by the invitation", async ({ authScenario, contractorInvitationScenario }) => {
-  expect(await contractorInvitationScenario.isMemberOfInvitedOrganization(authScenario.getProviderUserId())).toBe(true);
+  await expect.poll(
+    async () => contractorInvitationScenario.isMemberOfInvitedOrganization(authScenario.getProviderUserId()),
+    { timeout: 10_000 },
+  ).toBe(true);
 });
 
 Then("Wyatt grants me access only to that organization", async ({ page, authScenario, contractorInvitationScenario }) => {

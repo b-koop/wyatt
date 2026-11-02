@@ -74,3 +74,38 @@ test("redeeming a pending invitation with a matching verified email publishes me
   assert.equal(event.occurredAt, now);
   assert.deepEqual(event.payload, { invitationId, principalId });
 });
+
+test("a provider account without a verified contact email cannot redeem a contractor invitation", async () => {
+  const organizationId = randomUUID() as OrganizationId;
+  let invitationLookups = 0;
+  let membershipWrites = 0;
+  let membershipWorkPublished = false;
+  const result = await redeemContractorInvitation({
+    organizationId,
+    principal: {
+      id: randomUUID() as PrincipalId,
+      kind: 'user',
+      permissions: [],
+    },
+    now: new Date('2026-01-01T00:00:00.000Z'),
+  } as ExecutionContext, { token: invitationToken }, {
+    repository: {
+      findPendingInvitationByToken: async () => {
+        invitationLookups += 1;
+        return undefined;
+      },
+      redeemInvitation: async () => {
+        membershipWrites += 1;
+        return true;
+      },
+    },
+    eventPublisher: {
+      publish: async () => { membershipWorkPublished = true; },
+    },
+  });
+
+  assert.deepEqual(result, { ok: false, error: { code: 'forbidden' } });
+  assert.equal(invitationLookups, 0);
+  assert.equal(membershipWrites, 0);
+  assert.equal(membershipWorkPublished, false);
+});

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ContactEmailVerificationForm } from "../onboarding/organization/contact-email-verification-form";
 import { startSocialSignIn } from "@wyatt/auth-adapter-better-auth/client";
 import type { SocialProviderChoice } from "@wyatt/auth-adapter-better-auth";
 import { Button } from "@wyatt/ui";
@@ -10,9 +11,12 @@ interface LoginOptionsProps {
   readonly providers: readonly SocialProviderChoice[];
   readonly callbackURL: string;
   readonly initialError?: string;
+  readonly showInvitationEmailPrompt?: boolean;
+  readonly verificationCallbackURL?: string;
+
 }
 
-export function LoginOptions({ providers, callbackURL, initialError }: LoginOptionsProps) {
+export function LoginOptions({ providers, callbackURL, initialError, showInvitationEmailPrompt, verificationCallbackURL }: LoginOptionsProps) {
   const [error, setError] = useState<string | undefined>(initialError);
   const hasDevelopmentProvider = providers.some((provider) => provider.providerId === "development-github");
 
@@ -41,22 +45,34 @@ export function LoginOptions({ providers, callbackURL, initialError }: LoginOpti
 
   return (
     <main className={styles.main}>
-      <header className={styles.heading}>
-        <h1>Create a Wyatt account</h1>
-        <p className={styles.muted}>Choose a provider to create your account.</p>
-      </header>
-      <ul className={styles.providerList}>
-        {providers.map((provider) => (
-          <li key={provider.providerId}>
-            <Button onClick={() => signUpWith(provider)}>Sign up with {provider.name}</Button>
-          </li>
-        ))}
-        {hasDevelopmentProvider && (
-          <li>
-            <Button onClick={signInWithLocalTestAccount}>Use local test account</Button>
-          </li>
-        )}
-      </ul>
+      {showInvitationEmailPrompt ? (
+        <>
+          <header className={styles.heading}>
+            <h1>Verify your invitation email</h1>
+            <p className={styles.muted}>Enter the email address that received your contractor invitation. Wyatt will grant organization access only after you verify it.</p>
+          </header>
+          <ContactEmailVerificationForm callbackURL={verificationCallbackURL} />
+        </>
+      ) : (
+        <>
+          <header className={styles.heading}>
+            <h1>Create a Wyatt account</h1>
+            <p className={styles.muted}>Choose a provider to create your account.</p>
+          </header>
+          <ul className={styles.providerList}>
+            {providers.map((provider) => (
+              <li key={provider.providerId}>
+                <Button onClick={() => signUpWith(provider)}>Sign up with {provider.name}</Button>
+              </li>
+            ))}
+            {hasDevelopmentProvider && (
+              <li>
+                <Button onClick={signInWithLocalTestAccount}>Use local test account</Button>
+              </li>
+            )}
+          </ul>
+        </>
+      )}
       {error && <p role="alert">{error}</p>}
     </main>
   );

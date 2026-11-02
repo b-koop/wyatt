@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { cookies, headers } from "next/headers";
-import { workspaceHost, workspaceIdFromHost } from "@wyatt/organization/contracts";
+import { workspaceIdFromHost } from "@wyatt/organization/contracts";
 import { getAuthAdapter } from "@/server/auth";
-import { CONTRACTOR_INVITATION_COOKIE } from "@/server/workspace-auth";
+import { CONTRACTOR_INVITATION_COOKIE, createWorkspaceRouteURL } from "@/server/workspace-auth";
 import { LoginOptions } from "./login-options";
 import * as styles from "./login.css";
 
@@ -22,21 +22,23 @@ export default function LoginPage({ searchParams }: LoginPageProps) {
 async function ConfiguredLoginOptions({ searchParams }: LoginPageProps) {
   await connection();
   const requestHeaders = await headers();
+  const cookieStore = await cookies();
   const providers = getAuthAdapter().providers;
   const baseDomain = process.env.WYATT_ORGANIZATION_BASE_DOMAIN;
   if (!baseDomain) throw new Error("WYATT_ORGANIZATION_BASE_DOMAIN is required for workspace host resolution");
   const workspaceId = workspaceIdFromHost(requestHeaders.get("host") ?? "", baseDomain);
+  const hasInvitation = cookieStore.has(CONTRACTOR_INVITATION_COOKIE);
+  const session = workspaceId && hasInvitation
+    ? await getAuthAdapter().auth.api.getSession({ headers: requestHeaders })
+    : null;
   let callbackURL = "/settings/connected-accounts";
   if (workspaceId) {
-    const authBaseURL = process.env.BETTER_AUTH_URL;
-    if (!authBaseURL) throw new Error("BETTER_AUTH_URL is required for workspace sign-in");
-    const cookieStore = await cookies();
-    const callbackPath = cookieStore.has(CONTRACTOR_INVITATION_COOKIE)
-      ? "/api/contractor-invitation/redeem"
-      : "/";
-    const destination = new URL(callbackPath, authBaseURL);
-    destination.hostname = workspaceHost(workspaceId, baseDomain);
-    callbackURL = destination.toString();
+    const callbackPath = hasInvitation ? "/api/contractor-invitation/redeem" : "/";
+    callbackURL = createWorkspaceRouteURL(workspaceId, baseDomain, callbackPath).toString();
+  }
+  let verificationCallbackURL: string | undefined;
+  if (session && !session.user.emailVerified && workspaceId) {
+    verificationCallbackURL = createWorkspaceRouteURL(workspaceId, baseDomain, "/api/contractor-invitation/redeem").toString();
   }
   const error = (await searchParams).error;
   const errorCode = Array.isArray(error) ? error[0] : error;
@@ -48,6 +50,12 @@ async function ConfiguredLoginOptions({ searchParams }: LoginPageProps) {
         "invitation-email-mismatch": "Your verified contact email must match the invitation email. Verify that address and reopen the invitation link.",
       }[errorCode] ?? "Sign-in could not be completed. Choose a provider to try again."
     : undefined;
-  return <LoginOptions providers={providers} callbackURL={callbackURL} initialError={initialError} />;
+  return <LoginOptions
+    providers={providers}
+    callbackURL={callbackURL}
+    initialError={initialError}
+    showInvitationEmailPrompt={Boolean(session && !session.user.emailVerified && hasInvitation)}
+    verificationCallbackURL={verificationCallbackURL}
+  />;
 }
 

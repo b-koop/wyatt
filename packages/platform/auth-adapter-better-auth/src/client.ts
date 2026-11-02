@@ -14,10 +14,10 @@ export async function linkSocialIdentity(providerId: string, callbackURL: string
   if (result.error) throw new Error("The provider identity could not be linked");
 }
 
-export async function requestContactEmailChange(newEmail: string): Promise<void> {
+export async function requestContactEmailChange(newEmail: string, callbackURL = "/onboarding/organization/create"): Promise<void> {
   const result = await authClient.changeEmail({
     newEmail,
-    callbackURL: "/onboarding/organization/create",
+    callbackURL,
   });
   if (result.error) throw new Error("Wyatt could not send the contact-email verification message");
 }

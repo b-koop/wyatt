@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers';
+import { getWorkspaceAccount } from '@/server/workspace-auth';
 import { workspaceIdFromHost } from '@wyatt/organization/contracts';
 import {
   CONTRACTOR_INVITATION_COOKIE,
@@ -29,5 +30,9 @@ export async function GET(request: Request): Promise<Response> {
     secure: process.env.NODE_ENV === 'production' || requestURL.protocol === 'https:',
     path: '/',
   });
-  return Response.redirect(createWorkspaceRouteURL(organizationId, baseDomain, '/login'), 303);
+  const account = await getWorkspaceAccount(request.headers);
+  return Response.redirect(
+    createWorkspaceRouteURL(organizationId, baseDomain, account ? '/api/contractor-invitation/redeem' : '/login'),
+    303,
+  );
 }

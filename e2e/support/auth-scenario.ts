@@ -310,6 +310,11 @@ export class AuthScenario {
     const email = text?.match(/^Signed in as (.+)$/)?.[1];
     if (!email) throw new Error("Wyatt did not show the signed-in account email");
     this.existingAccountEmail = email;
+    const response = await this.page.request.get(new URL("/api/auth/get-session", this.baseURL).toString());
+    if (!response.ok()) throw new Error(`Wyatt could not read the existing account session (${response.status()})`);
+    const session = await response.json() as { user?: { id?: string } };
+    if (!session.user?.id) throw new Error("Wyatt did not return an ID for the signed-in account");
+    this.providerUserId = session.user.id;
   }
 
   getExistingAccountEmail(): string {
@@ -329,12 +334,12 @@ export class AuthScenario {
     return this.providerSignUpRequestBodies;
   }
 
-  async waitForEmailVerificationLink(email: string): Promise<string> {
+  async waitForEmailVerificationLink(email: string, subject?: string): Promise<string> {
     const mailboxURL = process.env.MAILPIT_API_URL;
     if (!mailboxURL) throw new Error("MAILPIT_API_URL is required to read verification emails");
 
     const searchURL = new URL("/api/v1/search", mailboxURL);
-    searchURL.searchParams.set("query", `to:${email}`);
+    searchURL.searchParams.set("query", subject ? `to:${email} subject:"${subject}"` : `to:${email}`);
     const deadline = Date.now() + 10_000;
 
     while (Date.now() < deadline) {
