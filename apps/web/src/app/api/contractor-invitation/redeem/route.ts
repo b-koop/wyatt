@@ -29,11 +29,12 @@ export async function GET(request: Request): Promise<Response> {
 
   const context = createWorkspaceExecutionContext(organizationId, account.principal);
   const result = await getWyatt().modules.onboarding.redeemContractorInvitation(context, { token });
-  cookieStore.delete(CONTRACTOR_INVITATION_COOKIE);
   if (!result.ok) {
     const error = result.error.code === 'forbidden' ? 'invitation-email-mismatch' : 'invitation-invalid';
+    if (error !== 'invitation-email-mismatch') cookieStore.delete(CONTRACTOR_INVITATION_COOKIE);
     return redirectToWorkspaceLogin(organizationId, baseDomain, error);
   }
+  cookieStore.delete(CONTRACTOR_INVITATION_COOKIE);
   return Response.redirect(createWorkspaceRouteURL(organizationId, baseDomain, '/onboarding/contractor'), 303);
 }
 

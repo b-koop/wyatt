@@ -109,3 +109,54 @@ test("a provider account without a verified contact email cannot redeem a contra
   assert.equal(membershipWrites, 0);
   assert.equal(membershipWorkPublished, false);
 });
+
+test("a verified contractor with a different contact email cannot redeem an invitation", async () => {
+  const organizationId = randomUUID() as OrganizationId;
+  const principalId = randomUUID() as PrincipalId;
+  const invitationId = randomUUID();
+  const now = new Date('2026-01-01T00:00:00.000Z');
+  const invitation = {
+    id: invitationId,
+    organizationId,
+    contractorName: 'Riley Morgan',
+    destinationEmail: invitationEmail,
+    tokenHash: createHash('sha256').update(invitationToken).digest(),
+    expiresAt: new Date('2026-01-31T00:00:00.000Z'),
+    status: 'pending' as const,
+    issuedByPrincipalId: randomUUID() as PrincipalId,
+    issuedAt: new Date('2025-12-31T00:00:00.000Z'),
+  };
+  let invitationLookups = 0;
+  let invitationRedemptions = 0;
+  let membershipWorkPublished = false;
+  const result = await redeemContractorInvitation({
+    organizationId,
+    principal: {
+      id: principalId,
+      kind: 'user',
+      permissions: [],
+      verifiedContactEmail: 'different@example.test',
+    },
+    now,
+  } as ExecutionContext, { token: invitationToken }, {
+    repository: {
+      findPendingInvitationByToken: async (scope: OrganizationId, tokenHash: Uint8Array) => {
+        invitationLookups += 1;
+        return scope === organizationId && Buffer.from(tokenHash).equals(invitation.tokenHash) ? invitation : undefined;
+      },
+      redeemInvitation: async () => {
+        invitationRedemptions += 1;
+        return true;
+      },
+    },
+    eventPublisher: {
+      publish: async () => { membershipWorkPublished = true; },
+    },
+  });
+
+  assert.deepEqual(result, { ok: false, error: { code: 'forbidden' } });
+  assert.equal(invitationLookups, 1);
+  assert.equal(invitationRedemptions, 0);
+  assert.equal(invitation.status, 'pending');
+  assert.equal(membershipWorkPublished, false);
+});

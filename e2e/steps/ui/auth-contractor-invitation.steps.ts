@@ -116,3 +116,67 @@ Then("Wyatt does not ask me to create or choose another organization", async ({ 
   await expect(page.getByRole("heading", { name: "Create a Wyatt account" })).toHaveCount(0);
   await expect(page.getByRole("radio", { name: /create a new organization|join an existing organization/i })).toHaveCount(0);
 });
+Given("I have a valid contractor onboarding invitation addressed to one email", async ({ authScenario, contractorInvitationScenario }) => {
+  await contractorInvitationScenario.createPreApprovedOrganization();
+  contractorInvitationScenario.setCurrentTime(new Date());
+  await contractorInvitationScenario.recordBusinessIdentity();
+  await contractorInvitationScenario.configureExpiry(30);
+  await contractorInvitationScenario.issueInvitation("Riley Morgan", authScenario.getContactEmailAddress());
+});
+
+Given("I authenticate with a Wyatt account whose verified contact email is different", async ({ authScenario, page }) => {
+  await authScenario.useDifferentVerifiedEmail();
+  await authScenario.signIn("development-discord");
+  await authScenario.rememberExistingAccount();
+  expect(authScenario.getExistingAccountEmail()).not.toBe(authScenario.getContactEmailAddress());
+  const response = await page.request.get("/api/auth/get-session");
+  const session = await response.json() as { user?: { email?: string; emailVerified?: boolean } };
+  expect(response.ok()).toBeTruthy();
+  expect(session.user).toMatchObject({ email: authScenario.getExistingAccountEmail(), emailVerified: true });
+});
+
+When("I try to redeem the invitation", async ({ page, contractorInvitationScenario }) => {
+  const link = await contractorInvitationScenario.getInvitationLink();
+  if (!link) throw new Error("The contractor invitation email did not include a link");
+  await contractorInvitationScenario.startMembershipWorker();
+  await page.goto(link);
+});
+
+Then("Wyatt does not associate my account with the invited organization", async ({ authScenario, contractorInvitationScenario }) => {
+  expect(await contractorInvitationScenario.isMemberOfInvitedOrganization(authScenario.getProviderUserId())).toBe(false);
+  expect(await contractorInvitationScenario.readPendingInvitation()).toMatchObject({ status: "pending" });
+});
+
+Then("Wyatt does not grant me access to the organization's contractor onboarding", async ({ page, contractorInvitationScenario }) => {
+  const accessPage = await page.context().newPage();
+  try {
+    await accessPage.goto(contractorInvitationScenario.getInvitedWorkspaceURL("/onboarding/contractor"));
+    await expect(accessPage.getByRole("heading", { name: "Contractor onboarding" })).toHaveCount(0);
+  } finally {
+    await accessPage.close();
+  }
+});
+
+Then("Wyatt explains that the verified contact email must match the invitation address", async ({ page }) => {
+  await expect(page.getByText("Your verified contact email must match the invitation email. Verify that address below to continue.")).toBeVisible();
+});
+
+Then("I can retry after verifying the invitation address as my contact email", async ({ page, authScenario, contractorInvitationScenario }) => {
+  await expect(page.getByRole("heading", { name: "Verify your invitation email" })).toBeVisible();
+  const email = authScenario.getContactEmailAddress();
+  await page.getByLabel("Contact email address").fill(email);
+  await page.getByRole("button", { name: "Send verification email" }).click();
+  expect(await contractorInvitationScenario.isMemberOfInvitedOrganization(authScenario.getProviderUserId())).toBe(false);
+  expect(await contractorInvitationScenario.readPendingInvitation()).toMatchObject({ status: "pending" });
+  await page.goto(await authScenario.waitForEmailVerificationLink(email, "Verify your Wyatt contact email"));
+  const response = await page.request.get(contractorInvitationScenario.getInvitedWorkspaceURL("/api/auth/get-session"));
+  const session = await response.json() as { user?: { id?: string; email?: string; emailVerified?: boolean } };
+  expect(response.ok()).toBeTruthy();
+  expect(session.user).toMatchObject({ id: authScenario.getProviderUserId(), email, emailVerified: true });
+  await expect.poll(
+    async () => contractorInvitationScenario.isMemberOfInvitedOrganization(authScenario.getProviderUserId()),
+    { timeout: 10_000 },
+  ).toBe(true);
+  await page.goto(contractorInvitationScenario.getInvitedWorkspaceURL("/onboarding/contractor"));
+  await expect(page.getByRole("heading", { name: "Contractor onboarding" })).toBeVisible();
+});

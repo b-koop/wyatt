@@ -36,25 +36,27 @@ async function ConfiguredLoginOptions({ searchParams }: LoginPageProps) {
     const callbackPath = hasInvitation ? "/api/contractor-invitation/redeem" : "/";
     callbackURL = createWorkspaceRouteURL(workspaceId, baseDomain, callbackPath).toString();
   }
-  let verificationCallbackURL: string | undefined;
-  if (session && !session.user.emailVerified && workspaceId) {
-    verificationCallbackURL = createWorkspaceRouteURL(workspaceId, baseDomain, "/api/contractor-invitation/redeem").toString();
-  }
   const error = (await searchParams).error;
   const errorCode = Array.isArray(error) ? error[0] : error;
+  const showInvitationEmailPrompt = Boolean(
+    session && hasInvitation && (!session.user.emailVerified || errorCode === "invitation-email-mismatch"),
+  );
+  const verificationCallbackURL = showInvitationEmailPrompt && workspaceId
+    ? createWorkspaceRouteURL(workspaceId, baseDomain, "/api/contractor-invitation/redeem").toString()
+    : undefined;
   const initialError = errorCode
     ? {
         access_denied: "Sign-in was cancelled. Choose a provider to try again.",
         "invitation-invalid": "This contractor invitation is invalid or expired. Ask the organization for a new invitation.",
         "invitation-contact-email-required": "Verify your contact email before continuing from the invitation.",
-        "invitation-email-mismatch": "Your verified contact email must match the invitation email. Verify that address and reopen the invitation link.",
+        "invitation-email-mismatch": "Your verified contact email must match the invitation email. Verify that address below to continue.",
       }[errorCode] ?? "Sign-in could not be completed. Choose a provider to try again."
     : undefined;
   return <LoginOptions
     providers={providers}
     callbackURL={callbackURL}
     initialError={initialError}
-    showInvitationEmailPrompt={Boolean(session && !session.user.emailVerified && hasInvitation)}
+    showInvitationEmailPrompt={showInvitationEmailPrompt}
     verificationCallbackURL={verificationCallbackURL}
   />;
 }
