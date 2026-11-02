@@ -47,15 +47,15 @@ export function OrganizationChoice({ email }: OrganizationChoiceProps) {
           <span>
             <strong>Join an existing organization</strong>
             <br />
-            <small>Joining requires an invitation or administrator approval.</small>
+            <small>Joining requires a valid invitation.</small>
           </span>
         </label>
       </fieldset>
-      {selection === "create" ? (
+      {selection ? (
         <button
           className={styles.continueButton}
           type="button"
-          onClick={() => router.push("/onboarding/organization/create")}
+          onClick={() => router.push(selection === "create" ? "/onboarding/organization/create" : "/onboarding/organization/join")}
         >
           Continue
         </button>

@@ -170,7 +170,8 @@ Feature: Sign in to Wyatt
 
   @id-auth-018 @mvp @accepted @category-core @auth
   Scenario: Verify a contact email before joining an organization
-    Given I have signed up with GitHub or Discord
+    Given a pre-approved organization has invited a specific contractor email
+    And I have signed up with GitHub or Discord
     And I do not yet belong to a Wyatt organization
     And I do not have a verified contact email address
     When I try to join an existing organization
@@ -178,6 +179,9 @@ Feature: Sign in to Wyatt
     And Wyatt does not associate my account with the organization until that email is verified
     When I verify the contact email address
     Then I can continue with the invitation process
+    When I open the contractor invitation link
+    Then Wyatt associates my account with the organization authorized by the invitation
+    And my session is scoped to the invited organization
 
   @id-auth-019 @draft @category-core @auth @needs-human-validation
   Scenario: Complete the organization creation form

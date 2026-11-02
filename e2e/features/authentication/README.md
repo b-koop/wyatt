@@ -60,7 +60,7 @@ This flow reflects accepted account creation, organization-path, account-linking
 
 ## MVP login slice: enter a contractor invitation
 
-The MVP login path starts with a pre-created, pre-approved organization and its administrator, then authenticates the invited contractor and ends at that organization's contractor onboarding entry point. The organization/admin setup is seeded. The contractor path preserves invitation context through social authentication, establishes membership only through the invitation, and grants organization-scoped access only after membership is authorized. It does not route the invited contractor through organization creation or a generic organization chooser.
+The MVP login path starts with a pre-created, pre-approved organization and its administrator, then authenticates the invited contractor and ends at that organization's contractor onboarding entry point. The organization/admin setup is seeded. The direct invitation path preserves invitation context through social authentication, establishes membership only through the invitation, and grants organization-scoped access only after membership is authorized; invitation-link redemption does not pass through organization creation or a generic organization chooser. AUTH-018 separately covers a person who selects the join path before opening an invitation: Wyatt requires a verified contact email, then directs them to open a valid contractor-invitation link without creating membership or offering administrator approval.
 
 | Stage | Behavior | Scenario | State |
 | --- | --- | --- | --- |
@@ -70,7 +70,7 @@ The MVP login path starts with a pre-created, pre-approved organization and its 
 | Join from invite | Require the verified Wyatt contact email to match the invitation address; scope access to its organization and continue to contractor onboarding. | [AUTH-020–AUTH-021](../login.feature), [DEC-0009](../../../docs/decisions/DEC-0009-contractor-invitation-email-match.md) | `@mvp`; accepted. |
 | Enforce boundary | Reject a host/session organization mismatch without revealing another organization's information. | [AUTH-007](../login.feature), [RULE-AUTH-ORGANIZATION](#canonical-rules) | `@mvp`; draft security boundary. |
 
-Self-service organization creation and generic create-or-join selection remain outside this contractor-invitation MVP run ([AUTH-013–AUTH-015, AUTH-017, AUTH-019](../login.feature)). The accepted join path requires a valid invitation; administrator approval alone is not an authorization route. Explicit or automatic linking of a second provider identity also remains outside this slice ([AUTH-009, AUTH-016](../login.feature)). Provider availability is configured for the test environment; the unconfigured-provider scenario is not tagged `@mvp`. Account recovery, logout, session duration, and email/password sign-in are not specified for this slice.
+Self-service organization creation and generic invitation discovery/issuance remain outside this contractor-invitation MVP run ([AUTH-013–AUTH-015, AUTH-017, AUTH-019](../login.feature)). AUTH-018 covers the join choice's contact-verification gate before directing a verified person to a contractor-invitation link. The accepted join path requires a valid invitation; administrator approval alone is not an authorization route. Explicit or automatic linking of a second provider identity also remains outside this slice ([AUTH-009, AUTH-016](../login.feature)). Provider availability is configured for the test environment; the unconfigured-provider scenario is not tagged `@mvp`. Account recovery, logout, session duration, and email/password sign-in are not specified for this slice.
 
 ## Signup data and organization form boundary
 
@@ -91,7 +91,7 @@ For regions covered by GDPR, provide privacy information at collection and minim
 
 ## Scenario lifecycle and verification
 
-`e2e/features/login.feature` scenarios AUTH-001–AUTH-007 remain draft and need human validation. AUTH-008 and AUTH-010 record superseded versions of the rejected invited-only rule; AUTH-011's pre-signup invitation flow is superseded by the accepted post-signup join path. AUTH-009 and AUTH-012–AUTH-018 record accepted explicit/automatic identity linking, account creation, and organization-onboarding policies. AUTH-019 drafts the organization creation form. AUTH-020–AUTH-021 specify the accepted contractor-invitation sign-in and email-mismatch boundary. The current feature has 21 scenarios; it was not re-parsed or browser-checked in this turn. Scenarios are not mapped to step definitions. No skip tag is applied; missing steps fail BDD generation, so the feature is not executable yet.
+`e2e/features/login.feature` contains 21 scenarios. The user previously stated that all scenarios were validated; legacy `@draft`/`@needs-human-validation` tags on AUTH-001–AUTH-007 and AUTH-019 still need reconciliation with that statement during scenario work. AUTH-008, AUTH-010, and AUTH-011 are superseded. AUTH-018 now covers the invitation-required join choice, contact-email verification, and subsequent contractor-invitation path; AUTH-019 remains blocked because its type-specific/legal-detail form conflicts with DEC-0010. Full BDD generation reports seven unresolved step definitions, all in AUTH-019. No skip tag is applied.
 
 ## Concerns
 

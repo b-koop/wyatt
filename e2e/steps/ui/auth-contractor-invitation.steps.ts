@@ -59,6 +59,15 @@ When("I verify the invitation email as my contact email", async ({ page, authSce
   expect(await contractorInvitationScenario.readPendingInvitation()).toMatchObject({ status: "pending" });
   await page.goto(await authScenario.waitForEmailVerificationLink(email, "Verify your Wyatt contact email"));
 });
+Then("I can continue with the invitation process", async ({ authScenario, contractorInvitationScenario, page }) => {
+  await expect(page).toHaveURL(/\/onboarding\/organization\/join$/);
+  await expect(page.getByRole("heading", { name: "Continue with an invitation" })).toBeVisible();
+  await expect(page.getByText(/A valid invitation is required to join an organization/)).toBeVisible();
+  await expect(page.getByText(/Open the contractor invitation link sent by the organization to continue/)).toBeVisible();
+  expect(await contractorInvitationScenario.isMemberOfInvitedOrganization(authScenario.getProviderUserId())).toBe(false);
+  expect(await contractorInvitationScenario.readPendingInvitation()).toMatchObject({ status: "pending" });
+});
+
 
 When("I open the contractor invitation link", async ({ page, contractorInvitationScenario }) => {
   const link = await contractorInvitationScenario.getInvitationLink();

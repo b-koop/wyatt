@@ -2,7 +2,10 @@ import { expect } from "@playwright/test";
 import { Given, When, Then } from "../../support/fixtures";
 
 Given("I have signed up with GitHub or Discord", async ({ authScenario, page, scenarioTitle }) => {
-  if (scenarioTitle.includes("Verify a contact email before creating an organization")) {
+  if (
+    scenarioTitle.includes("Verify a contact email before creating an organization")
+    || scenarioTitle.includes("Verify a contact email before joining an organization")
+  ) {
     await authScenario.useUnverifiedProviderEmail();
   }
   await authScenario.signUpWithProvider("development-discord");
@@ -31,6 +34,19 @@ When("I continue from account creation", async ({ page }) => {
     page.getByRole("link", { name: "Continue to organization setup" }).click(),
   ]);
 });
+When("I try to join an existing organization", async ({ page }) => {
+  if (new URL(page.url()).pathname === "/settings/connected-accounts") {
+    await page.getByRole("link", { name: "Continue to organization setup" }).click();
+  }
+
+  const joinOrganization = page.getByRole("radio", { name: /^Join an existing organization/ });
+  await expect(joinOrganization).toBeVisible();
+  await joinOrganization.check();
+  await expect(joinOrganization).toBeChecked();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page).toHaveURL(/\/onboarding\/organization\/join$/);
+});
+
 
 Then("I can choose to create a new organization or join an existing one", async ({ page }) => {
   const createOrganization = page.getByRole("radio", { name: /^Create a new organization/ });
