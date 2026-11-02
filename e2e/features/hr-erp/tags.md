@@ -4,7 +4,7 @@ Use tags as separate facets. Each tag classifies a process, worker, actor, platf
 
 ## Tag format
 
-Use lowercase snake case with one axis prefix: `@axis_value`. The sole unprefixed tag is `@important`, for a major normal-use path. Use only the facet values listed below. Tags sort scenarios; they do not replace source links or imply plan coverage.
+Use lowercase snake case with one axis prefix: `@axis_value`. `@important` marks a major normal-use path, and `@out-of-scope` marks behavior excluded from the current delivery scope. Use only the facet values listed below plus these two tags. Tags sort scenarios; they do not replace source links or imply plan coverage.
 
 ## Facets
 
@@ -32,6 +32,7 @@ Use lowercase snake case with one axis prefix: `@axis_value`. The sole unprefixe
 6. Do not use a source tag as proof of a legal duty. Cite the regulator or law beside the claim.
 7. Keep occupation separate from employment status. A job title does not determine a worker's legal status. [ILO ISCO-08](https://isco.ilo.org/en/isco-08/); [ILO ICSE-18](https://www.ilo.org/publications/international-classification-status-employment-icse-18-manual)
 8. Use `@important` only for a representative major normal-use path whose failure would block ordinary use or trigger immediate serious user complaints. Do not use it for edge cases alone.
+9. Use `@out-of-scope` for scenarios explicitly excluded from the current delivery. It is independent of `@coverage_*`: a scenario can remain documented with unknown evidence while being out of scope. Do not apply it to the generic U.S. contractor onboarding stub, which remains in scope.
 
 
 ## Example

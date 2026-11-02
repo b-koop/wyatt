@@ -3,9 +3,14 @@ import { test } from 'node:test';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 
-const ownerUrl = process.env.DATABASE_OWNER_URL;
-const appUrl = process.env.DATABASE_APP_URL;
-test('Postgres organization policies fail closed and isolate organization writes', { skip: !ownerUrl || !appUrl }, async () => {
+function requiredDatabaseUrl(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is required to run the PostgreSQL RLS integration test`);
+  return value;
+}
+const ownerUrl = requiredDatabaseUrl('DATABASE_OWNER_URL');
+const appUrl = requiredDatabaseUrl('DATABASE_APP_URL');
+test('Postgres organization policies fail closed and isolate organization writes', async () => {
   const owner = new Pool({ connectionString: ownerUrl });
   const app = new Pool({ connectionString: appUrl });
   const organizationA = randomUUID();

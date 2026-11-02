@@ -5,11 +5,16 @@ import { createDatabase, processClaimedWork, claimPlatformWork, recordWorkFailur
 import type { ClaimedWork } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 
-const workerUrl = process.env.WORKER_DATABASE_URL;
-const appUrl = process.env.DATABASE_URL;
-test('worker claims once, deduplicates redelivery and dead-letters after ten failures', { skip: !workerUrl || !appUrl }, async () => {
-  const workerDb = createDatabase(workerUrl!);
-  const appDb = createDatabase(appUrl!);
+function requiredDatabaseUrl(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is required to run the worker integration test`);
+  return value;
+}
+const workerUrl = requiredDatabaseUrl('WORKER_DATABASE_URL');
+const appUrl = requiredDatabaseUrl('DATABASE_URL');
+test('worker claims once, deduplicates redelivery and dead-letters after ten failures', async () => {
+  const workerDb = createDatabase(workerUrl);
+  const appDb = createDatabase(appUrl);
   const organizationId = randomUUID() as ExecutionContext['organizationId'];
   const eventId = randomUUID();
   const eventRowId = randomUUID();

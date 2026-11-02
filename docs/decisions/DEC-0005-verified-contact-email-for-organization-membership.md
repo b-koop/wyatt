@@ -18,9 +18,13 @@ Before a person can create or join an organization, Wyatt must have a verified c
 
 The requirement applies whether the person creates an organization, joins through an invitation, or joins after administrator approval.
 
-## Consequences and open detail
+## Consequences and resolved detail
 
 - A signed-up account without a verified contact email remains unbound and cannot create or join an organization.
 - The product must distinguish a deliverable contact address from any placeholder used to satisfy an authentication-library schema.
-- Whether a verified email returned by GitHub or Discord can satisfy the contact-email requirement, or whether Wyatt must separately collect and verify a contact address, remains open under AUTH-C11.
+- At the time this decision was recorded, whether a verified email returned by GitHub or Discord could satisfy the contact-email requirement remained open. The human resolved that question in [DEC-0008](DEC-0008-verified-provider-email-as-contact-email.md) on 2026-10-24.
 - The interaction between email collection and linking another provider remains governed by DEC-0004: automatic linking requires a matching verified email; otherwise linking requires an authenticated explicit action.
+
+## Addendum (2026-10-24)
+
+The human decided that a GitHub or Discord email marked verified satisfies the verified contact-email requirement. Wyatt asks the person to provide and verify a contact email only when no verified provider email is available. See [DEC-0008](DEC-0008-verified-provider-email-as-contact-email.md). For contractor invitations, the verified contact email must also match the invitation destination; see [DEC-0009](DEC-0009-contractor-invitation-email-match.md).

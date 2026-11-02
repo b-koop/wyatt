@@ -1,13 +1,88 @@
 import { test as base, createBdd } from "playwright-bdd";
 import { AppShell } from "./app-shell";
+import { WorkforceScenario } from "./workforce-scenario";
+import { ContractorOnboardingScenario } from "./contractor-onboarding-scenario";
+import { AuthScenario } from "./auth-scenario";
+import { OrganizationInvitationExpiryScenario } from "./organization-invitation-expiry-scenario";
+import { ContractingBusinessIdentityScenario } from "./contracting-business-identity-scenario";
+import { ContractorInvitationScenario } from "./contractor-invitation-scenario";
+import { RecruitingScenario } from "./recruiting-scenario";
 
 type Fixtures = {
   appShell: AppShell;
+  workforceScenario: WorkforceScenario;
+  contractorOnboardingScenario: ContractorOnboardingScenario;
+  authScenario: AuthScenario;
+  organizationInvitationExpiryScenario: OrganizationInvitationExpiryScenario;
+  contractingBusinessIdentityScenario: ContractingBusinessIdentityScenario;
+  contractorInvitationScenario: ContractorInvitationScenario;
+  recruitingScenario: RecruitingScenario;
+  scenarioTitle: string;
 };
 
 export const test = base.extend<Fixtures>({
+  scenarioTitle: async ({}, use, testInfo) => {
+    await use(testInfo.title);
+  },
   appShell: async ({ page }, use) => {
     await use(new AppShell(page));
+  },
+  workforceScenario: async ({}, use) => {
+    const scenario = new WorkforceScenario();
+    try {
+      await use(scenario);
+    } finally {
+      await scenario.close();
+    }
+  },
+  contractorOnboardingScenario: async ({}, use) => {
+    const scenario = new ContractorOnboardingScenario();
+    try {
+      await use(scenario);
+    } finally {
+      await scenario.close();
+    }
+  },
+  contractorInvitationScenario: async ({}, use) => {
+    const scenario = new ContractorInvitationScenario();
+    try {
+      await use(scenario);
+    } finally {
+      await scenario.close();
+    }
+  },
+  recruitingScenario: async ({}, use) => {
+    const scenario = new RecruitingScenario();
+    try {
+      await use(scenario);
+    } finally {
+      await scenario.close();
+    }
+  },
+
+  organizationInvitationExpiryScenario: async ({}, use) => {
+    const scenario = new OrganizationInvitationExpiryScenario();
+    try {
+      await use(scenario);
+    } finally {
+      await scenario.close();
+    }
+  },
+  contractingBusinessIdentityScenario: async ({}, use) => {
+    const scenario = new ContractingBusinessIdentityScenario();
+    try {
+      await use(scenario);
+    } finally {
+      await scenario.close();
+    }
+  },
+  authScenario: async ({ page }, use) => {
+    const scenario = new AuthScenario(page);
+    try {
+      await use(scenario);
+    } finally {
+      await scenario.close();
+    }
   },
 });
 

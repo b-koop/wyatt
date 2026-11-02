@@ -1,0 +1,181 @@
+import { randomUUID } from 'node:crypto';
+import { createDatabase, type Database } from '@wyatt/db';
+import { migrateModule } from '@wyatt/db/migrate';
+import type { ExecutionContext, Result } from '@wyatt/kernel';
+import type { AssessmentDecision, AssessmentDecisionInput, PublicationInput, PublishedVacancy, Requisition, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
+import { recruitingMigrations } from '@wyatt/recruiting/migrations';
+import { organizationMigrations } from '@wyatt/organization/migrations';
+import { createWyattApplication, type WyattApplication } from '@wyatt/service';
+
+export class RecruitingScenario {
+  private ownerDatabase?: Database;
+  private database?: Database;
+  private wyatt?: WyattApplication;
+  private recruiterContext?: ExecutionContext;
+  private hiringManagerContext?: ExecutionContext;
+  private created = false;
+  private publishedResult?: Result<PublishedVacancy>;
+  private openedResult?: Result<Requisition>;
+  private decisionResult?: Result<ShortlistDecision>;
+  private assessmentResult?: Result<AssessmentDecision>;
+  private readonly applicationId = randomUUID();
+  readonly approvedNeed = {
+    roleTitle: 'People Operations Manager',
+    approvedBudgetReference: 'budget-approval-2026-17',
+    location: 'Denver, Colorado',
+    hiringManagerId: randomUUID(),
+  };
+
+  async setUpApprovedNeed(): Promise<void> {
+    const ownerUrl = process.env.DATABASE_OWNER_URL;
+    const appUrl = process.env.DATABASE_APP_URL;
+    if (!ownerUrl || !appUrl) throw new Error('DATABASE_OWNER_URL and DATABASE_APP_URL are required for recruiting scenarios');
+    await migrateModule(ownerUrl, 'organization', organizationMigrations);
+    await migrateModule(ownerUrl, 'recruiting', recruitingMigrations);
+    this.ownerDatabase = createDatabase(ownerUrl);
+    this.database = createDatabase(appUrl);
+    this.wyatt = createWyattApplication({ database: this.database, organizationBaseDomain: 'example.test' });
+    const creator = {
+      id: randomUUID() as ExecutionContext['principal']['id'],
+      kind: 'user' as const,
+      permissions: ['organization.create'],
+    };
+    const workspace = await this.wyatt.bootstrap.organization.createWorkspace(creator, {
+      name: 'Recruiting Workspace',
+      primaryOperatingJurisdiction: 'United States',
+    });
+    if (!workspace.ok) throw new Error('Given step must create the recruiting organization');
+    this.created = true;
+    const now = new Date('2026-01-01T00:00:00.000Z');
+    this.recruiterContext = {
+      organizationId: workspace.value.id,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['recruiting.requisition.open'],
+      },
+      now,
+    };
+    this.hiringManagerContext = {
+      ...this.recruiterContext,
+      principal: { id: this.approvedNeed.hiringManagerId as ExecutionContext['principal']['id'], kind: 'user', permissions: [] },
+    };
+  }
+
+  async prepareVacancyPublication(): Promise<void> {
+    await this.setUpApprovedNeed();
+    await this.openRequisition();
+    if (!this.openedResult?.ok || !this.recruiterContext) return;
+    this.recruiterContext = {
+      ...this.recruiterContext,
+      principal: { ...this.recruiterContext.principal, permissions: [...this.recruiterContext.principal.permissions, 'recruiting.vacancy.publish'] },
+    };
+  }
+
+  async publishVacancy(): Promise<void> {
+    if (!this.wyatt || !this.recruiterContext || !this.openedResult?.ok) throw new Error('Given steps must establish an open requisition first');
+    const input: PublicationInput = {
+      requisitionId: this.openedResult.value.id,
+      essentialCriteria: ['Employee relations experience', 'HR operations leadership'],
+      applicationSteps: ['Submit a resume', 'Complete the online application'],
+      applicationRoute: 'https://jobs.example.test/apply/people-operations-manager',
+      accessNeedsContact: 'https://jobs.example.test/accessibility',
+    };
+    this.publishedResult = await this.wyatt.modules.recruiting.publishVacancy(this.recruiterContext, input);
+  }
+
+  async getCandidateView(): Promise<Result<PublishedVacancy> | undefined> {
+    if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok) return undefined;
+    return this.wyatt.modules.recruiting.getPublishedVacancy({
+      ...this.recruiterContext,
+      principal: { id: randomUUID() as ExecutionContext['principal']['id'], kind: 'user', permissions: [] },
+    }, { vacancyId: this.publishedResult.value.id });
+  }
+
+  get published(): Result<PublishedVacancy> | undefined {
+    return this.publishedResult;
+  }
+
+  async prepareShortlistAssessment(): Promise<void> {
+    await this.prepareVacancyPublication();
+    await this.publishVacancy();
+    if (!this.publishedResult?.ok || !this.recruiterContext) return;
+    this.recruiterContext = {
+      ...this.recruiterContext,
+      principal: { ...this.recruiterContext.principal, permissions: [...this.recruiterContext.principal.permissions, 'recruiting.shortlist.record'] },
+    };
+  }
+
+  async recordShortlistDecision(): Promise<void> {
+    if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok) throw new Error('Given steps must establish a published vacancy first');
+    const input: ShortlistDecisionInput = {
+      vacancyId: this.publishedResult.value.id,
+      applicationId: this.applicationId,
+      decision: 'shortlisted',
+      reason: 'The recorded evidence supports the job-related criteria.',
+      evidence: [
+        { criterion: 'Employee relations experience', evidence: 'Led employee relations case reviews.' },
+        { criterion: 'HR operations leadership', evidence: 'Managed HR operations service delivery.' },
+      ],
+    };
+    this.decisionResult = await this.wyatt.modules.recruiting.recordShortlistDecision(this.recruiterContext, input);
+  }
+
+  get shortlistDecision(): Result<ShortlistDecision> | undefined {
+    return this.decisionResult;
+  }
+
+  async prepareAssessmentOutcome(): Promise<void> {
+    await this.prepareShortlistAssessment();
+    if (!this.publishedResult?.ok || !this.recruiterContext) return;
+    this.recruiterContext = {
+      ...this.recruiterContext,
+      principal: { ...this.recruiterContext.principal, permissions: [...this.recruiterContext.principal.permissions, 'recruiting.assessment.record'] },
+    };
+  }
+
+  async recordAssessmentOutcome(): Promise<void> {
+    if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok) throw new Error('Given steps must establish a published vacancy first');
+    const input: AssessmentDecisionInput = {
+      vacancyId: this.publishedResult.value.id,
+      applicationId: this.applicationId,
+      outcome: 'Advance to final interview',
+      evidence: [
+        { criterion: 'Employee relations experience', evidence: 'Led employee relations case reviews.' },
+        { criterion: 'HR operations leadership', evidence: 'Managed HR operations service delivery.' },
+      ],
+      requiredReviewerId: this.approvedNeed.hiringManagerId,
+    };
+    this.assessmentResult = await this.wyatt.modules.recruiting.recordAssessmentOutcome(this.recruiterContext, input);
+  }
+
+  get assessmentDecision(): Result<AssessmentDecision> | undefined {
+    return this.assessmentResult;
+  }
+
+  async openRequisition(): Promise<void> {
+    if (!this.wyatt || !this.recruiterContext) throw new Error('Given steps must establish an approved hiring need first');
+    this.openedResult = await this.wyatt.modules.recruiting.openApprovedRequisition(this.recruiterContext, this.approvedNeed);
+  }
+
+  async getHiringManagerView(): Promise<Result<Requisition> | undefined> {
+    if (!this.wyatt || !this.hiringManagerContext || !this.openedResult?.ok) return undefined;
+    return this.wyatt.modules.recruiting.getRequisition(this.hiringManagerContext, { requisitionId: this.openedResult.value.id });
+  }
+
+  get result(): Result<Requisition> | undefined {
+    return this.openedResult;
+  }
+
+  async close(): Promise<void> {
+    const ownerDatabase = this.ownerDatabase;
+    const database = this.database;
+    try {
+      if (ownerDatabase && this.recruiterContext && this.created) {
+        await ownerDatabase.pool.query('DELETE FROM organization.workspaces WHERE organization_id=$1', [this.recruiterContext.organizationId]);
+      }
+    } finally {
+      await Promise.all([ownerDatabase?.close(), database?.close()]);
+    }
+  }
+}

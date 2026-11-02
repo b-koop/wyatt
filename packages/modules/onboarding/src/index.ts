@@ -1,0 +1,110 @@
+import { err, type ExecutionContext, type Result } from '@wyatt/kernel';
+import type { DatabaseTransaction } from '@wyatt/db';
+import { recordContractingBusinessIdentity } from './application/record-contracting-business-identity.ts';
+import type { ContractorInvitationExpiryReader, WorkspaceAdministratorReader } from './application/ports.ts';
+import { PostgresContractorInvitationRepository } from './infrastructure/postgres-contractor-invitation-repository.ts';
+import { PostgresContractingBusinessIdentityRepository } from './infrastructure/postgres-contracting-business-identity-repository.ts';
+import { issueContractorInvitation } from './application/issue-contractor-invitation.ts';
+import { resendContractorInvitation } from './application/resend-contractor-invitation.ts';
+import { redeemContractorInvitation } from './application/redeem-contractor-invitation.ts';
+import { PREPARE_CONTRACTOR_ONBOARDING_PERMISSION, prepareContractorOnboarding } from './application/prepare-contractor-onboarding.ts';
+export { PREPARE_CONTRACTOR_ONBOARDING_PERMISSION, prepareContractorOnboarding };
+export type {
+  ContractorInvitation,
+  ContractorInvitationIssuedEvent,
+  ContractorInvitationRedeemedEvent,
+  ContractorInvitationRedemption,
+  IssueContractorInvitationInput,
+  ContractingBusinessIdentity,
+  RecordContractingBusinessIdentityInput,
+} from './contracts.ts';
+export type { ContractorInvitationExpiryReader, WorkspaceAdministratorReader } from './application/ports.ts';
+export interface SensitiveInformationRequirement {
+  readonly field: string;
+  readonly explanation: string;
+}
+
+export interface WorkspaceProfile {
+  readonly name: string;
+  readonly country: string;
+  readonly contractorSignupApproved: boolean;
+  readonly enabledServiceRequiredInformation: readonly SensitiveInformationRequirement[];
+}
+
+export interface WorkspaceProfileReader {
+  getForOrganization(context: ExecutionContext): Promise<Result<WorkspaceProfile>>;
+}
+
+export interface OnboardingModuleOptions {
+  readonly workspaceProfiles?: WorkspaceProfileReader;
+  readonly workspaceAdministrator: WorkspaceAdministratorReader;
+  readonly invitationExpiry?: ContractorInvitationExpiryReader;
+}
+export interface ContractorOnboardingPreparation {
+  readonly businessIdentityConfirmation: {
+    readonly legalName: { readonly suggestedValue: string; readonly confirmationRequired: true; readonly canUseWorkspaceName: true; readonly explanationCode: 'contracting-business-identity' };
+    readonly legalAddress: { readonly confirmationRequired: true; readonly explanationCode: 'contracting-business-identity' };
+  };
+  readonly additionalSensitiveInformation: readonly SensitiveInformationRequirement[];
+}
+
+export function createOnboardingModule(options: OnboardingModuleOptions) {
+  return {
+    operations: {
+      prepareContractorOnboarding: async (context: ExecutionContext, input: unknown) => {
+        if (!options.workspaceProfiles) return err({ code: 'not_found' });
+        if (typeof input !== 'object' || input === null || Array.isArray(input) || Object.keys(input).length !== 0) return err({ code: 'invalid_input' });
+        return prepareContractorOnboarding(context, options.workspaceProfiles);
+      },
+      recordContractingBusinessIdentity: async (
+        context: ExecutionContext,
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => recordContractingBusinessIdentity(
+        context,
+        input,
+        uow.transaction,
+        new PostgresContractingBusinessIdentityRepository(uow.transaction as DatabaseTransaction),
+        options.workspaceAdministrator,
+      ),
+      issueContractorInvitation: async (context: ExecutionContext, input: unknown, uow: {
+        readonly transaction: unknown;
+        readonly outbox?: (event: unknown) => Promise<void>;
+      }) => {
+        if (!options.invitationExpiry || !uow.outbox) return err({ code: 'not_registered' });
+        return issueContractorInvitation(context, input, {
+          transaction: uow.transaction,
+          repository: new PostgresContractorInvitationRepository(uow.transaction as DatabaseTransaction),
+          workspaceAdministrator: options.workspaceAdministrator,
+          invitationExpiry: options.invitationExpiry,
+          eventPublisher: { publish: (event) => uow.outbox!(event) },
+        });
+      },
+      resendContractorInvitation: async (context: ExecutionContext, input: unknown, uow: {
+        readonly transaction: unknown;
+        readonly outbox?: (event: unknown) => Promise<void>;
+      }) => {
+        if (!uow.outbox || typeof input !== 'object' || input === null || Array.isArray(input)) return err({ code: 'invalid_input' });
+        const record = input as Record<string, unknown>;
+        if (Object.keys(record).length !== 1 || typeof record.invitationId !== 'string') return err({ code: 'invalid_input' });
+        return resendContractorInvitation(context, record.invitationId, {
+          transaction: uow.transaction,
+          repository: new PostgresContractorInvitationRepository(uow.transaction as DatabaseTransaction),
+          workspaceAdministrator: options.workspaceAdministrator,
+          eventPublisher: { publish: (event) => uow.outbox!(event) },
+        });
+      },
+
+      redeemContractorInvitation: async (context: ExecutionContext, input: unknown, uow: {
+        readonly transaction: unknown;
+        readonly outbox?: (event: unknown) => Promise<void>;
+      }) => {
+        if (!uow.outbox) return err({ code: 'not_registered' });
+        return redeemContractorInvitation(context, input, {
+          repository: new PostgresContractorInvitationRepository(uow.transaction as DatabaseTransaction),
+          eventPublisher: { publish: (event) => uow.outbox!(event) },
+        });
+      },
+    },
+  };
+}

@@ -20,7 +20,7 @@ People sign in with **OIDC / OAuth 2.0**, and SAML through the same SSO layer wh
 |---|---|---|---|
 | **Port** | `@wyatt/auth` | `Principal`, `SessionAuth`, `ClientAuth`, `ProviderDefinition`, `principalToContext()` | `@wyatt/kernel` only; no vendor libraries |
 | **Provider registry/definitions** | `@wyatt/auth-providers` under `packages/platform/` | Protocol definitions, claim mapping and organization binding, including dev identities | `@wyatt/auth` only |
-| **Adapter** | `@wyatt/auth-adapter-better-auth` under `packages/platform/` | Better Auth implementation of the ports | Better Auth library + `@wyatt/auth` |
+| **Adapter** | `@wyatt/auth-adapter-better-auth` under `packages/platform/` | Better Auth implementation of the ports | Better Auth library + `@wyatt/auth` + `@wyatt/db` migration tooling |
 
 - **Two ports, not one.** `SessionAuth` (people → web session) and `ClientAuth` (API clients → access tokens) are separate interfaces.
 - **Provider quirks stay in provider definitions.** Provider-specific claim mapping belongs in definitions, not adapters.
@@ -56,7 +56,7 @@ interface ClientAuth  { verifyAccessToken(token: string): Promise<Principal | nu
 - **Organization binding:** a person's organization comes from the provider definition or verified email domain, never from a request parameter. Sessions whose organization ≠ the host's organization are rejected (review F1).
 - **API tokens** are short-lived JWTs (≈10 min) verified locally against Wyatt's JWKS. Write operations also check that the client isn't disabled, because JWTs can't be revoked individually.
 - **Evidence:** the actor recorded as evidence is always the authenticated principal. v1 has no `onBehalfOf` or `decidedBy` (review A4).
-- **Dev provider:** a `dev` provider definition, rejected at build time in production, signs in as seeded test personas, so BDD steps and local work need no real identity provider.
+- **Development/test provider:** the local OAuth provider uses scenario-isolated test identities and real Better Auth callbacks. It is disabled in production: its routes return 404 and adapter creation rejects the development-provider flag. It does not validate live GitHub or Discord credentials.
 
 ## Package placement
 
@@ -72,8 +72,10 @@ packages/platform/auth-adapter-better-auth/ @wyatt/auth-adapter-better-auth – 
 apps/web/src/server/auth.ts                 server-only composition
 ```
 
-The dev provider definition supports local/test identities and is rejected in
-production configuration. Provider ports remain framework- and vendor-neutral.
+The local OAuth test provider supports scenario-isolated identities and real
+Better Auth callbacks. Its endpoints return 404 in production; adapter creation
+rejects the development-provider flag in production. It does not validate live
+GitHub or Discord credentials. Provider ports remain framework- and vendor-neutral.
 
 ## Consequences
 - Each provider integration is a small definition with independently testable claim mapping.

@@ -11,7 +11,7 @@ const steps = ["e2e/support/**/*.ts", "e2e/steps/**/*.ts"];
 const serviceOnly = process.argv.includes("--project=service") || (process.argv.includes("--project") && process.argv.includes("service"));
 export default defineConfig({
   fullyParallel: true,
-  forbidOnly: CI,
+  forbidOnly: true,
   retries: CI ? 2 : 0,
   workers: CI ? 2 : undefined,
   reporter: [
@@ -26,14 +26,14 @@ export default defineConfig({
   },
   projects: [
     {
-      ...defineBddProject({ name: "ui", features: "e2e/features/*.feature", steps }),
+      ...defineBddProject({ name: "ui", features: "e2e/features/*.feature", steps, missingSteps: "fail-on-gen", tags: "not @superseded" }),
       use: { ...devices["Desktop Chrome"] },
     },
     {
-      ...defineBddProject({ name: "service", features: "e2e/features/*/**/*.feature", steps: ["e2e/steps/service/**/*.ts"], missingSteps: "skip-scenario" }),
+      ...defineBddProject({ name: "service", features: "e2e/features/*/**/*.feature", steps: ["e2e/support/**/*.ts", "e2e/steps/service/**/*.ts"], missingSteps: "fail-on-gen", tags: "not @superseded" }),
     },
   ],
-  webServer: serviceOnly || process.env.BASE_URL
+  webServer: serviceOnly || (process.env.BASE_URL && process.env.PLAYWRIGHT_START_WEB_SERVER !== "true")
     ? undefined
     : {
         command: CI ? "pnpm build && pnpm start" : "pnpm dev",

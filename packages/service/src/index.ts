@@ -1,44 +1,234 @@
-import type { ExecutionContext, Result } from '@wyatt/kernel';
-import { withOrganization, type Database } from '@wyatt/db';
+import { randomUUID } from 'node:crypto';
+import type { ExecutionContext, OrganizationId, Principal, Result } from '@wyatt/kernel';
+import { CONTRACTOR_MEMBERSHIP_GRANT_PERMISSION, createAccessModule } from '@wyatt/access';
+import type { ContractorMembership, RecordContractorMembershipFromInvitationInput } from '@wyatt/access/contracts';
+import { withOrganization, type Database, type DatabaseTransaction } from '@wyatt/db';
+import { createOrganizationModule } from '@wyatt/organization';
+import type { ConfigureContractorInvitationExpiryInput, ContractorInvitationExpiry, CreateWorkspaceInput, Workspace } from '@wyatt/organization/contracts';
+import { createOnboardingModule } from '@wyatt/onboarding';
+import type { ContractingBusinessIdentity, IssueContractorInvitationInput, ContractorInvitation, ContractorInvitationRedemption, RecordContractingBusinessIdentityInput, WorkspaceAdministratorReader, ContractorInvitationExpiryReader } from '@wyatt/onboarding';
+import { createRecruitingModule } from '@wyatt/recruiting';
+import type { ApprovedRequisitionInput, AssessmentDecision, AssessmentDecisionInput, PublicationInput, PublishedVacancy, Requisition, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
 
+import { sql } from 'drizzle-orm';
 export interface UnitOfWork {
   readonly transaction: unknown;
   readonly context: ExecutionContext;
-  readonly approvalGate: (input: unknown) => Promise<unknown>;
-  readonly outbox: (event: unknown) => Promise<void>;
+  readonly approvalGate?: (input: unknown) => Promise<unknown>;
+  readonly outbox?: (event: unknown) => Promise<void>;
 }
+
 export type Operation = (ctx: ExecutionContext, input: unknown, uow: UnitOfWork) => Promise<Result<unknown>>;
-export interface ModuleDefinition { readonly operations: Readonly<Record<string, Operation>> }
+
+export interface ModuleDefinition {
+  readonly operations: Readonly<Record<string, Operation>>;
+  readonly bootstrapOperations?: Readonly<Record<string, Operation>>;
+}
+
 export interface WyattAdapters {
   readonly database: Database;
   readonly modules?: Readonly<Record<string, ModuleDefinition>>;
-  readonly approvalGate: (transaction: unknown, ctx: ExecutionContext, input: unknown) => Promise<unknown>;
-  readonly outbox: (transaction: unknown, ctx: ExecutionContext, event: unknown) => Promise<void>;
+  readonly approvalGate?: (transaction: unknown, ctx: ExecutionContext, input: unknown) => Promise<unknown>;
+  readonly outbox?: (transaction: unknown, ctx: ExecutionContext, event: unknown) => Promise<void>;
 }
-type PublicOperation = (ctx: ExecutionContext, input: unknown) => Promise<Result<unknown>>;
-export type Wyatt = Readonly<Record<string, Readonly<Record<string, PublicOperation>>>>;
+
+type PublicOperation<T = unknown, I = unknown> = (ctx: ExecutionContext, input: I) => Promise<Result<T>>;
+type PublicBootstrapOperation<T = unknown, I = unknown> = (principal: Principal, input: I) => Promise<Result<T>>;
+type OperationRegistry = Readonly<Record<string, Readonly<Record<string, PublicOperation>>>>;
+type BootstrapRegistry = Readonly<Record<string, Readonly<Record<string, PublicBootstrapOperation>>>>;
+
+export interface Wyatt {
+  readonly modules: OperationRegistry;
+  readonly bootstrap: BootstrapRegistry;
+}
+
+export interface WyattApplication extends Wyatt {
+  readonly modules: Wyatt['modules'] & {
+    readonly organization: Readonly<{
+      getWorkspace: PublicOperation<Workspace>;
+      configureContractorInvitationExpiry: PublicOperation<ContractorInvitationExpiry, ConfigureContractorInvitationExpiryInput>;
+      getContractorInvitationExpiry: PublicOperation<ContractorInvitationExpiry>;
+    }>;
+    readonly onboarding: Readonly<{
+      recordContractingBusinessIdentity: PublicOperation<ContractingBusinessIdentity, RecordContractingBusinessIdentityInput>;
+      issueContractorInvitation: PublicOperation<ContractorInvitation, IssueContractorInvitationInput>;
+      resendContractorInvitation: PublicOperation<ContractorInvitation, { readonly invitationId: string }>;
+      redeemContractorInvitation: PublicOperation<ContractorInvitationRedemption, { readonly token: string }>;
+    }>;
+    readonly access: Readonly<{
+      getContractorMembership: PublicOperation<ContractorMembership>;
+    }>;
+    readonly recruiting: Readonly<{
+      openApprovedRequisition: PublicOperation<Requisition, ApprovedRequisitionInput>;
+      getRequisition: PublicOperation<Requisition, { readonly requisitionId: string }>;
+      publishVacancy: PublicOperation<PublishedVacancy, PublicationInput>;
+      getPublishedVacancy: PublicOperation<PublishedVacancy, { readonly vacancyId: string }>;
+      recordShortlistDecision: PublicOperation<ShortlistDecision, ShortlistDecisionInput>;
+      recordAssessmentOutcome: PublicOperation<AssessmentDecision, AssessmentDecisionInput>;
+    }>;
+  };
+  readonly bootstrap: Wyatt['bootstrap'] & {
+    readonly organization: Readonly<{
+      createWorkspace: PublicBootstrapOperation<Workspace, CreateWorkspaceInput>;
+    }>;
+  };
+}
+
+export interface WyattApplicationAdapters extends WyattAdapters {
+  readonly organizationBaseDomain: string;
+}
+
+export function createWyattApplication(adapters: WyattApplicationAdapters): WyattApplication {
+  if (adapters.modules?.organization) {
+    throw new Error('organization is registered by createWyattApplication');
+  }
+  if (adapters.modules?.onboarding) {
+    throw new Error('onboarding is registered by createWyattApplication');
+  }
+  if (adapters.modules?.recruiting) {
+    throw new Error('recruiting is registered by createWyattApplication');
+  }
+  if (adapters.modules?.access) {
+    throw new Error('access is registered by createWyattApplication');
+  }
+  const { organizationBaseDomain, ...wyattAdapters } = adapters;
+  const organization = createOrganizationModule({ baseDomain: organizationBaseDomain });
+  const access = createAccessModule();
+  const recruiting = createRecruitingModule();
+  const workspaceAdministrator: WorkspaceAdministratorReader = {
+    isInitialAdministrator: async (context, transaction) => {
+      const result = await organization.operations.getWorkspace(context, {}, { context, transaction: transaction as DatabaseTransaction });
+      return result.ok && (result.value as Workspace).isInitialAdministrator;
+    },
+  };
+  const invitationExpiry: ContractorInvitationExpiryReader = {
+    getConfiguredExpiryDays: async (context, transaction) => {
+      const result = await organization.operations.getContractorInvitationExpiry(context, {}, { context, transaction: transaction as DatabaseTransaction });
+      if (result.ok) return (result.value as ContractorInvitationExpiry).expiryDays;
+      if (result.error.code === 'not_found') return undefined;
+      throw new Error(`Could not read contractor invitation expiry: ${result.error.code}`);
+    },
+  };
+  return createWyatt({
+    ...wyattAdapters,
+    outbox: wyattAdapters.outbox ?? persistOutboxEvent,
+    modules: {
+      ...adapters.modules,
+      organization,
+      onboarding: createOnboardingModule({ workspaceAdministrator, invitationExpiry }),
+      access,
+      recruiting,
+    },
+  }) as WyattApplication;
+}
+
+export { CONTRACTOR_MEMBERSHIP_GRANT_PERMISSION };
+
+export function recordContractorMembershipFromInvitation(
+  context: ExecutionContext,
+  input: RecordContractorMembershipFromInvitationInput,
+  transaction: unknown,
+): Promise<Result<ContractorMembership>> {
+  return createAccessModule().operations.recordContractorMembershipFromInvitation(context, input, { transaction });
+}
 
 export function createWyatt(adapters: WyattAdapters): Wyatt {
-  if (!adapters?.database || !adapters.approvalGate || !adapters.outbox) throw new Error('createWyatt requires database, approvalGate, and outbox adapters');
+  if (!adapters?.database) throw new Error('createWyatt requires a database adapter');
+
   const registered: Record<string, Record<string, PublicOperation>> = {};
+  const bootstrapRegistered: Record<string, Record<string, PublicBootstrapOperation>> = {};
+
   for (const [moduleName, module] of Object.entries(adapters.modules ?? {})) {
     const operations: Record<string, PublicOperation> = {};
     for (const [operationName, operation] of Object.entries(module.operations)) {
-      operations[operationName] = (ctx, input) => withOrganization(adapters.database, ctx, (transaction) => operation(ctx, input, {
-        transaction,
-        context: ctx,
-        approvalGate: (request) => adapters.approvalGate(transaction, ctx, request),
-        outbox: (event) => adapters.outbox(transaction, ctx, event),
-      }));
+      operations[operationName] = (context, input) =>
+        withOrganization(adapters.database, context, (transaction) =>
+          operation(context, input, createUnitOfWork(adapters, transaction, context)),
+        );
     }
     registered[moduleName] = operations;
+
+    const bootstrapOperations: Record<string, PublicBootstrapOperation> = {};
+    for (const [operationName, operation] of Object.entries(module.bootstrapOperations ?? {})) {
+      bootstrapOperations[operationName] = (principal, input) => {
+        const context: ExecutionContext = {
+          organizationId: randomUUID() as OrganizationId,
+          principal,
+          now: new Date(),
+        };
+        return withOrganization(adapters.database, context, (transaction) =>
+          operation(context, input, createUnitOfWork(adapters, transaction, context)),
+        );
+      };
+    }
+    if (Object.keys(bootstrapOperations).length > 0) bootstrapRegistered[moduleName] = bootstrapOperations;
   }
-  return new Proxy(registered, {
-    get(modules, moduleName: string) {
-      if (typeof moduleName !== 'string' || !(moduleName in modules)) throw new Error(`Module is not registered: ${String(moduleName)}`);
+
+  return {
+    modules: registryProxy(registered, 'module'),
+    bootstrap: registryProxy(bootstrapRegistered, 'bootstrap'),
+  };
+}
+
+async function persistOutboxEvent(transaction: unknown, context: ExecutionContext, event: unknown): Promise<void> {
+  if (!isOutboxEvent(event)) throw new TypeError('Domain event must include a valid id, aggregate, type, time, and payload');
+  const payload = JSON.stringify(event.payload);
+  await (transaction as DatabaseTransaction).execute(sql`
+    INSERT INTO platform.outbox (organization_id, id, aggregate_id, event_id, event_type, payload, occurred_at)
+    VALUES (
+      ${context.organizationId}::uuid,
+      ${event.id}::uuid,
+      ${event.aggregateId}::uuid,
+      ${event.id}::uuid,
+      ${event.type},
+      ${payload}::jsonb,
+      ${event.occurredAt}
+    )
+  `);
+}
+
+function isOutboxEvent(value: unknown): value is {
+  readonly id: string;
+  readonly aggregateId: string;
+  readonly type: string;
+  readonly occurredAt: Date;
+  readonly payload: unknown;
+} {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const event = value as Record<string, unknown>;
+  return typeof event.id === 'string'
+    && typeof event.aggregateId === 'string'
+    && typeof event.type === 'string'
+    && event.occurredAt instanceof Date
+    && Number.isFinite(event.occurredAt.getTime())
+    && typeof event.payload === 'object'
+    && event.payload !== null
+    && !Array.isArray(event.payload);
+}
+function createUnitOfWork(adapters: WyattAdapters, transaction: unknown, context: ExecutionContext): UnitOfWork {
+  return {
+    transaction,
+    context,
+    ...(adapters.approvalGate
+      ? { approvalGate: (input: unknown) => adapters.approvalGate!(transaction, context, input) }
+      : {}),
+    ...(adapters.outbox
+      ? { outbox: (event: unknown) => adapters.outbox!(transaction, context, event) }
+      : {}),
+  };
+}
+
+function registryProxy<T extends Record<string, Record<string, unknown>>>(registry: T, kind: 'module' | 'bootstrap'): T {
+  return new Proxy(registry, {
+    get(modules, moduleName: string | symbol) {
+      if (typeof moduleName !== 'string' || !(moduleName in modules)) {
+        throw new Error(`${kind === 'module' ? 'Module' : 'Bootstrap module'} is not registered: ${String(moduleName)}`);
+      }
       return new Proxy(modules[moduleName]!, {
-        get(operations, operationName: string) {
-          if (typeof operationName !== 'string' || !(operationName in operations)) throw new Error(`Operation is not registered: ${moduleName}.${String(operationName)}`);
+        get(operations, operationName: string | symbol) {
+          if (typeof operationName !== 'string' || !(operationName in operations)) {
+            throw new Error(`${kind === 'module' ? 'Operation' : 'Bootstrap operation'} is not registered: ${moduleName}.${String(operationName)}`);
+          }
           return operations[operationName];
         },
       });

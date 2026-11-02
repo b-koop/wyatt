@@ -13,7 +13,7 @@ Feature: Admin onboarding
       Then the employee can receive instructions for the next required action
       # Research: verify who may create or change employee records, agreements, or start dates for each employment arrangement.
 
-    @worker_employee @process_work_authorization @operation_verify @condition_country_specific @jurisdiction_us @evidence_government_guidance @coverage_partial
+    @id-onboarding-004 @accepted @worker_employee @process_work_authorization @operation_verify @condition_country_specific @jurisdiction_us @evidence_government_guidance @coverage_partial
     Scenario: Track the employer's United States Form I-9 review deadline
       # United States federal rule: the employer generally completes the employer review within three business days after the first day; a shorter engagement requires completion by the first day. [USCIS Form I-9 instructions](https://www.uscis.gov/sites/default/files/document/forms/i-9instr.pdf)
       Given an employee has started work in the United States where Form I-9 applies
