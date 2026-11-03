@@ -66,6 +66,16 @@ export class ProcurementScenario {
     });
   }
 
+  async submitWithoutDeliveryLocation(): Promise<void> {
+    if (!this.wyatt || !this.context) throw new Error('Given steps must establish a procurement requester first');
+    this.result = await this.wyatt.modules.procurement.submitBusinessNeedRequest(this.context, {
+      item: 'safety glasses',
+      quantity: 12,
+      requestedDeliveryDate: '2026-01-15',
+      purpose: 'Replace damaged protective equipment',
+    });
+  }
+
 
   get recordedRequest(): Result<unknown> | undefined {
     return this.result;

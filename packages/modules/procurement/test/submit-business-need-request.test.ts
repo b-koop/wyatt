@@ -103,3 +103,25 @@ test('a requester records a prior unapproved supplier commitment for review with
   assert.equal(recorded?.commitmentStatus, 'unauthorized_commitment');
   assert.equal(recorded?.status, 'pending_review');
 });
+
+test('a requester sees delivery location identified when a business need is incomplete', async () => {
+  let persisted = false;
+  const requestWithoutLocation = {
+    item: request.item,
+    quantity: request.quantity,
+    requestedDeliveryDate: request.requestedDeliveryDate,
+    purpose: request.purpose,
+  };
+  const result = await submitBusinessNeedRequest(context, requestWithoutLocation, {
+    async create() {
+      persisted = true;
+      throw new Error('A request without delivery location must not be persisted');
+    },
+  });
+
+  assert.deepEqual(result, {
+    ok: false,
+    error: { code: 'invalid_input', details: { missingFields: ['deliveryLocation'] } },
+  });
+  assert.equal(persisted, false);
+});

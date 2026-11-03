@@ -36,3 +36,21 @@ Then('the request is marked as an unauthorized commitment for review rather than
     },
   });
 });
+
+Given('a request for 12 safety glasses has no delivery location', async ({ procurementScenario }) => {
+  await procurementScenario.setUpRequester();
+});
+
+When('the requester submits the request', async ({ procurementScenario }) => {
+  await procurementScenario.submitWithoutDeliveryLocation();
+});
+
+Then('the request is returned with the missing delivery location identified', async ({ procurementScenario }) => {
+  expect(procurementScenario.recordedRequest).toMatchObject({
+    ok: false,
+    error: {
+      code: 'invalid_input',
+      details: { missingFields: ['deliveryLocation'] },
+    },
+  });
+});

@@ -19,7 +19,7 @@ Feature: Request goods or services
 
   # Organizational thresholds plus the treatment of unauthorized commitments vary; no universal rule is asserted.
   # Source: https://www.cips.org/intelligence-hub/procurement/procurement-supply-cycle
-  @actor_requester @operation_create @evidence_domain_reference @coverage_partial
+  @actor_requester @operation_create @evidence_domain_reference @coverage_partial @id-procurement-003 @accepted
   Scenario: Request an item without a required business detail
     Given a request for 12 safety glasses has no delivery location
     When the requester submits the request

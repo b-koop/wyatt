@@ -7,6 +7,9 @@ export async function submitBusinessNeedRequest(
   value: unknown,
   repository: BusinessNeedRequestRepository,
 ): Promise<Result<BusinessNeedRequest>> {
+  if (isMissingDeliveryLocation(value)) {
+    return err({ code: 'invalid_input', details: { missingFields: ['deliveryLocation'] } });
+  }
   if (!isInput(value)) return err({ code: 'invalid_input' });
   if (context.principal.kind !== 'user' || !context.principal.permissions.includes('procurement.request.create')) {
     return err({ code: 'forbidden' });
@@ -47,4 +50,9 @@ function isIsoCalendarDate(value: string): boolean {
   const [year, month, day] = value.split('-').map(Number);
   const date = new Date(Date.UTC(year!, month! - 1, day!));
   return date.getUTCFullYear() === year && date.getUTCMonth() === month! - 1 && date.getUTCDate() === day;
+}
+function isMissingDeliveryLocation(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const location = (value as Record<string, unknown>).workSite;
+  return typeof location !== 'string' || location.trim().length === 0;
 }
