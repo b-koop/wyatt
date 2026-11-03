@@ -17,19 +17,22 @@ export class PostgresExpenseClaimRepository implements ExpenseClaimRepository, E
     const result = await this.transaction.execute(sql`
       INSERT INTO finance.expense_claims (
         organization_id, id, employee_principal_id, amount, transaction_date,
-        currency, purpose, receipt_reference, review_status, submitted_at
+        currency, purpose, receipt_reference, missing_receipt_explanation, review_status, submitted_at
       ) VALUES (
         ${organizationId}::uuid, ${randomUUID()}::uuid, ${employeePrincipalId}, ${input.amount},
         ${input.transactionDate}::date, ${input.currency}, ${input.purpose},
-        ${input.receiptReference ?? null}, 'pending_review', ${submittedAt}
+        ${input.receiptReference ?? null}, ${input.missingReceiptExplanation ?? null}, 'pending_review', ${submittedAt}
       )
       RETURNING organization_id, id, employee_principal_id, amount,
         to_char(transaction_date, 'YYYY-MM-DD') AS transaction_date, currency, purpose,
-        receipt_reference, review_status, submitted_at
+        receipt_reference, missing_receipt_explanation, review_status, submitted_at
     `);
     const row = result.rows[0];
     if (!row) throw new Error('Submitted expense claim was not returned by PostgreSQL');
     const receiptReference = row.receipt_reference == null ? undefined : String(row.receipt_reference);
+    const missingReceiptExplanation = row.missing_receipt_explanation == null
+      ? undefined
+      : String(row.missing_receipt_explanation);
     return {
       id: String(row.id),
       organizationId: String(row.organization_id) as OrganizationId,
@@ -39,6 +42,7 @@ export class PostgresExpenseClaimRepository implements ExpenseClaimRepository, E
       currency: String(row.currency),
       purpose: String(row.purpose),
       ...(receiptReference === undefined ? {} : { receiptReference }),
+      ...(missingReceiptExplanation === undefined ? {} : { missingReceiptExplanation }),
       reviewStatus: 'pending_review',
       submittedAt: row.submitted_at instanceof Date ? row.submitted_at : new Date(String(row.submitted_at)),
     };

@@ -19,6 +19,24 @@ Then('the employee can see the submitted claim plus its review status', async ({
   });
 });
 
+Given('an employee has incurred a work expense but cannot provide a receipt', async ({ financeScenario }) => {
+  await financeScenario.setUpEmployee();
+});
+
+When('the employee submits the claim with an explanation', async ({ financeScenario }) => {
+  await financeScenario.submitExpenseWithoutReceipt();
+});
+
+Then('the employee can see whether the claim is accepted for review or needs more information', async ({ financeScenario }) => {
+  expect(financeScenario.submittedClaim).toMatchObject({
+    ok: true,
+    value: {
+      ...financeScenario.expenseWithoutReceipt,
+      reviewStatus: 'pending_review',
+    },
+  });
+});
+
 Given('an employee submits a claim in a currency different from the organization\'s reporting currency', async ({ financeScenario }) => {
   await financeScenario.setUpEmployee();
   await financeScenario.submitExpense(financeScenario.foreignExpense);

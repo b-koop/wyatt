@@ -9,7 +9,7 @@ Feature: Employee expenses plus reimbursements
     When the employee submits the amount, transaction date, currency, purpose, along with any available receipt
     Then the employee can see the submitted claim plus its review status
 
-  @actor_worker @process_finance @operation_create @platform_generic @coverage_partial
+  @actor_worker @process_finance @operation_create @platform_generic @coverage_partial @id-finance-003 @accepted
   Scenario: Submit an expense when evidence is missing
     # No jurisdiction-neutral rule establishes which expense evidence is mandatory. [APQC Cross-Industry PCF](https://www.apqc.org/resource-library/resource-listing/apqc-process-classification-framework-pcf-cross-industry-pdf-13)
     Given an employee has incurred a work expense but cannot provide a receipt

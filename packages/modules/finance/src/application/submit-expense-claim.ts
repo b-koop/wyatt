@@ -18,6 +18,9 @@ export async function submitExpenseClaim(
     currency: value.currency.trim(),
     purpose: value.purpose.trim(),
     ...(value.receiptReference === undefined ? {} : { receiptReference: value.receiptReference.trim() }),
+    ...(value.missingReceiptExplanation === undefined
+      ? {}
+      : { missingReceiptExplanation: value.missingReceiptExplanation.trim() }),
   };
   return ok(await repository.create(
     context.organizationId,
@@ -34,6 +37,8 @@ function isInput(value: unknown): value is SubmitExpenseClaimInput {
   if (typeof record.transactionDate !== 'string' || !isIsoCalendarDate(record.transactionDate)) return false;
   if (!isNonEmptyText(record.currency) || !isNonEmptyText(record.purpose)) return false;
   if (record.receiptReference !== undefined && !isNonEmptyText(record.receiptReference)) return false;
+  if (record.missingReceiptExplanation !== undefined && !isNonEmptyText(record.missingReceiptExplanation)) return false;
+  if (record.receiptReference === undefined && !isNonEmptyText(record.missingReceiptExplanation)) return false;
   return true;
 }
 

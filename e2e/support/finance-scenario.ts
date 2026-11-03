@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createDatabase, type Database } from '@wyatt/db';
+import type { SubmitExpenseClaimInput } from '@wyatt/finance';
 import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { organizationMigrations } from '@wyatt/organization/migrations';
@@ -22,6 +23,14 @@ export class FinanceScenario {
     receiptReference: 'receipts/expense-001',
   };
 
+
+  readonly expenseWithoutReceipt = {
+    amount: 42.75,
+    transactionDate: '2026-01-14',
+    currency: 'USD',
+    purpose: 'Parking for a customer site visit',
+    missingReceiptExplanation: 'The supplier did not provide a receipt for the parking purchase.',
+  };
   readonly foreignExpense = {
     ...this.expense,
     currency: 'EUR',
@@ -58,9 +67,13 @@ export class FinanceScenario {
     };
   }
 
-  async submitExpense(expense = this.expense): Promise<void> {
+  async submitExpense(expense: SubmitExpenseClaimInput = this.expense): Promise<void> {
     if (!this.wyatt || !this.context) throw new Error('Given steps must establish an employee expense context first');
     this.result = await this.wyatt.modules.finance.submitExpenseClaim(this.context, expense);
+  }
+
+  async submitExpenseWithoutReceipt(): Promise<void> {
+    await this.submitExpense(this.expenseWithoutReceipt);
   }
 
   async reviewExpenseDetails(): Promise<void> {

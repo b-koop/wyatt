@@ -6,6 +6,7 @@ export interface SubmitExpenseClaimInput {
   readonly currency: string;
   readonly purpose: string;
   readonly receiptReference?: string;
+  readonly missingReceiptExplanation?: string;
 }
 
 export interface ExpenseClaim extends SubmitExpenseClaimInput {

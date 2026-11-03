@@ -6,4 +6,8 @@ export const financeMigrations = [
     version: '0001-finance-expense-claims',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0001-finance-expense-claims.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0002-finance-missing-receipt-explanation',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0002-finance-missing-receipt-explanation.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;
