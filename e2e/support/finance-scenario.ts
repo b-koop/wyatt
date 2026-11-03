@@ -15,6 +15,7 @@ export class FinanceScenario {
   private created = false;
   private result?: Result<unknown>;
   private reviewResult?: Result<unknown>;
+  private returnResult?: Result<unknown>;
   readonly expense = {
     amount: 42.75,
     transactionDate: '2026-01-14',
@@ -22,6 +23,7 @@ export class FinanceScenario {
     purpose: 'Parking for a customer site visit',
     receiptReference: 'receipts/expense-001',
   };
+  readonly returnReason = 'Please update the receipt evidence to match the submitted expense.';
 
   readonly possibleDuplicateExpense = {
     ...this.expense,
@@ -81,6 +83,36 @@ export class FinanceScenario {
   async submitExpenseWithoutReceipt(): Promise<void> {
     await this.submitExpense(this.expenseWithoutReceipt);
   }
+  async returnExpenseForReview(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.result?.ok) {
+      throw new Error('Given steps must submit an expense claim before a reviewer can return it');
+    }
+    const claim = this.result.value as { readonly id?: unknown };
+    if (typeof claim.id !== 'string') throw new Error('The submitted claim must have an identifier');
+    this.returnResult = await this.wyatt.modules.finance.returnExpenseClaim({
+      ...this.context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['finance.expense.review.return'],
+      },
+    }, {
+      claimId: claim.id,
+      reason: this.returnReason,
+    });
+  }
+
+  async reviewReturnedExpense(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.returnResult?.ok) {
+      throw new Error('Given steps must have a reviewer return the claim before it can be reviewed by the employee');
+    }
+    const returnedClaim = this.returnResult.value as { readonly id?: unknown };
+    if (typeof returnedClaim.id !== 'string') throw new Error('The returned claim must have an identifier');
+    this.reviewResult = await this.wyatt.modules.finance.getOwnExpenseClaim(this.context, {
+      claimId: returnedClaim.id,
+    });
+  }
+
 
   async reviewExpenseDetails(): Promise<void> {
     if (!this.wyatt || !this.context || !this.result?.ok) {

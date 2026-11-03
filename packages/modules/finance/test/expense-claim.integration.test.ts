@@ -79,6 +79,21 @@ test('an employee can review only their own expense claim in their organization'
         currency: 'USD',
         transactionDate: '2026-01-14',
         conversionBasis: null,
+        purpose: 'Parking for a customer site visit',
+        receiptReference: 'receipts/expense-001',
+        possibleDuplicate: false,
+        reviewStatus: 'pending_review',
+        decisionHistory: [{
+          eventType: 'submitted',
+          amount: 42.75,
+          transactionDate: '2026-01-14',
+          currency: 'USD',
+          purpose: 'Parking for a customer site visit',
+          receiptReference: 'receipts/expense-001',
+          possibleDuplicate: false,
+          reviewStatus: 'pending_review',
+          recordedAt: new Date('2026-01-20T00:00:00.000Z'),
+        }],
       },
     });
 

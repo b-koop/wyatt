@@ -1,12 +1,15 @@
 import type { DatabaseTransaction } from '@wyatt/db';
 import { submitExpenseClaim } from './application/submit-expense-claim.ts';
+import { returnExpenseClaim } from './application/return-expense-claim.ts';
 import { getOwnExpenseClaim } from './application/get-own-expense-claim.ts';
 import { PostgresExpenseClaimRepository } from './infrastructure/postgres-expense-claim-repository.ts';
 
 export type {
   ExpenseClaim,
+  ExpenseClaimHistoryEntry,
   GetOwnExpenseClaimInput,
   OwnExpenseClaimDetails,
+  ReturnExpenseClaimInput,
   SubmitExpenseClaimInput,
 } from './contracts.js';
 
@@ -27,6 +30,15 @@ export function createFinanceModule() {
         input: unknown,
         uow: { readonly transaction: unknown },
       ) => getOwnExpenseClaim(
+        context,
+        input,
+        new PostgresExpenseClaimRepository(uow.transaction as DatabaseTransaction),
+      ),
+      returnExpenseClaim: async (
+        context: Parameters<typeof returnExpenseClaim>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => returnExpenseClaim(
         context,
         input,
         new PostgresExpenseClaimRepository(uow.transaction as DatabaseTransaction),

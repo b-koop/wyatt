@@ -14,4 +14,8 @@ export const financeMigrations = [
     version: '0003-finance-possible-duplicate-flag',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0003-finance-possible-duplicate-flag.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0004-finance-expense-claim-history',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0004-finance-expense-claim-history.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;

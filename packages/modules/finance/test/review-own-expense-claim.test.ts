@@ -20,9 +20,22 @@ const expenseClaim: OwnExpenseClaimDetails = {
   transactionDate: '2026-01-14',
   currency: 'EUR',
   conversionBasis: null,
+  purpose: 'Parking for a customer site visit',
+  possibleDuplicate: false,
+  reviewStatus: 'pending_review',
+  decisionHistory: [{
+    eventType: 'submitted',
+    amount: 42.75,
+    transactionDate: '2026-01-14',
+    currency: 'EUR',
+    purpose: 'Parking for a customer site visit',
+    possibleDuplicate: false,
+    reviewStatus: 'pending_review',
+    recordedAt: context.now,
+  }],
 };
 
-test('an employee sees their original claim amount, currency, transaction date, and no unconfirmed conversion', async () => {
+test('an employee sees their own original expense claim details and decision history', async () => {
   const result = await getOwnExpenseClaim(context, { claimId: expenseClaim.id }, {
     async findOwnClaim(organizationId, principalId, claimId) {
       assert.equal(organizationId, context.organizationId);
@@ -32,16 +45,7 @@ test('an employee sees their original claim amount, currency, transaction date, 
     },
   });
 
-  assert.deepEqual(result, {
-    ok: true,
-    value: {
-      id: expenseClaim.id,
-      amount: 42.75,
-      currency: 'EUR',
-      transactionDate: '2026-01-14',
-      conversionBasis: null,
-    },
-  });
+  assert.deepEqual(result, { ok: true, value: expenseClaim });
 });
 
 test('an employee cannot review another employee’s expense claim', async () => {

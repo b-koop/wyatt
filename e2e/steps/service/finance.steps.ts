@@ -56,6 +56,38 @@ Then('the employee can see the new claim flagged as a possible duplicate while i
   });
 });
 
+Given('an employee has submitted an expense claim for review', async ({ financeScenario }) => {
+  await financeScenario.setUpEmployee();
+  await financeScenario.submitExpense();
+});
+
+When('a reviewer returns the claim with a reason', async ({ financeScenario }) => {
+  await financeScenario.returnExpenseForReview();
+});
+
+Then('the employee can see the claim returned with the reason in its decision history', async ({ financeScenario }) => {
+  await financeScenario.reviewReturnedExpense();
+  expect(financeScenario.reviewedClaim).toMatchObject({
+    ok: true,
+    value: {
+      reviewStatus: 'returned',
+      decisionHistory: [
+        expect.objectContaining({
+          eventType: 'submitted',
+          purpose: financeScenario.expense.purpose,
+          reviewStatus: 'pending_review',
+        }),
+        expect.objectContaining({
+          eventType: 'returned',
+          reason: financeScenario.returnReason,
+          reviewStatus: 'returned',
+        }),
+      ],
+    },
+  });
+});
+
+
 
 Given('an employee submits a claim in a currency different from the organization\'s reporting currency', async ({ financeScenario }) => {
   await financeScenario.setUpEmployee();

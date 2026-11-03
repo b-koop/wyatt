@@ -16,6 +16,16 @@ export interface ExpenseClaimRepository {
   ): Promise<ExpenseClaim>;
 }
 
+export interface ExpenseClaimReturner {
+  returnClaim(
+    organizationId: OrganizationId,
+    reviewerPrincipalId: PrincipalId,
+    claimId: string,
+    reason: string,
+    returnedAt: Date,
+  ): Promise<ExpenseClaim | undefined>;
+}
+
 export interface ExpenseClaimReader {
   findOwnClaim(
     organizationId: OrganizationId,

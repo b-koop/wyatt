@@ -29,9 +29,14 @@ Feature: Employee expenses plus reimbursements
     When the employee reviews the claim details
     Then the employee can see the original amount, currency, transaction date, plus any confirmed conversion basis
 
-  @actor_worker @process_finance @operation_review @platform_generic @coverage_partial
+  @actor_reviewer @process_finance @operation_review @platform_generic @coverage_partial @id-finance-005 @accepted
+  Scenario: Return an expense claim with a reason
+    Given an employee has submitted an expense claim for review
+    When a reviewer returns the claim with a reason
+    Then the employee can see the claim returned with the reason in its decision history
+
+  @actor_worker @process_finance @operation_review @platform_generic @coverage_partial @id-finance-006 @accepted
   Scenario: Correct a returned expense claim
-    # Correction authority plus resubmission behavior are organization-specific. [APQC Cross-Industry PCF](https://www.apqc.org/resource-library/resource-listing/apqc-process-classification-framework-pcf-cross-industry-pdf-13)
-    Given a reviewer has returned an expense claim with a reason
-    When the employee submits a correction
-    Then the employee can see the revised claim plus its decision history
+    Given a reviewer has returned an employee's expense claim with a reason
+    When the employee corrects the claim's purpose and receipt evidence
+    Then the employee can see the revised claim pending review with its original submission and return reason in the decision history
