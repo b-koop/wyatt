@@ -12,7 +12,7 @@ const checks = [
   ['pnpm', ['--filter', '@wyatt/service', 'exec', 'tsc', '-p', 'tsconfig.json']],
   ['pnpm', ['--filter', '@wyatt/procurement', 'typecheck']],
   ['pnpm', ['--filter', '@wyatt/finance', 'typecheck']],
-  ['pnpm', ['--filter', '@wyatt/organization', 'typecheck']],
+  ['pnpm', ['--filter', '@wyatt/timekeeping', 'typecheck']],
   ['pnpm', ['--filter', '@wyatt/access', 'typecheck']],
   ['pnpm', ['--filter', '@wyatt/workforce', 'exec', 'tsc', '-p', 'tsconfig.json']],
   ['pnpm', ['--filter', '@wyatt/onboarding', 'exec', 'tsc', '-p', 'tsconfig.json']],

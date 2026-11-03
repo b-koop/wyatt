@@ -202,6 +202,9 @@ importers:
       '@wyatt/service':
         specifier: workspace:*
         version: link:packages/service
+      '@wyatt/timekeeping':
+        specifier: workspace:*
+        version: link:packages/modules/timekeeping
       '@wyatt/workforce':
         specifier: workspace:*
         version: link:packages/modules/workforce
@@ -477,6 +480,31 @@ importers:
         specifier: ^5
         version: 5.9.3
 
+  packages/modules/timekeeping:
+    dependencies:
+      '@wyatt/db':
+        specifier: workspace:*
+        version: link:../../platform/db
+      '@wyatt/kernel':
+        specifier: workspace:*
+        version: link:../../platform/kernel
+      drizzle-orm:
+        specifier: ^0.44.7
+        version: 0.44.7(@types/pg@8.23.1)(kysely@0.29.7)(pg@8.23.1)
+    devDependencies:
+      '@types/node':
+        specifier: ^22.19.7
+        version: 22.20.5
+      '@types/pg':
+        specifier: ^8.15.5
+        version: 8.23.1
+      tsx:
+        specifier: ^4.20.6
+        version: 4.23.15
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
   packages/modules/workforce:
     dependencies:
       '@wyatt/db':
@@ -619,6 +647,9 @@ importers:
       '@wyatt/recruiting':
         specifier: workspace:*
         version: link:../modules/recruiting
+      '@wyatt/timekeeping':
+        specifier: workspace:*
+        version: link:../modules/timekeeping
       '@wyatt/workforce':
         specifier: workspace:*
         version: link:../modules/workforce

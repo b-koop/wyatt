@@ -13,6 +13,8 @@ import { createProcurementModule } from '@wyatt/procurement';
 import type { BusinessNeedRequest, SubmitBusinessNeedRequestInput } from '@wyatt/procurement';
 import { createFinanceModule } from '@wyatt/finance';
 import type { ExpenseClaim, SubmitExpenseClaimInput } from '@wyatt/finance';
+import { createTimekeepingModule } from '@wyatt/timekeeping';
+import type { WorkedShift, RecordWorkedShiftInput } from '@wyatt/timekeeping';
 import { createWorkforceModule } from '@wyatt/workforce';
 import type {
   CreateEmployeeProfileInput,
@@ -123,6 +125,9 @@ export interface WyattApplication extends Wyatt {
     readonly finance: Readonly<{
       submitExpenseClaim: PublicOperation<ExpenseClaim, SubmitExpenseClaimInput>;
     }>;
+    readonly timekeeping: Readonly<{
+      recordWorkedShift: PublicOperation<WorkedShift, RecordWorkedShiftInput>;
+    }>;
   };
   readonly bootstrap: Wyatt['bootstrap'] & {
     readonly organization: Readonly<{
@@ -151,6 +156,9 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
   if (adapters.modules?.recruiting) {
     throw new Error('recruiting is registered by createWyattApplication');
   }
+  if (adapters.modules?.timekeeping) {
+    throw new Error('timekeeping is registered by createWyattApplication');
+  }
   if (adapters.modules?.access) {
     throw new Error('access is registered by createWyattApplication');
   }
@@ -164,6 +172,7 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
   const workforce = createWorkforceModule();
   const procurement = createProcurementModule();
   const finance = createFinanceModule();
+  const timekeeping = createTimekeepingModule();
   const workspaceAdministrator: WorkspaceAdministratorReader = {
     isInitialAdministrator: async (context, transaction) => {
       const result = await organization.operations.getWorkspace(context, {}, { context, transaction: transaction as DatabaseTransaction });
@@ -189,6 +198,7 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
       recruiting,
       procurement,
       finance,
+      timekeeping,
       workforce,
     },
   }) as WyattApplication;

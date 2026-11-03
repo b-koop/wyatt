@@ -11,7 +11,7 @@ Feature: Employee schedules, time, time away
     Then the employee can see assigned shifts with their effective dates
     # Schedule visibility, notifications, edit rights depend on organization policy; they remain product questions.
 
-  @actor_worker @process_timekeeping @operation_create @platform_generic @coverage_suggested
+  @actor_worker @process_timekeeping @operation_create @platform_generic @coverage_suggested @id-timekeeping-001 @accepted
   Scenario: Record a worked shift
     Given an employee is expected to record worked time
     When the employee records a shift with start time, end time, any unpaid break
