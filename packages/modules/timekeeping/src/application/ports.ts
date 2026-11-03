@@ -1,10 +1,12 @@
 import type {
   AssignedShift,
+  DocumentTimeRecordExceptionInput,
   OwnWorkedShiftCorrection,
   ProposedWorkedShift,
   PublishScheduleInput,
   PublishedSchedule,
   RecordWorkedShiftInput,
+  TimeRecordExceptionNote,
   WorkedShift,
 } from '../contracts.js';
 import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
@@ -105,4 +107,17 @@ export interface SchedulePublisher {
     input: PublishScheduleInput,
     publishedAt: Date,
   ): Promise<PublishedSchedule>;
+}
+
+export type CreateTimeRecordExceptionOutcome =
+  | { readonly kind: 'created'; readonly note: TimeRecordExceptionNote }
+  | { readonly kind: 'not_found' };
+
+export interface TimeRecordExceptionDocumenter {
+  create(
+    organizationId: OrganizationId,
+    recordedByPrincipalId: PrincipalId,
+    input: DocumentTimeRecordExceptionInput,
+    recordedAt: Date,
+  ): Promise<CreateTimeRecordExceptionOutcome>;
 }

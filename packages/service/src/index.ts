@@ -27,10 +27,11 @@ import type {
 } from '@wyatt/finance';
 import { createTimekeepingModule } from '@wyatt/timekeeping';
 import type {
-  GetOwnWorkedShiftCorrectionInput,
-  GetPendingWorkedShiftCorrectionInput,
   ApproveWorkedShiftCorrectionInput,
   DeclineWorkedShiftCorrectionInput,
+  DocumentTimeRecordExceptionInput,
+  GetOwnWorkedShiftCorrectionInput,
+  GetPendingWorkedShiftCorrectionInput,
   OwnSchedule,
   OwnWorkedShiftCorrection,
   PublishScheduleInput,
@@ -38,6 +39,7 @@ import type {
   RecordWorkedShiftInput,
   RequestWorkedShiftCorrectionInput,
   ReviewOwnScheduleInput,
+  TimeRecordExceptionNote,
   WorkedShift,
 } from '@wyatt/timekeeping';
 import { createTalentModule } from '@wyatt/talent';
@@ -190,6 +192,10 @@ export interface WyattApplication extends Wyatt {
       declineWorkedShiftCorrection: PublicOperation<
         OwnWorkedShiftCorrection,
         DeclineWorkedShiftCorrectionInput
+      >;
+      documentTimeRecordException: PublicOperation<
+        TimeRecordExceptionNote,
+        DocumentTimeRecordExceptionInput
       >;
     }>;
     readonly talent: Readonly<{

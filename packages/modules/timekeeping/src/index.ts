@@ -7,9 +7,11 @@ import { getOwnSchedule } from './application/get-own-schedule.ts';
 import { publishSchedule } from './application/publish-schedule.ts';
 import { recordWorkedShift } from './application/record-worked-shift.ts';
 import { requestWorkedShiftCorrection } from './application/request-worked-shift-correction.ts';
+import { documentTimeRecordException } from './application/document-time-record-exception.ts';
 import { PostgresWorkedShiftCorrectionRepository } from './infrastructure/postgres-worked-shift-correction-repository.ts';
 import { PostgresWorkedShiftRepository } from './infrastructure/postgres-worked-shift-repository.ts';
 import { PostgresPublishedScheduleRepository } from './infrastructure/postgres-published-schedule-repository.ts';
+import { PostgresTimeRecordExceptionRepository } from './infrastructure/postgres-time-record-exception-repository.ts';
 
 export type {
   AssignedShift,
@@ -31,6 +33,10 @@ export type {
   WorkedShiftCorrectionHistoryEntry,
   WorkedShiftCorrectionStatus,
   WorkedShiftSnapshot,
+  DocumentTimeRecordExceptionInput,
+  TimeRecordExceptionIssue,
+  TimeRecordExceptionNextAction,
+  TimeRecordExceptionNote,
 } from './contracts.js';
 
 export function createTimekeepingModule() {
@@ -107,6 +113,15 @@ export function createTimekeepingModule() {
         context,
         input,
         new PostgresWorkedShiftCorrectionRepository(uow.transaction as DatabaseTransaction),
+      ),
+      documentTimeRecordException: async (
+        context: Parameters<typeof documentTimeRecordException>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => documentTimeRecordException(
+        context,
+        input,
+        new PostgresTimeRecordExceptionRepository(uow.transaction as DatabaseTransaction),
       ),
     },
   } as const;

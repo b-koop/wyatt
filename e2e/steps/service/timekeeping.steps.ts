@@ -148,3 +148,26 @@ Then('the employee can see assigned shifts with their effective dates', async ({
     },
   });
 });
+Given('an administrator is reviewing a published shift with no completed time record', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.setUpAdministratorWithMissingClockOut();
+});
+
+When('the administrator records the missing clock-out issue with an explanation and selects correction as the next action', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.documentMissingClockOutForCorrection();
+});
+
+Then('the issue note identifies the worker and shift, preserves the explanation and selected action, and leaves the published shift unchanged', async ({ timekeepingScenario }) => {
+  expect(timekeepingScenario.expectedExceptionShiftId).toEqual(expect.any(String));
+  expect(timekeepingScenario.expectedExceptionEmployeePrincipalId).toEqual(expect.any(String));
+  expect(timekeepingScenario.documentedTimeRecordException).toMatchObject({
+    ok: true,
+    value: {
+      scheduleShiftId: timekeepingScenario.expectedExceptionShiftId,
+      employeePrincipalId: timekeepingScenario.expectedExceptionEmployeePrincipalId,
+      issue: 'missing_clock_out',
+      description: timekeepingScenario.exceptionDescription,
+      nextAction: 'correction',
+    },
+  });
+  await expect(timekeepingScenario.isPublishedShiftUnchanged()).resolves.toBe(true);
+});

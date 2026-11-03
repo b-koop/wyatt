@@ -63,6 +63,12 @@ Feature: Administrator scheduling, attendance, pay preparation
     Then the administrator can identify the pending item, including its configured reassignment or escalation route
     # A replacement approver, escalation deadline, authorization remain unknown; confirm them for each organization.
 
+  @actor_people_ops @process_timekeeping @operation_reconcile @platform_generic @coverage_suggested @id-timekeeping-008 @accepted
+  Scenario: Document a missing clock-out issue with a correction action
+    Given an administrator is reviewing a published shift with no completed time record
+    When the administrator records the missing clock-out issue with an explanation and selects correction as the next action
+    Then the issue note identifies the worker and shift, preserves the explanation and selected action, and leaves the published shift unchanged
+
   @actor_people_ops @process_timekeeping @operation_reconcile @platform_generic @coverage_suggested
   Scenario Outline: Review a time-record exception
     Given an administrator is reviewing attendance records
@@ -72,7 +78,6 @@ Feature: Administrator scheduling, attendance, pay preparation
 
     Examples:
       | exception                  |
-      | missing clock-out          |
       | duplicate punch            |
       | late submitted hours       |
       | shift differs from schedule|

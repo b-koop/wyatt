@@ -24,6 +24,10 @@ export class TimekeepingScenario {
   private reviewed?: Result<unknown>;
   private publication?: Result<unknown>;
   private affectedEmployeePrincipalId?: ExecutionContext['principal']['id'];
+  private exceptionShiftId?: string;
+  private documentedException?: Result<unknown>;
+  readonly exceptionDescription = 'No clock-out was recorded for the scheduled shift.';
+
   private scheduleInput?: PublishScheduleInput;
   readonly shift = {
     startedAt: '2026-01-14T09:00:00.000Z',
@@ -102,8 +106,8 @@ export class TimekeepingScenario {
     });
   }
 
-  async setUpAdministratorWithReviewedSchedule(): Promise<void> {
-    await this.setUpEmployee(['timekeeping.schedule.publish']);
+  async setUpAdministratorWithReviewedSchedule(additionalPermissions: readonly string[] = []): Promise<void> {
+    await this.setUpEmployee(['timekeeping.schedule.publish', ...additionalPermissions]);
     this.affectedEmployeePrincipalId = randomUUID() as ExecutionContext['principal']['id'];
     this.scheduleInput = {
       shifts: [{
@@ -287,6 +291,67 @@ export class TimekeepingScenario {
   get publicationResult(): Result<unknown> | undefined {
     return this.publication;
   }
+  async setUpAdministratorWithMissingClockOut(): Promise<void> {
+    await this.setUpAdministratorWithReviewedSchedule(['timekeeping.exception.document']);
+    await this.publishReviewedSchedule();
+    if (!this.publication?.ok) throw new Error('Given steps must publish the scheduled shift');
+    await this.reviewPublishedScheduleAsAffectedEmployee();
+    if (!this.reviewed?.ok) throw new Error('Given steps must expose the published shift to its assigned employee');
+    const shifts = (this.reviewed.value as { readonly shifts?: readonly { readonly id?: unknown }[] }).shifts;
+    const shift = shifts?.[0];
+    if (!shift || typeof shift.id !== 'string') throw new Error('Given steps must establish a published shift identifier');
+    this.exceptionShiftId = shift.id;
+  }
+
+  async documentMissingClockOutForCorrection(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.exceptionShiftId) {
+      throw new Error('Given steps must establish a published shift and administrator first');
+    }
+    this.documentedException = await this.wyatt.modules.timekeeping.documentTimeRecordException(this.context, {
+      scheduleShiftId: this.exceptionShiftId,
+      issue: 'missing_clock_out',
+      description: this.exceptionDescription,
+      nextAction: 'correction',
+    });
+  }
+
+  async isPublishedShiftUnchanged(): Promise<boolean> {
+    if (!this.exceptionShiftId || !this.affectedEmployeePrincipalId) {
+      throw new Error('Then steps must establish a published shift first');
+    }
+    await this.reviewPublishedScheduleAsAffectedEmployee();
+    if (!this.reviewed?.ok) return false;
+    const shifts = (this.reviewed.value as {
+      readonly shifts?: readonly {
+        readonly id?: unknown;
+        readonly label?: unknown;
+        readonly startsAtLocalTime?: unknown;
+        readonly endsAtLocalTime?: unknown;
+        readonly effectiveFrom?: unknown;
+        readonly effectiveThrough?: unknown;
+      }[];
+    }).shifts;
+    const shift = shifts?.[0];
+    return shifts?.length === 1
+      && shift?.id === this.exceptionShiftId
+      && shift.label === this.assignedShift.label
+      && shift.startsAtLocalTime === this.assignedShift.startsAtLocalTime
+      && shift.endsAtLocalTime === this.assignedShift.endsAtLocalTime
+      && shift.effectiveFrom === this.assignedShift.effectiveFrom
+      && shift.effectiveThrough === this.assignedShift.effectiveThrough;
+  }
+
+  get documentedTimeRecordException(): Result<unknown> | undefined {
+    return this.documentedException;
+  }
+  get expectedExceptionShiftId(): string | undefined {
+    return this.exceptionShiftId;
+  }
+
+  get expectedExceptionEmployeePrincipalId(): ExecutionContext['principal']['id'] | undefined {
+    return this.affectedEmployeePrincipalId;
+  }
+
   async close(): Promise<void> {
     const ownerDatabase = this.ownerDatabase;
     const database = this.database;
