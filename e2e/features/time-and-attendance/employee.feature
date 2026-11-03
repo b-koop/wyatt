@@ -4,7 +4,7 @@ Feature: Employee schedules, time, time away
 
   # Capability taxonomy only; it does not establish a product workflow. [APQC Cross-Industry PCF](https://www.apqc.org/resource-library/resource-listing/apqc-process-classification-framework-pcf-cross-industry-pdf-13)
   @important
-  @actor_worker @process_workforce_planning @operation_review @platform_generic @coverage_suggested
+  @actor_worker @process_workforce_planning @operation_review @platform_generic @coverage_suggested @id-timekeeping-002 @accepted
   Scenario: Review a published schedule
     Given an employee has an assigned schedule
     When the employee reviews the schedule for a date range

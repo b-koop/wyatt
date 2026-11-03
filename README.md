@@ -132,7 +132,7 @@ There are no cross-module database joins or foreign keys. Modules refer to each 
 
 **Deferred until needed:** `commerce` (`product-sales-customer-delivery`), `ledger` (accounting postings).
 
-Implemented vertical slices (not full module coverage): `@wyatt/procurement` captures business-need requests and unauthorized commitments; `@wyatt/finance` captures employee expense claims with opaque receipt references; `@wyatt/timekeeping` captures employee-entered worked-shift timestamps and unpaid-break minutes. These slices do not implement approvals, payments/payroll, document uploads, or the rest of their catalogue rows.
+Implemented vertical slices (not full module coverage): `@wyatt/procurement` captures business-need requests and unauthorized commitments; `@wyatt/finance` captures employee expense claims with opaque receipt references; `@wyatt/timekeeping` captures employee-entered worked-shift timestamps and unpaid-break minutes, plus read-only review of an employee’s own published shifts. These slices do not implement approvals, payments/payroll, document uploads, or the rest of their catalogue rows.
 
 Some spec folders don't map one-to-one to a module. In those cases scenarios are assigned to modules individually: `identity-workplace-technology`, `pay-and-benefits`, `finance-and-spend`.
 

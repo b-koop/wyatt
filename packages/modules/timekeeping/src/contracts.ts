@@ -14,3 +14,21 @@ export interface WorkedShift extends RecordWorkedShiftInput {
   readonly status: 'submitted';
   readonly recordedAt: Date;
 }
+
+export interface ReviewOwnScheduleInput {
+  readonly startDate: string;
+  readonly endDate: string;
+}
+
+export interface AssignedShift {
+  readonly id: string;
+  readonly label: string;
+  readonly startsAtLocalTime: string;
+  readonly endsAtLocalTime: string;
+  readonly effectiveFrom: string;
+  readonly effectiveThrough: string;
+}
+
+export interface OwnSchedule {
+  readonly shifts: readonly AssignedShift[];
+}
