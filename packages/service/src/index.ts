@@ -13,9 +13,12 @@ import { createWorkforceModule } from '@wyatt/workforce';
 import type {
   CreateEmployeeProfileInput,
   EmployeeProfile,
-  EmployeeProfileAccountLink,
+  DecideEmployeeProfileCorrectionRequestInput,
+  EmployeeProfileCorrectionDecision,
+  EmployeeProfileCorrectionRequestOutcome,
   EmployeeProfileCorrectionRequestReview,
   EmployeeProfileCorrectionRequestSubmission,
+  EmployeeProfileAccountLink,
   EmployeeSelfProfile,
   LinkEmployeeProfileAccountInput,
   SubmitEmployeeProfileCorrectionRequestInput,
@@ -90,6 +93,14 @@ export interface WyattApplication extends Wyatt {
       listPendingEmployeeProfileCorrectionRequests: PublicOperation<
         readonly EmployeeProfileCorrectionRequestReview[],
         { readonly profileId: string }
+      >;
+      decideEmployeeProfileCorrectionRequest: PublicOperation<
+        EmployeeProfileCorrectionDecision,
+        DecideEmployeeProfileCorrectionRequestInput
+      >;
+      getOwnEmployeeProfileCorrectionRequest: PublicOperation<
+        EmployeeProfileCorrectionRequestOutcome,
+        { readonly requestId: string }
       >;
     }>;
   };

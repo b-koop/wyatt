@@ -31,15 +31,22 @@ import { linkEmployeeProfileAccount as linkProfileAccount } from './application/
 import { PostgresEmployeeProfileAccountRepository } from './infrastructure/postgres-employee-profile-account-repository.ts';
 import { getOwnEmployeeProfile as getOwnProfile } from './application/get-own-employee-profile.ts';
 import {
+  decideEmployeeProfileCorrectionRequest as decideCorrectionRequest,
+  getOwnEmployeeProfileCorrectionRequest as getOwnCorrectionRequest,
   listPendingEmployeeProfileCorrectionRequests as listPendingCorrectionRequests,
   submitEmployeeProfileCorrectionRequest as submitCorrectionRequest,
+  type DecideEmployeeProfileCorrectionRequestInput,
   type EmployeeProfileCorrectionField,
+  type EmployeeProfileCorrectionRequestOutcome,
   type SubmitEmployeeProfileCorrectionRequestInput,
 } from './application/employee-profile-correction-request.ts';
 export type { EmployeeSelfProfile } from './application/get-own-employee-profile.ts';
 export type { EmployeeProfileAccountLink, LinkEmployeeProfileAccountInput } from './application/link-employee-profile-account.ts';
 export type {
+  DecideEmployeeProfileCorrectionRequestInput,
+  EmployeeProfileCorrectionDecision,
   EmployeeProfileCorrectionField,
+  EmployeeProfileCorrectionRequestOutcome,
   EmployeeProfileCorrectionRequestReview,
   EmployeeProfileCorrectionRequestSubmission,
   SubmitEmployeeProfileCorrectionRequestInput,
@@ -263,6 +270,19 @@ export function createWorkforceModule(): WorkforceModule {
           new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction),
         );
       },
+      decideEmployeeProfileCorrectionRequest: async (context, input, uow) => {
+        if (!isDecideEmployeeProfileCorrectionRequestInput(input)) return err({ code: 'invalid_input' });
+        return decideCorrectionRequest(
+          context,
+          input,
+          new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction),
+        );
+      },
+      getOwnEmployeeProfileCorrectionRequest: async (context, input, uow) => {
+        if (!isGetEmployeeProfileCorrectionRequestInput(input)) return err({ code: 'invalid_input' });
+        const repository = new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction);
+        return getOwnCorrectionRequest(context, input.requestId, repository, repository);
+      },
       createContractorProfile: async (context, input, uow) => {
         if (!isCreateContractorProfileInput(input)) return err({ code: 'invalid_input' });
         return createContractor(context, input, new PostgresContractorProfileRepository(uow.transaction as DatabaseTransaction));
@@ -338,6 +358,22 @@ function isEmployeeProfileCorrectionField(value: unknown): value is EmployeeProf
     || value === 'engagementCategory'
     || value === 'occupation'
     || value === 'jobTitle';
+}
+function isDecideEmployeeProfileCorrectionRequestInput(
+  value: unknown,
+): value is DecideEmployeeProfileCorrectionRequestInput {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return typeof input.requestId === 'string'
+    && input.requestId.trim().length > 0
+    && (input.outcome === 'corrected' || input.outcome === 'declined')
+    && typeof input.reason === 'string'
+    && input.reason.trim().length > 0;
+}
+
+function isGetEmployeeProfileCorrectionRequestInput(value: unknown): value is { readonly requestId: string } {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    && 'requestId' in value && typeof value.requestId === 'string' && value.requestId.trim().length > 0;
 }
 function isEmployeeRetentionReviewInput(value: unknown): value is EmployeeRetentionReviewInput {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;

@@ -20,11 +20,12 @@ Feature: Employee workforce records
 
   # GDPR Article 16 supports rectification in applicable cases; it does not prescribe this particular workflow or its response time.
   # https://eur-lex.europa.eu/eli/reg/2016/679/oj
-  @actor_worker @process_workforce_record @operation_amend @jurisdiction_unknown @evidence_regulation @coverage_partial
+  @id-workforce-014 @accepted @actor_worker @process_workforce_record @operation_amend @jurisdiction_unknown @evidence_regulation @coverage_partial
   Scenario: Receive the outcome of a correction request
-    Given an employee has submitted a correction request
-    When an authorized record owner decides the request
-    Then the employee can see whether the record was corrected or the request declined; authorized reviewers can see the decision, including its reason.
+    Given an employee has submitted an occupation correction request
+    When an authorized record owner approves the request because the supporting record confirms the value
+    Then the employee can see that their occupation correction was accepted as "Human Resources Consultant"
+    And the authorized record owner can see the accepted decision and its reason.
 
   # GDPR Articles 5, 15, 16; applicable law, purpose, plus access controls determine whether a worker can see a particular field.
   # https://eur-lex.europa.eu/eli/reg/2016/679/oj

@@ -5,6 +5,8 @@ import { createDatabase, withOrganization } from '@wyatt/db';
 import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, OrganizationId, PrincipalId } from '@wyatt/kernel';
 import {
+  decideEmployeeProfileCorrectionRequest,
+  getOwnEmployeeProfileCorrectionRequest,
   listPendingEmployeeProfileCorrectionRequests,
   submitEmployeeProfileCorrectionRequest,
 } from '../src/application/employee-profile-correction-request.js';
@@ -21,7 +23,7 @@ const ownerUrl = process.env.DATABASE_OWNER_URL;
 const appUrl = process.env.DATABASE_APP_URL;
 if (!ownerUrl || !appUrl) throw new Error('DATABASE_OWNER_URL and DATABASE_APP_URL are required for workforce correction request integration tests');
 
-test('Postgres keeps employee correction requests pending and visible only in the active organization', async () => {
+test('Postgres applies an employee correction with its decision only in the active organization', async () => {
   await migrateModule(ownerUrl, 'workforce', workforceMigrations);
   const owner = createDatabase(ownerUrl);
   const app = createDatabase(appUrl);
@@ -124,6 +126,60 @@ test('Postgres keeps employee correction requests pending and visible only in th
         submittedAt: now,
       }],
     });
+    const reason = 'The supporting record confirms the value.';
+    const decision = await withOrganization(app, reviewerContext, (transaction) => {
+      const repository = new PostgresEmployeeProfileRepository(transaction);
+      return decideEmployeeProfileCorrectionRequest(reviewerContext, {
+        requestId: submission.value.requestId,
+        outcome: 'corrected',
+        reason,
+      }, repository);
+    });
+    assert.deepEqual(decision, {
+      ok: true,
+      value: {
+        requestId: submission.value.requestId,
+        profileId: profileA,
+        field: 'occupation',
+        proposedValue: 'Human Resources Consultant',
+        outcome: 'corrected',
+        reason,
+        decidedAt: now,
+      },
+    });
+
+    const employeeOutcome = await withOrganization(app, ownContext, (transaction) => {
+      const repository = new PostgresEmployeeProfileRepository(transaction);
+      return getOwnEmployeeProfileCorrectionRequest(ownContext, submission.value.requestId, repository, repository);
+    });
+    assert.deepEqual(employeeOutcome, {
+      ok: true,
+      value: {
+        field: 'occupation',
+        proposedValue: 'Human Resources Consultant',
+        status: 'corrected',
+      },
+    });
+
+    const profileAfterCorrection = await withOrganization(app, reviewerContext, (transaction) =>
+      new PostgresEmployeeProfileRepository(transaction).get(organizationA, profileA, now),
+    );
+    assert.equal(profileAfterCorrection?.occupation, 'Human Resources Consultant');
+    const correctionHistory = await withOrganization(app, reviewerContext, (transaction) =>
+      new PostgresEmployeeProfileRepository(transaction).listCorrectionHistory(organizationA, profileA),
+    );
+    assert.equal(correctionHistory.length, 1);
+    assert.equal(correctionHistory[0]?.previousProfile.occupation, 'Human Resources Specialist');
+    assert.equal(correctionHistory[0]?.correctedProfile.occupation, 'Human Resources Consultant');
+
+    const pendingAfterDecision = await withOrganization(app, reviewerContext, (transaction) =>
+      listPendingEmployeeProfileCorrectionRequests(
+        reviewerContext,
+        profileA,
+        new PostgresEmployeeProfileRepository(transaction),
+      ),
+    );
+    assert.deepEqual(pendingAfterDecision, { ok: true, value: [] });
 
     const samePrincipalInOtherOrganization = employeeContext(organizationB);
     const crossOrganizationSubmission = await withOrganization(app, samePrincipalInOtherOrganization, (transaction) => {
@@ -159,6 +215,7 @@ test('Postgres keeps employee correction requests pending and visible only in th
     for (const organizationId of [organizationA, organizationB]) {
       await withOrganization(owner, { organizationId }, async (_transaction, client) => {
         await client.query('DELETE FROM workforce.employee_profile_correction_requests WHERE organization_id=$1', [organizationId]);
+        await client.query('DELETE FROM workforce.employee_profile_corrections WHERE organization_id=$1', [organizationId]);
         await client.query('DELETE FROM workforce.employee_profile_account_links WHERE organization_id=$1', [organizationId]);
         await client.query('DELETE FROM workforce.employee_profiles WHERE organization_id=$1', [organizationId]);
       });

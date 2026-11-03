@@ -91,6 +91,8 @@ export class WorkforceScenario {
   private employeeOwnProfileCommandResult?: Result<unknown>;
   private employeeRecordOwnerContext?: ExecutionContext;
   private ownProfileCorrectionRequestCommandResult?: Result<unknown>;
+  private employeeCorrectionDecisionCommandResult?: Result<unknown>;
+  private employeeCorrectionOutcomeCommandResult?: Result<unknown>;
   private restrictedEmployeeProfileCommandResult?: Result<unknown>;
   private assignmentUpdateCommandResult?: Result<unknown>;
   readonly retentionReviewInput = {
@@ -561,6 +563,43 @@ export class WorkforceScenario {
 
   get ownProfileCorrectionRequestResult(): Result<unknown> | undefined {
     return this.ownProfileCorrectionRequestCommandResult;
+  }
+  async approveOwnProfileCorrectionRequest(reason: string): Promise<void> {
+    if (!this.wyatt || !this.context || !this.employeeRecordOwnerContext) {
+      throw new Error('Given step must submit a correction request before record-owner review');
+    }
+    const submission = this.ownProfileCorrectionRequestCommandResult;
+    if (!submission?.ok) throw new Error('Expected a submitted employee correction request');
+    const requestId = (submission.value as { readonly requestId: string }).requestId;
+    const reviewerContext: ExecutionContext = {
+      ...this.employeeRecordOwnerContext,
+      principal: {
+        ...this.employeeRecordOwnerContext.principal,
+        permissions: [
+          ...this.employeeRecordOwnerContext.principal.permissions,
+          CORRECT_EMPLOYEE_PROFILE_PERMISSION,
+        ],
+      },
+    };
+    this.employeeCorrectionDecisionCommandResult = await this.wyatt.modules.workforce.decideEmployeeProfileCorrectionRequest(
+      reviewerContext,
+      { requestId, outcome: 'corrected', reason },
+    );
+    if (!this.employeeCorrectionDecisionCommandResult.ok) {
+      throw new Error(`Expected the record owner to decide the employee correction request, received ${this.employeeCorrectionDecisionCommandResult.error.code}`);
+    }
+    this.employeeCorrectionOutcomeCommandResult = await this.wyatt.modules.workforce.getOwnEmployeeProfileCorrectionRequest(
+      this.context,
+      { requestId },
+    );
+  }
+
+  get employeeCorrectionDecisionResult(): Result<unknown> | undefined {
+    return this.employeeCorrectionDecisionCommandResult;
+  }
+
+  get employeeCorrectionOutcomeResult(): Result<unknown> | undefined {
+    return this.employeeCorrectionOutcomeCommandResult;
   }
 
   async preparePossibleDuplicateProfile(): Promise<void> {

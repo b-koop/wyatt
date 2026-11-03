@@ -23,9 +23,12 @@ import type { EmployeeOwnProfileReader } from '../application/get-own-employee-p
 import type { EmployeeAssignmentRepository } from '../application/employee-assignment.js';
 import type { EmployeeCorrectionRepository } from '../application/employee-correction.js';
 import type {
+  EmployeeProfileCorrectionDecision,
+  EmployeeProfileCorrectionDecisionRepository,
+  EmployeeProfileCorrectionRequestOutcome,
   EmployeeProfileCorrectionRequestRecord,
-  EmployeeProfileCorrectionRequestRepository,
   EmployeeProfileCorrectionRequestReview,
+  DecideEmployeeProfileCorrectionRequestInput,
   SubmitEmployeeProfileCorrectionRequestInput,
 } from '../application/employee-profile-correction-request.js';
 
@@ -59,6 +62,36 @@ interface EmployeeProfileCorrectionRequestReviewRow extends Record<string, unkno
   readonly proposedValue: string;
   readonly status: 'pending';
   readonly submittedAt: Date | string;
+}
+
+interface EmployeeProfileCorrectionDecisionRow extends Record<string, unknown> {
+  readonly requestId: string;
+  readonly profileId: string;
+  readonly field: EmployeeProfileCorrectionDecision['field'];
+  readonly proposedValue: string;
+  readonly outcome: EmployeeProfileCorrectionDecision['outcome'];
+  readonly reason: string;
+  readonly decidedAt: Date | string;
+}
+
+interface EmployeeProfileCorrectionRequestOutcomeRow extends Record<string, unknown> {
+  readonly field: EmployeeProfileCorrectionRequestOutcome['field'];
+  readonly proposedValue: string;
+  readonly status: EmployeeProfileCorrectionRequestOutcome['status'];
+}
+
+function applyProfileCorrection(
+  profile: EmployeeProfile,
+  field: EmployeeProfileCorrectionDecision['field'],
+  proposedValue: string,
+): EmployeeProfile {
+  switch (field) {
+    case 'role': return { ...profile, role: proposedValue };
+    case 'workLocation': return { ...profile, workLocation: proposedValue };
+    case 'engagementCategory': return { ...profile, engagementCategory: proposedValue };
+    case 'occupation': return { ...profile, occupation: proposedValue };
+    case 'jobTitle': return { ...profile, jobTitle: proposedValue };
+  }
 }
 
 function asDate(value: Date | string): Date {
@@ -103,7 +136,7 @@ export class PostgresEmployeeProfileRepository implements
   EmployeeProfileRepository,
   EmployeeProfileReader,
   EmployeeOwnProfileReader,
-  EmployeeProfileCorrectionRequestRepository,
+  EmployeeProfileCorrectionDecisionRepository,
   EmployeeAssignmentRepository,
   EmployeeCorrectionRepository,
   EmployeeRetentionReviewRepository,
@@ -212,6 +245,97 @@ export class PostgresEmployeeProfileRepository implements
       ORDER BY submitted_at, id
     `);
     return result.rows.map((request) => ({ ...request, submittedAt: asDate(request.submittedAt) }));
+  }
+
+  async decideRequest(
+    organizationId: EmployeeProfileCorrectionRequestRecord['organizationId'],
+    input: DecideEmployeeProfileCorrectionRequestInput,
+    decidedByPrincipalId: EmployeeProfileCorrectionRequestRecord['employeePrincipalId'],
+    decidedAt: Date,
+  ): Promise<EmployeeProfileCorrectionDecision | undefined> {
+    const requestResult = await this.transaction.execute<{
+      readonly profileId: string;
+      readonly field: EmployeeProfileCorrectionDecision['field'];
+      readonly proposedValue: string;
+    }>(sql`
+      SELECT employee_profile_id AS "profileId", field, proposed_value AS "proposedValue"
+      FROM workforce.employee_profile_correction_requests
+      WHERE organization_id = ${organizationId}
+        AND id = ${input.requestId}
+        AND status = 'pending'
+      FOR UPDATE
+    `);
+    const request = requestResult.rows[0];
+    if (!request) return undefined;
+
+    if (input.outcome === 'corrected') {
+      const profileResult = await this.transaction.execute<EmployeeProfileRow>(sql`
+        SELECT
+          id, organization_id AS "organizationId", person_id AS "personId", role,
+          manager_id AS "managerId", work_location AS "workLocation",
+          engagement_category AS "engagementCategory", occupation, job_title AS "jobTitle"
+        FROM workforce.employee_profiles
+        WHERE organization_id = ${organizationId} AND id = ${request.profileId}
+        FOR UPDATE
+      `);
+      const profileRow = profileResult.rows[0];
+      if (!profileRow) throw new Error('Employee correction request refers to a missing profile');
+      const previousProfile: EmployeeProfile = {
+        ...profileRow,
+        workLocation: profileRow.workLocation ?? undefined,
+      };
+      const correctedProfile = applyProfileCorrection(previousProfile, request.field, request.proposedValue);
+      await this.transaction.execute(sql`
+        INSERT INTO workforce.employee_profile_corrections (
+          organization_id, profile_id, decision_date, previous_profile, corrected_profile
+        )
+        VALUES (
+          ${organizationId}, ${request.profileId}, ${decidedAt.toISOString().slice(0, 10)}::date,
+          ${JSON.stringify(previousProfile)}::jsonb, ${JSON.stringify(correctedProfile)}::jsonb
+        )
+      `);
+      const updatedProfile = await this.transaction.execute<{ readonly id: string }>(sql`
+        UPDATE workforce.employee_profiles
+        SET person_id = ${correctedProfile.personId}, role = ${correctedProfile.role},
+          manager_id = ${correctedProfile.managerId}, work_location = ${correctedProfile.workLocation ?? null},
+          engagement_category = ${correctedProfile.engagementCategory}, occupation = ${correctedProfile.occupation},
+          job_title = ${correctedProfile.jobTitle}
+        WHERE organization_id = ${organizationId} AND id = ${request.profileId}
+        RETURNING id
+      `);
+      if (!updatedProfile.rows[0]) throw new Error('Employee profile correction did not update its profile');
+    }
+
+    const decisionResult = await this.transaction.execute<EmployeeProfileCorrectionDecisionRow>(sql`
+      UPDATE workforce.employee_profile_correction_requests
+      SET status = ${input.outcome}, decision_reason = ${input.reason},
+        decided_by_principal_id = ${decidedByPrincipalId}, decided_at = ${decidedAt}
+      WHERE organization_id = ${organizationId} AND id = ${input.requestId} AND status = 'pending'
+      RETURNING
+        id AS "requestId", employee_profile_id AS "profileId", field,
+        proposed_value AS "proposedValue", status AS outcome,
+        decision_reason AS reason, decided_at AS "decidedAt"
+    `);
+    const decision = decisionResult.rows[0];
+    if (!decision) throw new Error('Employee correction request was no longer pending after locking');
+    return { ...decision, decidedAt: asDate(decision.decidedAt) };
+  }
+
+  async getOwnRequestOutcome(
+    organizationId: EmployeeProfileCorrectionRequestRecord['organizationId'],
+    profileId: string,
+    employeePrincipalId: EmployeeProfileCorrectionRequestRecord['employeePrincipalId'],
+    requestId: string,
+  ): Promise<EmployeeProfileCorrectionRequestOutcome | undefined> {
+    const result = await this.transaction.execute<EmployeeProfileCorrectionRequestOutcomeRow>(sql`
+      SELECT field, proposed_value AS "proposedValue", status
+      FROM workforce.employee_profile_correction_requests
+      WHERE organization_id = ${organizationId}
+        AND employee_profile_id = ${profileId}
+        AND employee_principal_id = ${employeePrincipalId}
+        AND id = ${requestId}
+    `);
+    return result.rows[0];
   }
 
   async update(organizationId: string, input: UpdateEmployeeProfileAssignmentInput): Promise<EmployeeProfile | undefined> {

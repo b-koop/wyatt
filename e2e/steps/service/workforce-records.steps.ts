@@ -144,6 +144,28 @@ Then("the request is available for review by an authorized record owner; the emp
     }],
   });
 });
+Given("an employee has submitted an occupation correction request", async ({ workforceScenario }) => {
+  await workforceScenario.prepareOwnProfileCorrectionRequest();
+  await workforceScenario.submitOwnProfileCorrectionRequest();
+});
+
+When("an authorized record owner approves the request because the supporting record confirms the value", async ({ workforceScenario }) => {
+  await workforceScenario.approveOwnProfileCorrectionRequest("The supporting record confirms the value.");
+});
+
+Then("the employee can see that their occupation correction was accepted as {string}", async ({ workforceScenario }, acceptedValue: string) => {
+  expect(workforceScenario.employeeCorrectionOutcomeResult).toMatchObject({
+    ok: true,
+    value: { field: "occupation", proposedValue: acceptedValue, status: "corrected" },
+  });
+});
+
+Then("the authorized record owner can see the accepted decision and its reason.", async ({ workforceScenario }) => {
+  expect(workforceScenario.employeeCorrectionDecisionResult).toMatchObject({
+    ok: true,
+    value: { outcome: "corrected", reason: "The supporting record confirms the value." },
+  });
+});
 Given("an approved contractor engagement identifies the responsible organization along with work details", async ({ workforceScenario }) => {
   await workforceScenario.confirmContractorEngagementDetails();
 });
