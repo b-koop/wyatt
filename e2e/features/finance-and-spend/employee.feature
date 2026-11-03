@@ -23,7 +23,7 @@ Feature: Employee expenses plus reimbursements
     When the employee submits another claim with matching transaction details
     Then the employee can see whether the new claim is flagged, blocked, or sent for review
 
-  @actor_worker @process_finance @operation_review @platform_generic @coverage_partial
+  @actor_worker @process_finance @operation_review @platform_generic @coverage_partial @id-finance-002 @accepted
   Scenario: Review claim currency alongside transaction date
     # Currency conversion plus date recognition require organizational accounting rules alongside tax rules; no universal rate or date rule is asserted. [IAS 21](https://www.ifrs.org/issued-standards/list-of-standards/ias-21-the-effects-of-changes-in-foreign-exchange-rates/)
     Given an employee submits a claim in a currency different from the organization's reporting currency

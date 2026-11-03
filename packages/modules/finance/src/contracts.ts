@@ -15,3 +15,15 @@ export interface ExpenseClaim extends SubmitExpenseClaimInput {
   readonly reviewStatus: 'pending_review';
   readonly submittedAt: Date;
 }
+
+export interface GetOwnExpenseClaimInput {
+  readonly claimId: string;
+}
+
+export interface OwnExpenseClaimDetails {
+  readonly id: string;
+  readonly amount: number;
+  readonly currency: string;
+  readonly transactionDate: string;
+  readonly conversionBasis: null;
+}

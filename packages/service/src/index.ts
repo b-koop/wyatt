@@ -12,7 +12,7 @@ import type { ApprovedRequisitionInput, AssessmentDecision, AssessmentDecisionIn
 import { createProcurementModule } from '@wyatt/procurement';
 import type { BusinessNeedRequest, SubmitBusinessNeedRequestInput } from '@wyatt/procurement';
 import { createFinanceModule } from '@wyatt/finance';
-import type { ExpenseClaim, SubmitExpenseClaimInput } from '@wyatt/finance';
+import type { ExpenseClaim, GetOwnExpenseClaimInput, OwnExpenseClaimDetails, SubmitExpenseClaimInput } from '@wyatt/finance';
 import { createTimekeepingModule } from '@wyatt/timekeeping';
 import type { OwnSchedule, PublishScheduleInput, PublishedSchedule, RecordWorkedShiftInput, ReviewOwnScheduleInput, WorkedShift } from '@wyatt/timekeeping';
 import { createWorkforceModule } from '@wyatt/workforce';
@@ -124,6 +124,7 @@ export interface WyattApplication extends Wyatt {
     }>;
     readonly finance: Readonly<{
       submitExpenseClaim: PublicOperation<ExpenseClaim, SubmitExpenseClaimInput>;
+      getOwnExpenseClaim: PublicOperation<OwnExpenseClaimDetails, GetOwnExpenseClaimInput>;
     }>;
     readonly timekeeping: Readonly<{
       recordWorkedShift: PublicOperation<WorkedShift, RecordWorkedShiftInput>;

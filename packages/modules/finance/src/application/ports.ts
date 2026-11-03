@@ -1,5 +1,5 @@
 import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
-import type { ExpenseClaim, SubmitExpenseClaimInput } from '../contracts.js';
+import type { ExpenseClaim, OwnExpenseClaimDetails, SubmitExpenseClaimInput } from '../contracts.js';
 
 export interface ExpenseClaimRepository {
   create(
@@ -8,4 +8,12 @@ export interface ExpenseClaimRepository {
     input: SubmitExpenseClaimInput,
     submittedAt: Date,
   ): Promise<ExpenseClaim>;
+}
+
+export interface ExpenseClaimReader {
+  findOwnClaim(
+    organizationId: OrganizationId,
+    employeePrincipalId: PrincipalId,
+    claimId: string,
+  ): Promise<OwnExpenseClaimDetails | undefined>;
 }

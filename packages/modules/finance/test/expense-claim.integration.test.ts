@@ -12,7 +12,7 @@ const ownerUrl = process.env.DATABASE_OWNER_URL;
 const appUrl = process.env.DATABASE_APP_URL;
 if (!ownerUrl || !appUrl) throw new Error('DATABASE_OWNER_URL and DATABASE_APP_URL are required for finance RLS integration tests');
 
-test('Postgres expense claims isolate organizations under forced RLS and a non-bypass app role', async () => {
+test('an employee can review only their own expense claim in their organization', async () => {
   await migrateModule(ownerUrl, 'organization', organizationMigrations);
   await migrateModule(ownerUrl, 'finance', financeMigrations);
   const owner = createDatabase(ownerUrl);
@@ -59,6 +59,46 @@ test('Postgres expense claims isolate organizations under forced RLS and a non-b
       assert.equal(result.value.reviewStatus, 'pending_review');
       assert.equal(result.value.receiptReference, 'receipts/expense-001');
     }
+
+    if (!result.ok) throw new Error('The submitted expense claim must be available for review');
+    const employeeContext: ExecutionContext = {
+      organizationId: organizationA,
+      principal: {
+        id: 'employee-a' as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['finance.expense.read.own'],
+      },
+      now: new Date('2026-01-20T00:00:00.000Z'),
+    };
+    const ownClaim = await wyatt.modules.finance.getOwnExpenseClaim(employeeContext, { claimId: result.value.id });
+    assert.deepEqual(ownClaim, {
+      ok: true,
+      value: {
+        id: result.value.id,
+        amount: 42.75,
+        currency: 'USD',
+        transactionDate: '2026-01-14',
+        conversionBasis: null,
+      },
+    });
+
+    const anotherEmployeeClaim = await wyatt.modules.finance.getOwnExpenseClaim({
+      ...employeeContext,
+      principal: { ...employeeContext.principal, id: 'employee-b' as ExecutionContext['principal']['id'] },
+    }, { claimId: result.value.id });
+    assert.deepEqual(anotherEmployeeClaim, { ok: false, error: { code: 'not_found' } });
+
+    const otherOrganizationClaim = await wyatt.modules.finance.getOwnExpenseClaim({
+      ...employeeContext,
+      organizationId: organizationB,
+    }, { claimId: result.value.id });
+    assert.deepEqual(otherOrganizationClaim, { ok: false, error: { code: 'not_found' } });
+
+    const employeeWithoutReviewPermission = await wyatt.modules.finance.getOwnExpenseClaim({
+      ...employeeContext,
+      principal: { ...employeeContext.principal, permissions: [] },
+    }, { claimId: result.value.id });
+    assert.deepEqual(employeeWithoutReviewPermission, { ok: false, error: { code: 'forbidden' } });
 
     const withoutOrganization = await app.pool.query('SELECT id FROM finance.expense_claims');
     assert.equal(withoutOrganization.rowCount, 0);

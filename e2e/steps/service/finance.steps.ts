@@ -18,3 +18,24 @@ Then('the employee can see the submitted claim plus its review status', async ({
     },
   });
 });
+
+Given('an employee submits a claim in a currency different from the organization\'s reporting currency', async ({ financeScenario }) => {
+  await financeScenario.setUpEmployee();
+  await financeScenario.submitExpense(financeScenario.foreignExpense);
+});
+
+When('the employee reviews the claim details', async ({ financeScenario }) => {
+  await financeScenario.reviewExpenseDetails();
+});
+
+Then('the employee can see the original amount, currency, transaction date, plus any confirmed conversion basis', async ({ financeScenario }) => {
+  expect(financeScenario.reviewedClaim).toMatchObject({
+    ok: true,
+    value: {
+      amount: financeScenario.foreignExpense.amount,
+      currency: financeScenario.foreignExpense.currency,
+      transactionDate: financeScenario.foreignExpense.transactionDate,
+      conversionBasis: null,
+    },
+  });
+});

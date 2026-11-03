@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
-import type { ExpenseClaim, SubmitExpenseClaimInput } from '../contracts.js';
-import type { ExpenseClaimRepository } from '../application/ports.js';
+import type { ExpenseClaim, OwnExpenseClaimDetails, SubmitExpenseClaimInput } from '../contracts.js';
+import type { ExpenseClaimReader, ExpenseClaimRepository } from '../application/ports.js';
 
-export class PostgresExpenseClaimRepository implements ExpenseClaimRepository {
+export class PostgresExpenseClaimRepository implements ExpenseClaimRepository, ExpenseClaimReader {
   constructor(private readonly transaction: DatabaseTransaction) {}
 
   async create(
@@ -41,6 +41,29 @@ export class PostgresExpenseClaimRepository implements ExpenseClaimRepository {
       ...(receiptReference === undefined ? {} : { receiptReference }),
       reviewStatus: 'pending_review',
       submittedAt: row.submitted_at instanceof Date ? row.submitted_at : new Date(String(row.submitted_at)),
+    };
+  }
+
+  async findOwnClaim(
+    organizationId: OrganizationId,
+    employeePrincipalId: PrincipalId,
+    claimId: string,
+  ): Promise<OwnExpenseClaimDetails | undefined> {
+    const result = await this.transaction.execute(sql`
+      SELECT id, amount, to_char(transaction_date, 'YYYY-MM-DD') AS transaction_date, currency
+      FROM finance.expense_claims
+      WHERE organization_id = ${organizationId}::uuid
+        AND employee_principal_id = ${employeePrincipalId}
+        AND id = ${claimId}::uuid
+    `);
+    const row = result.rows[0];
+    if (!row) return undefined;
+    return {
+      id: String(row.id),
+      amount: Number(row.amount),
+      currency: String(row.currency),
+      transactionDate: String(row.transaction_date),
+      conversionBasis: null,
     };
   }
 }

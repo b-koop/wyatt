@@ -13,12 +13,18 @@ export class FinanceScenario {
   private context?: ExecutionContext;
   private created = false;
   private result?: Result<unknown>;
+  private reviewResult?: Result<unknown>;
   readonly expense = {
     amount: 42.75,
     transactionDate: '2026-01-14',
     currency: 'USD',
     purpose: 'Parking for a customer site visit',
     receiptReference: 'receipts/expense-001',
+  };
+
+  readonly foreignExpense = {
+    ...this.expense,
+    currency: 'EUR',
   };
 
   async setUpEmployee(): Promise<void> {
@@ -46,15 +52,30 @@ export class FinanceScenario {
       principal: {
         id: randomUUID() as ExecutionContext['principal']['id'],
         kind: 'user',
-        permissions: ['finance.expense.submit'],
+        permissions: ['finance.expense.submit', 'finance.expense.read.own'],
       },
       now: new Date('2026-01-20T00:00:00.000Z'),
     };
   }
 
-  async submitExpense(): Promise<void> {
+  async submitExpense(expense = this.expense): Promise<void> {
     if (!this.wyatt || !this.context) throw new Error('Given steps must establish an employee expense context first');
-    this.result = await this.wyatt.modules.finance.submitExpenseClaim(this.context, this.expense);
+    this.result = await this.wyatt.modules.finance.submitExpenseClaim(this.context, expense);
+  }
+
+  async reviewExpenseDetails(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.result?.ok) {
+      throw new Error('Given steps must submit an expense claim before it can be reviewed');
+    }
+    const submittedClaim = this.result.value as { readonly id?: unknown };
+    if (typeof submittedClaim.id !== 'string') throw new Error('The submitted claim must have an identifier');
+    this.reviewResult = await this.wyatt.modules.finance.getOwnExpenseClaim(this.context, {
+      claimId: submittedClaim.id,
+    });
+  }
+
+  get reviewedClaim(): Result<unknown> | undefined {
+    return this.reviewResult;
   }
 
   get submittedClaim(): Result<unknown> | undefined {

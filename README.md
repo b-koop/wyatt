@@ -132,7 +132,7 @@ There are no cross-module database joins or foreign keys. Modules refer to each 
 
 **Deferred until needed:** `commerce` (`product-sales-customer-delivery`), `ledger` (accounting postings).
 
-Implemented vertical slices (not full module coverage): `@wyatt/procurement` captures business-need requests and unauthorized commitments; `@wyatt/finance` captures employee expense claims with opaque receipt references; `@wyatt/timekeeping` records employee-entered worked shifts, publishes administrator-supplied reviewed schedules, and lets employees review their own published shifts. These slices do not implement approvals, schedule conflict handling, notifications, payments/payroll, document uploads, or the rest of their catalogue rows.
+Implemented vertical slices (not full module coverage): `@wyatt/procurement` captures business-need requests and unauthorized commitments; `@wyatt/finance` captures employee expense claims with opaque receipt references and lets each employee review their own claim’s original amount, currency, and transaction date without inferring conversion; `@wyatt/timekeeping` records employee-entered worked shifts, publishes administrator-supplied reviewed schedules, and lets employees review their own published shifts. These slices do not implement approvals, schedule conflict handling, notifications, payments/payroll, document uploads, or the rest of their catalogue rows.
 
 Some spec folders don't map one-to-one to a module. In those cases scenarios are assigned to modules individually: `identity-workplace-technology`, `pay-and-benefits`, `finance-and-spend`.
 
@@ -249,6 +249,10 @@ DATABASE_APP_URL=postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt \
 DATABASE_URL=postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt \
 WORKER_DATABASE_URL=postgres://wyatt_worker:wyatt_worker_local@localhost:5432/wyatt \
 DATABASE_AUTH_URL=postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyatt \
+BETTER_AUTH_URL=http://auth.localtest.me:3101 \
+WYATT_ORGANIZATION_BASE_DOMAIN=localtest.me \
+BETTER_AUTH_SECRET=wyatt-local-development-secret-for-auth-testing-32chars \
+WYATT_AUTH_DEV_PROVIDER=true \
 pnpm check
 pnpm test:e2e                                                  # currently blocked by missing BDD steps
 pnpm test:e2e:app                                               # top-level UI features
