@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { ExecutionContext } from '@wyatt/kernel';
+import type { TimeRecordExceptionNote } from '../src/contracts.js';
 import { documentTimeRecordException } from '../src/application/document-time-record-exception.js';
 
 const context: ExecutionContext = {
@@ -70,9 +71,59 @@ test('an exception note cannot claim an unsupported time-record issue', async ()
   const notes = repository();
   const result = await documentTimeRecordException(context, {
     ...exception,
-    issue: 'duplicate_punch',
+    issue: 'unrecognized_issue',
   }, notes);
 
   assert.deepEqual(result, { ok: false, error: { code: 'invalid_input' } });
   assert.equal(notes.writes, 0);
+});
+
+test('a duplicate-punch note requires two distinct valid worked-shift identifiers', async () => {
+  const notes = repository();
+  const firstId = '00000000-0000-4000-8000-000000000010';
+  for (const workedShiftIds of [
+    [firstId, firstId],
+    [firstId, 'not-a-uuid'],
+    [firstId],
+  ]) {
+    const result = await documentTimeRecordException(context, {
+      issue: 'duplicate_punch',
+      workedShiftIds,
+      description: 'The same worked time was submitted twice.',
+      nextAction: 'review',
+    }, notes);
+    assert.deepEqual(result, { ok: false, error: { code: 'invalid_input' } });
+  }
+  assert.equal(notes.writes, 0);
+});
+
+test('an administrator can record a note for two identified duplicate-punch records', async () => {
+  const workedShiftIds = [
+    '00000000-0000-4000-8000-000000000010',
+    '00000000-0000-4000-8000-000000000011',
+  ] as const;
+  const note: TimeRecordExceptionNote = {
+    id: '00000000-0000-4000-8000-000000000012',
+    issue: 'duplicate_punch',
+    workedShiftIds,
+    employeePrincipalId: 'employee-a' as ExecutionContext['principal']['id'],
+    description: 'The same worked time was submitted twice.',
+    nextAction: 'review',
+    recordedByPrincipalId: context.principal.id,
+    recordedAt: context.now,
+  };
+  const documenter = {
+    async create() {
+      return { kind: 'created' as const, note };
+    },
+  };
+
+  const result = await documentTimeRecordException(context, {
+    issue: 'duplicate_punch',
+    workedShiftIds,
+    description: note.description,
+    nextAction: 'review',
+  }, documenter);
+
+  assert.deepEqual(result, { ok: true, value: note });
 });

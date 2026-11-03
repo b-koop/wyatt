@@ -24,10 +24,10 @@ export class TimekeepingScenario {
   private reviewed?: Result<unknown>;
   private publication?: Result<unknown>;
   private affectedEmployeePrincipalId?: ExecutionContext['principal']['id'];
-  private exceptionShiftId?: string;
+  private duplicatePunchWorkedShiftIds?: readonly [string, string];
+  readonly duplicatePunchDescription = 'The same worked time was submitted twice.';
   private documentedException?: Result<unknown>;
   readonly exceptionDescription = 'No clock-out was recorded for the scheduled shift.';
-
   private scheduleInput?: PublishScheduleInput;
   readonly shift = {
     startedAt: '2026-01-14T09:00:00.000Z',
@@ -350,6 +350,69 @@ export class TimekeepingScenario {
 
   get expectedExceptionEmployeePrincipalId(): ExecutionContext['principal']['id'] | undefined {
     return this.affectedEmployeePrincipalId;
+  }
+  async setUpAdministratorWithDuplicatePunchPair(): Promise<void> {
+    await this.setUpEmployee(['timekeeping.exception.document']);
+    if (!this.wyatt || !this.context) throw new Error('Given steps must establish an administrator and organization first');
+    const employeePrincipalId = randomUUID() as ExecutionContext['principal']['id'];
+    this.affectedEmployeePrincipalId = employeePrincipalId;
+    const employeeContext: ExecutionContext = {
+      ...this.context,
+      principal: { id: employeePrincipalId, kind: 'user', permissions: ['timekeeping.shift.record'] },
+    };
+    const first = await this.wyatt.modules.timekeeping.recordWorkedShift(employeeContext, this.shift);
+    const second = await this.wyatt.modules.timekeeping.recordWorkedShift(employeeContext, this.shift);
+    if (!first.ok || !second.ok) throw new Error('Given steps must submit both duplicate-punch records');
+    this.duplicatePunchWorkedShiftIds = [first.value.id, second.value.id];
+  }
+
+  async documentDuplicatePunchPairForReview(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.duplicatePunchWorkedShiftIds) {
+      throw new Error('Given steps must establish two submitted time records and an administrator first');
+    }
+    this.documentedException = await this.wyatt.modules.timekeeping.documentTimeRecordException(this.context, {
+      issue: 'duplicate_punch',
+      workedShiftIds: this.duplicatePunchWorkedShiftIds,
+      description: this.duplicatePunchDescription,
+      nextAction: 'review',
+    });
+  }
+
+  async areDuplicatePunchRecordsUnchanged(): Promise<boolean> {
+    if (!this.database || !this.context || !this.affectedEmployeePrincipalId || !this.duplicatePunchWorkedShiftIds) {
+      throw new Error('Then steps must establish two submitted time records first');
+    }
+    const ids = this.duplicatePunchWorkedShiftIds;
+    const organizationId = this.context.organizationId;
+    const employeePrincipalId = this.affectedEmployeePrincipalId;
+    const rows = await withOrganization(this.database, { organizationId }, async (_transaction, client) => {
+      const result = await client.query<{
+        readonly id: string;
+        readonly employee_principal_id: string;
+        readonly started_at: string;
+        readonly ended_at: string;
+        readonly unpaid_break_minutes: number;
+        readonly status: string;
+      }>(
+        `SELECT id, employee_principal_id, started_at, ended_at, unpaid_break_minutes, status
+         FROM timekeeping.worked_shifts
+         WHERE organization_id=$1::uuid AND id = ANY($2::uuid[])`,
+        [organizationId, ids],
+      );
+      return result.rows;
+    });
+    return rows.length === 2 && ids.every((id) => {
+      const row = rows.find((candidate) => candidate.id === id);
+      return row?.employee_principal_id === employeePrincipalId
+        && row.started_at === this.shift.startedAt
+        && row.ended_at === this.shift.endedAt
+        && row.unpaid_break_minutes === this.shift.unpaidBreakMinutes
+        && row.status === 'submitted';
+    });
+  }
+
+  get expectedDuplicatePunchRecordIds(): readonly [string, string] | undefined {
+    return this.duplicatePunchWorkedShiftIds;
   }
 
   async close(): Promise<void> {

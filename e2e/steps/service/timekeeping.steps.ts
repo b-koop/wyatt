@@ -171,3 +171,25 @@ Then('the issue note identifies the worker and shift, preserves the explanation 
   });
   await expect(timekeepingScenario.isPublishedShiftUnchanged()).resolves.toBe(true);
 });
+Given('an administrator is reviewing two time records they have identified as a duplicate-punch pair', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.setUpAdministratorWithDuplicatePunchPair();
+});
+
+When('the administrator records a duplicate-punch note for both records with an explanation and selects review as the next action', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.documentDuplicatePunchPairForReview();
+});
+
+Then('the note identifies both records and their worker, preserves the explanation and selected action, and leaves both submitted records unchanged', async ({ timekeepingScenario }) => {
+  expect(timekeepingScenario.expectedDuplicatePunchRecordIds).toHaveLength(2);
+  expect(timekeepingScenario.documentedTimeRecordException).toMatchObject({
+    ok: true,
+    value: {
+      issue: 'duplicate_punch',
+      workedShiftIds: timekeepingScenario.expectedDuplicatePunchRecordIds,
+      employeePrincipalId: timekeepingScenario.expectedExceptionEmployeePrincipalId,
+      description: timekeepingScenario.duplicatePunchDescription,
+      nextAction: 'review',
+    },
+  });
+  await expect(timekeepingScenario.areDuplicatePunchRecordsUnchanged()).resolves.toBe(true);
+});

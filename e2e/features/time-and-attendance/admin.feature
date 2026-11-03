@@ -69,6 +69,12 @@ Feature: Administrator scheduling, attendance, pay preparation
     When the administrator records the missing clock-out issue with an explanation and selects correction as the next action
     Then the issue note identifies the worker and shift, preserves the explanation and selected action, and leaves the published shift unchanged
 
+  @actor_people_ops @process_timekeeping @operation_reconcile @platform_generic @coverage_suggested @id-timekeeping-009 @accepted
+  Scenario: Document a manually identified duplicate-punch pair for review
+    Given an administrator is reviewing two time records they have identified as a duplicate-punch pair
+    When the administrator records a duplicate-punch note for both records with an explanation and selects review as the next action
+    Then the note identifies both records and their worker, preserves the explanation and selected action, and leaves both submitted records unchanged
+
   @actor_people_ops @process_timekeeping @operation_reconcile @platform_generic @coverage_suggested
   Scenario Outline: Review a time-record exception
     Given an administrator is reviewing attendance records
@@ -78,7 +84,6 @@ Feature: Administrator scheduling, attendance, pay preparation
 
     Examples:
       | exception                  |
-      | duplicate punch            |
       | late submitted hours       |
       | shift differs from schedule|
       | missing time record        |

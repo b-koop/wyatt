@@ -22,4 +22,8 @@ export const timekeepingMigrations = [
     version: '0005-time-record-exception-notes',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0005-time-record-exception-notes.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0006-duplicate-punch-exception-notes',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0006-duplicate-punch-exception-notes.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;

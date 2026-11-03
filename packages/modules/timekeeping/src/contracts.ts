@@ -115,19 +115,28 @@ export interface OwnWorkedShiftCorrection {
   readonly decisionHistory: readonly WorkedShiftCorrectionHistoryEntry[];
 }
 
-export type TimeRecordExceptionIssue = 'missing_clock_out';
+export type TimeRecordExceptionIssue = 'missing_clock_out' | 'duplicate_punch';
 export type TimeRecordExceptionNextAction = 'correction' | 'review';
 
-export interface DocumentTimeRecordExceptionInput {
-  readonly scheduleShiftId: string;
-  readonly issue: TimeRecordExceptionIssue;
+interface TimeRecordExceptionInputBase {
   readonly description: string;
   readonly nextAction: TimeRecordExceptionNextAction;
 }
 
-export interface TimeRecordExceptionNote extends DocumentTimeRecordExceptionInput {
+export type DocumentTimeRecordExceptionInput = TimeRecordExceptionInputBase & (
+  | {
+      readonly issue: 'missing_clock_out';
+      readonly scheduleShiftId: string;
+    }
+  | {
+      readonly issue: 'duplicate_punch';
+      readonly workedShiftIds: readonly [string, string];
+    }
+);
+
+export type TimeRecordExceptionNote = DocumentTimeRecordExceptionInput & {
   readonly id: string;
   readonly employeePrincipalId: PrincipalId;
   readonly recordedByPrincipalId: PrincipalId;
   readonly recordedAt: Date;
-}
+};
