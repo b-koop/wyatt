@@ -33,6 +33,7 @@ test('an authorized requester records a defined business need for review without
         requesterPrincipalId,
         ...input,
         status: 'pending_review',
+        commitmentStatus: input.priorCommitmentMadeWithoutApproval ? 'unauthorized_commitment' : 'none',
         createdAt,
       };
       return persisted;
@@ -74,4 +75,31 @@ test('a request with a zero quantity is rejected before persistence', async () =
 
   assert.deepEqual(result, { ok: false, error: { code: 'invalid_input' } });
   assert.equal(persisted, false);
+});
+
+test('a requester records a prior unapproved supplier commitment for review without recording an approved order', async () => {
+  let persisted: BusinessNeedRequest | undefined;
+  const repository: BusinessNeedRequestRepository = {
+    async create(organizationId, requesterPrincipalId, input, createdAt) {
+      persisted = {
+        id: '00000000-0000-4000-8000-000000000002',
+        organizationId,
+        requesterPrincipalId,
+        ...input,
+        status: 'pending_review',
+        commitmentStatus: input.priorCommitmentMadeWithoutApproval ? 'unauthorized_commitment' : 'none',
+        createdAt,
+      };
+      return persisted;
+    },
+  };
+
+  const result = await submitBusinessNeedRequest(context, {
+    ...request,
+    priorCommitmentMadeWithoutApproval: true,
+  }, repository);
+  const recorded = result.ok ? result.value : undefined;
+
+  assert.equal(recorded?.commitmentStatus, 'unauthorized_commitment');
+  assert.equal(recorded?.status, 'pending_review');
 });

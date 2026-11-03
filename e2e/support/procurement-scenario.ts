@@ -56,6 +56,16 @@ export class ProcurementScenario {
     if (!this.wyatt || !this.context) throw new Error('Given steps must establish a procurement requester first');
     this.result = await this.wyatt.modules.procurement.submitBusinessNeedRequest(this.context, this.request);
   }
+  async recordUnauthorizedCommitment(): Promise<void> {
+    if (!this.wyatt || !this.context) throw new Error('Given steps must establish a procurement requester first');
+    this.result = await this.wyatt.modules.procurement.submitBusinessNeedRequest(this.context, {
+      ...this.request,
+      requestedDeliveryDate: '2026-01-12',
+      purpose: 'The order was promised to a supplier before approval',
+      priorCommitmentMadeWithoutApproval: true,
+    });
+  }
+
 
   get recordedRequest(): Result<unknown> | undefined {
     return this.result;

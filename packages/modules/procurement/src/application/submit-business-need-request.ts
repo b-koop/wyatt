@@ -17,6 +17,7 @@ export async function submitBusinessNeedRequest(
     workSite: value.workSite.trim(),
     requestedDeliveryDate: value.requestedDeliveryDate,
     purpose: value.purpose.trim(),
+    priorCommitmentMadeWithoutApproval: value.priorCommitmentMadeWithoutApproval ?? false,
   };
   const request = await repository.create(
     context.organizationId,
@@ -37,6 +38,7 @@ function isInput(value: unknown): value is SubmitBusinessNeedRequestInput {
   }
   if (!Number.isSafeInteger(record.quantity) || (record.quantity as number) <= 0) return false;
   if (typeof record.requestedDeliveryDate !== 'string' || !isIsoCalendarDate(record.requestedDeliveryDate)) return false;
+  if (record.priorCommitmentMadeWithoutApproval !== undefined && typeof record.priorCommitmentMadeWithoutApproval !== 'boolean') return false;
   return true;
 }
 

@@ -56,23 +56,47 @@ test('Postgres procurement requests are organization-isolated under forced RLS a
       purpose: 'Replace damaged protective equipment',
     });
     assert.equal(submitted.ok, true);
+    const unauthorized = await wyatt.modules.procurement.submitBusinessNeedRequest(requestContext, {
+      item: 'safety glasses',
+      quantity: 12,
+      workSite: 'North Plant',
+      requestedDeliveryDate: '2026-01-12',
+      purpose: 'The order was promised to a supplier before approval',
+      priorCommitmentMadeWithoutApproval: true,
+    });
+    assert.equal(unauthorized.ok, true);
+    if (unauthorized.ok) {
+      assert.equal((unauthorized.value as { commitmentStatus: string }).commitmentStatus, 'unauthorized_commitment');
+    }
 
     const noOrganization = await app.pool.query('SELECT id FROM procurement.business_need_requests');
     assert.equal(noOrganization.rowCount, 0);
     const visibleA = await withOrganization(app, { organizationId: organizationA }, async (_transaction, client) =>
-      client.query<{ item: string; quantity: number; work_site: string; requested_delivery_date: string; purpose: string; status: string }>(
+      client.query<{ item: string; quantity: number; work_site: string; requested_delivery_date: string; purpose: string; status: string; commitment_status: string }>(
         `SELECT item, quantity, work_site, to_char(requested_delivery_date, 'YYYY-MM-DD') AS requested_delivery_date,
-          purpose, status FROM procurement.business_need_requests`,
+          purpose, status, commitment_status FROM procurement.business_need_requests ORDER BY commitment_status`,
       ),
     );
-    assert.deepEqual(visibleA.rows, [{
-      item: 'safety glasses',
-      quantity: 12,
-      work_site: 'North Plant',
-      requested_delivery_date: '2026-01-15',
-      purpose: 'Replace damaged protective equipment',
-      status: 'pending_review',
-    }]);
+    assert.deepEqual(visibleA.rows, [
+      {
+        item: 'safety glasses',
+        quantity: 12,
+        work_site: 'North Plant',
+        requested_delivery_date: '2026-01-15',
+        purpose: 'Replace damaged protective equipment',
+        status: 'pending_review',
+        commitment_status: 'none',
+      },
+      {
+        item: 'safety glasses',
+        quantity: 12,
+        work_site: 'North Plant',
+        requested_delivery_date: '2026-01-12',
+        purpose: 'The order was promised to a supplier before approval',
+        status: 'pending_review',
+        commitment_status: 'unauthorized_commitment',
+      },
+    ]);
     const visibleB = await withOrganization(app, { organizationId: organizationB }, async (_transaction, client) =>
       client.query('SELECT id FROM procurement.business_need_requests'),
     );

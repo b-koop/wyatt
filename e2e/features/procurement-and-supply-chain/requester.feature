@@ -11,10 +11,10 @@ Feature: Request goods or services
     Then the request is recorded for review with the requested delivery date and purpose
 
   # Source: https://www.cips.org/intelligence-hub/procurement/procurement-supply-cycle
-  @actor_worker @operation_create @evidence_domain_reference @coverage_suggested
+  @actor_worker @operation_create @evidence_domain_reference @coverage_suggested @id-procurement-002 @accepted
   Scenario: Identify a request that bypasses purchasing controls
-    Given a requester has already promised a supplier an order without approval
-    When the requester records the purchase request
+    Given a requester has already promised a supplier an order for 12 safety glasses for the North Plant without approval
+    When the requester records the purchase request with a need date and business reason
     Then the request is marked as an unauthorized commitment for review rather than represented as an approved order
 
   # Organizational thresholds plus the treatment of unauthorized commitments vary; no universal rule is asserted.

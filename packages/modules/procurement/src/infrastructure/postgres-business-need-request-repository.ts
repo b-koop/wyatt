@@ -17,15 +17,16 @@ export class PostgresBusinessNeedRequestRepository implements BusinessNeedReques
     const result = await this.transaction.execute(sql`
       INSERT INTO procurement.business_need_requests (
         organization_id, id, item, quantity, work_site, requested_delivery_date,
-        purpose, requester_principal_id, status, created_at
+        purpose, requester_principal_id, status, commitment_status, created_at
       ) VALUES (
         ${organizationId}::uuid, ${randomUUID()}::uuid, ${input.item}, ${input.quantity},
         ${input.workSite}, ${input.requestedDeliveryDate}::date, ${input.purpose},
-        ${requesterPrincipalId}, 'pending_review', ${createdAt}
+        ${requesterPrincipalId}, 'pending_review',
+        ${input.priorCommitmentMadeWithoutApproval ? 'unauthorized_commitment' : 'none'}, ${createdAt}
       )
       RETURNING organization_id, id, item, quantity, work_site,
         to_char(requested_delivery_date, 'YYYY-MM-DD') AS requested_delivery_date,
-        purpose, requester_principal_id, status, created_at
+        purpose, requester_principal_id, status, commitment_status, created_at
     `);
     const row = result.rows[0];
     if (!row) throw new Error('Submitted business need request was not returned by PostgreSQL');
@@ -35,10 +36,11 @@ export class PostgresBusinessNeedRequestRepository implements BusinessNeedReques
       item: String(row.item),
       quantity: Number(row.quantity),
       workSite: String(row.work_site),
-      requestedDeliveryDate: String(row.requested_delivery_date).slice(0, 10),
+      requestedDeliveryDate: String(row.requested_delivery_date),
       purpose: String(row.purpose),
       requesterPrincipalId: String(row.requester_principal_id) as PrincipalId,
       status: 'pending_review',
+      commitmentStatus: String(row.commitment_status) as BusinessNeedRequest['commitmentStatus'],
       createdAt: row.created_at instanceof Date ? row.created_at : new Date(String(row.created_at)),
     };
   }
