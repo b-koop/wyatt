@@ -10,9 +10,20 @@ import type {
 } from '../contracts.js';
 import type {
   ApproveWorkedShiftCorrectionOutcome,
+  DeclineWorkedShiftCorrectionOutcome,
   CreateWorkedShiftCorrectionOutcome,
   WorkedShiftCorrectionRepository,
 } from '../application/ports.js';
+
+type CorrectionDecisionOutcome =
+  | { readonly kind: 'decided'; readonly correction: OwnWorkedShiftCorrection }
+  | { readonly kind: 'not_found' }
+  | { readonly kind: 'conflict' }
+  | { readonly kind: 'forbidden' };
+
+type CorrectionDecision =
+  | { readonly eventType: 'approved'; readonly reason: null; readonly recordedAt: Date }
+  | { readonly eventType: 'declined'; readonly reason: string; readonly recordedAt: Date };
 
 export class PostgresWorkedShiftCorrectionRepository implements WorkedShiftCorrectionRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
@@ -92,6 +103,39 @@ export class PostgresWorkedShiftCorrectionRepository implements WorkedShiftCorre
     correctionRequestId: string,
     approvedAt: Date,
   ): Promise<ApproveWorkedShiftCorrectionOutcome> {
+    const outcome = await this.recordCorrectionDecision(
+      organizationId,
+      reviewerPrincipalId,
+      correctionRequestId,
+      { eventType: 'approved', reason: null, recordedAt: approvedAt },
+    );
+    if (outcome.kind === 'decided') return { kind: 'approved', correction: outcome.correction };
+    return outcome;
+  }
+
+  async declineCorrection(
+    organizationId: OrganizationId,
+    reviewerPrincipalId: PrincipalId,
+    correctionRequestId: string,
+    reason: string,
+    declinedAt: Date,
+  ): Promise<DeclineWorkedShiftCorrectionOutcome> {
+    const outcome = await this.recordCorrectionDecision(
+      organizationId,
+      reviewerPrincipalId,
+      correctionRequestId,
+      { eventType: 'declined', reason, recordedAt: declinedAt },
+    );
+    if (outcome.kind === 'decided') return { kind: 'declined', correction: outcome.correction };
+    return outcome;
+  }
+
+  private async recordCorrectionDecision(
+    organizationId: OrganizationId,
+    reviewerPrincipalId: PrincipalId,
+    correctionRequestId: string,
+    decision: CorrectionDecision,
+  ): Promise<CorrectionDecisionOutcome> {
     await this.transaction.execute(sql`
       SELECT pg_advisory_xact_lock(hashtextextended(
         jsonb_build_array(${organizationId}::text, ${correctionRequestId}::text)::text,
@@ -122,15 +166,15 @@ export class PostgresWorkedShiftCorrectionRepository implements WorkedShiftCorre
         ${organizationId}::uuid, ${correctionRequestId}::uuid, ${randomUUID()}::uuid,
         ${String(latest.worked_shift_id)}::uuid, ${Number(latest.event_sequence) + 1},
         ${String(latest.employee_principal_id)}, ${reviewerPrincipalId},
-        'approved', 'approved', ${String(latest.proposed_started_at)},
+        ${decision.eventType}, ${decision.eventType}, ${String(latest.proposed_started_at)},
         ${String(latest.proposed_ended_at)}, ${Number(latest.proposed_unpaid_break_minutes)},
-        NULL, ${approvedAt}
+        ${decision.reason}, ${decision.recordedAt}
       )
     `);
 
     const correction = await this.findCorrection(organizationId, correctionRequestId);
-    if (!correction) throw new Error('Approved time correction was not returned by PostgreSQL');
-    return { kind: 'approved', correction };
+    if (!correction) throw new Error('Decided time correction was not returned by PostgreSQL');
+    return { kind: 'decided', correction };
   }
 
   private async findCorrection(

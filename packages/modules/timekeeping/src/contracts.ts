@@ -72,6 +72,11 @@ export interface ApproveWorkedShiftCorrectionInput {
   readonly correctionRequestId: string;
 }
 
+export interface DeclineWorkedShiftCorrectionInput {
+  readonly correctionRequestId: string;
+  readonly reason: string;
+}
+
 export type WorkedShiftCorrectionStatus = 'pending' | 'approved' | 'declined';
 
 export type WorkedShiftCorrectionEventType = 'requested' | 'approved' | 'declined';

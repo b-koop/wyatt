@@ -30,6 +30,7 @@ import type {
   GetOwnWorkedShiftCorrectionInput,
   GetPendingWorkedShiftCorrectionInput,
   ApproveWorkedShiftCorrectionInput,
+  DeclineWorkedShiftCorrectionInput,
   OwnSchedule,
   OwnWorkedShiftCorrection,
   PublishScheduleInput,
@@ -185,6 +186,10 @@ export interface WyattApplication extends Wyatt {
       approveWorkedShiftCorrection: PublicOperation<
         OwnWorkedShiftCorrection,
         ApproveWorkedShiftCorrectionInput
+      >;
+      declineWorkedShiftCorrection: PublicOperation<
+        OwnWorkedShiftCorrection,
+        DeclineWorkedShiftCorrectionInput
       >;
     }>;
     readonly talent: Readonly<{

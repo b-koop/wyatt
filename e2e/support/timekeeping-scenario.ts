@@ -15,6 +15,7 @@ export class TimekeepingScenario {
   private context?: ExecutionContext;
   private reviewerContext?: ExecutionContext;
   private correctionApproval?: Result<unknown>;
+  private correctionDecline?: Result<unknown>;
   private correctionReviewedByApprover?: Result<unknown>;
   private created = false;
   private recorded?: Result<unknown>;
@@ -35,6 +36,7 @@ export class TimekeepingScenario {
     unpaidBreakMinutes: 45,
   };
   readonly correctionReason = 'The submitted start and end times do not match the employee time record.';
+  readonly correctionDeclineReason = 'The submitted shift values cannot be confirmed from the available time record.';
   readonly scheduleRange = { startDate: '2026-01-14', endDate: '2026-01-15' };
   readonly assignedShift = {
     label: 'Opening shift',
@@ -167,7 +169,11 @@ export class TimekeepingScenario {
       principal: {
         id: randomUUID() as ExecutionContext['principal']['id'],
         kind: 'user',
-        permissions: ['timekeeping.shift.correction.review', 'timekeeping.shift.correction.approve'],
+        permissions: [
+          'timekeeping.shift.correction.review',
+          'timekeeping.shift.correction.approve',
+          'timekeeping.shift.correction.decline',
+        ],
       },
     };
   }
@@ -196,9 +202,35 @@ export class TimekeepingScenario {
     );
   }
 
+  async declinePendingCorrectionAsApprover(): Promise<void> {
+    if (!this.wyatt || !this.reviewerContext || !this.correctionRequest?.ok) {
+      throw new Error('Given steps must create a pending time correction and authorized approver first');
+    }
+    const request = this.correctionRequest.value as { readonly id?: unknown };
+    if (typeof request.id !== 'string') throw new Error('The correction request must have an identifier');
+    this.correctionDecline = await this.wyatt.modules.timekeeping.declineWorkedShiftCorrection(
+      this.reviewerContext,
+      {
+        correctionRequestId: request.id,
+        reason: this.correctionDeclineReason,
+      },
+    );
+  }
+
   async reviewApprovedCorrectionAsEmployee(): Promise<void> {
     if (!this.wyatt || !this.context || !this.correctionRequest?.ok) {
       throw new Error('Given steps must establish an employee and approved correction first');
+    }
+    const request = this.correctionRequest.value as { readonly id?: unknown };
+    if (typeof request.id !== 'string') throw new Error('The correction request must have an identifier');
+    this.correctionReview = await this.wyatt.modules.timekeeping.getOwnWorkedShiftCorrection(this.context, {
+      correctionRequestId: request.id,
+    });
+  }
+
+  async reviewDeclinedCorrectionAsEmployee(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.correctionRequest?.ok) {
+      throw new Error('Given steps must establish an employee and declined correction first');
     }
     const request = this.correctionRequest.value as { readonly id?: unknown };
     if (typeof request.id !== 'string') throw new Error('The correction request must have an identifier');
@@ -213,6 +245,10 @@ export class TimekeepingScenario {
 
   get correctionApprovalResult(): Result<unknown> | undefined {
     return this.correctionApproval;
+  }
+
+  get correctionDeclineResult(): Result<unknown> | undefined {
+    return this.correctionDecline;
   }
 
   get approvedCorrectionForEmployee(): Result<unknown> | undefined {

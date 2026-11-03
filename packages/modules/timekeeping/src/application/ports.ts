@@ -55,12 +55,29 @@ export interface WorkedShiftCorrectionApprover {
   ): Promise<ApproveWorkedShiftCorrectionOutcome>;
 }
 
+export type DeclineWorkedShiftCorrectionOutcome =
+  | { readonly kind: 'declined'; readonly correction: OwnWorkedShiftCorrection }
+  | { readonly kind: 'not_found' }
+  | { readonly kind: 'conflict' }
+  | { readonly kind: 'forbidden' };
+
+export interface WorkedShiftCorrectionDecliner {
+  declineCorrection(
+    organizationId: OrganizationId,
+    reviewerPrincipalId: PrincipalId,
+    correctionRequestId: string,
+    reason: string,
+    declinedAt: Date,
+  ): Promise<DeclineWorkedShiftCorrectionOutcome>;
+}
+
 export interface WorkedShiftCorrectionRepository
   extends
     WorkedShiftCorrectionRequester,
     WorkedShiftCorrectionReader,
     PendingWorkedShiftCorrectionReader,
-    WorkedShiftCorrectionApprover {}
+    WorkedShiftCorrectionApprover,
+    WorkedShiftCorrectionDecliner {}
 
 
 export interface WorkedShiftRepository {

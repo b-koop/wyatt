@@ -100,6 +100,36 @@ Then('the employee can see the approved replacement values and original shift in
   });
 });
 
+When('an authorized approver declines the pending correction with a reason', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.declinePendingCorrectionAsApprover();
+});
+
+Then('the employee can see the declined status and reviewer reason in history while the submitted shift remains unchanged', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.reviewDeclinedCorrectionAsEmployee();
+  expect(timekeepingScenario.correctionDeclineResult).toMatchObject({ ok: true });
+  expect(timekeepingScenario.reviewedCorrection).toMatchObject({
+    ok: true,
+    value: {
+      status: 'declined',
+      reason: timekeepingScenario.correctionReason,
+      submittedShift: { ...timekeepingScenario.shift, status: 'submitted' },
+      proposedShift: timekeepingScenario.correctedShift,
+      decisionHistory: [
+        expect.objectContaining({
+          eventType: 'requested',
+          status: 'pending',
+          reason: timekeepingScenario.correctionReason,
+        }),
+        expect.objectContaining({
+          eventType: 'declined',
+          status: 'declined',
+          reason: timekeepingScenario.correctionDeclineReason,
+        }),
+      ],
+    },
+  });
+});
+
 Given('an employee has an assigned schedule', async ({ timekeepingScenario }) => {
   await timekeepingScenario.setUpEmployeeWithAssignedSchedule();
 });
