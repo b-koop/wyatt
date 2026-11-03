@@ -1,17 +1,39 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
-import type { AccommodationRequest, AccommodationRequestInput, AccommodationRepository } from './accommodation-ports.js';
+import type {
+  AccommodationAssignment,
+  AccommodationAssignmentInput,
+  AccommodationRequest,
+  AccommodationRequestInput,
+  AccommodationRepository,
+} from './accommodation-ports.js';
+
+export async function assignAccommodationCoordinator(
+  context: ExecutionContext,
+  input: unknown,
+  repository: AccommodationRepository,
+): Promise<Result<AccommodationAssignment>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('recruiting.accommodation.assign')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!isAccommodationAssignmentInput(input)) return err({ code: 'invalid_input' });
+  if (!await repository.hasVacancy(context.organizationId, input.vacancyId)) return err({ code: 'not_found' });
+  return ok(await repository.assignCoordinator(context.organizationId, context.principal.id, input, context.now));
+}
 
 export async function submitAccommodationRequest(
   context: ExecutionContext,
   input: unknown,
   repository: AccommodationRepository,
 ): Promise<Result<AccommodationRequest>> {
-  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('recruiting.accommodation.coordinate')) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('recruiting.accommodation.request')) {
     return err({ code: 'forbidden' });
   }
   if (!isAccommodationRequestInput(input)) return err({ code: 'invalid_input' });
-  if (!await repository.hasVacancy(context.organizationId, input.vacancyId)) return err({ code: 'not_found' });
-  return ok(await repository.submitRequest(context.organizationId, context.principal.id, input, context.now));
+  const assignment = await repository.getAssignmentForCandidate(context.organizationId, input.applicationId, context.principal.id);
+  if (!assignment || assignment.vacancyId !== input.vacancyId || assignment.candidatePrincipalId !== context.principal.id) {
+    return err({ code: 'not_found' });
+  }
+  return ok(await repository.submitRequest(context.organizationId, context.principal.id, assignment, input, context.now));
 }
 
 export async function getAccommodationRequest(
@@ -29,7 +51,19 @@ export async function getAccommodationRequest(
   return ok(request);
 }
 
-export function isAccommodationRequestInput(value: unknown): value is AccommodationRequestInput {
+function isAccommodationAssignmentInput(value: unknown): value is AccommodationAssignmentInput {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  const keys = ['vacancyId', 'applicationId', 'candidatePrincipalId', 'coordinatorPrincipalId'];
+  return Object.keys(record).length === keys.length
+    && keys.every((key) => key in record)
+    && isUuid(record.vacancyId)
+    && isUuid(record.applicationId)
+    && isUuid(record.candidatePrincipalId)
+    && isUuid(record.coordinatorPrincipalId);
+}
+
+function isAccommodationRequestInput(value: unknown): value is AccommodationRequestInput {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
   const record = value as Record<string, unknown>;
   const keys = ['vacancyId', 'applicationId', 'requestedAdjustment', 'selectionLogistics'];

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createDatabase, type Database } from '@wyatt/db';
 import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
-import type { AccommodationRequest, AccommodationRequestInput, AssessmentDecision, AssessmentDecisionInput, PublicationInput, PublishedVacancy, Requisition, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
+import type { AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, AssessmentDecision, AssessmentDecisionInput, PublicationInput, PublishedVacancy, Requisition, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
 import { recruitingMigrations } from '@wyatt/recruiting/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { createWyattApplication, type WyattApplication } from '@wyatt/service';
@@ -20,6 +20,7 @@ export class RecruitingScenario {
   private assessmentResult?: Result<AssessmentDecision>;
   private coordinatorContext?: ExecutionContext;
   private accommodationResult?: Result<AccommodationRequest>;
+  private candidateContext?: ExecutionContext;
   private readonly applicationId = randomUUID();
   readonly approvedNeed = {
     roleTitle: 'People Operations Manager',
@@ -129,21 +130,38 @@ export class RecruitingScenario {
   async prepareAccommodationRequest(): Promise<void> {
     await this.prepareShortlistAssessment();
     if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok) return;
+    const candidatePrincipalId = randomUUID() as ExecutionContext['principal']['id'];
+    const coordinatorPrincipalId = randomUUID() as ExecutionContext['principal']['id'];
     this.coordinatorContext = {
       ...this.recruiterContext,
+      principal: { id: coordinatorPrincipalId, kind: 'user', permissions: ['recruiting.accommodation.coordinate'] },
+    };
+    this.candidateContext = {
+      ...this.recruiterContext,
+      principal: { id: candidatePrincipalId, kind: 'user', permissions: ['recruiting.accommodation.request'] },
+    };
+    const assignment: AccommodationAssignmentInput = {
+      vacancyId: this.publishedResult.value.id,
+      applicationId: this.applicationId,
+      candidatePrincipalId,
+      coordinatorPrincipalId,
+    };
+    const assignmentContext: ExecutionContext = {
+      ...this.recruiterContext,
       principal: {
-        id: randomUUID() as ExecutionContext['principal']['id'],
-        kind: 'user',
-        permissions: ['recruiting.accommodation.coordinate'],
+        ...this.recruiterContext.principal,
+        permissions: [...this.recruiterContext.principal.permissions, 'recruiting.accommodation.assign'],
       },
     };
+    const assigned = await this.wyatt.modules.recruiting.assignAccommodationCoordinator(assignmentContext, assignment);
+    if (!assigned.ok) throw new Error(`Given step must assign the accommodation coordinator: ${assigned.error.code}`);
     const input: AccommodationRequestInput = {
       vacancyId: this.publishedResult.value.id,
       applicationId: this.applicationId,
       requestedAdjustment: 'Use a screen-reader-compatible assessment format',
       selectionLogistics: 'Provide the accessible format before the assessment',
     };
-    this.accommodationResult = await this.wyatt.modules.recruiting.submitAccommodationRequest(this.coordinatorContext, input);
+    this.accommodationResult = await this.wyatt.modules.recruiting.submitAccommodationRequest(this.candidateContext, input);
   }
 
   async getAccommodationRequestAsCoordinator(): Promise<Result<AccommodationRequest> | undefined> {
@@ -154,6 +172,24 @@ export class RecruitingScenario {
   async getAccommodationRequestAsRecruiter(): Promise<Result<AccommodationRequest> | undefined> {
     if (!this.wyatt || !this.recruiterContext || !this.accommodationResult?.ok) return undefined;
     return this.wyatt.modules.recruiting.getAccommodationRequest(this.recruiterContext, { requestId: this.accommodationResult.value.id });
+  }
+  async submitAccommodationRequestAsAnotherCandidate(): Promise<Result<AccommodationRequest> | undefined> {
+    if (!this.wyatt || !this.candidateContext || !this.publishedResult?.ok) return undefined;
+    const otherCandidateContext: ExecutionContext = {
+      ...this.candidateContext,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['recruiting.accommodation.request'],
+      },
+    };
+    const input: AccommodationRequestInput = {
+      vacancyId: this.publishedResult.value.id,
+      applicationId: this.applicationId,
+      requestedAdjustment: 'Use a screen-reader-compatible assessment format',
+      selectionLogistics: 'Provide the accessible format before the assessment',
+    };
+    return this.wyatt.modules.recruiting.submitAccommodationRequest(otherCandidateContext, input);
   }
 
   get accommodationRequest(): Result<AccommodationRequest> | undefined {

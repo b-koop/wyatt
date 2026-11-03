@@ -91,6 +91,10 @@ Then('the request is handled privately; the candidate is assessed against the ro
     ok: false,
     error: { code: 'forbidden' },
   });
+  expect(await recruitingScenario.submitAccommodationRequestAsAnotherCandidate()).toEqual({
+    ok: false,
+    error: { code: 'not_found' },
+  });
   expect(recruitingScenario.shortlistDecision).toMatchObject({
     ok: true,
     value: {

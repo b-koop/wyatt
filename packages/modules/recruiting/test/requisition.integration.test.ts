@@ -30,6 +30,10 @@ test('Postgres recruiting records isolate organizations, enforce forced RLS, and
   const accommodationB = randomUUID();
   const coordinatorA = randomUUID();
   const coordinatorB = randomUUID();
+  const candidateA = randomUUID();
+  const candidateB = randomUUID();
+  const applicationA = randomUUID();
+  const applicationB = randomUUID();
   const contextA = { organizationId: organizationA } satisfies Pick<ExecutionContext, 'organizationId'>;
   const contextB = { organizationId: organizationB } satisfies Pick<ExecutionContext, 'organizationId'>;
 
@@ -74,14 +78,28 @@ test('Postgres recruiting records isolate organizations, enforce forced RLS, and
           [organizationId, organizationId === organizationA ? assessmentA : assessmentB, organizationId === organizationA ? vacancyA : vacancyB, randomUUID()],
         );
         await client.query(
+          `INSERT INTO recruiting.accommodation_assignments
+             (organization_id, application_id, vacancy_id, candidate_principal_id, coordinator_principal_id, assigned_by_principal_id, assigned_at)
+           VALUES ($1, $2, $3, $4, $5, $6, '2026-01-04T12:00:00Z')`,
+          [
+            organizationId,
+            organizationId === organizationA ? applicationA : applicationB,
+            organizationId === organizationA ? vacancyA : vacancyB,
+            organizationId === organizationA ? candidateA : candidateB,
+            organizationId === organizationA ? coordinatorA : coordinatorB,
+            randomUUID(),
+          ],
+        );
+        await client.query(
           `INSERT INTO recruiting.accommodation_requests
-             (organization_id, id, vacancy_id, application_id, coordinator_principal_id, requested_adjustment, selection_logistics, received_at)
-           VALUES ($1, $2, $3, $4, $5, 'Use an accessible assessment format', 'Provide the format before the assessment', '2026-01-05T00:00:00Z')`,
+             (organization_id, id, vacancy_id, application_id, requester_principal_id, coordinator_principal_id, requested_adjustment, selection_logistics, received_at)
+           VALUES ($1, $2, $3, $4, $5, $6, 'Use an accessible assessment format', 'Provide the format before the assessment', '2026-01-05T00:00:00Z')`,
           [
             organizationId,
             organizationId === organizationA ? accommodationA : accommodationB,
             organizationId === organizationA ? vacancyA : vacancyB,
-            randomUUID(),
+            organizationId === organizationA ? applicationA : applicationB,
+            organizationId === organizationA ? candidateA : candidateB,
             organizationId === organizationA ? coordinatorA : coordinatorB,
           ],
         );
@@ -98,13 +116,26 @@ test('Postgres recruiting records isolate organizations, enforce forced RLS, and
     assert.equal(assessmentsWithoutOrganization.rowCount, 0);
     const accommodationWithoutOrganization = await app.pool.query('SELECT id FROM recruiting.accommodation_requests');
     assert.equal(accommodationWithoutOrganization.rowCount, 0);
+    const assignmentsWithoutOrganization = await app.pool.query('SELECT application_id FROM recruiting.accommodation_assignments');
+    assert.equal(assignmentsWithoutOrganization.rowCount, 0);
+    const visibleAssignmentsA = await withOrganization(app, contextA, async (_transaction, client) =>
+      client.query<{ application_id: string; candidate_principal_id: string; coordinator_principal_id: string }>(
+        'SELECT application_id, candidate_principal_id, coordinator_principal_id FROM recruiting.accommodation_assignments ORDER BY application_id',
+      ),
+    );
+    assert.deepEqual(visibleAssignmentsA.rows, [{
+      application_id: applicationA,
+      candidate_principal_id: candidateA,
+      coordinator_principal_id: coordinatorA,
+    }]);
     const visibleAccommodationA = await withOrganization(app, contextA, async (_transaction, client) =>
-      client.query<{ id: string; coordinator_principal_id: string; requested_adjustment: string }>(
-        'SELECT id, coordinator_principal_id, requested_adjustment FROM recruiting.accommodation_requests ORDER BY id',
+      client.query<{ id: string; requester_principal_id: string; coordinator_principal_id: string; requested_adjustment: string }>(
+        'SELECT id, requester_principal_id, coordinator_principal_id, requested_adjustment FROM recruiting.accommodation_requests ORDER BY id',
       ),
     );
     assert.deepEqual(visibleAccommodationA.rows, [{
       id: accommodationA,
+      requester_principal_id: candidateA,
       coordinator_principal_id: coordinatorA,
       requested_adjustment: 'Use an accessible assessment format',
     }]);
@@ -189,21 +220,30 @@ test('Postgres recruiting records isolate organizations, enforce forced RLS, and
 
     await assert.rejects(withOrganization(app, contextA, async (_transaction, client) => {
       await client.query(
+        `INSERT INTO recruiting.accommodation_assignments
+           (organization_id, application_id, vacancy_id, candidate_principal_id, coordinator_principal_id, assigned_by_principal_id, assigned_at)
+         VALUES ($1, $2, $3, $4, $5, $6, '2026-01-04T12:00:00Z')`,
+        [organizationB, randomUUID(), vacancyB, randomUUID(), randomUUID(), randomUUID()],
+      );
+    }));
+    await assert.rejects(withOrganization(app, contextA, async (_transaction, client) => {
+      await client.query(
         `INSERT INTO recruiting.accommodation_requests
-           (organization_id, id, vacancy_id, application_id, coordinator_principal_id, requested_adjustment, selection_logistics, received_at)
-         VALUES ($1, $2, $3, $4, $5, 'Cross-tenant adjustment', 'Cross-tenant logistics', '2026-01-05T00:00:00Z')`,
-        [organizationB, randomUUID(), vacancyB, randomUUID(), randomUUID()],
+           (organization_id, id, vacancy_id, application_id, requester_principal_id, coordinator_principal_id, requested_adjustment, selection_logistics, received_at)
+         VALUES ($1, $2, $3, $4, $5, $6, 'Cross-tenant adjustment', 'Cross-tenant logistics', '2026-01-05T00:00:00Z')`,
+        [organizationB, randomUUID(), vacancyB, randomUUID(), randomUUID(), randomUUID()],
       );
     }));
     const security = await owner.pool.query<{ relname: string; relrowsecurity: boolean; relforcerowsecurity: boolean; owner: string }>(`
       SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity, pg_get_userbyid(c.relowner) AS owner
       FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-      WHERE n.nspname='recruiting' AND c.relname IN ('requisitions', 'vacancies', 'shortlist_decisions', 'assessment_decisions', 'accommodation_requests') AND c.relkind='r'
+      WHERE n.nspname='recruiting' AND c.relname IN ('requisitions', 'vacancies', 'shortlist_decisions', 'assessment_decisions', 'accommodation_requests', 'accommodation_assignments') AND c.relkind='r'
       ORDER BY c.relname
     `);
     assert.deepEqual(security.rows.map(({ relname, relrowsecurity, relforcerowsecurity, owner }) =>
       ({ relname, relrowsecurity, relforcerowsecurity, ownerIsApp: owner === 'wyatt_app' })),
     [
+      { relname: 'accommodation_assignments', relrowsecurity: true, relforcerowsecurity: true, ownerIsApp: false },
       { relname: 'accommodation_requests', relrowsecurity: true, relforcerowsecurity: true, ownerIsApp: false },
       { relname: 'assessment_decisions', relrowsecurity: true, relforcerowsecurity: true, ownerIsApp: false },
       { relname: 'requisitions', relrowsecurity: true, relforcerowsecurity: true, ownerIsApp: false },

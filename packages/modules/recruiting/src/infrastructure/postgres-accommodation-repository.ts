@@ -2,7 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
-import type { AccommodationRequest, AccommodationRequestInput, AccommodationRepository } from '../application/accommodation-ports.js';
+import type {
+  AccommodationAssignment,
+  AccommodationAssignmentInput,
+  AccommodationRequest,
+  AccommodationRequestInput,
+  AccommodationRepository,
+} from '../application/accommodation-ports.js';
 
 export class PostgresAccommodationRepository implements AccommodationRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
@@ -15,22 +21,64 @@ export class PostgresAccommodationRepository implements AccommodationRepository 
     return result.rows.length > 0;
   }
 
+  async assignCoordinator(
+    organizationId: OrganizationId,
+    assignedByPrincipalId: PrincipalId,
+    input: AccommodationAssignmentInput,
+    assignedAt: Date,
+  ): Promise<AccommodationAssignment> {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO recruiting.accommodation_assignments (
+        organization_id, application_id, vacancy_id, candidate_principal_id,
+        coordinator_principal_id, assigned_by_principal_id, assigned_at
+      ) VALUES (
+        ${organizationId}::uuid, ${input.applicationId}::uuid, ${input.vacancyId}::uuid,
+        ${input.candidatePrincipalId}::uuid, ${input.coordinatorPrincipalId}::uuid,
+        ${assignedByPrincipalId}::uuid, ${assignedAt}
+      )
+      RETURNING organization_id, application_id, vacancy_id, candidate_principal_id,
+        coordinator_principal_id, assigned_by_principal_id, assigned_at
+    `);
+    const row = result.rows[0];
+    if (!row) throw new Error('Accommodation coordinator assignment was not returned by PostgreSQL');
+    return toAccommodationAssignment(row);
+  }
+
+  async getAssignmentForCandidate(
+    organizationId: OrganizationId,
+    applicationId: string,
+    candidatePrincipalId: PrincipalId,
+  ): Promise<AccommodationAssignment | undefined> {
+    const result = await this.transaction.execute(sql`
+      SELECT organization_id, application_id, vacancy_id, candidate_principal_id,
+        coordinator_principal_id, assigned_by_principal_id, assigned_at
+      FROM recruiting.accommodation_assignments
+      WHERE organization_id = ${organizationId}::uuid
+        AND application_id = ${applicationId}::uuid
+        AND candidate_principal_id = ${candidatePrincipalId}::uuid
+    `);
+    const row = result.rows[0];
+    return row ? toAccommodationAssignment(row) : undefined;
+  }
+
   async submitRequest(
     organizationId: OrganizationId,
-    coordinatorPrincipalId: PrincipalId,
+    requesterPrincipalId: PrincipalId,
+    assignment: AccommodationAssignment,
     input: AccommodationRequestInput,
     receivedAt: Date,
   ): Promise<AccommodationRequest> {
     const result = await this.transaction.execute(sql`
       INSERT INTO recruiting.accommodation_requests (
-        organization_id, id, vacancy_id, application_id, coordinator_principal_id,
-        requested_adjustment, selection_logistics, received_at
+        organization_id, id, vacancy_id, application_id, requester_principal_id,
+        coordinator_principal_id, requested_adjustment, selection_logistics, received_at
       ) VALUES (
         ${organizationId}::uuid, ${randomUUID()}::uuid, ${input.vacancyId}::uuid, ${input.applicationId}::uuid,
-        ${coordinatorPrincipalId}::uuid, ${input.requestedAdjustment}, ${input.selectionLogistics}, ${receivedAt}
+        ${requesterPrincipalId}::uuid, ${assignment.coordinatorPrincipalId}::uuid,
+        ${input.requestedAdjustment}, ${input.selectionLogistics}, ${receivedAt}
       )
-      RETURNING id, organization_id, vacancy_id, application_id, coordinator_principal_id,
-        requested_adjustment, selection_logistics, received_at
+      RETURNING id, organization_id, vacancy_id, application_id, requester_principal_id,
+        coordinator_principal_id, requested_adjustment, selection_logistics, received_at
     `);
     const row = result.rows[0];
     if (!row) throw new Error('Submitted accommodation request was not returned by PostgreSQL');
@@ -39,8 +87,8 @@ export class PostgresAccommodationRepository implements AccommodationRepository 
 
   async getRequest(organizationId: OrganizationId, requestId: string): Promise<AccommodationRequest | undefined> {
     const result = await this.transaction.execute(sql`
-      SELECT id, organization_id, vacancy_id, application_id, coordinator_principal_id,
-        requested_adjustment, selection_logistics, received_at
+      SELECT id, organization_id, vacancy_id, application_id, requester_principal_id,
+        coordinator_principal_id, requested_adjustment, selection_logistics, received_at
       FROM recruiting.accommodation_requests
       WHERE organization_id = ${organizationId}::uuid AND id = ${requestId}::uuid
     `);
@@ -49,12 +97,26 @@ export class PostgresAccommodationRepository implements AccommodationRepository 
   }
 }
 
+function toAccommodationAssignment(row: Record<string, unknown>): AccommodationAssignment {
+  return {
+    organizationId: String(row.organization_id) as OrganizationId,
+    applicationId: String(row.application_id),
+    vacancyId: String(row.vacancy_id),
+    candidatePrincipalId: String(row.candidate_principal_id),
+    coordinatorPrincipalId: String(row.coordinator_principal_id),
+    assignedByPrincipalId: String(row.assigned_by_principal_id) as PrincipalId,
+    assignedAt: row.assigned_at instanceof Date ? row.assigned_at : new Date(String(row.assigned_at)),
+  };
+}
+
 function toAccommodationRequest(row: Record<string, unknown>): AccommodationRequest {
+  const requesterPrincipalId = row.requester_principal_id;
   return {
     id: String(row.id),
     organizationId: String(row.organization_id) as OrganizationId,
     vacancyId: String(row.vacancy_id),
     applicationId: String(row.application_id),
+    ...(typeof requesterPrincipalId === 'string' ? { requesterPrincipalId: requesterPrincipalId as PrincipalId } : {}),
     coordinatorPrincipalId: String(row.coordinator_principal_id) as PrincipalId,
     requestedAdjustment: String(row.requested_adjustment),
     selectionLogistics: String(row.selection_logistics),

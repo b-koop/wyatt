@@ -8,7 +8,7 @@ import type { ConfigureContractorInvitationExpiryInput, ContractorInvitationExpi
 import { createOnboardingModule } from '@wyatt/onboarding';
 import type { ContractingBusinessIdentity, IssueContractorInvitationInput, ContractorInvitation, ContractorInvitationRedemption, RecordContractingBusinessIdentityInput, WorkspaceAdministratorReader, ContractorInvitationExpiryReader, EmployeeI9ReviewStatus, GetEmployeeI9ReviewInput, RecordEmployeeI9ReviewInput, RecordEmployeeI9ReviewOutput } from '@wyatt/onboarding';
 import { createRecruitingModule } from '@wyatt/recruiting';
-import type { AccommodationRequest, AccommodationRequestInput, ApprovedRequisitionInput, AssessmentDecision, AssessmentDecisionInput, PublicationInput, PublishedVacancy, Requisition, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
+import type { AccommodationAssignment, AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, ApprovedRequisitionInput, AssessmentDecision, AssessmentDecisionInput, PublicationInput, PublishedVacancy, Requisition, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
 import { createProcurementModule } from '@wyatt/procurement';
 import type {
   BusinessNeedRequest,
@@ -129,6 +129,7 @@ export interface WyattApplication extends Wyatt {
       getPublishedVacancy: PublicOperation<PublishedVacancy, { readonly vacancyId: string }>;
       recordShortlistDecision: PublicOperation<ShortlistDecision, ShortlistDecisionInput>;
       recordAssessmentOutcome: PublicOperation<AssessmentDecision, AssessmentDecisionInput>;
+      assignAccommodationCoordinator: PublicOperation<AccommodationAssignment, AccommodationAssignmentInput>;
       submitAccommodationRequest: PublicOperation<AccommodationRequest, AccommodationRequestInput>;
       getAccommodationRequest: PublicOperation<AccommodationRequest, { readonly requestId: string }>;
     }>;

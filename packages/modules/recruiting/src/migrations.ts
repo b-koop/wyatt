@@ -22,4 +22,8 @@ export const recruitingMigrations = [
     version: '0005-recruiting-accommodation-requests',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0005-recruiting-accommodation-requests.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0006-recruiting-accommodation-assignments',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0006-recruiting-accommodation-assignments.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;
