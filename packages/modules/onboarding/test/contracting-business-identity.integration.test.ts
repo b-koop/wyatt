@@ -5,7 +5,7 @@ import { Pool } from 'pg';
 import { migrateModule } from '@wyatt/db/migrate';
 import { onboardingMigrations } from '../src/migrations.js';
 import { organizationMigrations } from '@wyatt/organization/migrations';
-import { workforceMigrations } from '@wyatt/workforce';
+import { workforceMigrations } from '@wyatt/workforce/migrations';
 
 function requiredDatabaseUrl(name: string): string {
   const value = process.env[name];

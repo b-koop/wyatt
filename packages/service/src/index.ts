@@ -9,6 +9,8 @@ import { createOnboardingModule } from '@wyatt/onboarding';
 import type { ContractingBusinessIdentity, IssueContractorInvitationInput, ContractorInvitation, ContractorInvitationRedemption, RecordContractingBusinessIdentityInput, WorkspaceAdministratorReader, ContractorInvitationExpiryReader, EmployeeI9ReviewStatus, GetEmployeeI9ReviewInput, RecordEmployeeI9ReviewInput, RecordEmployeeI9ReviewOutput } from '@wyatt/onboarding';
 import { createRecruitingModule } from '@wyatt/recruiting';
 import type { ApprovedRequisitionInput, AssessmentDecision, AssessmentDecisionInput, PublicationInput, PublishedVacancy, Requisition, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
+import { createWorkforceModule } from '@wyatt/workforce';
+import type { CreateEmployeeProfileInput, EmployeeProfile, EmployeeProfileAccountLink, LinkEmployeeProfileAccountInput } from '@wyatt/workforce';
 
 import { sql } from 'drizzle-orm';
 export interface UnitOfWork {
@@ -68,6 +70,10 @@ export interface WyattApplication extends Wyatt {
       recordShortlistDecision: PublicOperation<ShortlistDecision, ShortlistDecisionInput>;
       recordAssessmentOutcome: PublicOperation<AssessmentDecision, AssessmentDecisionInput>;
     }>;
+    readonly workforce: Readonly<{
+      createEmployeeProfile: PublicOperation<EmployeeProfile, CreateEmployeeProfileInput>;
+      linkEmployeeProfileAccount: PublicOperation<EmployeeProfileAccountLink, LinkEmployeeProfileAccountInput>;
+    }>;
   };
   readonly bootstrap: Wyatt['bootstrap'] & {
     readonly organization: Readonly<{
@@ -93,10 +99,14 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
   if (adapters.modules?.access) {
     throw new Error('access is registered by createWyattApplication');
   }
+  if (adapters.modules?.workforce) {
+    throw new Error('workforce is registered by createWyattApplication');
+  }
   const { organizationBaseDomain, ...wyattAdapters } = adapters;
   const organization = createOrganizationModule({ baseDomain: organizationBaseDomain });
   const access = createAccessModule();
   const recruiting = createRecruitingModule();
+  const workforce = createWorkforceModule();
   const workspaceAdministrator: WorkspaceAdministratorReader = {
     isInitialAdministrator: async (context, transaction) => {
       const result = await organization.operations.getWorkspace(context, {}, { context, transaction: transaction as DatabaseTransaction });
@@ -120,6 +130,7 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
       onboarding: createOnboardingModule({ workspaceAdministrator, invitationExpiry }),
       access,
       recruiting,
+      workforce,
     },
   }) as WyattApplication;
 }

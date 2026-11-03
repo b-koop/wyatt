@@ -101,3 +101,12 @@ Feature: Maintain organization records for the workforce
     Given an approved worker change was entered after its effective date
     When an authorized administrator records the late change
     Then the record shows the decision date alongside the effective date; it identifies any affected downstream work for review.
+
+  # Explicit administrator mapping preserves the existing account/profile identity boundary; no email matching is used.
+  @id-workforce-011 @accepted @actor_people_ops @process_access @operation_assign @condition_permission_limited @coverage_partial
+  Scenario: Link a Wyatt account to an employee profile
+    Given an authorized administrator has created an employee profile
+    And the target Wyatt account is not linked to a profile in this organization
+    When the administrator explicitly links that account to the employee profile
+    Then the administrator can confirm the account is linked to the employee profile
+    And the link records which administrator created it and when

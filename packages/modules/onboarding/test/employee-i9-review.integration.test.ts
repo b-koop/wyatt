@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { Pool } from 'pg';
 import { migrateModule } from '@wyatt/db/migrate';
 import { organizationMigrations } from '@wyatt/organization/migrations';
-import { workforceMigrations } from '@wyatt/workforce';
+import { workforceMigrations } from '@wyatt/workforce/migrations';
 import { onboardingMigrations } from '../src/migrations.js';
 
 function requiredDatabaseUrl(name: string): string {

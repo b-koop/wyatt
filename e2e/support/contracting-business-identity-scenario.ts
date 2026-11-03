@@ -4,7 +4,7 @@ import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { onboardingMigrations } from '@wyatt/onboarding/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
-import { workforceMigrations } from '@wyatt/workforce';
+import { workforceMigrations } from '@wyatt/workforce/migrations';
 import { createWyattApplication, type WyattApplication } from '@wyatt/service';
 
 export class ContractingBusinessIdentityScenario {

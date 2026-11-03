@@ -52,6 +52,38 @@ Then("the profile records the person's role, organization, manager, plus known w
     },
   });
 });
+
+Given("an authorized administrator has created an employee profile", async ({ workforceScenario }) => {
+  await workforceScenario.prepareEmployeeAccountLink();
+});
+
+Given("the target Wyatt account is not linked to a profile in this organization", async ({ workforceScenario }) => {
+  workforceScenario.confirmEmployeeAccountIsUnlinked();
+});
+
+When("the administrator explicitly links that account to the employee profile", async ({ workforceScenario }) => {
+  await workforceScenario.linkEmployeeAccountToProfile();
+});
+
+Then("the administrator can confirm the account is linked to the employee profile", async ({ workforceScenario }) => {
+  expect(workforceScenario.employeeAccountLinkResult).toMatchObject({
+    ok: true,
+    value: {
+      employeeProfileId: workforceScenario.employeeProfileId,
+      employeePrincipalId: workforceScenario.employeeAccountPrincipalId,
+    },
+  });
+});
+
+Then("the link records which administrator created it and when", async ({ workforceScenario }) => {
+  expect(workforceScenario.employeeAccountLinkResult).toMatchObject({
+    ok: true,
+    value: {
+      linkedByPrincipalId: workforceScenario.accountLinkAdministratorPrincipalId,
+      linkedAt: workforceScenario.accountLinkCreatedAt,
+    },
+  });
+});
 Given("an approved contractor engagement identifies the responsible organization along with work details", async ({ workforceScenario }) => {
   await workforceScenario.confirmContractorEngagementDetails();
 });

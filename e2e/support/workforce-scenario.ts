@@ -4,11 +4,13 @@ import { migrateModule } from '@wyatt/db/migrate';
 import type { Database } from '@wyatt/db';
 import { createWyatt, type Wyatt } from '@wyatt/service';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
-import { createWorkforceModule, workforceMigrations } from '@wyatt/workforce';
+import { createWorkforceModule } from '@wyatt/workforce';
+import { workforceMigrations } from '@wyatt/workforce/migrations';
 
 const CREATE_STRUCTURE_PERMISSION = 'workforce.organization_structure.create';
 const CREATE_EMPLOYEE_PROFILE_PERMISSION = 'workforce.employee_profile.create';
 
+const LINK_EMPLOYEE_PROFILE_ACCOUNT_PERMISSION = 'workforce.employee_profile.account_link';
 const CREATE_CONTRACTOR_PROFILE_PERMISSION = 'workforce.contractor_profile.create';
 const REVIEW_CONTRACTOR_CLASSIFICATION_PERMISSION = 'workforce.contractor_classification.review';
 const UPDATE_EMPLOYEE_ASSIGNMENT_PERMISSION = 'workforce.employee_profile.assignment.update';
@@ -80,6 +82,8 @@ export class WorkforceScenario {
   private contractorProfileCommandResult?: Result<unknown>;
   private contractorProfileValue?: { readonly id: string };
   private employeeProfileValue?: { readonly id: string };
+  private targetEmployeePrincipalId?: ExecutionContext['principal']['id'];
+  private employeeAccountLinkCommandResult?: Result<unknown>;
   private restrictedEmployeeProfileCommandResult?: Result<unknown>;
   private assignmentUpdateCommandResult?: Result<unknown>;
   readonly retentionReviewInput = {
@@ -433,6 +437,55 @@ export class WorkforceScenario {
       this.employeeProfileValue = this.commandResult.value as { readonly id: string };
     }
   }
+  async prepareEmployeeAccountLink(): Promise<void> {
+    await this.confirmEmployeeEngagementDetails();
+    await this.createEmployeeProfile();
+    const context = this.context;
+    if (!context || !this.employeeProfileValue || !this.commandResult?.ok) {
+      throw new Error('Given step must create the employee profile before linking an account');
+    }
+    this.targetEmployeePrincipalId = randomUUID() as ExecutionContext['principal']['id'];
+    this.context = {
+      ...context,
+      principal: {
+        ...context.principal,
+        permissions: [...context.principal.permissions, LINK_EMPLOYEE_PROFILE_ACCOUNT_PERMISSION],
+      },
+    };
+  }
+
+  confirmEmployeeAccountIsUnlinked(): void {
+    if (!this.targetEmployeePrincipalId || !this.employeeProfileValue) {
+      throw new Error('Given step must create an unlinked account and employee profile first');
+    }
+  }
+
+  async linkEmployeeAccountToProfile(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.employeeProfileValue || !this.targetEmployeePrincipalId) {
+      throw new Error('Given steps must establish the employee profile and target account first');
+    }
+    this.employeeAccountLinkCommandResult = await this.wyatt.modules.workforce.linkEmployeeProfileAccount(this.context, {
+      employeeProfileId: this.employeeProfileValue.id,
+      employeePrincipalId: this.targetEmployeePrincipalId,
+    });
+  }
+
+  get employeeAccountLinkResult(): Result<unknown> | undefined {
+    return this.employeeAccountLinkCommandResult;
+  }
+
+  get employeeAccountPrincipalId(): string | undefined {
+    return this.targetEmployeePrincipalId;
+  }
+
+  get accountLinkAdministratorPrincipalId(): string | undefined {
+    return this.context?.principal.id;
+  }
+
+  get accountLinkCreatedAt(): Date | undefined {
+    return this.context?.now;
+  }
+
   get employeeProfileId(): string | undefined {
     return this.employeeProfileValue?.id;
   }
@@ -493,6 +546,7 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.employee_retention_reviews WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profile_conflicts WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.future_employee_assignments WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_profile_account_links WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profiles WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.positions WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.organization_units WHERE organization_id=$1', [context.organizationId]);

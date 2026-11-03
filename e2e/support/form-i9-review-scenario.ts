@@ -6,7 +6,7 @@ import { RECORD_EMPLOYEE_I9_REVIEW_PERMISSION, READ_EMPLOYEE_I9_REVIEW_PERMISSIO
 import { onboardingMigrations } from '@wyatt/onboarding/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { createWyattApplication, type WyattApplication } from '@wyatt/service';
-import { workforceMigrations } from '@wyatt/workforce';
+import { workforceMigrations } from '@wyatt/workforce/migrations';
 
 
 export class FormI9ReviewScenario {

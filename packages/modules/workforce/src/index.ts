@@ -1,33 +1,35 @@
-import { readFileSync } from 'node:fs';
 import { err, type ExecutionContext, type Result } from '@wyatt/kernel';
 import type { DatabaseTransaction } from '@wyatt/db';
-import { establishOrganizationStructure as establish, listOrganizationStructure as list } from './application/establish-organization-structure.js';
-import { createEmployeeProfile as createProfile } from './application/create-employee-profile.js';
-import { PostgresOrganizationStructureRepository } from './infrastructure/postgres-organization-structure-repository.js';
-import { PostgresEmployeeProfileRepository } from './infrastructure/postgres-employee-profile-repository.js';
+import { establishOrganizationStructure as establish, listOrganizationStructure as list } from './application/establish-organization-structure.ts';
+import { createEmployeeProfile as createProfile } from './application/create-employee-profile.ts';
+import { PostgresOrganizationStructureRepository } from './infrastructure/postgres-organization-structure-repository.ts';
+import { PostgresEmployeeProfileRepository } from './infrastructure/postgres-employee-profile-repository.ts';
 import {
   createContractorProfile as createContractor,
   listPendingContractorClassificationReviews as listPendingContractorReviews,
-} from './application/create-contractor-profile.js';
-import { PostgresContractorProfileRepository } from './infrastructure/postgres-contractor-profile-repository.js';
-import { getEmployeeProfile as getProfile } from './application/get-employee-profile.js';
+} from './application/create-contractor-profile.ts';
+import { PostgresContractorProfileRepository } from './infrastructure/postgres-contractor-profile-repository.ts';
+import { getEmployeeProfile as getProfile } from './application/get-employee-profile.ts';
 import {
   listEmployeeProfileAssignmentHistory as listAssignmentHistory,
   updateEmployeeProfileAssignment as updateAssignment,
-} from './application/employee-assignment.js';
+} from './application/employee-assignment.ts';
 import {
   correctEmployeeProfile as correctProfile,
   listEmployeeProfileCorrectionHistory as listCorrectionHistory,
-} from './application/employee-correction.js';
-import { reviewEmployeeRecordRetention as reviewRetention } from './application/employee-retention-review.js';
+} from './application/employee-correction.ts';
+import { reviewEmployeeRecordRetention as reviewRetention } from './application/employee-retention-review.ts';
 import {
   getEmployeeProfileConflict as getProfileConflict,
   submitEmployeeProfileConflict as submitProfileConflict,
-} from './application/employee-profile-conflict.js';
+} from './application/employee-profile-conflict.ts';
 import {
   listFutureEmployeeAssignments as listFutureAssignments,
   scheduleFutureEmployeeAssignment as scheduleFutureAssignment,
-} from './application/future-employee-assignment.js';
+} from './application/future-employee-assignment.ts';
+import { linkEmployeeProfileAccount as linkProfileAccount } from './application/link-employee-profile-account.ts';
+import { PostgresEmployeeProfileAccountRepository } from './infrastructure/postgres-employee-profile-account-repository.ts';
+export type { EmployeeProfileAccountLink, LinkEmployeeProfileAccountInput } from './application/link-employee-profile-account.ts';
 
 
 export interface OrganizationUnit {
@@ -176,44 +178,6 @@ export interface WorkforceModule {
   readonly operations: Readonly<Record<string, (ctx: ExecutionContext, input: unknown, uow: WorkforceUnitOfWork) => Promise<Result<unknown>>>>;
 }
 
-export const workforceMigrations = [
-  {
-    version: '0001-workforce',
-    sql: readFileSync(new URL('../migrations/0001-workforce.sql', import.meta.url), 'utf8'),
-  },
-  {
-    version: '0002-workforce-employee-profiles',
-    sql: readFileSync(new URL('../migrations/0002-workforce-employee-profiles.sql', import.meta.url), 'utf8'),
-  },
-  {
-    version: '0003-workforce-contractor-review',
-    sql: readFileSync(new URL('../migrations/0003-workforce-contractor-review.sql', import.meta.url), 'utf8'),
-  },
-  {
-    version: '0004-workforce-employee-assignment-history',
-    sql: readFileSync(new URL('../migrations/0004-workforce-employee-assignment-history.sql', import.meta.url), 'utf8'),
-  },
-  {
-    version: '0005-workforce-employee-profile-corrections',
-    sql: readFileSync(new URL('../migrations/0005-workforce-employee-profile-corrections.sql', import.meta.url), 'utf8'),
-  },
-  {
-    version: '0006-workforce-retention-reviews',
-    sql: readFileSync(new URL('../migrations/0006-workforce-retention-reviews.sql', import.meta.url), 'utf8'),
-  },
-  {
-    version: '0007-workforce-profile-conflicts',
-    sql: readFileSync(new URL('../migrations/0007-workforce-profile-conflicts.sql', import.meta.url), 'utf8'),
-  },
-  {
-    version: '0008-workforce-future-assignments',
-    sql: readFileSync(new URL('../migrations/0008-workforce-future-assignments.sql', import.meta.url), 'utf8'),
-  },
-  {
-    version: '0009-workforce-future-assignment-manager-text',
-    sql: readFileSync(new URL('../migrations/0009-workforce-future-assignment-manager-text.sql', import.meta.url), 'utf8'),
-  },
-] as const;
 
 export function createWorkforceModule(): WorkforceModule {
   return {
@@ -268,6 +232,8 @@ export function createWorkforceModule(): WorkforceModule {
         if (!isGetEmployeeProfileInput(input)) return err({ code: 'invalid_input' });
         return listFutureAssignments(context, input.profileId, new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction));
       },
+      linkEmployeeProfileAccount: async (context, input, uow) =>
+        linkProfileAccount(context, input, new PostgresEmployeeProfileAccountRepository(uow.transaction as DatabaseTransaction)),
       createContractorProfile: async (context, input, uow) => {
         if (!isCreateContractorProfileInput(input)) return err({ code: 'invalid_input' });
         return createContractor(context, input, new PostgresContractorProfileRepository(uow.transaction as DatabaseTransaction));

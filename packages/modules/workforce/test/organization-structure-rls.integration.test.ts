@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { createDatabase, withOrganization } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import { migrateModule } from '@wyatt/db/migrate';
-import { workforceMigrations } from '../src/index.js';
+import { workforceMigrations } from '../src/migrations.js';
 import { PostgresEmployeeProfileRepository } from '../src/infrastructure/postgres-employee-profile-repository.js';
 
 const ownerUrl = process.env.DATABASE_OWNER_URL;
