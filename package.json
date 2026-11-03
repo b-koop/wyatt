@@ -16,7 +16,7 @@
     "api:bundle": "redocly bundle --config packages/api-contract/redocly.yaml wyatt@v1 --ext json -o packages/api-contract/dist/openapi.json",
     "api:check": "pnpm api:lint && pnpm api:bundle && node packages/api-contract/scripts/check.mjs",
     "api:docs": "redocly build-docs --config packages/api-contract/redocly.yaml wyatt@v1 -o packages/api-contract/dist/index.html",
-    "db:migrate": "pnpm --filter @wyatt/db exec tsx src/migrate.ts && pnpm --filter @wyatt/auth-adapter-better-auth migrate && pnpm --filter @wyatt/organization migrate && pnpm --filter @wyatt/access migrate && pnpm --filter @wyatt/onboarding migrate && pnpm --filter @wyatt/recruiting migrate && pnpm --filter @wyatt/procurement migrate",
+    "db:migrate": "pnpm --filter @wyatt/db exec tsx src/migrate.ts && pnpm --filter @wyatt/auth-adapter-better-auth migrate && pnpm --filter @wyatt/organization migrate && pnpm --filter @wyatt/access migrate && pnpm --filter @wyatt/onboarding migrate && pnpm --filter @wyatt/recruiting migrate && pnpm --filter @wyatt/procurement migrate && pnpm --filter @wyatt/finance migrate",
     "check": "node scripts/check.mjs"
   },
   "devDependencies": {
@@ -31,6 +31,7 @@
     "@wyatt/workforce": "workspace:*",
     "@wyatt/onboarding": "workspace:*",
     "@wyatt/procurement": "workspace:*",
+    "@wyatt/finance": "workspace:*",
     "@wyatt/recruiting": "workspace:*",
     "dependency-cruiser": "^17.3.7",
     "playwright-bdd": "^9.2.1",

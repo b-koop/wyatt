@@ -11,6 +11,7 @@ const checks = [
   ['pnpm', ['exec', 'tsc', '-p', 'packages/platform/theme-core/tsconfig.json']],
   ['pnpm', ['--filter', '@wyatt/service', 'exec', 'tsc', '-p', 'tsconfig.json']],
   ['pnpm', ['--filter', '@wyatt/procurement', 'typecheck']],
+  ['pnpm', ['--filter', '@wyatt/finance', 'typecheck']],
   ['pnpm', ['--filter', '@wyatt/organization', 'typecheck']],
   ['pnpm', ['--filter', '@wyatt/access', 'typecheck']],
   ['pnpm', ['--filter', '@wyatt/workforce', 'exec', 'tsc', '-p', 'tsconfig.json']],

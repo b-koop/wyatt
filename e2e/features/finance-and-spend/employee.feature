@@ -2,7 +2,7 @@
 Feature: Employee expenses plus reimbursements
   Generic finance workflow candidates; no organization policy or software behavior is assumed.
 
-  @actor_worker @process_finance @operation_create @platform_generic @coverage_suggested
+  @actor_worker @process_finance @operation_create @platform_generic @coverage_suggested @id-finance-001 @accepted
   Scenario: Submit an expense with evidence
     # APQC classifies financial resources plus procure-to-pay processes, not product behavior. [APQC Cross-Industry PCF](https://www.apqc.org/resource-library/resource-listing/apqc-process-classification-framework-pcf-cross-industry-pdf-13)
     Given an employee has incurred a work expense under an applicable organizational process
