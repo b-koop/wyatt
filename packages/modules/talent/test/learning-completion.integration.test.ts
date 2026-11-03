@@ -1,0 +1,134 @@
+import { strict as assert } from 'node:assert';
+import { randomUUID } from 'node:crypto';
+import { test } from 'node:test';
+import { Pool, type PoolClient } from 'pg';
+import { migrateModule } from '@wyatt/db/migrate';
+import { createDatabase, withOrganization, type Database } from '@wyatt/db';
+import { organizationMigrations } from '@wyatt/organization/migrations';
+import type { ExecutionContext } from '@wyatt/kernel';
+import { talentMigrations } from '../src/migrations.js';
+import { createTalentModule } from '../src/index.js';
+
+function requiredDatabaseUrl(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is required to run the learning completion organization-isolation integration test`);
+  return value;
+}
+
+const ownerUrl = requiredDatabaseUrl('DATABASE_OWNER_URL');
+const appUrl = requiredDatabaseUrl('DATABASE_APP_URL');
+
+async function withPoolOrganization<T>(pool: Pool, organizationId: string, action: (client: PoolClient) => Promise<T>): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query("SELECT set_config('app.organization_id', $1, true)", [organizationId]);
+    const value = await action(client);
+    await client.query('COMMIT');
+    return value;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+test("a worker's learning completion is visible only within the worker's organization", async () => {
+  await migrateModule(ownerUrl, 'organization', organizationMigrations);
+  await migrateModule(ownerUrl, 'talent', talentMigrations);
+  const owner = new Pool({ connectionString: ownerUrl });
+  const app = new Pool({ connectionString: appUrl });
+  const organizationIds: string[] = [];
+  let completionTableExists = false;
+  let applicationDatabase: Database | undefined;
+
+  try {
+    const role = await app.query<{ current_user: string; rolsuper: boolean; rolbypassrls: boolean }>(`SELECT current_user,
+      (SELECT rolsuper FROM pg_roles WHERE rolname=current_user) AS rolsuper,
+      (SELECT rolbypassrls FROM pg_roles WHERE rolname=current_user) AS rolbypassrls`);
+    assert.deepEqual(role.rows[0], { current_user: 'wyatt_app', rolsuper: false, rolbypassrls: false });
+
+    const catalog = await owner.query<{
+      relrowsecurity: boolean;
+      relforcerowsecurity: boolean;
+      owner: string;
+      has_policy: boolean;
+    }>(`SELECT c.relrowsecurity, c.relforcerowsecurity, r.rolname AS owner,
+      EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname=n.nspname AND p.tablename=c.relname) AS has_policy
+      FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_roles r ON r.oid=c.relowner
+      WHERE n.nspname='talent' AND c.relname='learning_completions' AND c.relkind='r'`);
+    completionTableExists = catalog.rowCount === 1;
+    assert.equal(completionTableExists, true, 'learning completion storage must be provisioned');
+    assert.equal(catalog.rows[0]?.relrowsecurity, true);
+    assert.equal(catalog.rows[0]?.relforcerowsecurity, true);
+    assert.equal(catalog.rows[0]?.has_policy, true);
+    assert.notEqual(catalog.rows[0]?.owner, 'wyatt_app');
+
+    applicationDatabase = createDatabase(appUrl);
+    const talent = createTalentModule();
+    const organizationA = randomUUID();
+    const organizationB = randomUUID();
+    organizationIds.push(organizationA, organizationB);
+    await withPoolOrganization(app, organizationA, (client) => client.query(`INSERT INTO organization.workspaces
+      (organization_id, name, primary_operating_jurisdiction, created_by_principal_id)
+      VALUES ($1, $2, 'United States', $3)`, [organizationA, 'Learning Workspace A', randomUUID()]));
+    await withPoolOrganization(app, organizationB, (client) => client.query(`INSERT INTO organization.workspaces
+      (organization_id, name, primary_operating_jurisdiction, created_by_principal_id)
+      VALUES ($1, $2, 'United States', $3)`, [organizationB, 'Learning Workspace B', randomUUID()]));
+
+    const workerId = randomUUID() as ExecutionContext['principal']['id'];
+    const context: ExecutionContext = {
+      organizationId: organizationA as ExecutionContext['organizationId'],
+      principal: {
+        id: workerId,
+        kind: 'user',
+        permissions: ['talent.learning.completion.record.own'],
+      },
+      now: new Date('2026-02-06T00:00:00.000Z'),
+    };
+    const result = await withOrganization(applicationDatabase, context, (transaction) =>
+      talent.operations.recordOwnLearningCompletion(context, {
+        learningReference: 'safety-orientation',
+        completionDate: '2026-02-05',
+      }, { transaction }));
+    if (!result.ok) assert.fail(`The worker must see their recorded learning completion: ${result.error.code}`);
+    assert.deepEqual({
+      learningReference: result.value.learningReference,
+      status: result.value.status,
+      completionDate: result.value.completionDate,
+      learnerPrincipalId: result.value.learnerPrincipalId,
+    }, {
+      learningReference: 'safety-orientation',
+      status: 'completed',
+      completionDate: '2026-02-05',
+      learnerPrincipalId: workerId,
+    });
+
+    const withoutOrganization = await app.query('SELECT organization_id FROM talent.learning_completions');
+    assert.equal(withoutOrganization.rowCount, 0, 'learning completions must be hidden without an organization context');
+
+    const visible = await withPoolOrganization(app, organizationA, (client) => client.query<{
+      organization_id: string;
+      learner_principal_id: string;
+      learning_reference: string;
+      status: string;
+      completion_date: string;
+    }>("SELECT organization_id, learner_principal_id, learning_reference, status, to_char(completion_date, 'YYYY-MM-DD') AS completion_date FROM talent.learning_completions"));
+    assert.deepEqual(visible.rows, [{
+      organization_id: organizationA,
+      learner_principal_id: workerId,
+      learning_reference: 'safety-orientation',
+      status: 'completed',
+      completion_date: '2026-02-05',
+    }]);
+
+    const hiddenFromOtherOrganization = await withPoolOrganization(app, organizationB, (client) => client.query('SELECT organization_id FROM talent.learning_completions'));
+    assert.equal(hiddenFromOtherOrganization.rowCount, 0, 'another organization must not see the worker learning completion');
+  } finally {
+    if (organizationIds.length > 0) {
+      await owner.query('DELETE FROM organization.workspaces WHERE organization_id = ANY($1::uuid[])', [organizationIds]);
+    }
+    await Promise.all([owner.end(), app.end(), applicationDatabase?.close()]);
+  }
+});

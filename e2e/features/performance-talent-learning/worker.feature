@@ -25,7 +25,7 @@ Feature: Worker performance; development
     Then the assignment remains visibly unresolved. The worker can see that support is needed
 
   # Candidate workflow informed by CIPD development guidance; not evidence of software behavior. https://www.cipd.org/uk/knowledge/guides/manager-guide-effective-performance-management/
-  @actor_worker @process_training @operation_complete @evidence_domain_reference @coverage_suggested
+  @actor_worker @process_training @operation_complete @evidence_domain_reference @coverage_suggested @id-talent-001 @accepted
   Scenario: Record learning completion
     Given a worker has completed assigned learning
     When the completion is recorded

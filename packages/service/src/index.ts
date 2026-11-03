@@ -15,6 +15,8 @@ import { createFinanceModule } from '@wyatt/finance';
 import type { ExpenseClaim, GetOwnExpenseClaimInput, OwnExpenseClaimDetails, SubmitExpenseClaimInput } from '@wyatt/finance';
 import { createTimekeepingModule } from '@wyatt/timekeeping';
 import type { OwnSchedule, PublishScheduleInput, PublishedSchedule, RecordWorkedShiftInput, ReviewOwnScheduleInput, WorkedShift } from '@wyatt/timekeeping';
+import { createTalentModule } from '@wyatt/talent';
+import type { LearningCompletion, RecordOwnLearningCompletionInput } from '@wyatt/talent';
 import { createWorkforceModule } from '@wyatt/workforce';
 import type {
   CreateEmployeeProfileInput,
@@ -131,6 +133,9 @@ export interface WyattApplication extends Wyatt {
       getOwnSchedule: PublicOperation<OwnSchedule, ReviewOwnScheduleInput>;
       publishSchedule: PublicOperation<PublishedSchedule, PublishScheduleInput>;
     }>;
+    readonly talent: Readonly<{
+      recordOwnLearningCompletion: PublicOperation<LearningCompletion, RecordOwnLearningCompletionInput>;
+    }>;
   };
   readonly bootstrap: Wyatt['bootstrap'] & {
     readonly organization: Readonly<{
@@ -168,6 +173,9 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
   if (adapters.modules?.workforce) {
     throw new Error('workforce is registered by createWyattApplication');
   }
+  if (adapters.modules?.talent) {
+    throw new Error('talent is registered by createWyattApplication');
+  }
   const { organizationBaseDomain, ...wyattAdapters } = adapters;
   const organization = createOrganizationModule({ baseDomain: organizationBaseDomain });
   const access = createAccessModule();
@@ -176,6 +184,7 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
   const procurement = createProcurementModule();
   const finance = createFinanceModule();
   const timekeeping = createTimekeepingModule();
+  const talent = createTalentModule();
   const workspaceAdministrator: WorkspaceAdministratorReader = {
     isInitialAdministrator: async (context, transaction) => {
       const result = await organization.operations.getWorkspace(context, {}, { context, transaction: transaction as DatabaseTransaction });
@@ -202,6 +211,7 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
       procurement,
       finance,
       timekeeping,
+      talent,
       workforce,
     },
   }) as WyattApplication;
