@@ -9,6 +9,8 @@ import { createOnboardingModule } from '@wyatt/onboarding';
 import type { ContractingBusinessIdentity, IssueContractorInvitationInput, ContractorInvitation, ContractorInvitationRedemption, RecordContractingBusinessIdentityInput, WorkspaceAdministratorReader, ContractorInvitationExpiryReader, EmployeeI9ReviewStatus, GetEmployeeI9ReviewInput, RecordEmployeeI9ReviewInput, RecordEmployeeI9ReviewOutput } from '@wyatt/onboarding';
 import { createRecruitingModule } from '@wyatt/recruiting';
 import type { ApprovedRequisitionInput, AssessmentDecision, AssessmentDecisionInput, PublicationInput, PublishedVacancy, Requisition, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
+import { createProcurementModule } from '@wyatt/procurement';
+import type { BusinessNeedRequest, SubmitBusinessNeedRequestInput } from '@wyatt/procurement';
 import { createWorkforceModule } from '@wyatt/workforce';
 import type {
   CreateEmployeeProfileInput,
@@ -113,6 +115,9 @@ export interface WyattApplication extends Wyatt {
         { readonly profileId: string }
       >;
     }>;
+    readonly procurement: Readonly<{
+      submitBusinessNeedRequest: PublicOperation<BusinessNeedRequest, SubmitBusinessNeedRequestInput>;
+    }>;
   };
   readonly bootstrap: Wyatt['bootstrap'] & {
     readonly organization: Readonly<{
@@ -132,6 +137,9 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
   if (adapters.modules?.onboarding) {
     throw new Error('onboarding is registered by createWyattApplication');
   }
+  if (adapters.modules?.procurement) {
+    throw new Error('procurement is registered by createWyattApplication');
+  }
   if (adapters.modules?.recruiting) {
     throw new Error('recruiting is registered by createWyattApplication');
   }
@@ -146,6 +154,7 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
   const access = createAccessModule();
   const recruiting = createRecruitingModule();
   const workforce = createWorkforceModule();
+  const procurement = createProcurementModule();
   const workspaceAdministrator: WorkspaceAdministratorReader = {
     isInitialAdministrator: async (context, transaction) => {
       const result = await organization.operations.getWorkspace(context, {}, { context, transaction: transaction as DatabaseTransaction });
@@ -169,6 +178,7 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
       onboarding: createOnboardingModule({ workspaceAdministrator, invitationExpiry }),
       access,
       recruiting,
+      procurement,
       workforce,
     },
   }) as WyattApplication;

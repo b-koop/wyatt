@@ -3,12 +3,12 @@ Feature: Request goods or services
 
   # Candidate workflow aligned to the CIPS procurement supply cycle; this source does not define universal organizational approval rules.
   # Source: https://www.cips.org/intelligence-hub/procurement/procurement-supply-cycle
-  @actor_requester @operation_create @evidence_domain_reference @coverage_suggested
+  @actor_requester @operation_create @evidence_domain_reference @coverage_suggested @id-procurement-001 @accepted
   @important
   Scenario: Submit a request for a defined business need
-    Given a requester needs 12 safety glasses for a named work site
-    When the requester submits the item, quantity, need date, the business reason
-    Then the request is recorded for review with its requested delivery date, its purpose
+    Given a requester needs 12 safety glasses for the North Plant work site
+    When the requester submits the item, quantity, need date, and business reason
+    Then the request is recorded for review with the requested delivery date and purpose
 
   # Source: https://www.cips.org/intelligence-hub/procurement/procurement-supply-cycle
   @actor_worker @operation_create @evidence_domain_reference @coverage_suggested
