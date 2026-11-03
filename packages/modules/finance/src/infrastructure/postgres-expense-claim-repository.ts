@@ -2,13 +2,25 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
-import type { ExpenseClaimHistoryEntry, ExpenseClaim, OwnExpenseClaimDetails, SubmitExpenseClaimInput } from '../contracts.js';
-import type { ExpenseClaimReader, ExpenseClaimRepository, ExpenseClaimReturner } from '../application/ports.js';
+import type {
+  CorrectReturnedExpenseClaimInput,
+  ExpenseClaimHistoryEntry,
+  ExpenseClaim,
+  OwnExpenseClaimDetails,
+  SubmitExpenseClaimInput,
+} from '../contracts.js';
+import type {
+  ExpenseClaimCorrector,
+  ExpenseClaimReader,
+  ExpenseClaimRepository,
+  ExpenseClaimReturner,
+} from '../application/ports.js';
 
 export class PostgresExpenseClaimRepository implements
   ExpenseClaimRepository,
   ExpenseClaimReader,
-  ExpenseClaimReturner {
+  ExpenseClaimReturner,
+  ExpenseClaimCorrector {
   constructor(private readonly transaction: DatabaseTransaction) {}
 
   async hasExactMatchingClaim(
@@ -222,6 +234,69 @@ export class PostgresExpenseClaimRepository implements
         : { missingReceiptExplanation: String(row.missing_receipt_explanation) }),
       possibleDuplicate: row.possible_duplicate === true,
       reviewStatus: 'returned',
+      submittedAt: row.submitted_at instanceof Date ? row.submitted_at : new Date(String(row.submitted_at)),
+    };
+  }
+  async correctReturnedClaim(
+    organizationId: OrganizationId,
+    employeePrincipalId: PrincipalId,
+    claimId: string,
+    correction: Omit<CorrectReturnedExpenseClaimInput, 'claimId'>,
+    correctedAt: Date,
+  ): Promise<ExpenseClaim | undefined> {
+    // Serialize employee corrections with reviewer decisions without mutating the submitted claim.
+    await this.transaction.execute(sql`
+      SELECT pg_advisory_xact_lock(hashtextextended(
+        jsonb_build_array(${organizationId}::text, ${claimId}::text)::text,
+        0
+      ))
+    `);
+    const result = await this.transaction.execute(sql`
+      SELECT c.id, c.organization_id, c.employee_principal_id, c.amount,
+        to_char(c.transaction_date, 'YYYY-MM-DD') AS transaction_date, c.currency, c.submitted_at,
+        h.event_sequence, h.purpose, h.possible_duplicate, h.review_status
+      FROM finance.expense_claims c
+      JOIN LATERAL (
+        SELECT event_sequence, purpose, possible_duplicate, review_status
+        FROM finance.expense_claim_history
+        WHERE organization_id = c.organization_id AND claim_id = c.id
+        ORDER BY event_sequence DESC
+        LIMIT 1
+      ) h ON true
+      WHERE c.organization_id = ${organizationId}::uuid
+        AND c.employee_principal_id = ${employeePrincipalId}
+        AND c.id = ${claimId}::uuid
+    `);
+    const row = result.rows[0];
+    if (!row || row.review_status !== 'returned') return undefined;
+
+    await this.transaction.execute(sql`
+      INSERT INTO finance.expense_claim_history (
+        organization_id, id, claim_id, event_sequence, employee_principal_id, actor_principal_id,
+        event_type, review_status, amount, transaction_date, currency, purpose, receipt_reference,
+        missing_receipt_explanation, possible_duplicate, return_reason, recorded_at
+      ) VALUES (
+        ${organizationId}::uuid, ${randomUUID()}::uuid, ${claimId}::uuid, ${Number(row.event_sequence) + 1},
+        ${employeePrincipalId}, ${employeePrincipalId}, 'corrected', 'pending_review',
+        ${Number(row.amount)}, ${String(row.transaction_date)}::date, ${String(row.currency)},
+        ${correction.purpose}, ${correction.receiptReference ?? null},
+        ${correction.missingReceiptExplanation ?? null}, ${row.possible_duplicate === true}, NULL, ${correctedAt}
+      )
+    `);
+    return {
+      id: String(row.id),
+      organizationId: String(row.organization_id) as OrganizationId,
+      employeePrincipalId: String(row.employee_principal_id) as PrincipalId,
+      amount: Number(row.amount),
+      transactionDate: String(row.transaction_date),
+      currency: String(row.currency),
+      purpose: correction.purpose,
+      ...(correction.receiptReference === undefined ? {} : { receiptReference: correction.receiptReference }),
+      ...(correction.missingReceiptExplanation === undefined
+        ? {}
+        : { missingReceiptExplanation: correction.missingReceiptExplanation }),
+      possibleDuplicate: row.possible_duplicate === true,
+      reviewStatus: 'pending_review',
       submittedAt: row.submitted_at instanceof Date ? row.submitted_at : new Date(String(row.submitted_at)),
     };
   }

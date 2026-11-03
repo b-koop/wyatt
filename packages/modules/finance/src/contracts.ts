@@ -26,9 +26,15 @@ export interface ReturnExpenseClaimInput {
   readonly claimId: string;
   readonly reason: string;
 }
+export interface CorrectReturnedExpenseClaimInput {
+  readonly claimId: string;
+  readonly purpose: string;
+  readonly receiptReference?: string;
+  readonly missingReceiptExplanation?: string;
+}
 
 export interface ExpenseClaimHistoryEntry {
-  readonly eventType: 'submitted' | 'returned';
+  readonly eventType: 'submitted' | 'returned' | 'corrected';
   readonly amount: number;
   readonly transactionDate: string;
   readonly currency: string;

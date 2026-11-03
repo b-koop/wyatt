@@ -13,8 +13,7 @@ export class FinanceScenario {
   private wyatt?: WyattApplication;
   private context?: ExecutionContext;
   private created = false;
-  private result?: Result<unknown>;
-  private reviewResult?: Result<unknown>;
+  private correctionResult?: Result<unknown>;
   private returnResult?: Result<unknown>;
   readonly expense = {
     amount: 42.75,
@@ -24,6 +23,10 @@ export class FinanceScenario {
     receiptReference: 'receipts/expense-001',
   };
   readonly returnReason = 'Please update the receipt evidence to match the submitted expense.';
+  readonly correctedExpense = {
+    purpose: 'Parking for the customer visit at the corrected location',
+    receiptReference: 'receipts/expense-001-corrected',
+  };
 
   readonly possibleDuplicateExpense = {
     ...this.expense,
@@ -110,6 +113,40 @@ export class FinanceScenario {
     if (typeof returnedClaim.id !== 'string') throw new Error('The returned claim must have an identifier');
     this.reviewResult = await this.wyatt.modules.finance.getOwnExpenseClaim(this.context, {
       claimId: returnedClaim.id,
+    });
+  }
+  async setUpReturnedExpense(): Promise<void> {
+    await this.setUpEmployee();
+    await this.submitExpense();
+    await this.returnExpenseForReview();
+  }
+
+  async correctReturnedExpense(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.returnResult?.ok) {
+      throw new Error('Given steps must have a reviewer return the claim before it can be corrected');
+    }
+    const returnedClaim = this.returnResult.value as { readonly id?: unknown };
+    if (typeof returnedClaim.id !== 'string') throw new Error('The returned claim must have an identifier');
+    this.correctionResult = await this.wyatt.modules.finance.correctReturnedExpenseClaim({
+      ...this.context,
+      principal: {
+        ...this.context.principal,
+        permissions: [...this.context.principal.permissions, 'finance.expense.correct.own'],
+      },
+    }, {
+      claimId: returnedClaim.id,
+      ...this.correctedExpense,
+    });
+  }
+
+  async reviewCorrectedExpense(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.correctionResult?.ok) {
+      throw new Error('When steps must correct the returned claim before the employee reviews it');
+    }
+    const correctedClaim = this.correctionResult.value as { readonly id?: unknown };
+    if (typeof correctedClaim.id !== 'string') throw new Error('The corrected claim must have an identifier');
+    this.reviewResult = await this.wyatt.modules.finance.getOwnExpenseClaim(this.context, {
+      claimId: correctedClaim.id,
     });
   }
 

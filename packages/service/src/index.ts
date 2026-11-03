@@ -18,6 +18,7 @@ import type {
 } from '@wyatt/procurement';
 import { createFinanceModule } from '@wyatt/finance';
 import type {
+  CorrectReturnedExpenseClaimInput,
   ExpenseClaim,
   GetOwnExpenseClaimInput,
   OwnExpenseClaimDetails,
@@ -151,6 +152,7 @@ export interface WyattApplication extends Wyatt {
       submitExpenseClaim: PublicOperation<ExpenseClaim, SubmitExpenseClaimInput>;
       getOwnExpenseClaim: PublicOperation<OwnExpenseClaimDetails, GetOwnExpenseClaimInput>;
       returnExpenseClaim: PublicOperation<ExpenseClaim, ReturnExpenseClaimInput>;
+      correctReturnedExpenseClaim: PublicOperation<ExpenseClaim, CorrectReturnedExpenseClaimInput>;
     }>;
     readonly timekeeping: Readonly<{
       recordWorkedShift: PublicOperation<WorkedShift, RecordWorkedShiftInput>;

@@ -86,6 +86,52 @@ Then('the employee can see the claim returned with the reason in its decision hi
     },
   });
 });
+Given('a reviewer has returned an employee\'s expense claim with a reason', async ({ financeScenario }) => {
+  await financeScenario.setUpReturnedExpense();
+});
+
+When('the employee corrects the claim\'s purpose and receipt evidence', async ({ financeScenario }) => {
+  await financeScenario.correctReturnedExpense();
+});
+
+Then('the employee can see the revised claim pending review with its original submission and return reason in the decision history', async ({ financeScenario }) => {
+  await financeScenario.reviewCorrectedExpense();
+  expect(financeScenario.reviewedClaim).toMatchObject({
+    ok: true,
+    value: {
+      amount: financeScenario.expense.amount,
+      currency: financeScenario.expense.currency,
+      transactionDate: financeScenario.expense.transactionDate,
+      purpose: financeScenario.correctedExpense.purpose,
+      receiptReference: financeScenario.correctedExpense.receiptReference,
+      reviewStatus: 'pending_review',
+      decisionHistory: [
+        expect.objectContaining({
+          eventType: 'submitted',
+          amount: financeScenario.expense.amount,
+          transactionDate: financeScenario.expense.transactionDate,
+          currency: financeScenario.expense.currency,
+          purpose: financeScenario.expense.purpose,
+          receiptReference: financeScenario.expense.receiptReference,
+        }),
+        expect.objectContaining({
+          eventType: 'returned',
+          reason: financeScenario.returnReason,
+          reviewStatus: 'returned',
+        }),
+        expect.objectContaining({
+          eventType: 'corrected',
+          amount: financeScenario.expense.amount,
+          transactionDate: financeScenario.expense.transactionDate,
+          currency: financeScenario.expense.currency,
+          purpose: financeScenario.correctedExpense.purpose,
+          receiptReference: financeScenario.correctedExpense.receiptReference,
+          reviewStatus: 'pending_review',
+        }),
+      ],
+    },
+  });
+});
 
 
 

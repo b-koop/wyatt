@@ -1,5 +1,10 @@
 import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
-import type { ExpenseClaim, OwnExpenseClaimDetails, SubmitExpenseClaimInput } from '../contracts.js';
+import type {
+  CorrectReturnedExpenseClaimInput,
+  ExpenseClaim,
+  OwnExpenseClaimDetails,
+  SubmitExpenseClaimInput,
+} from '../contracts.js';
 
 export interface ExpenseClaimRepository {
   hasExactMatchingClaim(
@@ -23,6 +28,16 @@ export interface ExpenseClaimReturner {
     claimId: string,
     reason: string,
     returnedAt: Date,
+  ): Promise<ExpenseClaim | undefined>;
+}
+
+export interface ExpenseClaimCorrector {
+  correctReturnedClaim(
+    organizationId: OrganizationId,
+    employeePrincipalId: PrincipalId,
+    claimId: string,
+    correction: Omit<CorrectReturnedExpenseClaimInput, 'claimId'>,
+    correctedAt: Date,
   ): Promise<ExpenseClaim | undefined>;
 }
 
