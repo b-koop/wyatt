@@ -4,7 +4,7 @@ Feature: Worker performance; development
 
   # Candidate workflow informed by CIPD's ongoing objectives guidance; not evidence of software behavior. https://www.cipd.org/uk/knowledge/guides/manager-guide-effective-performance-management/
   @important
-  @actor_worker @process_performance @operation_update @evidence_domain_reference @coverage_suggested
+  @actor_worker @process_performance @operation_update @evidence_domain_reference @coverage_suggested @id-talent-002 @accepted
   Scenario: Agree an objective
     Given a worker; their manager is discussing current role expectations
     When they agree an objective with a measure; a review date follows

@@ -4,7 +4,7 @@ import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { talentMigrations } from '@wyatt/talent/migrations';
-import type { LearningCompletion } from '@wyatt/talent';
+import type { LearningCompletion, PerformanceObjective } from '@wyatt/talent';
 import { createWyattApplication, type WyattApplication } from '@wyatt/service';
 
 export class TalentScenario {
@@ -14,13 +14,19 @@ export class TalentScenario {
   private context?: ExecutionContext;
   private created = false;
   private result?: Result<LearningCompletion>;
+  private objectiveResult?: Result<PerformanceObjective>;
 
   readonly learningCompletion = {
     learningReference: 'safety-orientation',
     completionDate: '2026-02-05',
   };
+  readonly performanceObjective = {
+    objective: 'Improve role-specific handoff quality',
+    successMeasure: 'Record 10 complete handoffs by the review date',
+    reviewDate: '2026-09-30',
+  };
 
-  async setUpWorker(): Promise<void> {
+  async setUpWorker(permission = 'talent.learning.completion.record.own'): Promise<void> {
     const ownerUrl = process.env.DATABASE_OWNER_URL;
     const appUrl = process.env.DATABASE_APP_URL;
     if (!ownerUrl || !appUrl) throw new Error('DATABASE_OWNER_URL and DATABASE_APP_URL are required for talent scenarios');
@@ -45,7 +51,7 @@ export class TalentScenario {
       principal: {
         id: randomUUID() as ExecutionContext['principal']['id'],
         kind: 'user',
-        permissions: ['talent.learning.completion.record.own'],
+        permissions: [permission],
       },
       now: new Date('2026-02-06T00:00:00.000Z'),
     };
@@ -58,6 +64,14 @@ export class TalentScenario {
 
   get recordedLearningCompletion(): Result<LearningCompletion> | undefined {
     return this.result;
+  }
+  async recordOwnPerformanceObjective(): Promise<void> {
+    if (!this.wyatt || !this.context) throw new Error('Given steps must establish a worker context first');
+    this.objectiveResult = await this.wyatt.modules.talent.recordOwnPerformanceObjective(this.context, this.performanceObjective);
+  }
+
+  get recordedOwnPerformanceObjective(): Result<PerformanceObjective> | undefined {
+    return this.objectiveResult;
   }
 
   async close(): Promise<void> {

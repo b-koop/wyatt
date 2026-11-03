@@ -14,3 +14,16 @@ export interface LearningCompletion {
   readonly completionDate: string;
   readonly recordedAt: Date;
 }
+
+export interface RecordOwnPerformanceObjectiveInput {
+  readonly objective: string;
+  readonly successMeasure: string;
+  readonly reviewDate: string;
+}
+
+export interface PerformanceObjective extends RecordOwnPerformanceObjectiveInput {
+  readonly id: string;
+  readonly organizationId: OrganizationId;
+  readonly workerPrincipalId: PrincipalId;
+  readonly recordedAt: Date;
+}
