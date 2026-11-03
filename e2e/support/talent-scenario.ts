@@ -16,6 +16,7 @@ export class TalentScenario {
   private result?: Result<LearningCompletion>;
   private objectiveResult?: Result<PerformanceObjective>;
   private reviewResponseResult?: Result<unknown>;
+  private learningAccessBarrierResult?: Result<unknown>;
 
   readonly learningCompletion = {
     learningReference: 'safety-orientation',
@@ -30,6 +31,10 @@ export class TalentScenario {
     reviewReference: 'review-2026-annual-1',
     disputedStatement: 'The project report was submitted after the review date.',
     response: 'The project record shows the report was submitted on the review date.',
+  };
+  readonly learningAccessBarrier = {
+    assignmentReference: 'required-learning-2026-01',
+    accessBarrier: 'The required training video has no captions.',
   };
 
   async setUpWorker(permission = 'talent.learning.completion.record.own'): Promise<void> {
@@ -90,6 +95,18 @@ export class TalentScenario {
 
   get recordedOwnPerformanceReviewResponse(): Result<unknown> | undefined {
     return this.reviewResponseResult;
+  }
+
+  async reportOwnLearningAccessBarrier(): Promise<void> {
+    if (!this.wyatt || !this.context) throw new Error('Given steps must establish a worker context first');
+    this.learningAccessBarrierResult = await this.wyatt.modules.talent.reportOwnLearningAccessBarrier(
+      this.context,
+      this.learningAccessBarrier,
+    );
+  }
+
+  get recordedOwnLearningAccessBarrier(): Result<unknown> | undefined {
+    return this.learningAccessBarrierResult;
   }
 
   async close(): Promise<void> {

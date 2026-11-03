@@ -18,7 +18,7 @@ Feature: Worker performance; development
     Then the review shows the worker's response alongside the disputed statement
 
   # Candidate workflow; no cited source establishes accessible-learning assignment behavior. See the learning accessibility research gap in the legal notes.
-  @actor_worker @process_training @operation_complete @evidence_domain_reference @coverage_suggested
+  @actor_worker @process_training @operation_complete @evidence_domain_reference @coverage_suggested @id-talent-004 @accepted
   Scenario: Report inaccessible assigned learning
     Given required learning is assigned in a format the worker cannot access
     When the worker reports the access barrier

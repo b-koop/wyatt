@@ -48,3 +48,22 @@ Then("the review shows the worker's response alongside the disputed statement", 
     value: talentScenario.performanceReviewResponse,
   });
 });
+
+Given('required learning is assigned in a format the worker cannot access', async ({ talentScenario }) => {
+  await talentScenario.setUpWorker('talent.learning.access_barrier.report.own');
+});
+
+When('the worker reports the access barrier', async ({ talentScenario }) => {
+  await talentScenario.reportOwnLearningAccessBarrier();
+});
+
+Then('the assignment remains visibly unresolved. The worker can see that support is needed', async ({ talentScenario }) => {
+  expect(talentScenario.recordedOwnLearningAccessBarrier).toMatchObject({
+    ok: true,
+    value: {
+      ...talentScenario.learningAccessBarrier,
+      status: 'unresolved',
+      supportNeeded: true,
+    },
+  });
+});

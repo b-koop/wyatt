@@ -1,11 +1,13 @@
 import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
 import type {
+  LearningAccessBarrierReport,
   LearningCompletion,
   PerformanceObjective,
   PerformanceReviewResponse,
   RecordOwnLearningCompletionInput,
   RecordOwnPerformanceObjectiveInput,
   RecordOwnPerformanceReviewResponseInput,
+  ReportOwnLearningAccessBarrierInput,
 } from '../contracts.js';
 
 export interface LearningCompletionRepository {
@@ -33,4 +35,13 @@ export interface PerformanceReviewResponseRepository {
     input: RecordOwnPerformanceReviewResponseInput,
     recordedAt: Date,
   ): Promise<PerformanceReviewResponse>;
+}
+
+export interface LearningAccessBarrierReportRepository {
+  create(
+    organizationId: OrganizationId,
+    workerPrincipalId: PrincipalId,
+    input: ReportOwnLearningAccessBarrierInput,
+    recordedAt: Date,
+  ): Promise<LearningAccessBarrierReport>;
 }

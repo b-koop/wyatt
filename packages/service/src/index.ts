@@ -17,12 +17,14 @@ import { createTimekeepingModule } from '@wyatt/timekeeping';
 import type { OwnSchedule, PublishScheduleInput, PublishedSchedule, RecordWorkedShiftInput, ReviewOwnScheduleInput, WorkedShift } from '@wyatt/timekeeping';
 import { createTalentModule } from '@wyatt/talent';
 import type {
+  LearningAccessBarrierReport,
   LearningCompletion,
   PerformanceObjective,
   PerformanceReviewResponse,
   RecordOwnLearningCompletionInput,
   RecordOwnPerformanceObjectiveInput,
   RecordOwnPerformanceReviewResponseInput,
+  ReportOwnLearningAccessBarrierInput,
 } from '@wyatt/talent';
 import { createWorkforceModule } from '@wyatt/workforce';
 import type {
@@ -146,6 +148,10 @@ export interface WyattApplication extends Wyatt {
       recordOwnPerformanceReviewResponse: PublicOperation<
         PerformanceReviewResponse,
         RecordOwnPerformanceReviewResponseInput
+      >;
+      reportOwnLearningAccessBarrier: PublicOperation<
+        LearningAccessBarrierReport,
+        ReportOwnLearningAccessBarrierInput
       >;
     }>;
   };

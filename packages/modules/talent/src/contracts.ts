@@ -40,3 +40,17 @@ export interface PerformanceReviewResponse extends RecordOwnPerformanceReviewRes
   readonly workerPrincipalId: PrincipalId;
   readonly recordedAt: Date;
 }
+
+export interface ReportOwnLearningAccessBarrierInput {
+  readonly assignmentReference: string;
+  readonly accessBarrier: string;
+}
+
+export interface LearningAccessBarrierReport extends ReportOwnLearningAccessBarrierInput {
+  readonly id: string;
+  readonly organizationId: OrganizationId;
+  readonly workerPrincipalId: PrincipalId;
+  readonly status: 'unresolved';
+  readonly supportNeeded: true;
+  readonly recordedAt: Date;
+}

@@ -1,3 +1,5 @@
+import { reportOwnLearningAccessBarrier } from './application/report-own-learning-access-barrier.ts';
+import { PostgresLearningAccessBarrierReportRepository } from './infrastructure/postgres-learning-access-barrier-report-repository.ts';
 import { recordOwnPerformanceReviewResponse } from './application/record-own-performance-review-response.ts';
 import { PostgresPerformanceReviewResponseRepository } from './infrastructure/postgres-performance-review-response-repository.ts';
 import type { DatabaseTransaction } from '@wyatt/db';
@@ -7,12 +9,14 @@ import { recordOwnPerformanceObjective } from './application/record-own-performa
 import { PostgresPerformanceObjectiveRepository } from './infrastructure/postgres-performance-objective-repository.ts';
 
 export type {
+  LearningAccessBarrierReport,
   LearningCompletion,
   PerformanceObjective,
   PerformanceReviewResponse,
   RecordOwnLearningCompletionInput,
   RecordOwnPerformanceObjectiveInput,
   RecordOwnPerformanceReviewResponseInput,
+  ReportOwnLearningAccessBarrierInput,
 } from './contracts.js';
 
 export function createTalentModule() {
@@ -44,6 +48,15 @@ export function createTalentModule() {
         context,
         input,
         new PostgresPerformanceReviewResponseRepository(uow.transaction as DatabaseTransaction),
+      ),
+      reportOwnLearningAccessBarrier: async (
+        context: Parameters<typeof reportOwnLearningAccessBarrier>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => reportOwnLearningAccessBarrier(
+        context,
+        input,
+        new PostgresLearningAccessBarrierReportRepository(uow.transaction as DatabaseTransaction),
       ),
     },
   } as const;
