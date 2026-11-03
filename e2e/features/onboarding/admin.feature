@@ -16,9 +16,11 @@ Feature: Admin onboarding
     @id-onboarding-004 @accepted @worker_employee @process_work_authorization @operation_verify @condition_country_specific @jurisdiction_us @evidence_government_guidance @coverage_partial
     Scenario: Track the employer's United States Form I-9 review deadline
       # United States federal rule: the employer generally completes the employer review within three business days after the first day; a shorter engagement requires completion by the first day. [USCIS Form I-9 instructions](https://www.uscis.gov/sites/default/files/document/forms/i-9instr.pdf)
-      Given an employee has started work in the United States where Form I-9 applies
+      Given an employee began work in the United States on Monday, February 2, 2026, where Form I-9 applies
+      And the employee is expected to work through Friday, February 6, 2026
+      And the employer has not completed Section 2
       When an authorized administrator reviews the employer's verification status
-      Then the administrator can identify the applicable completion deadline or unresolved review step
+      Then the administrator can identify a pending Section 2 review due by Thursday, February 5, 2026
       # Legal scope: federal Form I-9 timing only; other requirements or exceptions need separate review.
 
     @worker_employee @process_workforce_record @operation_update @condition_effective_date @coverage_suggested

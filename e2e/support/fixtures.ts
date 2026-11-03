@@ -6,8 +6,8 @@ import { AuthScenario } from "./auth-scenario";
 import { OrganizationInvitationExpiryScenario } from "./organization-invitation-expiry-scenario";
 import { ContractingBusinessIdentityScenario } from "./contracting-business-identity-scenario";
 import { ContractorInvitationScenario } from "./contractor-invitation-scenario";
+import { FormI9ReviewScenario } from "./form-i9-review-scenario";
 import { RecruitingScenario } from "./recruiting-scenario";
-
 type Fixtures = {
   appShell: AppShell;
   workforceScenario: WorkforceScenario;
@@ -16,7 +16,7 @@ type Fixtures = {
   organizationInvitationExpiryScenario: OrganizationInvitationExpiryScenario;
   contractingBusinessIdentityScenario: ContractingBusinessIdentityScenario;
   contractorInvitationScenario: ContractorInvitationScenario;
-  recruitingScenario: RecruitingScenario;
+  formI9ReviewScenario: FormI9ReviewScenario;
   scenarioTitle: string;
 };
 
@@ -45,6 +45,14 @@ export const test = base.extend<Fixtures>({
   },
   contractorInvitationScenario: async ({}, use) => {
     const scenario = new ContractorInvitationScenario();
+    try {
+      await use(scenario);
+    } finally {
+      await scenario.close();
+    }
+  },
+  formI9ReviewScenario: async ({}, use) => {
+    const scenario = new FormI9ReviewScenario();
     try {
       await use(scenario);
     } finally {

@@ -1,5 +1,31 @@
 import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
 
+
+export const RECORD_EMPLOYEE_I9_REVIEW_PERMISSION = 'onboarding.employee_i9_review.record';
+export const READ_EMPLOYEE_I9_REVIEW_PERMISSION = 'onboarding.employee_i9_review.read';
+
+export interface RecordEmployeeI9ReviewInput {
+  readonly employeeProfileId: string;
+  readonly formI9Applies: boolean | null;
+  readonly firstWorkDate: string | null;
+  readonly expectedLastWorkDate: string | null;
+  readonly section2Status: 'pending' | 'complete' | 'unknown';
+  readonly section2CompletedAt: string | null;
+}
+
+export interface GetEmployeeI9ReviewInput {
+  readonly employeeProfileId: string;
+}
+
+export type EmployeeI9ReviewStatus =
+  | { readonly status: 'not_applicable'; readonly employeeProfileId: string }
+  | { readonly status: 'complete'; readonly employeeProfileId: string; readonly completedAt: string }
+  | { readonly status: 'pending'; readonly employeeProfileId: string; readonly section2Deadline: string }
+  | { readonly status: 'unresolved'; readonly employeeProfileId: string; readonly missing: readonly string[] };
+
+export interface RecordEmployeeI9ReviewOutput {
+  readonly employeeProfileId: string;
+}
 export interface RecordContractingBusinessIdentityInput {
   readonly legalName: string;
   readonly businessAddress: string;

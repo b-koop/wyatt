@@ -8,7 +8,10 @@ import { issueContractorInvitation } from './application/issue-contractor-invita
 import { resendContractorInvitation } from './application/resend-contractor-invitation.ts';
 import { redeemContractorInvitation } from './application/redeem-contractor-invitation.ts';
 import { PREPARE_CONTRACTOR_ONBOARDING_PERMISSION, prepareContractorOnboarding } from './application/prepare-contractor-onboarding.ts';
+import { getFormI9Review, recordFormI9Review } from './application/form-i9-review.ts';
+import { PostgresEmployeeI9ReviewRepository } from './infrastructure/postgres-employee-i9-review-repository.ts';
 export { PREPARE_CONTRACTOR_ONBOARDING_PERMISSION, prepareContractorOnboarding };
+export { READ_EMPLOYEE_I9_REVIEW_PERMISSION, RECORD_EMPLOYEE_I9_REVIEW_PERMISSION } from './contracts.ts';
 export type {
   ContractorInvitation,
   ContractorInvitationIssuedEvent,
@@ -17,6 +20,12 @@ export type {
   IssueContractorInvitationInput,
   ContractingBusinessIdentity,
   RecordContractingBusinessIdentityInput,
+} from './contracts.ts';
+export type {
+  EmployeeI9ReviewStatus,
+  GetEmployeeI9ReviewInput,
+  RecordEmployeeI9ReviewInput,
+  RecordEmployeeI9ReviewOutput,
 } from './contracts.ts';
 export type { ContractorInvitationExpiryReader, WorkspaceAdministratorReader } from './application/ports.ts';
 export interface SensitiveInformationRequirement {
@@ -105,6 +114,10 @@ export function createOnboardingModule(options: OnboardingModuleOptions) {
           eventPublisher: { publish: (event) => uow.outbox!(event) },
         });
       },
+      recordFormI9Review: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        recordFormI9Review(context, input, new PostgresEmployeeI9ReviewRepository(uow.transaction as DatabaseTransaction)),
+      getFormI9Review: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getFormI9Review(context, input, new PostgresEmployeeI9ReviewRepository(uow.transaction as DatabaseTransaction)),
     },
   };
 }

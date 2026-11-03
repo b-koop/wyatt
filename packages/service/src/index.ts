@@ -6,7 +6,7 @@ import { withOrganization, type Database, type DatabaseTransaction } from '@wyat
 import { createOrganizationModule } from '@wyatt/organization';
 import type { ConfigureContractorInvitationExpiryInput, ContractorInvitationExpiry, CreateWorkspaceInput, Workspace } from '@wyatt/organization/contracts';
 import { createOnboardingModule } from '@wyatt/onboarding';
-import type { ContractingBusinessIdentity, IssueContractorInvitationInput, ContractorInvitation, ContractorInvitationRedemption, RecordContractingBusinessIdentityInput, WorkspaceAdministratorReader, ContractorInvitationExpiryReader } from '@wyatt/onboarding';
+import type { ContractingBusinessIdentity, IssueContractorInvitationInput, ContractorInvitation, ContractorInvitationRedemption, RecordContractingBusinessIdentityInput, WorkspaceAdministratorReader, ContractorInvitationExpiryReader, EmployeeI9ReviewStatus, GetEmployeeI9ReviewInput, RecordEmployeeI9ReviewInput, RecordEmployeeI9ReviewOutput } from '@wyatt/onboarding';
 import { createRecruitingModule } from '@wyatt/recruiting';
 import type { ApprovedRequisitionInput, AssessmentDecision, AssessmentDecisionInput, PublicationInput, PublishedVacancy, Requisition, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
 
@@ -54,6 +54,8 @@ export interface WyattApplication extends Wyatt {
       issueContractorInvitation: PublicOperation<ContractorInvitation, IssueContractorInvitationInput>;
       resendContractorInvitation: PublicOperation<ContractorInvitation, { readonly invitationId: string }>;
       redeemContractorInvitation: PublicOperation<ContractorInvitationRedemption, { readonly token: string }>;
+      recordFormI9Review: PublicOperation<RecordEmployeeI9ReviewOutput, RecordEmployeeI9ReviewInput>;
+      getFormI9Review: PublicOperation<EmployeeI9ReviewStatus, GetEmployeeI9ReviewInput>;
     }>;
     readonly access: Readonly<{
       getContractorMembership: PublicOperation<ContractorMembership>;

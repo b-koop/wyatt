@@ -4,6 +4,7 @@ import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { onboardingMigrations } from '@wyatt/onboarding/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
+import { workforceMigrations } from '@wyatt/workforce';
 import { createWyattApplication, type WyattApplication } from '@wyatt/service';
 
 export class ContractingBusinessIdentityScenario {
@@ -21,6 +22,7 @@ export class ContractingBusinessIdentityScenario {
       throw new Error('DATABASE_OWNER_URL and DATABASE_APP_URL are required for contracting business identity scenarios');
     }
     await migrateModule(ownerUrl, 'organization', organizationMigrations);
+    await migrateModule(ownerUrl, 'workforce', workforceMigrations);
     await migrateModule(ownerUrl, 'onboarding', onboardingMigrations);
     this.ownerDatabase = createDatabase(ownerUrl);
     this.database = createDatabase(appUrl);

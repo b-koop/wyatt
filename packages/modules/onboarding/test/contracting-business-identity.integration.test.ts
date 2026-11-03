@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import { migrateModule } from '@wyatt/db/migrate';
 import { onboardingMigrations } from '../src/migrations.js';
 import { organizationMigrations } from '@wyatt/organization/migrations';
+import { workforceMigrations } from '@wyatt/workforce';
 
 function requiredDatabaseUrl(name: string): string {
   const value = process.env[name];
@@ -17,6 +18,7 @@ const appUrl = requiredDatabaseUrl('DATABASE_APP_URL');
 
 test('Postgres stores contracting business identity only within the active organization', async () => {
   await migrateModule(ownerUrl, 'organization', organizationMigrations);
+  await migrateModule(ownerUrl, 'workforce', workforceMigrations);
   await migrateModule(ownerUrl, 'onboarding', onboardingMigrations);
   const owner = new Pool({ connectionString: ownerUrl });
   const app = new Pool({ connectionString: appUrl });

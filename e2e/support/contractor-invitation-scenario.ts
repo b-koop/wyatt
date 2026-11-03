@@ -6,6 +6,7 @@ import type { ExecutionContext, Result } from '@wyatt/kernel';
 import type { ContractorInvitation } from '@wyatt/onboarding';
 import { onboardingMigrations } from '@wyatt/onboarding/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
+import { workforceMigrations } from '@wyatt/workforce';
 import { createWyattApplication, type WyattApplication } from '@wyatt/service';
 import { handlers } from '../../apps/worker/src/handlers.js';
 import { runWorker } from '../../apps/worker/src/main.js';
@@ -40,6 +41,7 @@ export class ContractorInvitationScenario {
     }
     await migrateModule(ownerUrl, 'organization', organizationMigrations);
     await migrateModule(ownerUrl, 'access', accessMigrations);
+    await migrateModule(ownerUrl, 'workforce', workforceMigrations);
     await migrateModule(ownerUrl, 'onboarding', onboardingMigrations);
     this.ownerDatabase = createDatabase(ownerUrl);
     this.database = createDatabase(appUrl);

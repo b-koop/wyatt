@@ -13,6 +13,23 @@ export interface ContractingBusinessIdentityRepository {
   save(record: ContractingBusinessIdentityRecord): Promise<ContractingBusinessIdentityRecord>;
 }
 
+export interface EmployeeI9ReviewRecord {
+  readonly organizationId: OrganizationId;
+  readonly employeeProfileId: string;
+  readonly formI9Applies: boolean | null;
+  readonly firstWorkDate: string | null;
+  readonly expectedLastWorkDate: string | null;
+  readonly section2Status: 'pending' | 'complete' | 'unknown';
+  readonly section2CompletedAt: string | null;
+  readonly recordedByPrincipalId: PrincipalId;
+  readonly recordedAt: Date;
+}
+
+export interface EmployeeI9ReviewRepository {
+  save(record: EmployeeI9ReviewRecord): Promise<EmployeeI9ReviewRecord>;
+  get(organizationId: OrganizationId, employeeProfileId: string): Promise<EmployeeI9ReviewRecord | undefined>;
+}
+
 export interface WorkspaceAdministratorReader {
   isInitialAdministrator(context: ExecutionContext, transaction: unknown): Promise<boolean>;
 }
