@@ -22,6 +22,12 @@ import type { EmployeeProfileReader } from '../application/get-employee-profile.
 import type { EmployeeOwnProfileReader } from '../application/get-own-employee-profile.js';
 import type { EmployeeAssignmentRepository } from '../application/employee-assignment.js';
 import type { EmployeeCorrectionRepository } from '../application/employee-correction.js';
+import type {
+  EmployeeProfileCorrectionRequestRecord,
+  EmployeeProfileCorrectionRequestRepository,
+  EmployeeProfileCorrectionRequestReview,
+  SubmitEmployeeProfileCorrectionRequestInput,
+} from '../application/employee-profile-correction-request.js';
 
 interface EmployeeProfileRow extends Record<string, unknown> {
   readonly id: string;
@@ -33,6 +39,30 @@ interface EmployeeProfileRow extends Record<string, unknown> {
   readonly engagementCategory: string;
   readonly occupation: string;
   readonly jobTitle: string;
+}
+
+interface EmployeeProfileCorrectionRequestRow extends Record<string, unknown> {
+  readonly id: string;
+  readonly organizationId: string;
+  readonly profileId: string;
+  readonly employeePrincipalId: string;
+  readonly field: EmployeeProfileCorrectionRequestRecord['field'];
+  readonly proposedValue: string;
+  readonly status: 'pending';
+  readonly submittedAt: Date | string;
+}
+
+interface EmployeeProfileCorrectionRequestReviewRow extends Record<string, unknown> {
+  readonly requestId: string;
+  readonly profileId: string;
+  readonly field: EmployeeProfileCorrectionRequestReview['field'];
+  readonly proposedValue: string;
+  readonly status: 'pending';
+  readonly submittedAt: Date | string;
+}
+
+function asDate(value: Date | string): Date {
+  return value instanceof Date ? value : new Date(value);
 }
 
 interface EmployeeAssignmentHistoryRow extends Record<string, unknown> {
@@ -73,6 +103,7 @@ export class PostgresEmployeeProfileRepository implements
   EmployeeProfileRepository,
   EmployeeProfileReader,
   EmployeeOwnProfileReader,
+  EmployeeProfileCorrectionRequestRepository,
   EmployeeAssignmentRepository,
   EmployeeCorrectionRepository,
   EmployeeRetentionReviewRepository,
@@ -142,6 +173,45 @@ export class PostgresEmployeeProfileRepository implements
     `);
     const profileId = linkedProfile.rows[0]?.profileId;
     return profileId ? this.get(organizationId, profileId, asOf) : undefined;
+  }
+
+  async submitRequest(
+    organizationId: EmployeeProfileCorrectionRequestRecord['organizationId'],
+    profile: EmployeeProfile,
+    employeePrincipalId: EmployeeProfileCorrectionRequestRecord['employeePrincipalId'],
+    input: SubmitEmployeeProfileCorrectionRequestInput,
+    submittedAt: Date,
+  ): Promise<EmployeeProfileCorrectionRequestRecord> {
+    const result = await this.transaction.execute<EmployeeProfileCorrectionRequestRow>(sql`
+      INSERT INTO workforce.employee_profile_correction_requests (
+        organization_id, employee_profile_id, employee_principal_id, field, proposed_value, submitted_at
+      )
+      VALUES (
+        ${organizationId}, ${profile.id}, ${employeePrincipalId}, ${input.field}, ${input.proposedValue}, ${submittedAt}
+      )
+      RETURNING
+        id, organization_id AS "organizationId", employee_profile_id AS "profileId",
+        employee_principal_id AS "employeePrincipalId", field, proposed_value AS "proposedValue",
+        status, submitted_at AS "submittedAt"
+    `);
+    const request = result.rows[0];
+    if (!request) throw new Error('Employee profile correction request insert returned no row');
+    return { ...request, submittedAt: asDate(request.submittedAt) };
+  }
+
+  async listPendingRequests(
+    organizationId: EmployeeProfileCorrectionRequestRecord['organizationId'],
+    profileId: string,
+  ): Promise<readonly EmployeeProfileCorrectionRequestReview[]> {
+    const result = await this.transaction.execute<EmployeeProfileCorrectionRequestReviewRow>(sql`
+      SELECT
+        id AS "requestId", employee_profile_id AS "profileId", field,
+        proposed_value AS "proposedValue", status, submitted_at AS "submittedAt"
+      FROM workforce.employee_profile_correction_requests
+      WHERE organization_id = ${organizationId} AND employee_profile_id = ${profileId} AND status = 'pending'
+      ORDER BY submitted_at, id
+    `);
+    return result.rows.map((request) => ({ ...request, submittedAt: asDate(request.submittedAt) }));
   }
 
   async update(organizationId: string, input: UpdateEmployeeProfileAssignmentInput): Promise<EmployeeProfile | undefined> {

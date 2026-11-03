@@ -10,7 +10,16 @@ import type { ContractingBusinessIdentity, IssueContractorInvitationInput, Contr
 import { createRecruitingModule } from '@wyatt/recruiting';
 import type { ApprovedRequisitionInput, AssessmentDecision, AssessmentDecisionInput, PublicationInput, PublishedVacancy, Requisition, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
 import { createWorkforceModule } from '@wyatt/workforce';
-import type { CreateEmployeeProfileInput, EmployeeProfile, EmployeeProfileAccountLink, EmployeeSelfProfile, LinkEmployeeProfileAccountInput } from '@wyatt/workforce';
+import type {
+  CreateEmployeeProfileInput,
+  EmployeeProfile,
+  EmployeeProfileAccountLink,
+  EmployeeProfileCorrectionRequestReview,
+  EmployeeProfileCorrectionRequestSubmission,
+  EmployeeSelfProfile,
+  LinkEmployeeProfileAccountInput,
+  SubmitEmployeeProfileCorrectionRequestInput,
+} from '@wyatt/workforce';
 
 import { sql } from 'drizzle-orm';
 export interface UnitOfWork {
@@ -74,6 +83,14 @@ export interface WyattApplication extends Wyatt {
       createEmployeeProfile: PublicOperation<EmployeeProfile, CreateEmployeeProfileInput>;
       linkEmployeeProfileAccount: PublicOperation<EmployeeProfileAccountLink, LinkEmployeeProfileAccountInput>;
       getOwnEmployeeProfile: PublicOperation<EmployeeSelfProfile>;
+      submitEmployeeProfileCorrectionRequest: PublicOperation<
+        EmployeeProfileCorrectionRequestSubmission,
+        SubmitEmployeeProfileCorrectionRequestInput
+      >;
+      listPendingEmployeeProfileCorrectionRequests: PublicOperation<
+        readonly EmployeeProfileCorrectionRequestReview[],
+        { readonly profileId: string }
+      >;
     }>;
   };
   readonly bootstrap: Wyatt['bootstrap'] & {

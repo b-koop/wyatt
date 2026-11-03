@@ -62,6 +62,10 @@ export class WorkforceScenario {
       jobTitle: this.employeeProfileDetails.jobTitle,
     },
   };
+  readonly employeeCorrectionRequestDetails = {
+    field: 'occupation' as const,
+    proposedValue: 'Human Resources Consultant',
+  };
   readonly conflictingDetails = {
     existingValues: {
       managerId: this.employeeProfileDetails.managerId,
@@ -85,6 +89,8 @@ export class WorkforceScenario {
   private targetEmployeePrincipalId?: ExecutionContext['principal']['id'];
   private employeeAccountLinkCommandResult?: Result<unknown>;
   private employeeOwnProfileCommandResult?: Result<unknown>;
+  private employeeRecordOwnerContext?: ExecutionContext;
+  private ownProfileCorrectionRequestCommandResult?: Result<unknown>;
   private restrictedEmployeeProfileCommandResult?: Result<unknown>;
   private assignmentUpdateCommandResult?: Result<unknown>;
   readonly retentionReviewInput = {
@@ -496,6 +502,7 @@ export class WorkforceScenario {
     if (!administratorContext || !this.targetEmployeePrincipalId) {
       throw new Error('Given step must create and link the employee profile first');
     }
+    this.employeeRecordOwnerContext = administratorContext;
     await this.linkEmployeeAccountToProfile();
     if (!this.employeeAccountLinkCommandResult?.ok) {
       throw new Error('Given step must link the employee account before self-profile review');
@@ -517,6 +524,43 @@ export class WorkforceScenario {
 
   get employeeOwnProfileResult(): Result<unknown> | undefined {
     return this.employeeOwnProfileCommandResult;
+  }
+
+  async prepareOwnProfileCorrectionRequest(): Promise<void> {
+    await this.prepareOwnEmployeeProfile();
+  }
+
+  async submitOwnProfileCorrectionRequest(): Promise<void> {
+    if (!this.wyatt || !this.context) {
+      throw new Error('Given step must link the employee account before submitting a correction request');
+    }
+    this.ownProfileCorrectionRequestCommandResult = await this.wyatt.modules.workforce.submitEmployeeProfileCorrectionRequest(
+      this.context,
+      this.employeeCorrectionRequestDetails,
+    );
+  }
+
+  async pendingOwnProfileCorrectionRequestsForRecordOwner(): Promise<Result<unknown>> {
+    if (!this.wyatt || !this.employeeRecordOwnerContext || !this.employeeProfileValue) {
+      throw new Error('Given step must create an employee profile and record-owner context first');
+    }
+    const reviewerContext: ExecutionContext = {
+      ...this.employeeRecordOwnerContext,
+      principal: {
+        ...this.employeeRecordOwnerContext.principal,
+        permissions: [
+          ...this.employeeRecordOwnerContext.principal.permissions,
+          CORRECT_EMPLOYEE_PROFILE_PERMISSION,
+        ],
+      },
+    };
+    return this.wyatt.modules.workforce.listPendingEmployeeProfileCorrectionRequests(reviewerContext, {
+      profileId: this.employeeProfileValue.id,
+    });
+  }
+
+  get ownProfileCorrectionRequestResult(): Result<unknown> | undefined {
+    return this.ownProfileCorrectionRequestCommandResult;
   }
 
   async preparePossibleDuplicateProfile(): Promise<void> {
@@ -576,6 +620,7 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.employee_profile_conflicts WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.future_employee_assignments WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profile_account_links WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_profile_correction_requests WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profiles WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.positions WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.organization_units WHERE organization_id=$1', [context.organizationId]);

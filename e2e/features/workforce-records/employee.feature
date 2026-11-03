@@ -12,7 +12,7 @@ Feature: Employee workforce records
 
   # GDPR Articles 15–16 support rights to access or rectify personal data in scope; the controller determines rights applicability, while circumstances shape the process.
   # https://eur-lex.europa.eu/eli/reg/2016/679/oj
-  @actor_worker @process_workforce_record @operation_amend @jurisdiction_unknown @condition_country_specific @evidence_regulation @coverage_partial
+  @id-workforce-013 @accepted @actor_worker @process_workforce_record @operation_amend @jurisdiction_unknown @condition_country_specific @evidence_regulation @coverage_partial
   Scenario: Ask to correct an inaccurate profile detail
     Given an employee believes a personal detail in the workforce profile is inaccurate
     When the employee submits a correction request with the accurate detail

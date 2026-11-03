@@ -117,6 +117,33 @@ Then("internal profile and manager identifiers are not disclosed", async ({ work
     "workLocation",
   ]);
 });
+
+Given("an employee believes a personal detail in the workforce profile is inaccurate", async ({ workforceScenario }) => {
+  await workforceScenario.prepareOwnProfileCorrectionRequest();
+});
+
+When("the employee submits a correction request with the accurate detail", async ({ workforceScenario }) => {
+  await workforceScenario.submitOwnProfileCorrectionRequest();
+});
+
+Then("the request is available for review by an authorized record owner; the employee can see that it is awaiting a decision.", async ({ workforceScenario }) => {
+  expect(workforceScenario.ownProfileCorrectionRequestResult).toMatchObject({
+    ok: true,
+    value: {
+      field: "occupation",
+      proposedValue: "Human Resources Consultant",
+      status: "pending",
+    },
+  });
+  expect(await workforceScenario.pendingOwnProfileCorrectionRequestsForRecordOwner()).toMatchObject({
+    ok: true,
+    value: [{
+      field: "occupation",
+      proposedValue: "Human Resources Consultant",
+      status: "pending",
+    }],
+  });
+});
 Given("an approved contractor engagement identifies the responsible organization along with work details", async ({ workforceScenario }) => {
   await workforceScenario.confirmContractorEngagementDetails();
 });
