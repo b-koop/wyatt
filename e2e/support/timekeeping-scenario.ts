@@ -14,6 +14,7 @@ export class TimekeepingScenario {
   private wyatt?: WyattApplication;
   private context?: ExecutionContext;
   private reviewerContext?: ExecutionContext;
+  private correctionApproval?: Result<unknown>;
   private correctionReviewedByApprover?: Result<unknown>;
   private created = false;
   private recorded?: Result<unknown>;
@@ -166,7 +167,7 @@ export class TimekeepingScenario {
       principal: {
         id: randomUUID() as ExecutionContext['principal']['id'],
         kind: 'user',
-        permissions: ['timekeeping.shift.correction.review'],
+        permissions: ['timekeeping.shift.correction.review', 'timekeeping.shift.correction.approve'],
       },
     };
   }
@@ -183,8 +184,39 @@ export class TimekeepingScenario {
     );
   }
 
+  async approvePendingCorrectionAsApprover(): Promise<void> {
+    if (!this.wyatt || !this.reviewerContext || !this.correctionRequest?.ok) {
+      throw new Error('Given steps must create a pending time correction and authorized approver first');
+    }
+    const request = this.correctionRequest.value as { readonly id?: unknown };
+    if (typeof request.id !== 'string') throw new Error('The correction request must have an identifier');
+    this.correctionApproval = await this.wyatt.modules.timekeeping.approveWorkedShiftCorrection(
+      this.reviewerContext,
+      { correctionRequestId: request.id },
+    );
+  }
+
+  async reviewApprovedCorrectionAsEmployee(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.correctionRequest?.ok) {
+      throw new Error('Given steps must establish an employee and approved correction first');
+    }
+    const request = this.correctionRequest.value as { readonly id?: unknown };
+    if (typeof request.id !== 'string') throw new Error('The correction request must have an identifier');
+    this.correctionReview = await this.wyatt.modules.timekeeping.getOwnWorkedShiftCorrection(this.context, {
+      correctionRequestId: request.id,
+    });
+  }
+
   get reviewedCorrectionAsApprover(): Result<unknown> | undefined {
     return this.correctionReviewedByApprover;
+  }
+
+  get correctionApprovalResult(): Result<unknown> | undefined {
+    return this.correctionApproval;
+  }
+
+  get approvedCorrectionForEmployee(): Result<unknown> | undefined {
+    return this.correctionReview;
   }
 
   async reviewShiftCorrection(): Promise<void> {

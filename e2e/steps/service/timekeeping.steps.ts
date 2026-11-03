@@ -79,6 +79,27 @@ Then('the approver can see the submitted shift, proposed values, employee reason
   });
 });
 
+When('an authorized approver approves the pending correction', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.approvePendingCorrectionAsApprover();
+});
+
+Then('the employee can see the approved replacement values and original shift in correction history', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.reviewApprovedCorrectionAsEmployee();
+  expect(timekeepingScenario.correctionApprovalResult).toMatchObject({ ok: true });
+  expect(timekeepingScenario.approvedCorrectionForEmployee).toMatchObject({
+    ok: true,
+    value: {
+      status: 'approved',
+      submittedShift: { ...timekeepingScenario.shift, status: 'submitted' },
+      proposedShift: timekeepingScenario.correctedShift,
+      decisionHistory: [
+        expect.objectContaining({ eventType: 'requested', status: 'pending', reason: timekeepingScenario.correctionReason }),
+        expect.objectContaining({ eventType: 'approved', status: 'approved' }),
+      ],
+    },
+  });
+});
+
 Given('an employee has an assigned schedule', async ({ timekeepingScenario }) => {
   await timekeepingScenario.setUpEmployeeWithAssignedSchedule();
 });

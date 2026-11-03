@@ -29,6 +29,7 @@ import { createTimekeepingModule } from '@wyatt/timekeeping';
 import type {
   GetOwnWorkedShiftCorrectionInput,
   GetPendingWorkedShiftCorrectionInput,
+  ApproveWorkedShiftCorrectionInput,
   OwnSchedule,
   OwnWorkedShiftCorrection,
   PublishScheduleInput,
@@ -180,6 +181,10 @@ export interface WyattApplication extends Wyatt {
       getPendingWorkedShiftCorrection: PublicOperation<
         OwnWorkedShiftCorrection,
         GetPendingWorkedShiftCorrectionInput
+      >;
+      approveWorkedShiftCorrection: PublicOperation<
+        OwnWorkedShiftCorrection,
+        ApproveWorkedShiftCorrectionInput
       >;
     }>;
     readonly talent: Readonly<{

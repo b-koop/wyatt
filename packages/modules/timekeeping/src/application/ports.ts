@@ -40,8 +40,27 @@ export interface PendingWorkedShiftCorrectionReader {
   ): Promise<OwnWorkedShiftCorrection | undefined>;
 }
 
+export type ApproveWorkedShiftCorrectionOutcome =
+  | { readonly kind: 'approved'; readonly correction: OwnWorkedShiftCorrection }
+  | { readonly kind: 'not_found' }
+  | { readonly kind: 'conflict' }
+  | { readonly kind: 'forbidden' };
+
+export interface WorkedShiftCorrectionApprover {
+  approveCorrection(
+    organizationId: OrganizationId,
+    reviewerPrincipalId: PrincipalId,
+    correctionRequestId: string,
+    approvedAt: Date,
+  ): Promise<ApproveWorkedShiftCorrectionOutcome>;
+}
+
 export interface WorkedShiftCorrectionRepository
-  extends WorkedShiftCorrectionRequester, WorkedShiftCorrectionReader, PendingWorkedShiftCorrectionReader {}
+  extends
+    WorkedShiftCorrectionRequester,
+    WorkedShiftCorrectionReader,
+    PendingWorkedShiftCorrectionReader,
+    WorkedShiftCorrectionApprover {}
 
 
 export interface WorkedShiftRepository {

@@ -33,6 +33,13 @@ Feature: Administrator scheduling, attendance, pay preparation
     Then the approver can see the submitted shift, proposed values, employee reason, and request history
     # Review exposes the request; approval and decline are separate decisions.
 
+  @actor_approver @process_approval @process_timekeeping @operation_approve @platform_generic @coverage_partial @id-timekeeping-006 @accepted
+  Scenario: Approve a pending time correction
+    Given an employee has requested a correction to a submitted time record
+    When an authorized approver approves the pending correction
+    Then the employee can see the approved replacement values and original shift in correction history
+    # Approval records the correction decision; payroll processing remains separate.
+
   # This generic correction proposal is not a legal requirement. [U.S. DOL Fact Sheet 21](https://www.dol.gov/agencies/whd/fact-sheets/21-flsa-recordkeeping)
   @actor_approver @process_approval @process_timekeeping @operation_reject @platform_generic @coverage_suggested
   Scenario: Decline an incorrect time record

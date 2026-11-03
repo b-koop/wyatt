@@ -68,6 +68,10 @@ export interface GetPendingWorkedShiftCorrectionInput {
   readonly correctionRequestId: string;
 }
 
+export interface ApproveWorkedShiftCorrectionInput {
+  readonly correctionRequestId: string;
+}
+
 export type WorkedShiftCorrectionStatus = 'pending' | 'approved' | 'declined';
 
 export type WorkedShiftCorrectionEventType = 'requested' | 'approved' | 'declined';

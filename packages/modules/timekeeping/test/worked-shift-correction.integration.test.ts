@@ -12,7 +12,7 @@ const ownerUrl = process.env.DATABASE_OWNER_URL;
 const appUrl = process.env.DATABASE_APP_URL;
 if (!ownerUrl || !appUrl) throw new Error('DATABASE_OWNER_URL and DATABASE_APP_URL are required for timekeeping correction integration tests');
 
-test('employees and authorized approvers review a pending correction without changing the submitted record or crossing organization boundaries', async () => {
+test('employees and authorized approvers review and approve a pending correction without changing the submitted record or crossing organization boundaries', async () => {
   await migrateModule(ownerUrl, 'organization', organizationMigrations);
   await migrateModule(ownerUrl, 'timekeeping', timekeepingMigrations);
   const owner = createDatabase(ownerUrl);
@@ -44,6 +44,7 @@ test('employees and authorized approvers review a pending correction without cha
           'timekeeping.shift.record',
           'timekeeping.shift.correction.request.own',
           'timekeeping.shift.correction.read.own',
+          'timekeeping.shift.correction.approve',
         ],
       },
       now,
@@ -98,7 +99,7 @@ test('employees and authorized approvers review a pending correction without cha
       principal: {
         id: 'approver-a' as ExecutionContext['principal']['id'],
         kind: 'user',
-        permissions: ['timekeeping.shift.correction.review'],
+        permissions: ['timekeeping.shift.correction.review', 'timekeeping.shift.correction.approve'],
       },
     };
     const reviewedByApprover = await wyatt.modules.timekeeping.getPendingWorkedShiftCorrection(
@@ -126,6 +127,40 @@ test('employees and authorized approvers review a pending correction without cha
       correctionRequestId: request.value.id,
     });
     assert.deepEqual(visibleCorrection, request);
+
+    const selfApproval = await wyatt.modules.timekeeping.approveWorkedShiftCorrection(employeeContext, {
+      correctionRequestId: request.value.id,
+    });
+    assert.deepEqual(selfApproval, { ok: false, error: { code: 'forbidden' } });
+
+    const crossOrganizationApproval = await wyatt.modules.timekeeping.approveWorkedShiftCorrection({
+      ...reviewerContext,
+      organizationId: organizationB,
+    }, { correctionRequestId: request.value.id });
+    assert.deepEqual(crossOrganizationApproval, { ok: false, error: { code: 'not_found' } });
+
+    const approved = await wyatt.modules.timekeeping.approveWorkedShiftCorrection(
+      reviewerContext,
+      { correctionRequestId: request.value.id },
+    );
+    assert.equal(approved.ok, true);
+    if (!approved.ok) return;
+    assert.equal(approved.value.status, 'approved');
+    assert.deepEqual(approved.value.submittedShift, request.value.submittedShift);
+    assert.equal(approved.value.reason, request.value.reason);
+    assert.deepEqual(approved.value.decisionHistory.map(({ eventType }) => eventType), ['requested', 'approved']);
+    assert.equal(approved.value.decisionHistory[1]?.status, 'approved');
+
+    const visibleApprovedCorrection = await wyatt.modules.timekeeping.getOwnWorkedShiftCorrection(employeeContext, {
+      correctionRequestId: request.value.id,
+    });
+    assert.deepEqual(visibleApprovedCorrection, approved);
+
+    const repeatedApproval = await wyatt.modules.timekeeping.approveWorkedShiftCorrection(
+      reviewerContext,
+      { correctionRequestId: request.value.id },
+    );
+    assert.deepEqual(repeatedApproval, { ok: false, error: { code: 'conflict' } });
 
     const otherEmployee = await wyatt.modules.timekeeping.getOwnWorkedShiftCorrection({
       ...employeeContext,
@@ -165,27 +200,6 @@ test('employees and authorized approvers review a pending correction without cha
     const unscopedCorrections = await app.pool.query('SELECT event_id FROM timekeeping.worked_shift_correction_history');
     assert.equal(unscopedCorrections.rowCount, 0);
 
-    await withOrganization(owner, { organizationId: organizationA }, async (_transaction, client) => {
-      await client.query(
-        `INSERT INTO timekeeping.worked_shift_correction_history (
-          organization_id, correction_request_id, event_id, worked_shift_id, event_sequence,
-          employee_principal_id, actor_principal_id, event_type, status,
-          proposed_started_at, proposed_ended_at, proposed_unpaid_break_minutes, reason, recorded_at
-        ) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 2, $5, $6, 'approved', 'approved', $7, $8, $9, NULL, $10)`,
-        [
-          organizationA,
-          request.value.id,
-          randomUUID(),
-          submitted.value.id,
-          employeeContext.principal.id,
-          reviewerContext.principal.id,
-          '2026-01-14T08:45:00.000Z',
-          '2026-01-14T17:45:00.000Z',
-          45,
-          new Date('2026-01-15T00:01:00.000Z'),
-        ],
-      );
-    });
     const decidedCorrection = await wyatt.modules.timekeeping.getPendingWorkedShiftCorrection(
       reviewerContext,
       { correctionRequestId: request.value.id },

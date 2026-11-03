@@ -8,7 +8,11 @@ import type {
   WorkedShiftCorrectionEventType,
   WorkedShiftCorrectionStatus,
 } from '../contracts.js';
-import type { CreateWorkedShiftCorrectionOutcome, WorkedShiftCorrectionRepository } from '../application/ports.js';
+import type {
+  ApproveWorkedShiftCorrectionOutcome,
+  CreateWorkedShiftCorrectionOutcome,
+  WorkedShiftCorrectionRepository,
+} from '../application/ports.js';
 
 export class PostgresWorkedShiftCorrectionRepository implements WorkedShiftCorrectionRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
@@ -80,6 +84,53 @@ export class PostgresWorkedShiftCorrectionRepository implements WorkedShiftCorre
   ): Promise<OwnWorkedShiftCorrection | undefined> {
     const correction = await this.findCorrection(organizationId, correctionRequestId);
     return correction?.status === 'pending' ? correction : undefined;
+  }
+
+  async approveCorrection(
+    organizationId: OrganizationId,
+    reviewerPrincipalId: PrincipalId,
+    correctionRequestId: string,
+    approvedAt: Date,
+  ): Promise<ApproveWorkedShiftCorrectionOutcome> {
+    await this.transaction.execute(sql`
+      SELECT pg_advisory_xact_lock(hashtextextended(
+        jsonb_build_array(${organizationId}::text, ${correctionRequestId}::text)::text,
+        0
+      ))
+    `);
+
+    const result = await this.transaction.execute(sql`
+      SELECT event_sequence, worked_shift_id, employee_principal_id, status,
+        proposed_started_at, proposed_ended_at, proposed_unpaid_break_minutes
+      FROM timekeeping.worked_shift_correction_history
+      WHERE organization_id = ${organizationId}::uuid
+        AND correction_request_id = ${correctionRequestId}::uuid
+      ORDER BY event_sequence DESC
+      LIMIT 1
+    `);
+    const latest = result.rows[0] as Record<string, unknown> | undefined;
+    if (!latest) return { kind: 'not_found' };
+    if (String(latest.employee_principal_id) === reviewerPrincipalId) return { kind: 'forbidden' };
+    if (String(latest.status) !== 'pending') return { kind: 'conflict' };
+
+    await this.transaction.execute(sql`
+      INSERT INTO timekeeping.worked_shift_correction_history (
+        organization_id, correction_request_id, event_id, worked_shift_id, event_sequence,
+        employee_principal_id, actor_principal_id, event_type, status,
+        proposed_started_at, proposed_ended_at, proposed_unpaid_break_minutes, reason, recorded_at
+      ) VALUES (
+        ${organizationId}::uuid, ${correctionRequestId}::uuid, ${randomUUID()}::uuid,
+        ${String(latest.worked_shift_id)}::uuid, ${Number(latest.event_sequence) + 1},
+        ${String(latest.employee_principal_id)}, ${reviewerPrincipalId},
+        'approved', 'approved', ${String(latest.proposed_started_at)},
+        ${String(latest.proposed_ended_at)}, ${Number(latest.proposed_unpaid_break_minutes)},
+        NULL, ${approvedAt}
+      )
+    `);
+
+    const correction = await this.findCorrection(organizationId, correctionRequestId);
+    if (!correction) throw new Error('Approved time correction was not returned by PostgreSQL');
+    return { kind: 'approved', correction };
   }
 
   private async findCorrection(
