@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createDatabase, type Database } from '@wyatt/db';
 import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
-import type { AssessmentDecision, AssessmentDecisionInput, PublicationInput, PublishedVacancy, Requisition, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
+import type { AccommodationRequest, AccommodationRequestInput, AssessmentDecision, AssessmentDecisionInput, PublicationInput, PublishedVacancy, Requisition, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
 import { recruitingMigrations } from '@wyatt/recruiting/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { createWyattApplication, type WyattApplication } from '@wyatt/service';
@@ -18,6 +18,8 @@ export class RecruitingScenario {
   private openedResult?: Result<Requisition>;
   private decisionResult?: Result<ShortlistDecision>;
   private assessmentResult?: Result<AssessmentDecision>;
+  private coordinatorContext?: ExecutionContext;
+  private accommodationResult?: Result<AccommodationRequest>;
   private readonly applicationId = randomUUID();
   readonly approvedNeed = {
     roleTitle: 'People Operations Manager',
@@ -123,6 +125,39 @@ export class RecruitingScenario {
 
   get shortlistDecision(): Result<ShortlistDecision> | undefined {
     return this.decisionResult;
+  }
+  async prepareAccommodationRequest(): Promise<void> {
+    await this.prepareShortlistAssessment();
+    if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok) return;
+    this.coordinatorContext = {
+      ...this.recruiterContext,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['recruiting.accommodation.coordinate'],
+      },
+    };
+    const input: AccommodationRequestInput = {
+      vacancyId: this.publishedResult.value.id,
+      applicationId: this.applicationId,
+      requestedAdjustment: 'Use a screen-reader-compatible assessment format',
+      selectionLogistics: 'Provide the accessible format before the assessment',
+    };
+    this.accommodationResult = await this.wyatt.modules.recruiting.submitAccommodationRequest(this.coordinatorContext, input);
+  }
+
+  async getAccommodationRequestAsCoordinator(): Promise<Result<AccommodationRequest> | undefined> {
+    if (!this.wyatt || !this.coordinatorContext || !this.accommodationResult?.ok) return undefined;
+    return this.wyatt.modules.recruiting.getAccommodationRequest(this.coordinatorContext, { requestId: this.accommodationResult.value.id });
+  }
+
+  async getAccommodationRequestAsRecruiter(): Promise<Result<AccommodationRequest> | undefined> {
+    if (!this.wyatt || !this.recruiterContext || !this.accommodationResult?.ok) return undefined;
+    return this.wyatt.modules.recruiting.getAccommodationRequest(this.recruiterContext, { requestId: this.accommodationResult.value.id });
+  }
+
+  get accommodationRequest(): Result<AccommodationRequest> | undefined {
+    return this.accommodationResult;
   }
 
   async prepareAssessmentOutcome(): Promise<void> {

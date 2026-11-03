@@ -25,7 +25,7 @@ Feature: Recruiter-led hiring workflow
   # US federal ADA accommodation guidance: https://www.eeoc.gov/laws/guidance/enforcement-guidance-reasonable-accommodation-and-undue-hardship-under-ada
   @id-recruiting-004 @accepted @actor_recruiter @operation_review @evidence_regulation @coverage_partial @jurisdiction_us
   Scenario: Keep an accommodation request separate from selection scoring
-    Given a candidate requests an adjustment for an interview or assessment
+    Given a candidate requests an interview or assessment adjustment; a named accommodation coordinator is assigned
     When a recruiter arranges the selection step
     Then the request is handled privately; the candidate is assessed against the role criteria
 

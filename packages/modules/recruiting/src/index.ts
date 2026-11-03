@@ -10,10 +10,13 @@ import { recordShortlistDecision } from './application/record-shortlist-decision
 import { PostgresShortlistRepository } from './infrastructure/postgres-shortlist-repository.ts';
 import { recordAssessmentOutcome } from './application/record-assessment-outcome.ts';
 import { PostgresAssessmentRepository } from './infrastructure/postgres-assessment-repository.ts';
+import { submitAccommodationRequest, getAccommodationRequest } from './application/accommodation.ts';
+import { PostgresAccommodationRepository } from './infrastructure/postgres-accommodation-repository.ts';
 export type { ApprovedRequisitionInput, Requisition } from './contracts.ts';
 export type { PublicationInput, PublishedVacancy } from './application/vacancy-ports.js';
 export type { ShortlistDecision, ShortlistDecisionInput } from './application/shortlist-ports.js';
 export type { AssessmentDecision, AssessmentDecisionInput } from './application/assessment-ports.js';
+export type { AccommodationRequest, AccommodationRequestInput } from './application/accommodation-ports.js';
 
 export function createRecruitingModule() {
   return {
@@ -34,6 +37,10 @@ export function createRecruitingModule() {
         recordShortlistDecision(context, input, new PostgresShortlistRepository(uow.transaction as DatabaseTransaction)),
       recordAssessmentOutcome: async (context: Parameters<typeof recordAssessmentOutcome>[0], input: unknown, uow: { readonly transaction: unknown }) =>
         recordAssessmentOutcome(context, input, new PostgresAssessmentRepository(uow.transaction as DatabaseTransaction)),
+      submitAccommodationRequest: async (context: Parameters<typeof submitAccommodationRequest>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        submitAccommodationRequest(context, input, new PostgresAccommodationRepository(uow.transaction as DatabaseTransaction)),
+      getAccommodationRequest: async (context: Parameters<typeof getAccommodationRequest>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        getAccommodationRequest(context, input, new PostgresAccommodationRepository(uow.transaction as DatabaseTransaction)),
     },
   } as const;
 }

@@ -1,0 +1,56 @@
+import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
+import type { AccommodationRequest, AccommodationRequestInput, AccommodationRepository } from './accommodation-ports.js';
+
+export async function submitAccommodationRequest(
+  context: ExecutionContext,
+  input: unknown,
+  repository: AccommodationRepository,
+): Promise<Result<AccommodationRequest>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('recruiting.accommodation.coordinate')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!isAccommodationRequestInput(input)) return err({ code: 'invalid_input' });
+  if (!await repository.hasVacancy(context.organizationId, input.vacancyId)) return err({ code: 'not_found' });
+  return ok(await repository.submitRequest(context.organizationId, context.principal.id, input, context.now));
+}
+
+export async function getAccommodationRequest(
+  context: ExecutionContext,
+  input: unknown,
+  repository: AccommodationRepository,
+): Promise<Result<AccommodationRequest>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('recruiting.accommodation.coordinate')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!isRequestIdInput(input)) return err({ code: 'invalid_input' });
+  const request = await repository.getRequest(context.organizationId, input.requestId);
+  if (!request) return err({ code: 'not_found' });
+  if (request.coordinatorPrincipalId !== context.principal.id) return err({ code: 'forbidden' });
+  return ok(request);
+}
+
+export function isAccommodationRequestInput(value: unknown): value is AccommodationRequestInput {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  const keys = ['vacancyId', 'applicationId', 'requestedAdjustment', 'selectionLogistics'];
+  return Object.keys(record).length === keys.length
+    && keys.every((key) => key in record)
+    && isUuid(record.vacancyId)
+    && isUuid(record.applicationId)
+    && isText(record.requestedAdjustment)
+    && isText(record.selectionLogistics);
+}
+
+function isRequestIdInput(value: unknown): value is { readonly requestId: string } {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  return Object.keys(record).length === 1 && isUuid(record.requestId);
+}
+
+function isText(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0 && !value.includes('\u0000');
+}
+
+function isUuid(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}

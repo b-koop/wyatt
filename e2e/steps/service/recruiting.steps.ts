@@ -67,6 +67,42 @@ Then('the recorded reason refers to job-related evidence; the same criteria are 
   const candidateView = await recruitingScenario.getCandidateView();
   expect(candidateView).toMatchObject({ ok: true, value: { essentialCriteria: ['Employee relations experience', 'HR operations leadership'] } });
 });
+Given('a candidate requests an interview or assessment adjustment; a named accommodation coordinator is assigned', async ({ recruitingScenario }) => {
+  await recruitingScenario.prepareAccommodationRequest();
+});
+
+When('a recruiter arranges the selection step', async ({ recruitingScenario }) => {
+  await recruitingScenario.recordShortlistDecision();
+});
+
+Then('the request is handled privately; the candidate is assessed against the role criteria', async ({ recruitingScenario }) => {
+  expect(recruitingScenario.accommodationRequest).toMatchObject({
+    ok: true,
+    value: {
+      requestedAdjustment: 'Use a screen-reader-compatible assessment format',
+      selectionLogistics: 'Provide the accessible format before the assessment',
+    },
+  });
+  expect(await recruitingScenario.getAccommodationRequestAsCoordinator()).toMatchObject({
+    ok: true,
+    value: { requestedAdjustment: 'Use a screen-reader-compatible assessment format' },
+  });
+  expect(await recruitingScenario.getAccommodationRequestAsRecruiter()).toEqual({
+    ok: false,
+    error: { code: 'forbidden' },
+  });
+  expect(recruitingScenario.shortlistDecision).toMatchObject({
+    ok: true,
+    value: {
+      decision: 'shortlisted',
+      criteria: ['Employee relations experience', 'HR operations leadership'],
+      evidence: [
+        { criterion: 'Employee relations experience', evidence: 'Led employee relations case reviews.' },
+        { criterion: 'HR operations leadership', evidence: 'Managed HR operations service delivery.' },
+      ],
+    },
+  });
+});
 
 Given('a candidate has completed the announced selection stages', async ({ recruitingScenario }) => {
   await recruitingScenario.prepareAssessmentOutcome();
