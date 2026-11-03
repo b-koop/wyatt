@@ -1,5 +1,41 @@
+import type {
+  AssignedShift,
+  OwnWorkedShiftCorrection,
+  ProposedWorkedShift,
+  PublishScheduleInput,
+  PublishedSchedule,
+  RecordWorkedShiftInput,
+  WorkedShift,
+} from '../contracts.js';
 import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
-import type { AssignedShift, PublishScheduleInput, PublishedSchedule, RecordWorkedShiftInput, WorkedShift } from '../contracts.js';
+
+export type CreateWorkedShiftCorrectionOutcome =
+  | { readonly kind: 'created'; readonly correction: OwnWorkedShiftCorrection }
+  | { readonly kind: 'not_found' }
+  | { readonly kind: 'conflict' };
+
+export interface WorkedShiftCorrectionRequester {
+  createRequest(
+    organizationId: OrganizationId,
+    employeePrincipalId: PrincipalId,
+    workedShiftId: string,
+    proposedShift: ProposedWorkedShift,
+    reason: string,
+    requestedAt: Date,
+  ): Promise<CreateWorkedShiftCorrectionOutcome>;
+}
+
+export interface WorkedShiftCorrectionReader {
+  findOwnCorrection(
+    organizationId: OrganizationId,
+    employeePrincipalId: PrincipalId,
+    correctionRequestId: string,
+  ): Promise<OwnWorkedShiftCorrection | undefined>;
+}
+
+export interface WorkedShiftCorrectionRepository
+  extends WorkedShiftCorrectionRequester, WorkedShiftCorrectionReader {}
+
 
 export interface WorkedShiftRepository {
   create(

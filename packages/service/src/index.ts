@@ -26,7 +26,17 @@ import type {
   SubmitExpenseClaimInput,
 } from '@wyatt/finance';
 import { createTimekeepingModule } from '@wyatt/timekeeping';
-import type { OwnSchedule, PublishScheduleInput, PublishedSchedule, RecordWorkedShiftInput, ReviewOwnScheduleInput, WorkedShift } from '@wyatt/timekeeping';
+import type {
+  GetOwnWorkedShiftCorrectionInput,
+  OwnSchedule,
+  OwnWorkedShiftCorrection,
+  PublishScheduleInput,
+  PublishedSchedule,
+  RecordWorkedShiftInput,
+  RequestWorkedShiftCorrectionInput,
+  ReviewOwnScheduleInput,
+  WorkedShift,
+} from '@wyatt/timekeeping';
 import { createTalentModule } from '@wyatt/talent';
 import type {
   LearningAccessBarrierReport,
@@ -158,6 +168,14 @@ export interface WyattApplication extends Wyatt {
       recordWorkedShift: PublicOperation<WorkedShift, RecordWorkedShiftInput>;
       getOwnSchedule: PublicOperation<OwnSchedule, ReviewOwnScheduleInput>;
       publishSchedule: PublicOperation<PublishedSchedule, PublishScheduleInput>;
+      requestWorkedShiftCorrection: PublicOperation<
+        OwnWorkedShiftCorrection,
+        RequestWorkedShiftCorrectionInput
+      >;
+      getOwnWorkedShiftCorrection: PublicOperation<
+        OwnWorkedShiftCorrection,
+        GetOwnWorkedShiftCorrectionInput
+      >;
     }>;
     readonly talent: Readonly<{
       recordOwnLearningCompletion: PublicOperation<LearningCompletion, RecordOwnLearningCompletionInput>;

@@ -15,6 +15,8 @@ export class TimekeepingScenario {
   private context?: ExecutionContext;
   private created = false;
   private recorded?: Result<unknown>;
+  private correctionRequest?: Result<unknown>;
+  private correctionReview?: Result<unknown>;
   private reviewed?: Result<unknown>;
   private publication?: Result<unknown>;
   private affectedEmployeePrincipalId?: ExecutionContext['principal']['id'];
@@ -24,6 +26,12 @@ export class TimekeepingScenario {
     endedAt: '2026-01-14T17:30:00.000Z',
     unpaidBreakMinutes: 30,
   };
+  readonly correctedShift = {
+    startedAt: '2026-01-14T08:45:00.000Z',
+    endedAt: '2026-01-14T17:45:00.000Z',
+    unpaidBreakMinutes: 45,
+  };
+  readonly correctionReason = 'The submitted start and end times do not match the employee time record.';
   readonly scheduleRange = { startDate: '2026-01-14', endDate: '2026-01-15' };
   readonly assignedShift = {
     label: 'Opening shift',
@@ -124,6 +132,42 @@ export class TimekeepingScenario {
   async recordWorkedShift(): Promise<void> {
     if (!this.wyatt || !this.context) throw new Error('Given steps must establish an employee timekeeping context first');
     this.recorded = await this.wyatt.modules.timekeeping.recordWorkedShift(this.context, this.shift);
+  }
+  async setUpEmployeeWithIncorrectShift(): Promise<void> {
+    await this.setUpEmployee([
+      'timekeeping.shift.record',
+      'timekeeping.shift.correction.request.own',
+      'timekeeping.shift.correction.read.own',
+    ]);
+    await this.recordWorkedShift();
+  }
+
+  async requestWorkedShiftCorrection(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.recorded?.ok) {
+      throw new Error('Given steps must submit a time record before the employee can request a correction');
+    }
+    const shift = this.recorded.value as { readonly id?: unknown };
+    if (typeof shift.id !== 'string') throw new Error('The submitted time record must have an identifier');
+    this.correctionRequest = await this.wyatt.modules.timekeeping.requestWorkedShiftCorrection(this.context, {
+      workedShiftId: shift.id,
+      ...this.correctedShift,
+      reason: this.correctionReason,
+    });
+  }
+
+  async reviewShiftCorrection(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.correctionRequest?.ok) {
+      throw new Error('When steps must request a time correction before the employee can review it');
+    }
+    const request = this.correctionRequest.value as { readonly id?: unknown };
+    if (typeof request.id !== 'string') throw new Error('The correction request must have an identifier');
+    this.correctionReview = await this.wyatt.modules.timekeeping.getOwnWorkedShiftCorrection(this.context, {
+      correctionRequestId: request.id,
+    });
+  }
+
+  get reviewedCorrection(): Result<unknown> | undefined {
+    return this.correctionReview;
   }
 
   async reviewSchedule(): Promise<void> {

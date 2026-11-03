@@ -1,11 +1,31 @@
 import type { DatabaseTransaction } from '@wyatt/db';
+import { getOwnWorkedShiftCorrection } from './application/get-own-worked-shift-correction.ts';
 import { getOwnSchedule } from './application/get-own-schedule.ts';
 import { publishSchedule } from './application/publish-schedule.ts';
 import { recordWorkedShift } from './application/record-worked-shift.ts';
+import { requestWorkedShiftCorrection } from './application/request-worked-shift-correction.ts';
+import { PostgresWorkedShiftCorrectionRepository } from './infrastructure/postgres-worked-shift-correction-repository.ts';
 import { PostgresWorkedShiftRepository } from './infrastructure/postgres-worked-shift-repository.ts';
 import { PostgresPublishedScheduleRepository } from './infrastructure/postgres-published-schedule-repository.ts';
 
-export type { AssignedShift, OwnSchedule, PublishScheduleInput, PublishShiftInput, PublishedSchedule, RecordWorkedShiftInput, ReviewOwnScheduleInput, WorkedShift } from './contracts.js';
+export type {
+  AssignedShift,
+  GetOwnWorkedShiftCorrectionInput,
+  OwnSchedule,
+  OwnWorkedShiftCorrection,
+  ProposedWorkedShift,
+  PublishScheduleInput,
+  PublishShiftInput,
+  PublishedSchedule,
+  RecordWorkedShiftInput,
+  RequestWorkedShiftCorrectionInput,
+  ReviewOwnScheduleInput,
+  WorkedShift,
+  WorkedShiftCorrectionEventType,
+  WorkedShiftCorrectionHistoryEntry,
+  WorkedShiftCorrectionStatus,
+  WorkedShiftSnapshot,
+} from './contracts.js';
 
 export function createTimekeepingModule() {
   return {
@@ -36,6 +56,24 @@ export function createTimekeepingModule() {
         context,
         input,
         new PostgresPublishedScheduleRepository(uow.transaction as DatabaseTransaction),
+      ),
+      requestWorkedShiftCorrection: async (
+        context: Parameters<typeof requestWorkedShiftCorrection>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => requestWorkedShiftCorrection(
+        context,
+        input,
+        new PostgresWorkedShiftCorrectionRepository(uow.transaction as DatabaseTransaction),
+      ),
+      getOwnWorkedShiftCorrection: async (
+        context: Parameters<typeof getOwnWorkedShiftCorrection>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => getOwnWorkedShiftCorrection(
+        context,
+        input,
+        new PostgresWorkedShiftCorrectionRepository(uow.transaction as DatabaseTransaction),
       ),
     },
   } as const;

@@ -52,3 +52,52 @@ export interface PublishedSchedule {
   readonly publishedByPrincipalId: PrincipalId;
   readonly publishedAt: Date;
 }
+export interface RequestWorkedShiftCorrectionInput {
+  readonly workedShiftId: string;
+  readonly startedAt: string;
+  readonly endedAt: string;
+  readonly unpaidBreakMinutes: number;
+  readonly reason: string;
+}
+
+export interface GetOwnWorkedShiftCorrectionInput {
+  readonly correctionRequestId: string;
+}
+
+export type WorkedShiftCorrectionStatus = 'pending' | 'approved' | 'declined';
+
+export type WorkedShiftCorrectionEventType = 'requested' | 'approved' | 'declined';
+
+export interface WorkedShiftSnapshot {
+  readonly startedAt: string;
+  readonly endedAt: string;
+  readonly unpaidBreakMinutes: number;
+  readonly status: 'submitted';
+  readonly recordedAt: Date;
+}
+
+export interface ProposedWorkedShift {
+  readonly startedAt: string;
+  readonly endedAt: string;
+  readonly unpaidBreakMinutes: number;
+}
+
+export interface WorkedShiftCorrectionHistoryEntry {
+  readonly eventId: string;
+  readonly eventType: WorkedShiftCorrectionEventType;
+  readonly status: WorkedShiftCorrectionStatus;
+  readonly proposedShift: ProposedWorkedShift;
+  readonly reason?: string;
+  readonly recordedAt: Date;
+}
+
+export interface OwnWorkedShiftCorrection {
+  readonly id: string;
+  readonly workedShiftId: string;
+  readonly submittedShift: WorkedShiftSnapshot;
+  readonly proposedShift: ProposedWorkedShift;
+  readonly status: WorkedShiftCorrectionStatus;
+  readonly reason: string;
+  readonly requestedAt: Date;
+  readonly decisionHistory: readonly WorkedShiftCorrectionHistoryEntry[];
+}

@@ -18,6 +18,36 @@ Then('the employee can review the entry, including its current status', async ({
     },
   });
 });
+Given('an employee has submitted a time record with incorrect shift values', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.setUpEmployeeWithIncorrectShift();
+});
+
+When('the employee requests new start and end times and an unpaid break with a reason', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.requestWorkedShiftCorrection();
+});
+
+Then('the employee can see the proposed shift values and reason pending review while the submitted time record remains unchanged', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.reviewShiftCorrection();
+  expect(timekeepingScenario.reviewedCorrection).toMatchObject({
+    ok: true,
+    value: {
+      status: 'pending',
+      reason: timekeepingScenario.correctionReason,
+      submittedShift: {
+        ...timekeepingScenario.shift,
+        status: 'submitted',
+      },
+      proposedShift: timekeepingScenario.correctedShift,
+      decisionHistory: [
+        expect.objectContaining({
+          eventType: 'requested',
+          status: 'pending',
+          reason: timekeepingScenario.correctionReason,
+        }),
+      ],
+    },
+  });
+});
 
 Given('an employee has an assigned schedule', async ({ timekeepingScenario }) => {
   await timekeepingScenario.setUpEmployeeWithAssignedSchedule();
