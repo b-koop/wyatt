@@ -1,11 +1,11 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
 import type { OwnSchedule, ReviewOwnScheduleInput } from '../contracts.js';
-import type { PublishedScheduleRepository } from './ports.js';
+import type { PublishedScheduleReader } from './ports.js';
 
 export async function getOwnSchedule(
   context: ExecutionContext,
   value: unknown,
-  repository: PublishedScheduleRepository,
+  repository: PublishedScheduleReader,
 ): Promise<Result<OwnSchedule>> {
   if (!isInput(value)) return err({ code: 'invalid_input' });
   if (context.principal.kind !== 'user' || !context.principal.permissions.includes('timekeeping.schedule.read.own')) {

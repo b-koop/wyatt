@@ -3,6 +3,7 @@ import { createDatabase, type Database } from '@wyatt/db';
 import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { withOrganization } from '@wyatt/db';
+import type { PublishScheduleInput } from '@wyatt/timekeeping';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { createWyattApplication, type WyattApplication } from '@wyatt/service';
 import { timekeepingMigrations } from '@wyatt/timekeeping/migrations';
@@ -15,6 +16,9 @@ export class TimekeepingScenario {
   private created = false;
   private recorded?: Result<unknown>;
   private reviewed?: Result<unknown>;
+  private publication?: Result<unknown>;
+  private affectedEmployeePrincipalId?: ExecutionContext['principal']['id'];
+  private scheduleInput?: PublishScheduleInput;
   readonly shift = {
     startedAt: '2026-01-14T09:00:00.000Z',
     endedAt: '2026-01-14T17:30:00.000Z',
@@ -85,6 +89,38 @@ export class TimekeepingScenario {
     });
   }
 
+  async setUpAdministratorWithReviewedSchedule(): Promise<void> {
+    await this.setUpEmployee(['timekeeping.schedule.publish']);
+    this.affectedEmployeePrincipalId = randomUUID() as ExecutionContext['principal']['id'];
+    this.scheduleInput = {
+      shifts: [{
+        employeePrincipalId: this.affectedEmployeePrincipalId,
+        ...this.assignedShift,
+      }],
+    };
+  }
+
+  async publishReviewedSchedule(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.scheduleInput) {
+      throw new Error('Given steps must establish a reviewed schedule and publishing administrator first');
+    }
+    this.publication = await this.wyatt.modules.timekeeping.publishSchedule(this.context, this.scheduleInput);
+  }
+
+  async reviewPublishedScheduleAsAffectedEmployee(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.affectedEmployeePrincipalId) {
+      throw new Error('Given steps must establish a published schedule and affected employee first');
+    }
+    this.reviewed = await this.wyatt.modules.timekeeping.getOwnSchedule({
+      ...this.context,
+      principal: {
+        id: this.affectedEmployeePrincipalId,
+        kind: 'user',
+        permissions: ['timekeeping.schedule.read.own'],
+      },
+    }, this.scheduleRange);
+  }
+
   async recordWorkedShift(): Promise<void> {
     if (!this.wyatt || !this.context) throw new Error('Given steps must establish an employee timekeeping context first');
     this.recorded = await this.wyatt.modules.timekeeping.recordWorkedShift(this.context, this.shift);
@@ -103,6 +139,10 @@ export class TimekeepingScenario {
     return this.reviewed;
   }
 
+
+  get publicationResult(): Result<unknown> | undefined {
+    return this.publication;
+  }
   async close(): Promise<void> {
     const ownerDatabase = this.ownerDatabase;
     const database = this.database;

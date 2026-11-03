@@ -1,5 +1,5 @@
 import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
-import type { AssignedShift, RecordWorkedShiftInput, WorkedShift } from '../contracts.js';
+import type { AssignedShift, PublishScheduleInput, PublishedSchedule, RecordWorkedShiftInput, WorkedShift } from '../contracts.js';
 
 export interface WorkedShiftRepository {
   create(
@@ -10,11 +10,20 @@ export interface WorkedShiftRepository {
   ): Promise<WorkedShift>;
 }
 
-export interface PublishedScheduleRepository {
+export interface PublishedScheduleReader {
   findAssignedShifts(
     organizationId: OrganizationId,
     employeePrincipalId: PrincipalId,
     startDate: string,
     endDate: string,
   ): Promise<readonly AssignedShift[]>;
+}
+
+export interface SchedulePublisher {
+  publish(
+    organizationId: OrganizationId,
+    publishedByPrincipalId: PrincipalId,
+    input: PublishScheduleInput,
+    publishedAt: Date,
+  ): Promise<PublishedSchedule>;
 }

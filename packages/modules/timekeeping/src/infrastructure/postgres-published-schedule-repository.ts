@@ -1,10 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
-import type { AssignedShift } from '../contracts.js';
-import type { PublishedScheduleRepository } from '../application/ports.js';
+import type { AssignedShift, PublishScheduleInput, PublishedSchedule } from '../contracts.js';
+import type { PublishedScheduleReader, SchedulePublisher } from '../application/ports.js';
 
-export class PostgresPublishedScheduleRepository implements PublishedScheduleRepository {
+export class PostgresPublishedScheduleRepository implements PublishedScheduleReader, SchedulePublisher {
   constructor(private readonly transaction: DatabaseTransaction) {}
 
   async findAssignedShifts(
@@ -33,5 +34,33 @@ export class PostgresPublishedScheduleRepository implements PublishedScheduleRep
       effectiveFrom: String(row.effective_from),
       effectiveThrough: String(row.effective_through),
     }));
+  }
+
+  async publish(
+    organizationId: OrganizationId,
+    publishedByPrincipalId: PrincipalId,
+    input: PublishScheduleInput,
+    publishedAt: Date,
+  ): Promise<PublishedSchedule> {
+    const publicationId = randomUUID();
+    const values = input.shifts.map((shift) => sql`(
+      ${organizationId}::uuid, ${randomUUID()}::uuid, ${shift.employeePrincipalId},
+      ${shift.label}, ${shift.startsAtLocalTime}, ${shift.endsAtLocalTime},
+      ${shift.effectiveFrom}::date, ${shift.effectiveThrough}::date, 'published',
+      ${publicationId}::uuid, ${publishedByPrincipalId}, ${publishedAt}
+    )`);
+    await this.transaction.execute(sql`
+      INSERT INTO timekeeping.published_shifts (
+        organization_id, id, employee_principal_id, label, starts_at_local_time,
+        ends_at_local_time, effective_from, effective_through, status,
+        publication_id, published_by_principal_id, published_at
+      ) VALUES ${sql.join(values, sql`, `)}
+    `);
+    return {
+      publicationId,
+      publishedShiftCount: input.shifts.length,
+      publishedByPrincipalId,
+      publishedAt: new Date(publishedAt),
+    };
   }
 }

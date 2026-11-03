@@ -14,7 +14,7 @@ import type { BusinessNeedRequest, SubmitBusinessNeedRequestInput } from '@wyatt
 import { createFinanceModule } from '@wyatt/finance';
 import type { ExpenseClaim, SubmitExpenseClaimInput } from '@wyatt/finance';
 import { createTimekeepingModule } from '@wyatt/timekeeping';
-import type { OwnSchedule, RecordWorkedShiftInput, ReviewOwnScheduleInput, WorkedShift } from '@wyatt/timekeeping';
+import type { OwnSchedule, PublishScheduleInput, PublishedSchedule, RecordWorkedShiftInput, ReviewOwnScheduleInput, WorkedShift } from '@wyatt/timekeeping';
 import { createWorkforceModule } from '@wyatt/workforce';
 import type {
   CreateEmployeeProfileInput,
@@ -128,6 +128,7 @@ export interface WyattApplication extends Wyatt {
     readonly timekeeping: Readonly<{
       recordWorkedShift: PublicOperation<WorkedShift, RecordWorkedShiftInput>;
       getOwnSchedule: PublicOperation<OwnSchedule, ReviewOwnScheduleInput>;
+      publishSchedule: PublicOperation<PublishedSchedule, PublishScheduleInput>;
     }>;
   };
   readonly bootstrap: Wyatt['bootstrap'] & {

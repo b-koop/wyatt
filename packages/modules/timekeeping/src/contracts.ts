@@ -32,3 +32,23 @@ export interface AssignedShift {
 export interface OwnSchedule {
   readonly shifts: readonly AssignedShift[];
 }
+
+export interface PublishShiftInput {
+  readonly employeePrincipalId: PrincipalId;
+  readonly label: string;
+  readonly startsAtLocalTime: string;
+  readonly endsAtLocalTime: string;
+  readonly effectiveFrom: string;
+  readonly effectiveThrough: string;
+}
+
+export interface PublishScheduleInput {
+  readonly shifts: readonly PublishShiftInput[];
+}
+
+export interface PublishedSchedule {
+  readonly publicationId: string;
+  readonly publishedShiftCount: number;
+  readonly publishedByPrincipalId: PrincipalId;
+  readonly publishedAt: Date;
+}

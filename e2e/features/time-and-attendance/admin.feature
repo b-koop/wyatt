@@ -4,7 +4,7 @@ Feature: Administrator scheduling, attendance, pay preparation
 
   # Capability taxonomy only; it does not establish a product workflow. [APQC Cross-Industry PCF](https://www.apqc.org/resource-library/resource-listing/apqc-process-classification-framework-pcf-cross-industry-pdf-13)
   @important
-  @actor_people_ops @process_workforce_planning @operation_create @platform_generic @coverage_suggested
+  @actor_people_ops @process_workforce_planning @operation_create @platform_generic @coverage_suggested @id-timekeeping-003 @accepted
   Scenario: Publish an approved schedule
     Given a schedule has been reviewed for its effective dates, including assigned workers
     When an administrator publishes the schedule

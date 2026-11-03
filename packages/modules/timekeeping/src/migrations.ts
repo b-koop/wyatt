@@ -10,4 +10,8 @@ export const timekeepingMigrations = [
     version: '0002-published-shifts',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0002-published-shifts.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0003-publish-schedules',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0003-publish-schedules.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;
