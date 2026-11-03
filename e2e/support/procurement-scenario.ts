@@ -13,6 +13,7 @@ export class ProcurementScenario {
   private context?: ExecutionContext;
   private created = false;
   private result?: Result<unknown>;
+  private supplierProposalResult?: Result<unknown>;
   readonly request = {
     item: 'safety glasses',
     quantity: 12,
@@ -20,8 +21,12 @@ export class ProcurementScenario {
     requestedDeliveryDate: '2026-01-15',
     purpose: 'Replace damaged protective equipment',
   };
+  readonly supplierProposal = {
+    businessIdentity: 'North Star Safety Supplies',
+    contactDetails: 'Morgan Lee, morgan@example.test',
+  };
 
-  async setUpRequester(): Promise<void> {
+  async setUpRequester(permission = 'procurement.request.create'): Promise<void> {
     const ownerUrl = process.env.DATABASE_OWNER_URL;
     const appUrl = process.env.DATABASE_APP_URL;
     if (!ownerUrl || !appUrl) throw new Error('DATABASE_OWNER_URL and DATABASE_APP_URL are required for procurement scenarios');
@@ -46,11 +51,15 @@ export class ProcurementScenario {
       principal: {
         id: randomUUID() as ExecutionContext['principal']['id'],
         kind: 'user',
-        permissions: ['procurement.request.create'],
+        permissions: [permission],
       },
       now: new Date('2026-01-01T00:00:00.000Z'),
     };
   }
+  async setUpBuyer(): Promise<void> {
+    await this.setUpRequester('procurement.supplier.propose');
+  }
+
 
   async submitRequest(): Promise<void> {
     if (!this.wyatt || !this.context) throw new Error('Given steps must establish a procurement requester first');
@@ -76,6 +85,18 @@ export class ProcurementScenario {
     });
   }
 
+
+  async proposeSupplier(): Promise<void> {
+    if (!this.wyatt || !this.context) throw new Error('Given steps must establish a procurement buyer first');
+    this.supplierProposalResult = await this.wyatt.modules.procurement.proposeSupplier(
+      this.context,
+      this.supplierProposal,
+    );
+  }
+
+  get recordedSupplierProposal(): Result<unknown> | undefined {
+    return this.supplierProposalResult;
+  }
 
   get recordedRequest(): Result<unknown> | undefined {
     return this.result;

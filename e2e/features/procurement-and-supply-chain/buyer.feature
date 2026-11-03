@@ -5,7 +5,7 @@ Feature: Supplier sourcing; management
   # Source: https://www.cips.org/intelligence-hub/procurement/procurement-supply-cycle
   # CIPS includes procurement planning alongside supplier selection; this generic record flow does not define universal onboarding checks.
   # Source: https://www.cips.org/intelligence-hub/procurement/procurement-supply-cycle
-  @actor_buyer @operation_create @evidence_domain_reference @coverage_suggested
+  @id-procurement-004 @accepted @actor_buyer @operation_create @evidence_domain_reference @coverage_suggested
   @important
   Scenario: Record a proposed supplier for qualification
     Given a supplier has provided its business identity, including contact details

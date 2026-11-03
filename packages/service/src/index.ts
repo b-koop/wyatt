@@ -10,7 +10,12 @@ import type { ContractingBusinessIdentity, IssueContractorInvitationInput, Contr
 import { createRecruitingModule } from '@wyatt/recruiting';
 import type { ApprovedRequisitionInput, AssessmentDecision, AssessmentDecisionInput, PublicationInput, PublishedVacancy, Requisition, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
 import { createProcurementModule } from '@wyatt/procurement';
-import type { BusinessNeedRequest, SubmitBusinessNeedRequestInput } from '@wyatt/procurement';
+import type {
+  BusinessNeedRequest,
+  ProposedSupplier,
+  ProposeSupplierInput,
+  SubmitBusinessNeedRequestInput,
+} from '@wyatt/procurement';
 import { createFinanceModule } from '@wyatt/finance';
 import type { ExpenseClaim, GetOwnExpenseClaimInput, OwnExpenseClaimDetails, SubmitExpenseClaimInput } from '@wyatt/finance';
 import { createTimekeepingModule } from '@wyatt/timekeeping';
@@ -134,6 +139,7 @@ export interface WyattApplication extends Wyatt {
     }>;
     readonly procurement: Readonly<{
       submitBusinessNeedRequest: PublicOperation<BusinessNeedRequest, SubmitBusinessNeedRequestInput>;
+      proposeSupplier: PublicOperation<ProposedSupplier, ProposeSupplierInput>;
     }>;
     readonly finance: Readonly<{
       submitExpenseClaim: PublicOperation<ExpenseClaim, SubmitExpenseClaimInput>;

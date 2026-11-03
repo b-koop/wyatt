@@ -22,3 +22,16 @@ export interface BusinessNeedRequest {
   readonly commitmentStatus: 'none' | 'unauthorized_commitment';
   readonly createdAt: Date;
 }
+
+export interface ProposeSupplierInput {
+  readonly businessIdentity: string;
+  readonly contactDetails: string;
+}
+
+export interface ProposedSupplier extends ProposeSupplierInput {
+  readonly id: string;
+  readonly organizationId: OrganizationId;
+  readonly proposedByPrincipalId: PrincipalId;
+  readonly status: 'proposed';
+  readonly proposedAt: Date;
+}

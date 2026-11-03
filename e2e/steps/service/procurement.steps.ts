@@ -54,3 +54,21 @@ Then('the request is returned with the missing delivery location identified', as
     },
   });
 });
+
+Given('a supplier has provided its business identity, including contact details', async ({ procurementScenario }) => {
+  await procurementScenario.setUpBuyer();
+});
+
+When('the buyer creates a proposed supplier record', async ({ procurementScenario }) => {
+  await procurementScenario.proposeSupplier();
+});
+
+Then('the supplier is available for qualification review, not represented as approved for purchasing', async ({ procurementScenario }) => {
+  expect(procurementScenario.recordedSupplierProposal).toMatchObject({
+    ok: true,
+    value: {
+      ...procurementScenario.supplierProposal,
+      status: 'proposed',
+    },
+  });
+});

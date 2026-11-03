@@ -1,5 +1,10 @@
 import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
-import type { BusinessNeedRequest, SubmitBusinessNeedRequestInput } from '../contracts.js';
+import type {
+  BusinessNeedRequest,
+  ProposedSupplier,
+  ProposeSupplierInput,
+  SubmitBusinessNeedRequestInput,
+} from '../contracts.js';
 
 export interface BusinessNeedRequestRepository {
   create(
@@ -8,4 +13,13 @@ export interface BusinessNeedRequestRepository {
     input: SubmitBusinessNeedRequestInput,
     createdAt: Date,
   ): Promise<BusinessNeedRequest>;
+}
+
+export interface SupplierProposalRepository {
+  create(
+    organizationId: OrganizationId,
+    proposedByPrincipalId: PrincipalId,
+    input: ProposeSupplierInput,
+    proposedAt: Date,
+  ): Promise<ProposedSupplier>;
 }
