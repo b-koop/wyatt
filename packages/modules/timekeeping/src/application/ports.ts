@@ -33,8 +33,15 @@ export interface WorkedShiftCorrectionReader {
   ): Promise<OwnWorkedShiftCorrection | undefined>;
 }
 
+export interface PendingWorkedShiftCorrectionReader {
+  findPendingCorrection(
+    organizationId: OrganizationId,
+    correctionRequestId: string,
+  ): Promise<OwnWorkedShiftCorrection | undefined>;
+}
+
 export interface WorkedShiftCorrectionRepository
-  extends WorkedShiftCorrectionRequester, WorkedShiftCorrectionReader {}
+  extends WorkedShiftCorrectionRequester, WorkedShiftCorrectionReader, PendingWorkedShiftCorrectionReader {}
 
 
 export interface WorkedShiftRepository {

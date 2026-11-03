@@ -1,5 +1,6 @@
 import type { DatabaseTransaction } from '@wyatt/db';
 import { getOwnWorkedShiftCorrection } from './application/get-own-worked-shift-correction.ts';
+import { getPendingWorkedShiftCorrection } from './application/get-pending-worked-shift-correction.ts';
 import { getOwnSchedule } from './application/get-own-schedule.ts';
 import { publishSchedule } from './application/publish-schedule.ts';
 import { recordWorkedShift } from './application/record-worked-shift.ts';
@@ -11,6 +12,7 @@ import { PostgresPublishedScheduleRepository } from './infrastructure/postgres-p
 export type {
   AssignedShift,
   GetOwnWorkedShiftCorrectionInput,
+  GetPendingWorkedShiftCorrectionInput,
   OwnSchedule,
   OwnWorkedShiftCorrection,
   ProposedWorkedShift,
@@ -71,6 +73,15 @@ export function createTimekeepingModule() {
         input: unknown,
         uow: { readonly transaction: unknown },
       ) => getOwnWorkedShiftCorrection(
+        context,
+        input,
+        new PostgresWorkedShiftCorrectionRepository(uow.transaction as DatabaseTransaction),
+      ),
+      getPendingWorkedShiftCorrection: async (
+        context: Parameters<typeof getPendingWorkedShiftCorrection>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => getPendingWorkedShiftCorrection(
         context,
         input,
         new PostgresWorkedShiftCorrectionRepository(uow.transaction as DatabaseTransaction),

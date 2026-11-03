@@ -71,6 +71,25 @@ export class PostgresWorkedShiftCorrectionRepository implements WorkedShiftCorre
     employeePrincipalId: PrincipalId,
     correctionRequestId: string,
   ): Promise<OwnWorkedShiftCorrection | undefined> {
+    return this.findCorrection(organizationId, correctionRequestId, employeePrincipalId);
+  }
+
+  async findPendingCorrection(
+    organizationId: OrganizationId,
+    correctionRequestId: string,
+  ): Promise<OwnWorkedShiftCorrection | undefined> {
+    const correction = await this.findCorrection(organizationId, correctionRequestId);
+    return correction?.status === 'pending' ? correction : undefined;
+  }
+
+  private async findCorrection(
+    organizationId: OrganizationId,
+    correctionRequestId: string,
+    employeePrincipalId?: PrincipalId,
+  ): Promise<OwnWorkedShiftCorrection | undefined> {
+    const employeeFilter = employeePrincipalId === undefined
+      ? sql``
+      : sql`AND h.employee_principal_id = ${employeePrincipalId}`;
     const result = await this.transaction.execute(sql`
       SELECT h.correction_request_id, h.worked_shift_id, h.event_id, h.event_type, h.status,
         h.proposed_started_at, h.proposed_ended_at, h.proposed_unpaid_break_minutes,
@@ -82,7 +101,7 @@ export class PostgresWorkedShiftCorrectionRepository implements WorkedShiftCorre
       JOIN timekeeping.worked_shifts w
         ON w.organization_id = h.organization_id AND w.id = h.worked_shift_id
       WHERE h.organization_id = ${organizationId}::uuid
-        AND h.employee_principal_id = ${employeePrincipalId}
+        ${employeeFilter}
         AND h.correction_request_id = ${correctionRequestId}::uuid
       ORDER BY h.event_sequence
     `);

@@ -49,6 +49,36 @@ Then('the employee can see the proposed shift values and reason pending review w
   });
 });
 
+Given('an employee has requested a correction to a submitted time record', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.setUpEmployeeWithPendingCorrection();
+});
+
+When('an authorized approver reviews the pending correction', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.reviewPendingCorrectionAsApprover();
+});
+
+Then('the approver can see the submitted shift, proposed values, employee reason, and request history', async ({ timekeepingScenario }) => {
+  expect(timekeepingScenario.reviewedCorrectionAsApprover).toMatchObject({
+    ok: true,
+    value: {
+      status: 'pending',
+      reason: timekeepingScenario.correctionReason,
+      submittedShift: {
+        ...timekeepingScenario.shift,
+        status: 'submitted',
+      },
+      proposedShift: timekeepingScenario.correctedShift,
+      decisionHistory: [
+        expect.objectContaining({
+          eventType: 'requested',
+          status: 'pending',
+          reason: timekeepingScenario.correctionReason,
+        }),
+      ],
+    },
+  });
+});
+
 Given('an employee has an assigned schedule', async ({ timekeepingScenario }) => {
   await timekeepingScenario.setUpEmployeeWithAssignedSchedule();
 });

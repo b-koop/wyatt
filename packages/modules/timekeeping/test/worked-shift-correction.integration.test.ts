@@ -12,7 +12,7 @@ const ownerUrl = process.env.DATABASE_OWNER_URL;
 const appUrl = process.env.DATABASE_APP_URL;
 if (!ownerUrl || !appUrl) throw new Error('DATABASE_OWNER_URL and DATABASE_APP_URL are required for timekeeping correction integration tests');
 
-test('employees review their pending shift correction without changing the submitted record or crossing organization boundaries', async () => {
+test('employees and authorized approvers review a pending correction without changing the submitted record or crossing organization boundaries', async () => {
   await migrateModule(ownerUrl, 'organization', organizationMigrations);
   await migrateModule(ownerUrl, 'timekeeping', timekeepingMigrations);
   const owner = createDatabase(ownerUrl);
@@ -92,6 +92,36 @@ test('employees review their pending shift correction without changing the submi
     });
     assert.deepEqual(duplicateRequest, { ok: false, error: { code: 'conflict' } });
 
+
+    const reviewerContext: ExecutionContext = {
+      ...employeeContext,
+      principal: {
+        id: 'approver-a' as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['timekeeping.shift.correction.review'],
+      },
+    };
+    const reviewedByApprover = await wyatt.modules.timekeeping.getPendingWorkedShiftCorrection(
+      reviewerContext,
+      { correctionRequestId: request.value.id },
+    );
+    assert.deepEqual(reviewedByApprover, request);
+    if (reviewedByApprover.ok) {
+      assert.equal(reviewedByApprover.value.reason, request.value.reason);
+      assert.deepEqual(reviewedByApprover.value.decisionHistory, request.value.decisionHistory);
+    }
+
+    const unauthorizedReviewer = await wyatt.modules.timekeeping.getPendingWorkedShiftCorrection({
+      ...reviewerContext,
+      principal: { ...reviewerContext.principal, permissions: [] },
+    }, { correctionRequestId: request.value.id });
+    assert.deepEqual(unauthorizedReviewer, { ok: false, error: { code: 'forbidden' } });
+
+    const reviewerInOtherOrganization = await wyatt.modules.timekeeping.getPendingWorkedShiftCorrection({
+      ...reviewerContext,
+      organizationId: organizationB,
+    }, { correctionRequestId: request.value.id });
+    assert.deepEqual(reviewerInOtherOrganization, { ok: false, error: { code: 'not_found' } });
     const visibleCorrection = await wyatt.modules.timekeeping.getOwnWorkedShiftCorrection(employeeContext, {
       correctionRequestId: request.value.id,
     });
@@ -134,6 +164,33 @@ test('employees review their pending shift correction without changing the submi
     assert.deepEqual(role.rows[0], { rls: true, forced: true, can_update: false, can_delete: false });
     const unscopedCorrections = await app.pool.query('SELECT event_id FROM timekeeping.worked_shift_correction_history');
     assert.equal(unscopedCorrections.rowCount, 0);
+
+    await withOrganization(owner, { organizationId: organizationA }, async (_transaction, client) => {
+      await client.query(
+        `INSERT INTO timekeeping.worked_shift_correction_history (
+          organization_id, correction_request_id, event_id, worked_shift_id, event_sequence,
+          employee_principal_id, actor_principal_id, event_type, status,
+          proposed_started_at, proposed_ended_at, proposed_unpaid_break_minutes, reason, recorded_at
+        ) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 2, $5, $6, 'approved', 'approved', $7, $8, $9, NULL, $10)`,
+        [
+          organizationA,
+          request.value.id,
+          randomUUID(),
+          submitted.value.id,
+          employeeContext.principal.id,
+          reviewerContext.principal.id,
+          '2026-01-14T08:45:00.000Z',
+          '2026-01-14T17:45:00.000Z',
+          45,
+          new Date('2026-01-15T00:01:00.000Z'),
+        ],
+      );
+    });
+    const decidedCorrection = await wyatt.modules.timekeeping.getPendingWorkedShiftCorrection(
+      reviewerContext,
+      { correctionRequestId: request.value.id },
+    );
+    assert.deepEqual(decidedCorrection, { ok: false, error: { code: 'not_found' } });
   } finally {
     for (const organizationId of createdOrganizations) {
       await owner.pool.query('DELETE FROM organization.workspaces WHERE organization_id=$1', [organizationId]);

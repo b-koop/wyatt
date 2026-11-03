@@ -13,6 +13,8 @@ export class TimekeepingScenario {
   private database?: Database;
   private wyatt?: WyattApplication;
   private context?: ExecutionContext;
+  private reviewerContext?: ExecutionContext;
+  private correctionReviewedByApprover?: Result<unknown>;
   private created = false;
   private recorded?: Result<unknown>;
   private correctionRequest?: Result<unknown>;
@@ -153,6 +155,36 @@ export class TimekeepingScenario {
       ...this.correctedShift,
       reason: this.correctionReason,
     });
+  }
+
+  async setUpEmployeeWithPendingCorrection(): Promise<void> {
+    await this.setUpEmployeeWithIncorrectShift();
+    await this.requestWorkedShiftCorrection();
+    if (!this.context) throw new Error('Given steps must establish the employee organization first');
+    this.reviewerContext = {
+      ...this.context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['timekeeping.shift.correction.review'],
+      },
+    };
+  }
+
+  async reviewPendingCorrectionAsApprover(): Promise<void> {
+    if (!this.wyatt || !this.reviewerContext || !this.correctionRequest?.ok) {
+      throw new Error('Given steps must create a pending time correction and authorized approver first');
+    }
+    const request = this.correctionRequest.value as { readonly id?: unknown };
+    if (typeof request.id !== 'string') throw new Error('The correction request must have an identifier');
+    this.correctionReviewedByApprover = await this.wyatt.modules.timekeeping.getPendingWorkedShiftCorrection(
+      this.reviewerContext,
+      { correctionRequestId: request.id },
+    );
+  }
+
+  get reviewedCorrectionAsApprover(): Result<unknown> | undefined {
+    return this.correctionReviewedByApprover;
   }
 
   async reviewShiftCorrection(): Promise<void> {
