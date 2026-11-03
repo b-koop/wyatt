@@ -1,0 +1,17 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+export const workflowMigrations = [
+  {
+    version: '0001-workflow-approval-requirements',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0001-workflow-approval-requirements.sql', import.meta.url)), 'utf8'),
+  },
+  {
+    version: '0002-workflow-schema-usage',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0002-workflow-schema-usage.sql', import.meta.url)), 'utf8'),
+  },
+  {
+    version: '0003-workflow-action-check',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0003-workflow-action-check.sql', import.meta.url)), 'utf8'),
+  },
+] as const;

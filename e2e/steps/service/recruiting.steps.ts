@@ -130,3 +130,22 @@ Then('the decision record shows the criteria, evidence, outcome, along with any 
     },
   });
 });
+
+Given('a requisition does not have the approval required by the organization', async ({ recruitingScenario }) => {
+  await recruitingScenario.requireApprovalBeforePublication();
+});
+
+When('a recruiter attempts to publish the vacancy', async ({ recruitingScenario }) => {
+  await recruitingScenario.publishVacancy();
+});
+
+Then('the vacancy remains unpublished; the recruiter can see which approval is missing', async ({ recruitingScenario }) => {
+  expect(recruitingScenario.published).toMatchObject({
+    ok: false,
+    error: {
+      code: 'conflict',
+      details: { missingApprovals: ['Hiring manager approval'] },
+    },
+  });
+  expect(await recruitingScenario.hasPublishedVacancyForRequisition()).toBe(false);
+});

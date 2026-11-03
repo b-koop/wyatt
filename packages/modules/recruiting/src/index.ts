@@ -12,6 +12,7 @@ import { recordAssessmentOutcome } from './application/record-assessment-outcome
 import { PostgresAssessmentRepository } from './infrastructure/postgres-assessment-repository.ts';
 import { assignAccommodationCoordinator, submitAccommodationRequest, getAccommodationRequest } from './application/accommodation.ts';
 import { PostgresAccommodationRepository } from './infrastructure/postgres-accommodation-repository.ts';
+import type { ApprovalGate } from '@wyatt/workflow/contracts';
 export type { ApprovedRequisitionInput, Requisition } from './contracts.ts';
 export type { PublicationInput, PublishedVacancy } from './application/vacancy-ports.js';
 export type { ShortlistDecision, ShortlistDecisionInput } from './application/shortlist-ports.js';
@@ -27,8 +28,16 @@ export function createRecruitingModule() {
         if (!isGetRequisitionInput(input)) return err({ code: 'invalid_input' });
         return getRequisition(context, input.requisitionId, new PostgresRequisitionRepository(uow.transaction as DatabaseTransaction));
       },
-      publishVacancy: async (context: Parameters<typeof publishVacancy>[0], input: unknown, uow: { readonly transaction: unknown }) =>
-        publishVacancy(context, input, new PostgresVacancyRepository(uow.transaction as DatabaseTransaction)),
+      publishVacancy: async (
+        context: Parameters<typeof publishVacancy>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown; readonly approvalGate?: (input: unknown) => Promise<unknown> },
+      ) => publishVacancy(
+        context,
+        input,
+        new PostgresVacancyRepository(uow.transaction as DatabaseTransaction),
+        uow.approvalGate as ApprovalGate | undefined,
+      ),
       getPublishedVacancy: async (context: Parameters<typeof getPublishedVacancy>[0], input: unknown, uow: { readonly transaction: unknown }) => {
         if (!isGetPublishedVacancyInput(input)) return err({ code: 'invalid_input' });
         return getPublishedVacancy(context, input.vacancyId, new PostgresVacancyRepository(uow.transaction as DatabaseTransaction));

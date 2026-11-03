@@ -1,16 +1,26 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
 import type { PublicationInput, PublishedVacancy, VacancyRepository } from './vacancy-ports.js';
+import type { ApprovalGate } from '@wyatt/workflow/contracts';
 
 export async function publishVacancy(
   context: ExecutionContext,
   input: unknown,
   repository: VacancyRepository,
+  approvalGate?: ApprovalGate,
 ): Promise<Result<PublishedVacancy>> {
   if (!context.principal.permissions.includes('recruiting.vacancy.publish')) return err({ code: 'forbidden' });
   if (!isPublicationInput(input)) return err({ code: 'invalid_input' });
   const requisition = await repository.getRequisition(context.organizationId, input.requisitionId);
   if (!requisition) return err({ code: 'not_found' });
   if (requisition.status !== 'sourcing') return err({ code: 'conflict' });
+  if (!approvalGate) return err({ code: 'internal' });
+  const missingApprovals = await approvalGate({ action: 'recruiting.vacancy.publish', subjectId: requisition.id });
+  if (missingApprovals.length > 0) {
+    return err({
+      code: 'conflict',
+      details: { missingApprovals: missingApprovals.map(({ name }) => name) },
+    });
+  }
   const existing = await repository.publish(context.organizationId, input, context.now);
   if (!existing) return err({ code: 'conflict' });
   return ok(existing);

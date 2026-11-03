@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
+import type { ApprovalGate, ApprovalRequirement } from '@wyatt/workflow/contracts';
 import type { ExecutionContext } from '@wyatt/kernel';
 import { getPublishedVacancy } from '../src/application/get-published-vacancy.js';
 import { publishVacancy } from '../src/application/publish-vacancy.js';
@@ -59,7 +60,7 @@ function repository(): VacancyRepository & { published?: PublishedVacancy } {
 
 test('an authorized recruiter publishes approved criteria, application steps, and an access-needs contact for candidates', async () => {
   const store = repository();
-  const published = await publishVacancy(recruiterContext, publication, store);
+  const published = await publishVacancy(recruiterContext, publication, store, async () => []);
 
   assert.deepEqual(published, {
     ok: true,
@@ -86,6 +87,30 @@ test('an authorized recruiter publishes approved criteria, application steps, an
   assert.deepEqual(candidateView, published);
 });
 
+test('a required organization approval prevents publication and names the missing approval', async () => {
+  const store = repository();
+  const approvalGate: ApprovalGate = async () => [{
+    id: '00000000-0000-4000-8000-000000000004',
+    organizationId: recruiterContext.organizationId,
+    action: 'recruiting.vacancy.publish',
+    name: 'Hiring manager approval',
+    approverPrincipalId: '00000000-0000-4000-8000-000000000005' as ApprovalRequirement['approverPrincipalId'],
+    configuredByPrincipalId: '00000000-0000-4000-8000-000000000006' as ApprovalRequirement['configuredByPrincipalId'],
+    configuredAt: recruiterContext.now,
+  }];
+
+  const result = await publishVacancy(recruiterContext, publication, store, approvalGate);
+
+  assert.deepEqual(result, {
+    ok: false,
+    error: {
+      code: 'conflict',
+      details: { missingApprovals: ['Hiring manager approval'] },
+    },
+  });
+  assert.equal(store.published, undefined);
+});
+
 test('a person without vacancy-publishing authority cannot publish a requisition', async () => {
   let persisted = false;
   const store: VacancyRepository = {
@@ -100,7 +125,7 @@ test('a person without vacancy-publishing authority cannot publish a requisition
   const result = await publishVacancy({
     ...recruiterContext,
     principal: { ...recruiterContext.principal, permissions: [] },
-  }, publication, store);
+  }, publication, store, async () => []);
   assert.deepEqual(result, { ok: false, error: { code: 'forbidden' } });
   assert.equal(persisted, false);
 });

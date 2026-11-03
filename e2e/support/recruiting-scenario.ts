@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { createDatabase, type Database } from '@wyatt/db';
+import { createDatabase, withOrganization, type Database } from '@wyatt/db';
 import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import type { AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, AssessmentDecision, AssessmentDecisionInput, PublicationInput, PublishedVacancy, Requisition, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
 import { recruitingMigrations } from '@wyatt/recruiting/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { createWyattApplication, type WyattApplication } from '@wyatt/service';
+import { workflowMigrations } from '@wyatt/workflow/migrations';
 
 export class RecruitingScenario {
   private ownerDatabase?: Database;
@@ -13,6 +14,7 @@ export class RecruitingScenario {
   private wyatt?: WyattApplication;
   private recruiterContext?: ExecutionContext;
   private hiringManagerContext?: ExecutionContext;
+  private organizationAdministratorContext?: ExecutionContext;
   private created = false;
   private publishedResult?: Result<PublishedVacancy>;
   private openedResult?: Result<Requisition>;
@@ -35,6 +37,7 @@ export class RecruitingScenario {
     if (!ownerUrl || !appUrl) throw new Error('DATABASE_OWNER_URL and DATABASE_APP_URL are required for recruiting scenarios');
     await migrateModule(ownerUrl, 'organization', organizationMigrations);
     await migrateModule(ownerUrl, 'recruiting', recruitingMigrations);
+    await migrateModule(ownerUrl, 'workflow', workflowMigrations);
     this.ownerDatabase = createDatabase(ownerUrl);
     this.database = createDatabase(appUrl);
     this.wyatt = createWyattApplication({ database: this.database, organizationBaseDomain: 'example.test' });
@@ -50,6 +53,15 @@ export class RecruitingScenario {
     if (!workspace.ok) throw new Error('Given step must create the recruiting organization');
     this.created = true;
     const now = new Date('2026-01-01T00:00:00.000Z');
+    this.organizationAdministratorContext = {
+      organizationId: workspace.value.id,
+      principal: {
+        id: creator.id as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['organization.approval-policy.manage'],
+      },
+      now,
+    };
     this.recruiterContext = {
       organizationId: workspace.value.id,
       principal: {
@@ -63,6 +75,16 @@ export class RecruitingScenario {
       ...this.recruiterContext,
       principal: { id: this.approvedNeed.hiringManagerId as ExecutionContext['principal']['id'], kind: 'user', permissions: [] },
     };
+  }
+  async requireApprovalBeforePublication(): Promise<void> {
+    await this.prepareVacancyPublication();
+    if (!this.wyatt || !this.organizationAdministratorContext) throw new Error('Given steps must create an organization policy administrator');
+    const requirement = await this.wyatt.modules.workflow.configureApprovalRequirement(this.organizationAdministratorContext, {
+      action: 'recruiting.vacancy.publish',
+      name: 'Hiring manager approval',
+      approverPrincipalId: this.approvedNeed.hiringManagerId,
+    });
+    if (!requirement.ok) throw new Error(`Given step must configure the required approval: ${requirement.error.code}`);
   }
 
   async prepareVacancyPublication(): Promise<void> {
@@ -85,6 +107,20 @@ export class RecruitingScenario {
       accessNeedsContact: 'https://jobs.example.test/accessibility',
     };
     this.publishedResult = await this.wyatt.modules.recruiting.publishVacancy(this.recruiterContext, input);
+  }
+
+  async hasPublishedVacancyForRequisition(): Promise<boolean> {
+    const ownerDatabase = this.ownerDatabase;
+    const organizationId = this.recruiterContext?.organizationId;
+    const requisitionId = this.openedResult?.ok ? this.openedResult.value.id : undefined;
+    if (!ownerDatabase || !organizationId || !requisitionId) throw new Error('Given steps must establish a requisition first');
+    const result = await withOrganization(ownerDatabase, { organizationId }, async (_transaction, client) =>
+      client.query<{ exists: boolean }>(
+        'SELECT EXISTS (SELECT 1 FROM recruiting.vacancies WHERE organization_id=$1 AND requisition_id=$2) AS exists',
+        [organizationId, requisitionId],
+      ),
+    );
+    return result.rows[0]?.exists === true;
   }
 
   async getCandidateView(): Promise<Result<PublishedVacancy> | undefined> {
