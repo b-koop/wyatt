@@ -22,11 +22,17 @@ export async function submitExpenseClaim(
       ? {}
       : { missingReceiptExplanation: value.missingReceiptExplanation.trim() }),
   };
+  const possibleDuplicate = await repository.hasExactMatchingClaim(
+    context.organizationId,
+    context.principal.id,
+    input,
+  );
   return ok(await repository.create(
     context.organizationId,
     context.principal.id,
     input,
     new Date(context.now),
+    possibleDuplicate,
   ));
 }
 

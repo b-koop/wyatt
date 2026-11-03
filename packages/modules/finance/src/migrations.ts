@@ -10,4 +10,8 @@ export const financeMigrations = [
     version: '0002-finance-missing-receipt-explanation',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0002-finance-missing-receipt-explanation.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0003-finance-possible-duplicate-flag',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0003-finance-possible-duplicate-flag.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;

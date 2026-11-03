@@ -16,12 +16,11 @@ Feature: Employee expenses plus reimbursements
     When the employee submits the claim with an explanation
     Then the employee can see whether the claim is accepted for review or needs more information
 
-  @actor_worker @process_finance @operation_create @platform_generic @coverage_partial
+  @actor_worker @process_finance @operation_create @platform_generic @coverage_partial @id-finance-004 @accepted
   Scenario: Identify a possible duplicate claim
-    # Duplicate detection criteria plus outcomes are organization-specific, with no rules established by the process taxonomy. [APQC Cross-Industry PCF](https://www.apqc.org/resource-library/resource-listing/apqc-process-classification-framework-pcf-cross-industry-pdf-13)
-    Given an employee has already submitted a claim for a transaction
-    When the employee submits another claim with matching transaction details
-    Then the employee can see whether the new claim is flagged, blocked, or sent for review
+    Given an employee has already submitted a claim with a transaction date, currency, and amount
+    When the employee submits another claim with the same transaction date, currency, and amount
+    Then the employee can see the new claim flagged as a possible duplicate while it remains pending review
 
   @actor_worker @process_finance @operation_review @platform_generic @coverage_partial @id-finance-002 @accepted
   Scenario: Review claim currency alongside transaction date

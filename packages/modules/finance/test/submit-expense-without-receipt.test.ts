@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import type { ExecutionContext } from '@wyatt/kernel';
 import { submitExpenseClaim } from '../src/application/submit-expense-claim.js';
 import type { ExpenseClaim } from '../src/contracts.js';
-import type { ExpenseClaimRepository } from '../src/application/ports.js';
 
 const context: ExecutionContext = {
   organizationId: 'organization-a' as ExecutionContext['organizationId'],
@@ -26,15 +25,19 @@ const expenseWithoutReceipt = {
 
 test('an employee can submit an expense without a receipt and preserve the explanation for review', async () => {
   const savedInputs: unknown[] = [];
-  const repository: ExpenseClaimRepository = {
-    async create(organizationId, employeePrincipalId, input, submittedAt) {
+  const repository = {
+    async hasExactMatchingClaim() {
+      return false;
+    },
+    async create(organizationId: ExpenseClaim['organizationId'], employeePrincipalId: ExpenseClaim['employeePrincipalId'], input: typeof expenseWithoutReceipt, submittedAt: Date, possibleDuplicate?: boolean) {
       savedInputs.push(input);
       return {
         id: '00000000-0000-4000-8000-000000000001',
         organizationId,
         employeePrincipalId,
         ...input,
-        reviewStatus: 'pending_review',
+        possibleDuplicate: possibleDuplicate ?? false,
+        reviewStatus: 'pending_review' as const,
         submittedAt,
       };
     },
@@ -49,6 +52,7 @@ test('an employee can submit an expense without a receipt and preserve the expla
       organizationId: context.organizationId,
       employeePrincipalId: context.principal.id,
       ...expenseWithoutReceipt,
+      possibleDuplicate: false,
       reviewStatus: 'pending_review',
       submittedAt: context.now,
     },
@@ -58,6 +62,7 @@ test('an employee can submit an expense without a receipt and preserve the expla
 
 test('an expense without a receipt cannot be submitted without a non-blank explanation', async () => {
   let persisted = false;
+  let matchingClaimsLookedUp = false;
   const invalidInputs = [
     { ...expenseWithoutReceipt, missingReceiptExplanation: '  ' },
     {
@@ -67,7 +72,11 @@ test('an expense without a receipt cannot be submitted without a non-blank expla
       purpose: expenseWithoutReceipt.purpose,
     },
   ];
-  const repository: ExpenseClaimRepository = {
+  const repository = {
+    async hasExactMatchingClaim() {
+      matchingClaimsLookedUp = true;
+      return false;
+    },
     async create() {
       persisted = true;
       throw new Error('An expense without a receipt explanation must not be persisted');
@@ -79,4 +88,5 @@ test('an expense without a receipt cannot be submitted without a non-blank expla
     assert.deepEqual(result, { ok: false, error: { code: 'invalid_input' } });
   }
   assert.equal(persisted, false);
+  assert.equal(matchingClaimsLookedUp, false);
 });

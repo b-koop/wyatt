@@ -23,6 +23,12 @@ export class FinanceScenario {
     receiptReference: 'receipts/expense-001',
   };
 
+  readonly possibleDuplicateExpense = {
+    ...this.expense,
+    purpose: 'Taxi fare after the customer visit',
+    receiptReference: 'receipts/expense-002',
+  };
+
 
   readonly expenseWithoutReceipt = {
     amount: 42.75,

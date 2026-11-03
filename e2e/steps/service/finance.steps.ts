@@ -37,6 +37,26 @@ Then('the employee can see whether the claim is accepted for review or needs mor
   });
 });
 
+Given('an employee has already submitted a claim with a transaction date, currency, and amount', async ({ financeScenario }) => {
+  await financeScenario.setUpEmployee();
+  await financeScenario.submitExpense();
+});
+
+When('the employee submits another claim with the same transaction date, currency, and amount', async ({ financeScenario }) => {
+  await financeScenario.submitExpense(financeScenario.possibleDuplicateExpense);
+});
+
+Then('the employee can see the new claim flagged as a possible duplicate while it remains pending review', async ({ financeScenario }) => {
+  expect(financeScenario.submittedClaim).toMatchObject({
+    ok: true,
+    value: {
+      possibleDuplicate: true,
+      reviewStatus: 'pending_review',
+    },
+  });
+});
+
+
 Given('an employee submits a claim in a currency different from the organization\'s reporting currency', async ({ financeScenario }) => {
   await financeScenario.setUpEmployee();
   await financeScenario.submitExpense(financeScenario.foreignExpense);

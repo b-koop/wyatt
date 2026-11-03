@@ -13,6 +13,7 @@ export interface ExpenseClaim extends SubmitExpenseClaimInput {
   readonly id: string;
   readonly organizationId: OrganizationId;
   readonly employeePrincipalId: PrincipalId;
+  readonly possibleDuplicate: boolean;
   readonly reviewStatus: 'pending_review';
   readonly submittedAt: Date;
 }
