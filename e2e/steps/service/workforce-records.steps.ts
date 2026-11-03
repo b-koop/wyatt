@@ -391,3 +391,29 @@ Then("neither profile is merged without an authorized decision.", async ({ workf
     },
   });
 });
+Given("an approved change moves a worker relationship from active to ended on a stated date", async ({ workforceScenario }) => {
+  await workforceScenario.prepareApprovedWorkerStatusChange();
+});
+
+When("an authorized administrator records the status change", async ({ workforceScenario }) => {
+  await workforceScenario.recordApprovedWorkerStatusChange();
+});
+
+Then("the record shows the stated status alongside its effective date; authorized reviewers can still access the prior status.", async ({ workforceScenario }) => {
+  expect(workforceScenario.workerStatusChangeResult).toMatchObject({
+    ok: true,
+    value: {
+      previousStatus: "active",
+      status: "ended",
+      effectiveDate: workforceScenario.workerStatusChange.effectiveDate,
+    },
+  });
+  expect(await workforceScenario.workerStatusHistory()).toMatchObject({
+    ok: true,
+    value: [{
+      previousStatus: "active",
+      status: "ended",
+      effectiveDate: workforceScenario.workerStatusChange.effectiveDate,
+    }],
+  });
+});

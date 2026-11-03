@@ -40,6 +40,20 @@ import {
   type EmployeeProfileCorrectionRequestOutcome,
   type SubmitEmployeeProfileCorrectionRequestInput,
 } from './application/employee-profile-correction-request.ts';
+import {
+  listEmployeeProfileStatusHistory as listProfileStatusHistory,
+  recordEmployeeProfileStatusChange as recordProfileStatusChange,
+  type EmployeeProfileStatusChangeInput,
+} from './application/employee-profile-status-change.ts';
+import { PostgresEmployeeProfileStatusRepository } from './infrastructure/postgres-employee-profile-status-repository.ts';
+export type {
+  EmployeeProfileStatus,
+  EmployeeProfileStatusTransition,
+} from './domain/employee-profile-status.ts';
+export type {
+  EmployeeProfileStatusChange,
+  EmployeeProfileStatusChangeInput,
+} from './application/employee-profile-status-change.ts';
 export type { EmployeeSelfProfile } from './application/get-own-employee-profile.ts';
 export type { EmployeeProfileAccountLink, LinkEmployeeProfileAccountInput } from './application/link-employee-profile-account.ts';
 export type {
@@ -253,6 +267,22 @@ export function createWorkforceModule(): WorkforceModule {
         if (!isGetEmployeeProfileInput(input)) return err({ code: 'invalid_input' });
         return listFutureAssignments(context, input.profileId, new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction));
       },
+      recordEmployeeProfileStatusChange: async (context, input, uow) => {
+        if (!isEmployeeProfileStatusChangeInput(input)) return err({ code: 'invalid_input' });
+        return recordProfileStatusChange(
+          context,
+          input,
+          new PostgresEmployeeProfileStatusRepository(uow.transaction as DatabaseTransaction),
+        );
+      },
+      listEmployeeProfileStatusHistory: async (context, input, uow) => {
+        if (!isGetEmployeeProfileInput(input)) return err({ code: 'invalid_input' });
+        return listProfileStatusHistory(
+          context,
+          input.profileId,
+          new PostgresEmployeeProfileStatusRepository(uow.transaction as DatabaseTransaction),
+        );
+      },
       linkEmployeeProfileAccount: async (context, input, uow) =>
         linkProfileAccount(context, input, new PostgresEmployeeProfileAccountRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeeProfile: async (context, _input, uow) =>
@@ -325,6 +355,15 @@ function isCreateContractorProfileInput(value: unknown): value is CreateContract
 function isGetEmployeeProfileInput(value: unknown): value is GetEmployeeProfileInput {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     && 'profileId' in value && typeof value.profileId === 'string';
+}
+
+function isEmployeeProfileStatusChangeInput(value: unknown): value is EmployeeProfileStatusChangeInput {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const candidate = value as Record<string, unknown>;
+  return typeof candidate.profileId === 'string'
+    && candidate.profileId.trim().length > 0
+    && candidate.status === 'ended'
+    && typeof candidate.effectiveDate === 'string';
 }
 
 function isUpdateEmployeeProfileAssignmentInput(value: unknown): value is UpdateEmployeeProfileAssignmentInput {

@@ -20,6 +20,8 @@ import type {
   EmployeeProfileCorrectionRequestSubmission,
   EmployeeProfileAccountLink,
   EmployeeSelfProfile,
+  EmployeeProfileStatusChange,
+  EmployeeProfileStatusChangeInput,
   LinkEmployeeProfileAccountInput,
   SubmitEmployeeProfileCorrectionRequestInput,
 } from '@wyatt/workforce';
@@ -101,6 +103,14 @@ export interface WyattApplication extends Wyatt {
       getOwnEmployeeProfileCorrectionRequest: PublicOperation<
         EmployeeProfileCorrectionRequestOutcome,
         { readonly requestId: string }
+      >;
+      recordEmployeeProfileStatusChange: PublicOperation<
+        EmployeeProfileStatusChange,
+        EmployeeProfileStatusChangeInput
+      >;
+      listEmployeeProfileStatusHistory: PublicOperation<
+        readonly EmployeeProfileStatusChange[],
+        { readonly profileId: string }
       >;
     }>;
   };

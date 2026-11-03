@@ -22,6 +22,8 @@ const SUBMIT_EMPLOYEE_PROFILE_CONFLICT_PERMISSION = 'workforce.employee_profile.
 const READ_EMPLOYEE_PROFILE_CONFLICT_PERMISSION = 'workforce.employee_profile.conflict.read';
 const SCHEDULE_FUTURE_EMPLOYEE_ASSIGNMENT_PERMISSION = 'workforce.employee_profile.future_assignment.schedule';
 const READ_FUTURE_EMPLOYEE_ASSIGNMENTS_PERMISSION = 'workforce.employee_profile.future_assignment.read';
+const RECORD_EMPLOYEE_STATUS_CHANGE_PERMISSION = 'workforce.employee_profile.status.update';
+const READ_EMPLOYEE_STATUS_HISTORY_PERMISSION = 'workforce.employee_profile.status_history.read';
 export class WorkforceScenario {
   readonly organizationUnitName = 'People Operations';
   readonly positionName = 'People Operations Lead';
@@ -105,6 +107,11 @@ export class WorkforceScenario {
   private profileConflictId?: string;
   private conflictingDetailsCommandResult?: Result<unknown>;
   private duplicateProfileCreationAttempt?: Result<unknown>;
+  readonly workerStatusChange = {
+    status: 'ended' as const,
+    effectiveDate: '2026-02-01',
+  };
+  private workerStatusChangeCommandResult?: Result<unknown>;
 
   async confirmOrganizationDetails(): Promise<void> {
     const ownerUrl = process.env.DATABASE_OWNER_URL;
@@ -654,6 +661,57 @@ export class WorkforceScenario {
     return this.commandResult;
   }
 
+  async prepareApprovedWorkerStatusChange(): Promise<void> {
+    await this.confirmEmployeeEngagementDetails();
+    await this.createEmployeeProfile();
+    const context = this.context;
+    if (!context || !this.employeeProfileValue || !this.commandResult?.ok) {
+      throw new Error('Given step must create the active employee profile first');
+    }
+    this.context = {
+      ...context,
+      principal: {
+        ...context.principal,
+        permissions: [...context.principal.permissions, RECORD_EMPLOYEE_STATUS_CHANGE_PERMISSION],
+      },
+    };
+  }
+
+  async recordApprovedWorkerStatusChange(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.employeeProfileValue) {
+      throw new Error('Given step must create the active employee profile first');
+    }
+    this.workerStatusChangeCommandResult = await this.wyatt.modules.workforce.recordEmployeeProfileStatusChange(
+      this.context,
+      {
+        profileId: this.employeeProfileValue.id,
+        status: this.workerStatusChange.status,
+        effectiveDate: this.workerStatusChange.effectiveDate,
+      },
+    );
+    this.commandResult = this.workerStatusChangeCommandResult;
+  }
+
+  async workerStatusHistory(): Promise<Result<unknown>> {
+    if (!this.wyatt || !this.context || !this.employeeProfileValue) {
+      throw new Error('Given step must create the employee profile first');
+    }
+    const reviewerContext: ExecutionContext = {
+      ...this.context,
+      principal: {
+        ...this.context.principal,
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: [READ_EMPLOYEE_STATUS_HISTORY_PERMISSION],
+      },
+    };
+    return this.wyatt.modules.workforce.listEmployeeProfileStatusHistory(reviewerContext, {
+      profileId: this.employeeProfileValue.id,
+    });
+  }
+
+  get workerStatusChangeResult(): Result<unknown> | undefined {
+    return this.workerStatusChangeCommandResult;
+  }
   async close(): Promise<void> {
     const ownerDatabase = this.ownerDatabase;
     const database = this.database;
@@ -662,6 +720,12 @@ export class WorkforceScenario {
       const context = this.context;
       if (ownerDatabase && context && this.commandResult?.ok) {
         await withOrganization(ownerDatabase, context, async (_transaction, client) => {
+          const statusHistoryTable = await client.query<{ readonly exists: boolean }>(
+            "SELECT to_regclass('workforce.employee_profile_status_history') IS NOT NULL AS exists",
+          );
+          if (statusHistoryTable.rows[0]?.exists) {
+            await client.query('DELETE FROM workforce.employee_profile_status_history WHERE organization_id=$1', [context.organizationId]);
+          }
           await client.query('DELETE FROM workforce.contractor_classification_reviews WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.contractor_profiles WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profile_corrections WHERE organization_id=$1', [context.organizationId]);

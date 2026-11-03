@@ -86,6 +86,7 @@ Feature: Maintain organization records for the workforce
 
   # ILO ICSE-18 supports employment-status classification; it does not define a universal status lifecycle or effective-date behavior for worker relationships.
   # https://www.ilo.org/publications/international-classification-status-employment-icse-18-manual
+  @id-workforce-016 @accepted
   @actor_people_ops @process_workforce_record @operation_update @condition_effective_date @evidence_unknown @coverage_suggested
   Scenario: Record an approved worker status change
     Given an approved change moves a worker relationship from active to ended on a stated date
