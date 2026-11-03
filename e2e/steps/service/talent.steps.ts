@@ -67,3 +67,25 @@ Then('the assignment remains visibly unresolved. The worker can see that support
     },
   });
 });
+
+Given('a worker has challenged a factual item in a performance record', async ({ talentScenario }) => {
+  await talentScenario.setUpAdministrator();
+});
+
+When('an authorized administrator records a correction', async ({ talentScenario }) => {
+  await talentScenario.recordPerformanceRecordCorrection();
+});
+
+Then('the current record reflects the correction. It preserves an understandable record of the change', async ({ talentScenario }) => {
+  expect(talentScenario.recordedPerformanceRecordCorrection).toMatchObject({
+    ok: true,
+    value: {
+      recordReference: talentScenario.performanceRecordCorrection.recordReference,
+      currentStatement: talentScenario.performanceRecordCorrection.correctedStatement,
+      correctionHistory: [{
+        previousStatement: talentScenario.performanceRecordCorrection.disputedStatement,
+        correctedStatement: talentScenario.performanceRecordCorrection.correctedStatement,
+      }],
+    },
+  });
+});

@@ -54,3 +54,24 @@ export interface LearningAccessBarrierReport extends ReportOwnLearningAccessBarr
   readonly supportNeeded: true;
   readonly recordedAt: Date;
 }
+
+export interface RecordPerformanceRecordCorrectionInput {
+  readonly recordReference: string;
+  readonly disputedStatement: string;
+  readonly correctedStatement: string;
+}
+
+export interface PerformanceRecordCorrectionHistoryEntry {
+  readonly previousStatement: string;
+  readonly correctedStatement: string;
+  readonly correctedByPrincipalId: PrincipalId;
+  readonly correctedAt: Date;
+}
+
+export interface PerformanceRecordCorrection {
+  readonly id: string;
+  readonly organizationId: OrganizationId;
+  readonly recordReference: string;
+  readonly currentStatement: string;
+  readonly correctionHistory: readonly PerformanceRecordCorrectionHistoryEntry[];
+}

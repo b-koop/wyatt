@@ -20,10 +20,12 @@ import type {
   LearningAccessBarrierReport,
   LearningCompletion,
   PerformanceObjective,
+  PerformanceRecordCorrection,
   PerformanceReviewResponse,
   RecordOwnLearningCompletionInput,
   RecordOwnPerformanceObjectiveInput,
   RecordOwnPerformanceReviewResponseInput,
+  RecordPerformanceRecordCorrectionInput,
   ReportOwnLearningAccessBarrierInput,
 } from '@wyatt/talent';
 import { createWorkforceModule } from '@wyatt/workforce';
@@ -152,6 +154,10 @@ export interface WyattApplication extends Wyatt {
       reportOwnLearningAccessBarrier: PublicOperation<
         LearningAccessBarrierReport,
         ReportOwnLearningAccessBarrierInput
+      >;
+      recordPerformanceRecordCorrection: PublicOperation<
+        PerformanceRecordCorrection,
+        RecordPerformanceRecordCorrectionInput
       >;
     }>;
   };

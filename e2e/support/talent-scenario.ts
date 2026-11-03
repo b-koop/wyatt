@@ -17,6 +17,7 @@ export class TalentScenario {
   private objectiveResult?: Result<PerformanceObjective>;
   private reviewResponseResult?: Result<unknown>;
   private learningAccessBarrierResult?: Result<unknown>;
+  private performanceRecordCorrectionResult?: Result<unknown>;
 
   readonly learningCompletion = {
     learningReference: 'safety-orientation',
@@ -36,8 +37,21 @@ export class TalentScenario {
     assignmentReference: 'required-learning-2026-01',
     accessBarrier: 'The required training video has no captions.',
   };
+  readonly performanceRecordCorrection = {
+    recordReference: 'review-2026-annual-1/project-report-date',
+    disputedStatement: 'The project report was submitted after the review date.',
+    correctedStatement: 'The project report was submitted on the review date.',
+  };
 
   async setUpWorker(permission = 'talent.learning.completion.record.own'): Promise<void> {
+    await this.setUpPrincipal(permission);
+  }
+
+  async setUpAdministrator(permission = 'talent.performance.record.correct'): Promise<void> {
+    await this.setUpPrincipal(permission);
+  }
+
+  private async setUpPrincipal(permission: string): Promise<void> {
     const ownerUrl = process.env.DATABASE_OWNER_URL;
     const appUrl = process.env.DATABASE_APP_URL;
     if (!ownerUrl || !appUrl) throw new Error('DATABASE_OWNER_URL and DATABASE_APP_URL are required for talent scenarios');
@@ -119,5 +133,17 @@ export class TalentScenario {
     } finally {
       await Promise.all([ownerDatabase?.close(), database?.close()]);
     }
+  }
+
+  async recordPerformanceRecordCorrection(): Promise<void> {
+    if (!this.wyatt || !this.context) throw new Error('Given steps must establish an administrator context first');
+    this.performanceRecordCorrectionResult = await this.wyatt.modules.talent.recordPerformanceRecordCorrection(
+      this.context,
+      this.performanceRecordCorrection,
+    );
+  }
+
+  get recordedPerformanceRecordCorrection(): Result<unknown> | undefined {
+    return this.performanceRecordCorrectionResult;
   }
 }

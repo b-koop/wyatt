@@ -3,10 +3,12 @@ import type {
   LearningAccessBarrierReport,
   LearningCompletion,
   PerformanceObjective,
+  PerformanceRecordCorrection,
   PerformanceReviewResponse,
   RecordOwnLearningCompletionInput,
   RecordOwnPerformanceObjectiveInput,
   RecordOwnPerformanceReviewResponseInput,
+  RecordPerformanceRecordCorrectionInput,
   ReportOwnLearningAccessBarrierInput,
 } from '../contracts.js';
 
@@ -44,4 +46,13 @@ export interface LearningAccessBarrierReportRepository {
     input: ReportOwnLearningAccessBarrierInput,
     recordedAt: Date,
   ): Promise<LearningAccessBarrierReport>;
+}
+
+export interface PerformanceRecordCorrectionRepository {
+  create(
+    organizationId: OrganizationId,
+    administratorPrincipalId: PrincipalId,
+    input: RecordPerformanceRecordCorrectionInput,
+    recordedAt: Date,
+  ): Promise<PerformanceRecordCorrection>;
 }
