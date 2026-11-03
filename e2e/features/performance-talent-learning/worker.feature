@@ -11,7 +11,7 @@ Feature: Worker performance; development
     Then the worker can see the objective, including its success measure
 
   # Candidate workflow informed by CIPD performance feedback evidence; not evidence of software behavior. https://www.cipd.org/en/knowledge/evidence-reviews/performance-feedback/
-  @actor_worker @process_performance @operation_review @evidence_domain_reference @coverage_suggested
+  @actor_worker @process_performance @operation_review @evidence_domain_reference @coverage_suggested @id-talent-003 @accepted
   Scenario: Add a response to a review
     Given a manager has shared a performance review with the worker
     When the worker submits comments that dispute a factual statement

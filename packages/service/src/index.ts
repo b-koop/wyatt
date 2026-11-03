@@ -16,7 +16,14 @@ import type { ExpenseClaim, GetOwnExpenseClaimInput, OwnExpenseClaimDetails, Sub
 import { createTimekeepingModule } from '@wyatt/timekeeping';
 import type { OwnSchedule, PublishScheduleInput, PublishedSchedule, RecordWorkedShiftInput, ReviewOwnScheduleInput, WorkedShift } from '@wyatt/timekeeping';
 import { createTalentModule } from '@wyatt/talent';
-import type { LearningCompletion, PerformanceObjective, RecordOwnLearningCompletionInput, RecordOwnPerformanceObjectiveInput } from '@wyatt/talent';
+import type {
+  LearningCompletion,
+  PerformanceObjective,
+  PerformanceReviewResponse,
+  RecordOwnLearningCompletionInput,
+  RecordOwnPerformanceObjectiveInput,
+  RecordOwnPerformanceReviewResponseInput,
+} from '@wyatt/talent';
 import { createWorkforceModule } from '@wyatt/workforce';
 import type {
   CreateEmployeeProfileInput,
@@ -136,6 +143,10 @@ export interface WyattApplication extends Wyatt {
     readonly talent: Readonly<{
       recordOwnLearningCompletion: PublicOperation<LearningCompletion, RecordOwnLearningCompletionInput>;
       recordOwnPerformanceObjective: PublicOperation<PerformanceObjective, RecordOwnPerformanceObjectiveInput>;
+      recordOwnPerformanceReviewResponse: PublicOperation<
+        PerformanceReviewResponse,
+        RecordOwnPerformanceReviewResponseInput
+      >;
     }>;
   };
   readonly bootstrap: Wyatt['bootstrap'] & {

@@ -15,6 +15,7 @@ export class TalentScenario {
   private created = false;
   private result?: Result<LearningCompletion>;
   private objectiveResult?: Result<PerformanceObjective>;
+  private reviewResponseResult?: Result<unknown>;
 
   readonly learningCompletion = {
     learningReference: 'safety-orientation',
@@ -24,6 +25,11 @@ export class TalentScenario {
     objective: 'Improve role-specific handoff quality',
     successMeasure: 'Record 10 complete handoffs by the review date',
     reviewDate: '2026-09-30',
+  };
+  readonly performanceReviewResponse = {
+    reviewReference: 'review-2026-annual-1',
+    disputedStatement: 'The project report was submitted after the review date.',
+    response: 'The project record shows the report was submitted on the review date.',
   };
 
   async setUpWorker(permission = 'talent.learning.completion.record.own'): Promise<void> {
@@ -72,6 +78,18 @@ export class TalentScenario {
 
   get recordedOwnPerformanceObjective(): Result<PerformanceObjective> | undefined {
     return this.objectiveResult;
+  }
+
+  async recordOwnPerformanceReviewResponse(): Promise<void> {
+    if (!this.wyatt || !this.context) throw new Error('Given steps must establish a worker context first');
+    this.reviewResponseResult = await this.wyatt.modules.talent.recordOwnPerformanceReviewResponse(
+      this.context,
+      this.performanceReviewResponse,
+    );
+  }
+
+  get recordedOwnPerformanceReviewResponse(): Result<unknown> | undefined {
+    return this.reviewResponseResult;
   }
 
   async close(): Promise<void> {

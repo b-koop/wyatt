@@ -33,3 +33,18 @@ Then('the worker can see the objective, including its success measure', async ({
     value: talentScenario.performanceObjective,
   });
 });
+
+Given('a manager has shared a performance review with the worker', async ({ talentScenario }) => {
+  await talentScenario.setUpWorker('talent.review.response.record.own');
+});
+
+When('the worker submits comments that dispute a factual statement', async ({ talentScenario }) => {
+  await talentScenario.recordOwnPerformanceReviewResponse();
+});
+
+Then("the review shows the worker's response alongside the disputed statement", async ({ talentScenario }) => {
+  expect(talentScenario.recordedOwnPerformanceReviewResponse).toMatchObject({
+    ok: true,
+    value: talentScenario.performanceReviewResponse,
+  });
+});

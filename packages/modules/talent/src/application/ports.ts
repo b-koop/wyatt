@@ -1,5 +1,12 @@
 import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
-import type { LearningCompletion, PerformanceObjective, RecordOwnLearningCompletionInput, RecordOwnPerformanceObjectiveInput } from '../contracts.js';
+import type {
+  LearningCompletion,
+  PerformanceObjective,
+  PerformanceReviewResponse,
+  RecordOwnLearningCompletionInput,
+  RecordOwnPerformanceObjectiveInput,
+  RecordOwnPerformanceReviewResponseInput,
+} from '../contracts.js';
 
 export interface LearningCompletionRepository {
   create(
@@ -17,4 +24,13 @@ export interface PerformanceObjectiveRepository {
     input: RecordOwnPerformanceObjectiveInput,
     recordedAt: Date,
   ): Promise<PerformanceObjective>;
+}
+
+export interface PerformanceReviewResponseRepository {
+  create(
+    organizationId: OrganizationId,
+    workerPrincipalId: PrincipalId,
+    input: RecordOwnPerformanceReviewResponseInput,
+    recordedAt: Date,
+  ): Promise<PerformanceReviewResponse>;
 }

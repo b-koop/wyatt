@@ -27,3 +27,16 @@ export interface PerformanceObjective extends RecordOwnPerformanceObjectiveInput
   readonly workerPrincipalId: PrincipalId;
   readonly recordedAt: Date;
 }
+
+export interface RecordOwnPerformanceReviewResponseInput {
+  readonly reviewReference: string;
+  readonly disputedStatement: string;
+  readonly response: string;
+}
+
+export interface PerformanceReviewResponse extends RecordOwnPerformanceReviewResponseInput {
+  readonly id: string;
+  readonly organizationId: OrganizationId;
+  readonly workerPrincipalId: PrincipalId;
+  readonly recordedAt: Date;
+}

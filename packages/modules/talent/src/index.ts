@@ -1,3 +1,5 @@
+import { recordOwnPerformanceReviewResponse } from './application/record-own-performance-review-response.ts';
+import { PostgresPerformanceReviewResponseRepository } from './infrastructure/postgres-performance-review-response-repository.ts';
 import type { DatabaseTransaction } from '@wyatt/db';
 import { recordOwnLearningCompletion } from './application/record-own-learning-completion.ts';
 import { PostgresLearningCompletionRepository } from './infrastructure/postgres-learning-completion-repository.ts';
@@ -7,8 +9,10 @@ import { PostgresPerformanceObjectiveRepository } from './infrastructure/postgre
 export type {
   LearningCompletion,
   PerformanceObjective,
+  PerformanceReviewResponse,
   RecordOwnLearningCompletionInput,
   RecordOwnPerformanceObjectiveInput,
+  RecordOwnPerformanceReviewResponseInput,
 } from './contracts.js';
 
 export function createTalentModule() {
@@ -31,6 +35,15 @@ export function createTalentModule() {
         context,
         input,
         new PostgresPerformanceObjectiveRepository(uow.transaction as DatabaseTransaction),
+      ),
+      recordOwnPerformanceReviewResponse: async (
+        context: Parameters<typeof recordOwnPerformanceReviewResponse>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => recordOwnPerformanceReviewResponse(
+        context,
+        input,
+        new PostgresPerformanceReviewResponseRepository(uow.transaction as DatabaseTransaction),
       ),
     },
   } as const;
