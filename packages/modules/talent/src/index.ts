@@ -1,3 +1,6 @@
+import { assignDevelopmentLearning } from './application/assign-development-learning.ts';
+import { getOwnDevelopmentLearningAssignments } from './application/get-own-development-learning-assignments.ts';
+import { PostgresLearningAssignmentRepository } from './infrastructure/postgres-learning-assignment-repository.ts';
 import { completePerformanceReview } from './application/complete-performance-review.ts';
 import { PostgresPerformanceReviewRepository } from './infrastructure/postgres-performance-review-repository.ts';
 import { recordPerformanceRecordCorrection } from './application/record-performance-record-correction.ts';
@@ -13,8 +16,10 @@ import { recordOwnPerformanceObjective } from './application/record-own-performa
 import { PostgresPerformanceObjectiveRepository } from './infrastructure/postgres-performance-objective-repository.ts';
 
 export type {
+  AssignDevelopmentLearningInput,
   CompletePerformanceReviewInput,
   LearningAccessBarrierReport,
+  LearningAssignment,
   LearningCompletion,
   PerformanceObjective,
   PerformanceRecordCorrection,
@@ -86,6 +91,23 @@ export function createTalentModule() {
         context,
         input,
         new PostgresPerformanceReviewRepository(uow.transaction as DatabaseTransaction),
+      ),
+      assignDevelopmentLearning: async (
+        context: Parameters<typeof assignDevelopmentLearning>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => assignDevelopmentLearning(
+        context,
+        input,
+        new PostgresLearningAssignmentRepository(uow.transaction as DatabaseTransaction),
+      ),
+      getOwnDevelopmentLearningAssignments: async (
+        context: Parameters<typeof getOwnDevelopmentLearningAssignments>[0],
+        _input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => getOwnDevelopmentLearningAssignments(
+        context,
+        new PostgresLearningAssignmentRepository(uow.transaction as DatabaseTransaction),
       ),
     },
   } as const;

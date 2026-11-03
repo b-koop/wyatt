@@ -1,7 +1,9 @@
 import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
 import type {
+  AssignDevelopmentLearningInput,
   CompletePerformanceReviewInput,
   LearningAccessBarrierReport,
+  LearningAssignment,
   LearningCompletion,
   PerformanceObjective,
   PerformanceRecordCorrection,
@@ -66,4 +68,17 @@ export interface PerformanceReviewRepository {
     input: CompletePerformanceReviewInput,
     recordedAt: Date,
   ): Promise<PerformanceReview | undefined>;
+}
+
+export interface LearningAssignmentRepository {
+  create(
+    organizationId: OrganizationId,
+    assignedByPrincipalId: PrincipalId,
+    input: AssignDevelopmentLearningInput,
+    assignedAt: Date,
+  ): Promise<LearningAssignment>;
+  getOwn(
+    organizationId: OrganizationId,
+    workerPrincipalId: PrincipalId,
+  ): Promise<readonly LearningAssignment[]>;
 }

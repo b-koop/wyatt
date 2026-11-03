@@ -114,3 +114,23 @@ Then('the review identifies evidence, outcomes, worker comments; agreed next ste
     },
   });
 });
+
+Given('a worker, together with their manager, has identified a skill to develop', async ({ talentScenario }) => {
+  await talentScenario.setUpManagerLearningAssignment();
+});
+
+When('the manager assigns relevant learning with a due date', async ({ talentScenario }) => {
+  await talentScenario.assignDevelopmentLearning();
+});
+
+Then('the worker can see the learning purpose; the completion expectation is clear', async ({ talentScenario }) => {
+  await talentScenario.readOwnDevelopmentLearningAssignments();
+  expect(talentScenario.recordedOwnDevelopmentLearningAssignments).toMatchObject({
+    ok: true,
+    value: [{
+      learningReference: talentScenario.developmentLearningAssignment.learningReference,
+      purpose: talentScenario.developmentLearningAssignment.purpose,
+      dueDate: talentScenario.developmentLearningAssignment.dueDate,
+    }],
+  });
+});

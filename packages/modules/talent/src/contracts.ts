@@ -15,6 +15,20 @@ export interface LearningCompletion {
   readonly recordedAt: Date;
 }
 
+export interface AssignDevelopmentLearningInput {
+  readonly workerPrincipalId: PrincipalId;
+  readonly learningReference: string;
+  readonly purpose: string;
+  readonly dueDate: string;
+}
+
+export interface LearningAssignment extends AssignDevelopmentLearningInput {
+  readonly id: string;
+  readonly organizationId: OrganizationId;
+  readonly assignedByPrincipalId: PrincipalId;
+  readonly assignedAt: Date;
+}
+
 export interface RecordOwnPerformanceObjectiveInput {
   readonly objective: string;
   readonly successMeasure: string;

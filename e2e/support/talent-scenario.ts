@@ -19,6 +19,8 @@ export class TalentScenario {
   private performanceReviewWorkerPrincipalId?: ExecutionContext['principal']['id'];
   private performanceReviewObjectiveId?: string;
   private performanceRecordCorrectionResult?: Result<unknown>;
+  private ownDevelopmentLearningAssignmentsResult?: Result<unknown>;
+  private learningAssignmentWorkerPrincipalId?: ExecutionContext['principal']['id'];
 
   readonly learningCompletion = {
     learningReference: 'safety-orientation',
@@ -49,6 +51,11 @@ export class TalentScenario {
     evidence: 'Ten complete handoffs are recorded before the review date.',
     outcome: 'The agreed handoff-quality objective was met.',
     agreedNextSteps: 'Continue the handoff practice and review progress next quarter.',
+  };
+  readonly developmentLearningAssignment = {
+    learningReference: 'constructive-feedback-guidance',
+    purpose: 'Practice clear, constructive feedback for regular team discussions.',
+    dueDate: '2026-03-15',
   };
 
   async setUpWorker(permission = 'talent.learning.completion.record.own'): Promise<void> {
@@ -173,6 +180,42 @@ export class TalentScenario {
   get recordedPerformanceReview(): Result<unknown> | undefined {
     return this.performanceReviewResult;
   }
+  async setUpManagerLearningAssignment(): Promise<void> {
+    await this.setUpPrincipal('talent.learning.assignment.create');
+    if (!this.context) throw new Error('Given step must establish a manager context first');
+    this.learningAssignmentWorkerPrincipalId = randomUUID() as ExecutionContext['principal']['id'];
+  }
+
+  async assignDevelopmentLearning(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.learningAssignmentWorkerPrincipalId) {
+      throw new Error('Given steps must establish a manager and worker first');
+    }
+    const result = await this.wyatt.modules.talent.assignDevelopmentLearning(this.context, {
+      ...this.developmentLearningAssignment,
+      workerPrincipalId: this.learningAssignmentWorkerPrincipalId,
+    });
+    if (!result.ok) throw new Error('The manager must be able to assign the selected learning');
+    this.context = {
+      ...this.context,
+      principal: {
+        id: this.learningAssignmentWorkerPrincipalId,
+        kind: 'user',
+        permissions: ['talent.learning.assignment.read.own'],
+      },
+    };
+  }
+
+  async readOwnDevelopmentLearningAssignments(): Promise<void> {
+    if (!this.wyatt || !this.context) throw new Error('Given steps must establish a worker context first');
+    this.ownDevelopmentLearningAssignmentsResult = await this.wyatt.modules.talent.getOwnDevelopmentLearningAssignments(
+      this.context,
+    );
+  }
+
+  get recordedOwnDevelopmentLearningAssignments(): Result<unknown> | undefined {
+    return this.ownDevelopmentLearningAssignmentsResult;
+  }
+
 
   async close(): Promise<void> {
     const ownerDatabase = this.ownerDatabase;

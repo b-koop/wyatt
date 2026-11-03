@@ -25,7 +25,7 @@ Feature: Manager performance; talent planning
     Then the record distinguishes the missed deadline from any documented context or changed priorities
 
   # Candidate workflow informed by CIPD development guidance; not evidence of software behavior. https://www.cipd.org/uk/knowledge/guides/manager-guide-effective-performance-management/
-  @actor_manager @process_training @operation_assign @evidence_domain_reference @coverage_suggested
+  @id-talent-007 @accepted @actor_manager @process_training @operation_assign @evidence_domain_reference @coverage_suggested
   Scenario: Assign development learning
     Given a worker, together with their manager, has identified a skill to develop
     When the manager assigns relevant learning with a due date
