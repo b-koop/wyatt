@@ -1,3 +1,5 @@
+import { completePerformanceReview } from './application/complete-performance-review.ts';
+import { PostgresPerformanceReviewRepository } from './infrastructure/postgres-performance-review-repository.ts';
 import { recordPerformanceRecordCorrection } from './application/record-performance-record-correction.ts';
 import { PostgresPerformanceRecordCorrectionRepository } from './infrastructure/postgres-performance-record-correction-repository.ts';
 import { reportOwnLearningAccessBarrier } from './application/report-own-learning-access-barrier.ts';
@@ -11,12 +13,16 @@ import { recordOwnPerformanceObjective } from './application/record-own-performa
 import { PostgresPerformanceObjectiveRepository } from './infrastructure/postgres-performance-objective-repository.ts';
 
 export type {
+  CompletePerformanceReviewInput,
   LearningAccessBarrierReport,
   LearningCompletion,
   PerformanceObjective,
   PerformanceRecordCorrection,
   PerformanceRecordCorrectionHistoryEntry,
+  PerformanceReview,
+  PerformanceReviewObjectiveContext,
   PerformanceReviewResponse,
+  PerformanceReviewWorkerComment,
   RecordOwnLearningCompletionInput,
   RecordOwnPerformanceObjectiveInput,
   RecordOwnPerformanceReviewResponseInput,
@@ -71,6 +77,15 @@ export function createTalentModule() {
         context,
         input,
         new PostgresPerformanceRecordCorrectionRepository(uow.transaction as DatabaseTransaction),
+      ),
+      completePerformanceReview: async (
+        context: Parameters<typeof completePerformanceReview>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => completePerformanceReview(
+        context,
+        input,
+        new PostgresPerformanceReviewRepository(uow.transaction as DatabaseTransaction),
       ),
     },
   } as const;

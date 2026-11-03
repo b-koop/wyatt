@@ -1,9 +1,11 @@
 import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
 import type {
+  CompletePerformanceReviewInput,
   LearningAccessBarrierReport,
   LearningCompletion,
   PerformanceObjective,
   PerformanceRecordCorrection,
+  PerformanceReview,
   PerformanceReviewResponse,
   RecordOwnLearningCompletionInput,
   RecordOwnPerformanceObjectiveInput,
@@ -55,4 +57,13 @@ export interface PerformanceRecordCorrectionRepository {
     input: RecordPerformanceRecordCorrectionInput,
     recordedAt: Date,
   ): Promise<PerformanceRecordCorrection>;
+}
+
+export interface PerformanceReviewRepository {
+  create(
+    organizationId: OrganizationId,
+    managerPrincipalId: PrincipalId,
+    input: CompletePerformanceReviewInput,
+    recordedAt: Date,
+  ): Promise<PerformanceReview | undefined>;
 }

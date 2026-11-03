@@ -89,3 +89,28 @@ Then('the current record reflects the correction. It preserves an understandable
     },
   });
 });
+Given('a worker has agreed objectives; feedback is dated', async ({ talentScenario }) => {
+  await talentScenario.setUpManagerPerformanceReview();
+});
+
+When('the manager completes a performance review', async ({ talentScenario }) => {
+  await talentScenario.completePerformanceReview();
+});
+
+Then('the review identifies evidence, outcomes, worker comments; agreed next steps are listed', async ({ talentScenario }) => {
+  expect(talentScenario.recordedPerformanceReview).toMatchObject({
+    ok: true,
+    value: {
+      reviewReference: talentScenario.performanceReview.reviewReference,
+      objective: talentScenario.performanceObjective,
+      feedbackDate: talentScenario.performanceReview.feedbackDate,
+      evidence: talentScenario.performanceReview.evidence,
+      outcome: talentScenario.performanceReview.outcome,
+      workerComments: [{
+        disputedStatement: talentScenario.performanceReviewResponse.disputedStatement,
+        response: talentScenario.performanceReviewResponse.response,
+      }],
+      agreedNextSteps: talentScenario.performanceReview.agreedNextSteps,
+    },
+  });
+});

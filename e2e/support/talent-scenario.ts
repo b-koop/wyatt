@@ -15,8 +15,9 @@ export class TalentScenario {
   private created = false;
   private result?: Result<LearningCompletion>;
   private objectiveResult?: Result<PerformanceObjective>;
-  private reviewResponseResult?: Result<unknown>;
-  private learningAccessBarrierResult?: Result<unknown>;
+  private performanceReviewResult?: Result<unknown>;
+  private performanceReviewWorkerPrincipalId?: ExecutionContext['principal']['id'];
+  private performanceReviewObjectiveId?: string;
   private performanceRecordCorrectionResult?: Result<unknown>;
 
   readonly learningCompletion = {
@@ -42,6 +43,13 @@ export class TalentScenario {
     disputedStatement: 'The project report was submitted after the review date.',
     correctedStatement: 'The project report was submitted on the review date.',
   };
+  readonly performanceReview = {
+    reviewReference: 'review-2026-annual-1',
+    feedbackDate: '2026-02-06',
+    evidence: 'Ten complete handoffs are recorded before the review date.',
+    outcome: 'The agreed handoff-quality objective was met.',
+    agreedNextSteps: 'Continue the handoff practice and review progress next quarter.',
+  };
 
   async setUpWorker(permission = 'talent.learning.completion.record.own'): Promise<void> {
     await this.setUpPrincipal(permission);
@@ -51,7 +59,7 @@ export class TalentScenario {
     await this.setUpPrincipal(permission);
   }
 
-  private async setUpPrincipal(permission: string): Promise<void> {
+  private async setUpPrincipal(permission: string | readonly string[]): Promise<void> {
     const ownerUrl = process.env.DATABASE_OWNER_URL;
     const appUrl = process.env.DATABASE_APP_URL;
     if (!ownerUrl || !appUrl) throw new Error('DATABASE_OWNER_URL and DATABASE_APP_URL are required for talent scenarios');
@@ -76,7 +84,7 @@ export class TalentScenario {
       principal: {
         id: randomUUID() as ExecutionContext['principal']['id'],
         kind: 'user',
-        permissions: [permission],
+        permissions: typeof permission === 'string' ? [permission] : [...permission],
       },
       now: new Date('2026-02-06T00:00:00.000Z'),
     };
@@ -121,6 +129,49 @@ export class TalentScenario {
 
   get recordedOwnLearningAccessBarrier(): Result<unknown> | undefined {
     return this.learningAccessBarrierResult;
+  }
+
+  async setUpManagerPerformanceReview(): Promise<void> {
+    await this.setUpPrincipal([
+      'talent.objective.record.own',
+      'talent.review.response.record.own',
+    ]);
+    if (!this.wyatt || !this.context) throw new Error('Given steps must establish a worker context first');
+    this.performanceReviewWorkerPrincipalId = this.context.principal.id;
+    this.objectiveResult = await this.wyatt.modules.talent.recordOwnPerformanceObjective(
+      this.context,
+      this.performanceObjective,
+    );
+    if (!this.objectiveResult.ok) throw new Error('Given step must record the worker objective');
+    this.performanceReviewObjectiveId = this.objectiveResult.value.id;
+    this.reviewResponseResult = await this.wyatt.modules.talent.recordOwnPerformanceReviewResponse(
+      this.context,
+      this.performanceReviewResponse,
+    );
+    if (!this.reviewResponseResult.ok) throw new Error('Given step must record the worker response');
+    this.context = {
+      ...this.context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['talent.performance.review.complete'],
+      },
+    };
+  }
+
+  async completePerformanceReview(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.performanceReviewWorkerPrincipalId || !this.performanceReviewObjectiveId) {
+      throw new Error('Given steps must establish a review scenario first');
+    }
+    this.performanceReviewResult = await this.wyatt.modules.talent.completePerformanceReview(this.context, {
+      ...this.performanceReview,
+      workerPrincipalId: this.performanceReviewWorkerPrincipalId,
+      objectiveReference: this.performanceReviewObjectiveId,
+    });
+  }
+
+  get recordedPerformanceReview(): Result<unknown> | undefined {
+    return this.performanceReviewResult;
   }
 
   async close(): Promise<void> {

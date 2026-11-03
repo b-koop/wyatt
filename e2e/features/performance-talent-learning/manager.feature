@@ -4,7 +4,7 @@ Feature: Manager performance; talent planning
 
   # Candidate workflow informed by CIPD performance management guidance; not evidence of software behavior. https://www.cipd.org/uk/knowledge/guides/manager-guide-effective-performance-management/
   @important
-  @actor_manager @process_performance @operation_review @evidence_domain_reference @coverage_suggested
+  @id-talent-006 @accepted @actor_manager @process_performance @operation_review @evidence_domain_reference @coverage_suggested
   Scenario: Review performance with worker context
     Given a worker has agreed objectives; feedback is dated
     When the manager completes a performance review

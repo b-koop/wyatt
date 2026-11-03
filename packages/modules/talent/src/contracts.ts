@@ -75,3 +75,33 @@ export interface PerformanceRecordCorrection {
   readonly currentStatement: string;
   readonly correctionHistory: readonly PerformanceRecordCorrectionHistoryEntry[];
 }
+
+export interface CompletePerformanceReviewInput {
+  readonly workerPrincipalId: PrincipalId;
+  readonly objectiveReference: string;
+  readonly reviewReference: string;
+  readonly feedbackDate: string;
+  readonly evidence: string;
+  readonly outcome: string;
+  readonly agreedNextSteps: string;
+}
+
+export interface PerformanceReviewObjectiveContext {
+  readonly objective: string;
+  readonly successMeasure: string;
+  readonly reviewDate: string;
+}
+
+export interface PerformanceReviewWorkerComment {
+  readonly disputedStatement: string;
+  readonly response: string;
+}
+
+export interface PerformanceReview extends CompletePerformanceReviewInput {
+  readonly id: string;
+  readonly organizationId: OrganizationId;
+  readonly managerPrincipalId: PrincipalId;
+  readonly objective: PerformanceReviewObjectiveContext;
+  readonly workerComments: readonly PerformanceReviewWorkerComment[];
+  readonly recordedAt: Date;
+}
