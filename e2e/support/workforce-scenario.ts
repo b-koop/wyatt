@@ -84,6 +84,7 @@ export class WorkforceScenario {
   private employeeProfileValue?: { readonly id: string };
   private targetEmployeePrincipalId?: ExecutionContext['principal']['id'];
   private employeeAccountLinkCommandResult?: Result<unknown>;
+  private employeeOwnProfileCommandResult?: Result<unknown>;
   private restrictedEmployeeProfileCommandResult?: Result<unknown>;
   private assignmentUpdateCommandResult?: Result<unknown>;
   readonly retentionReviewInput = {
@@ -488,6 +489,34 @@ export class WorkforceScenario {
 
   get employeeProfileId(): string | undefined {
     return this.employeeProfileValue?.id;
+  }
+  async prepareOwnEmployeeProfile(): Promise<void> {
+    await this.prepareEmployeeAccountLink();
+    const administratorContext = this.context;
+    if (!administratorContext || !this.targetEmployeePrincipalId) {
+      throw new Error('Given step must create and link the employee profile first');
+    }
+    await this.linkEmployeeAccountToProfile();
+    if (!this.employeeAccountLinkCommandResult?.ok) {
+      throw new Error('Given step must link the employee account before self-profile review');
+    }
+    this.context = {
+      ...administratorContext,
+      principal: {
+        id: this.targetEmployeePrincipalId,
+        kind: 'user',
+        permissions: [],
+      },
+    };
+  }
+
+  async reviewOwnEmployeeProfile(): Promise<void> {
+    if (!this.wyatt || !this.context) throw new Error('Given step must link the employee account before profile review');
+    this.employeeOwnProfileCommandResult = await this.wyatt.modules.workforce.getOwnEmployeeProfile(this.context, {});
+  }
+
+  get employeeOwnProfileResult(): Result<unknown> | undefined {
+    return this.employeeOwnProfileCommandResult;
   }
 
   async preparePossibleDuplicateProfile(): Promise<void> {

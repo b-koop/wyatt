@@ -10,7 +10,7 @@ import type { ContractingBusinessIdentity, IssueContractorInvitationInput, Contr
 import { createRecruitingModule } from '@wyatt/recruiting';
 import type { ApprovedRequisitionInput, AssessmentDecision, AssessmentDecisionInput, PublicationInput, PublishedVacancy, Requisition, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
 import { createWorkforceModule } from '@wyatt/workforce';
-import type { CreateEmployeeProfileInput, EmployeeProfile, EmployeeProfileAccountLink, LinkEmployeeProfileAccountInput } from '@wyatt/workforce';
+import type { CreateEmployeeProfileInput, EmployeeProfile, EmployeeProfileAccountLink, EmployeeSelfProfile, LinkEmployeeProfileAccountInput } from '@wyatt/workforce';
 
 import { sql } from 'drizzle-orm';
 export interface UnitOfWork {
@@ -73,6 +73,7 @@ export interface WyattApplication extends Wyatt {
     readonly workforce: Readonly<{
       createEmployeeProfile: PublicOperation<EmployeeProfile, CreateEmployeeProfileInput>;
       linkEmployeeProfileAccount: PublicOperation<EmployeeProfileAccountLink, LinkEmployeeProfileAccountInput>;
+      getOwnEmployeeProfile: PublicOperation<EmployeeSelfProfile>;
     }>;
   };
   readonly bootstrap: Wyatt['bootstrap'] & {

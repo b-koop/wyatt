@@ -29,6 +29,8 @@ import {
 } from './application/future-employee-assignment.ts';
 import { linkEmployeeProfileAccount as linkProfileAccount } from './application/link-employee-profile-account.ts';
 import { PostgresEmployeeProfileAccountRepository } from './infrastructure/postgres-employee-profile-account-repository.ts';
+import { getOwnEmployeeProfile as getOwnProfile } from './application/get-own-employee-profile.ts';
+export type { EmployeeSelfProfile } from './application/get-own-employee-profile.ts';
 export type { EmployeeProfileAccountLink, LinkEmployeeProfileAccountInput } from './application/link-employee-profile-account.ts';
 
 
@@ -234,6 +236,8 @@ export function createWorkforceModule(): WorkforceModule {
       },
       linkEmployeeProfileAccount: async (context, input, uow) =>
         linkProfileAccount(context, input, new PostgresEmployeeProfileAccountRepository(uow.transaction as DatabaseTransaction)),
+      getOwnEmployeeProfile: async (context, _input, uow) =>
+        getOwnProfile(context, new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction)),
       createContractorProfile: async (context, input, uow) => {
         if (!isCreateContractorProfileInput(input)) return err({ code: 'invalid_input' });
         return createContractor(context, input, new PostgresContractorProfileRepository(uow.transaction as DatabaseTransaction));

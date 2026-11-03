@@ -19,6 +19,7 @@ import type { EmployeeProfileConflictRepository } from '../application/employee-
 import type { FutureEmployeeAssignmentRepository } from '../application/future-employee-assignment.js';
 import type { EmployeeProfileRepository } from '../application/create-employee-profile.js';
 import type { EmployeeProfileReader } from '../application/get-employee-profile.js';
+import type { EmployeeOwnProfileReader } from '../application/get-own-employee-profile.js';
 import type { EmployeeAssignmentRepository } from '../application/employee-assignment.js';
 import type { EmployeeCorrectionRepository } from '../application/employee-correction.js';
 
@@ -71,6 +72,7 @@ interface FutureEmployeeAssignmentRow extends Record<string, unknown> {
 export class PostgresEmployeeProfileRepository implements
   EmployeeProfileRepository,
   EmployeeProfileReader,
+  EmployeeOwnProfileReader,
   EmployeeAssignmentRepository,
   EmployeeCorrectionRepository,
   EmployeeRetentionReviewRepository,
@@ -131,6 +133,15 @@ export class PostgresEmployeeProfileRepository implements
     `);
     const profile = result.rows[0];
     return profile ? { ...profile, workLocation: profile.workLocation ?? undefined } : undefined;
+  }
+  async getOwn(organizationId: string, principalId: string, asOf: Date): Promise<EmployeeProfile | undefined> {
+    const linkedProfile = await this.transaction.execute<{ readonly profileId: string }>(sql`
+      SELECT employee_profile_id AS "profileId"
+      FROM workforce.employee_profile_account_links
+      WHERE organization_id = ${organizationId}::uuid AND employee_principal_id = ${principalId}
+    `);
+    const profileId = linkedProfile.rows[0]?.profileId;
+    return profileId ? this.get(organizationId, profileId, asOf) : undefined;
   }
 
   async update(organizationId: string, input: UpdateEmployeeProfileAssignmentInput): Promise<EmployeeProfile | undefined> {

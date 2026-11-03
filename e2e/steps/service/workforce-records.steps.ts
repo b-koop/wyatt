@@ -84,6 +84,39 @@ Then("the link records which administrator created it and when", async ({ workfo
     },
   });
 });
+Given("an administrator has explicitly linked the employee's Wyatt account to an active workforce profile", async ({ workforceScenario }) => {
+  await workforceScenario.prepareOwnEmployeeProfile();
+});
+
+When("the employee reviews their own profile", async ({ workforceScenario }) => {
+  await workforceScenario.reviewOwnEmployeeProfile();
+});
+
+Then("the employee can review their role, known work location, engagement category, occupation, and job title to identify details that need correction", async ({ workforceScenario }) => {
+  expect(workforceScenario.employeeOwnProfileResult).toMatchObject({
+    ok: true,
+    value: {
+      role: workforceScenario.employeeProfileDetails.role,
+      workLocation: workforceScenario.employeeProfileDetails.workLocation,
+      engagementCategory: workforceScenario.employeeProfileDetails.engagementCategory,
+      occupation: workforceScenario.employeeProfileDetails.occupation,
+      jobTitle: workforceScenario.employeeProfileDetails.jobTitle,
+    },
+  });
+});
+
+Then("internal profile and manager identifiers are not disclosed", async ({ workforceScenario }) => {
+  const result = workforceScenario.employeeOwnProfileResult;
+  expect(result).toMatchObject({ ok: true });
+  if (!result?.ok) throw new Error("Expected the employee's own profile to be readable");
+  expect(Object.keys(result.value as object).sort()).toEqual([
+    "engagementCategory",
+    "jobTitle",
+    "occupation",
+    "role",
+    "workLocation",
+  ]);
+});
 Given("an approved contractor engagement identifies the responsible organization along with work details", async ({ workforceScenario }) => {
   await workforceScenario.confirmContractorEngagementDetails();
 });

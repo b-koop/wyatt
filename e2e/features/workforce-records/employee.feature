@@ -3,11 +3,12 @@ Feature: Employee workforce records
 
   # ILO ICSE-18 distinguishes employment status from occupation; this scenario documents a generic workflow, not legal status determination.
   # https://www.ilo.org/publications/international-classification-status-employment-icse-18-manual
-  @actor_worker @process_workforce_record @operation_review @evidence_domain_reference @coverage_suggested
+  @id-workforce-012 @accepted @actor_worker @process_workforce_record @operation_review @evidence_domain_reference @coverage_suggested
   Scenario: Review the employee's own profile
-    Given an employee has an active workforce profile
-    When the employee reviews the profile
-    Then the employee can see the profile information available to them; the employee can identify information that needs correction.
+    Given an administrator has explicitly linked the employee's Wyatt account to an active workforce profile
+    When the employee reviews their own profile
+    Then the employee can review their role, known work location, engagement category, occupation, and job title to identify details that need correction
+    And internal profile and manager identifiers are not disclosed
 
   # GDPR Articles 15–16 support rights to access or rectify personal data in scope; the controller determines rights applicability, while circumstances shape the process.
   # https://eur-lex.europa.eu/eli/reg/2016/679/oj
