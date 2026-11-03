@@ -23,7 +23,7 @@ const ownerUrl = process.env.DATABASE_OWNER_URL;
 const appUrl = process.env.DATABASE_APP_URL;
 if (!ownerUrl || !appUrl) throw new Error('DATABASE_OWNER_URL and DATABASE_APP_URL are required for workforce correction request integration tests');
 
-test('Postgres applies an employee correction with its decision only in the active organization', async () => {
+test('Postgres applies accepted corrections, preserves declined profiles, and scopes decisions by organization', async () => {
   await migrateModule(ownerUrl, 'workforce', workforceMigrations);
   const owner = createDatabase(ownerUrl);
   const app = createDatabase(appUrl);
@@ -31,7 +31,9 @@ test('Postgres applies an employee correction with its decision only in the acti
   const organizationB = randomUUID() as OrganizationId;
   const profileA = randomUUID();
   const profileB = randomUUID();
+  const profileC = randomUUID();
   const employeePrincipalId = `wyatt-${randomUUID()}` as PrincipalId;
+  const declinedEmployeePrincipalId = `wyatt-${randomUUID()}` as PrincipalId;
   const administratorPrincipalId = `wyatt-admin-${randomUUID()}` as PrincipalId;
   const now = new Date('2026-03-01T09:30:00.000Z');
   const employeeContext = (organizationId: OrganizationId): ExecutionContext => ({
@@ -48,6 +50,7 @@ test('Postgres applies an employee correction with its decision only in the acti
     for (const [organizationId, profileId, role] of [
       [organizationA, profileA, 'People Operations Manager'],
       [organizationB, profileB, 'Finance Manager'],
+      [organizationA, profileC, 'Operations Manager'],
     ] as const) {
       await withOrganization(owner, { organizationId }, async (_transaction, client) => {
         await client.query(
@@ -82,6 +85,23 @@ test('Postgres applies an employee correction with its decision only in the acti
         linkedAt: now,
       },
     });
+    const declinedAccountLink = await withOrganization(app, administratorContext, (transaction) =>
+      linkEmployeeProfileAccount(administratorContext, {
+        employeeProfileId: profileC,
+        employeePrincipalId: declinedEmployeePrincipalId,
+      }, new PostgresEmployeeProfileAccountRepository(transaction)),
+    );
+    assert.deepEqual(declinedAccountLink, {
+      ok: true,
+      value: {
+        organizationId: organizationA,
+        employeeProfileId: profileC,
+        employeePrincipalId: declinedEmployeePrincipalId,
+        linkedByPrincipalId: administratorPrincipalId,
+        linkedAt: now,
+      },
+    });
+
 
     const ownContext = employeeContext(organizationA);
     const submission = await withOrganization(app, ownContext, (transaction) => {
@@ -202,6 +222,65 @@ test('Postgres applies an employee correction with its decision only in the acti
       ),
     );
     assert.deepEqual(otherOrganizationRequests, { ok: true, value: [] });
+    const declinedEmployeeContext: ExecutionContext = {
+      organizationId: organizationA,
+      principal: { id: declinedEmployeePrincipalId, kind: 'user', permissions: [] },
+      now,
+    };
+    const declinedSubmission = await withOrganization(app, declinedEmployeeContext, (transaction) => {
+      const repository = new PostgresEmployeeProfileRepository(transaction);
+      return submitEmployeeProfileCorrectionRequest(declinedEmployeeContext, {
+        field: 'occupation',
+        proposedValue: 'Human Resources Consultant',
+      }, repository, repository);
+    });
+    if (!declinedSubmission.ok) throw new Error(`Expected linked employee correction request, received ${declinedSubmission.error.code}`);
+
+    const declinedReason = 'The supporting record does not confirm the value.';
+    const declinedDecision = await withOrganization(app, reviewerContext, (transaction) =>
+      decideEmployeeProfileCorrectionRequest(reviewerContext, {
+        requestId: declinedSubmission.value.requestId,
+        outcome: 'declined',
+        reason: declinedReason,
+      }, new PostgresEmployeeProfileRepository(transaction)),
+    );
+    assert.deepEqual(declinedDecision, {
+      ok: true,
+      value: {
+        requestId: declinedSubmission.value.requestId,
+        profileId: profileC,
+        field: 'occupation',
+        proposedValue: 'Human Resources Consultant',
+        outcome: 'declined',
+        reason: declinedReason,
+        decidedAt: now,
+      },
+    });
+    const declinedEmployeeOutcome = await withOrganization(app, declinedEmployeeContext, (transaction) => {
+      const repository = new PostgresEmployeeProfileRepository(transaction);
+      return getOwnEmployeeProfileCorrectionRequest(
+        declinedEmployeeContext,
+        declinedSubmission.value.requestId,
+        repository,
+        repository,
+      );
+    });
+    assert.deepEqual(declinedEmployeeOutcome, {
+      ok: true,
+      value: {
+        field: 'occupation',
+        proposedValue: 'Human Resources Consultant',
+        status: 'declined',
+      },
+    });
+    const profileAfterDecline = await withOrganization(app, reviewerContext, (transaction) =>
+      new PostgresEmployeeProfileRepository(transaction).get(organizationA, profileC, now),
+    );
+    assert.equal(profileAfterDecline?.occupation, 'Human Resources Specialist');
+    const historyAfterDecline = await withOrganization(app, reviewerContext, (transaction) =>
+      new PostgresEmployeeProfileRepository(transaction).listCorrectionHistory(organizationA, profileC),
+    );
+    assert.deepEqual(historyAfterDecline, []);
 
     const tableSecurity = await withOrganization(owner, { organizationId: organizationA }, async (_transaction, client) =>
       client.query<{ readonly relrowsecurity: boolean; readonly relforcerowsecurity: boolean }>(`

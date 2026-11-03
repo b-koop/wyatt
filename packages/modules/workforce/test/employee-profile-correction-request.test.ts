@@ -300,3 +300,50 @@ test('an employee can see a corrected profile request without the reviewer reaso
   });
   assert.deepEqual(outcomeLookup, [context.organizationId, profile.id, context.principal.id, 'request-a']);
 });
+
+test('an authorized record owner can decline a correction request and provide the decision reason', async () => {
+  const reviewerContext: ExecutionContext = {
+    ...context,
+    principal: {
+      ...context.principal,
+      permissions: [CORRECT_EMPLOYEE_PROFILE_PERMISSION],
+    },
+  };
+  const expectedDecision = {
+    requestId: 'request-b',
+    profileId: profile.id,
+    field: 'occupation' as const,
+    proposedValue: 'Human Resources Consultant',
+    outcome: 'declined' as const,
+    reason: 'The supporting record does not confirm the value.',
+    decidedAt: now,
+  };
+  const result = await decideEmployeeProfileCorrectionRequest(reviewerContext, {
+    requestId: expectedDecision.requestId,
+    outcome: 'declined',
+    reason: expectedDecision.reason,
+  }, {
+    async submitRequest() {
+      throw new Error('A decision cannot submit requests');
+    },
+    async listPendingRequests() {
+      throw new Error('A decision cannot list pending requests');
+    },
+    async decideRequest(organizationId, input, decidedByPrincipalId, decidedAt) {
+      assert.equal(organizationId, context.organizationId);
+      assert.deepEqual(input, {
+        requestId: expectedDecision.requestId,
+        outcome: 'declined',
+        reason: expectedDecision.reason,
+      });
+      assert.equal(decidedByPrincipalId, context.principal.id);
+      assert.equal(decidedAt, context.now);
+      return expectedDecision;
+    },
+    async getOwnRequestOutcome() {
+      throw new Error('A decision cannot read employee outcomes');
+    },
+  });
+
+  assert.deepEqual(result, { ok: true, value: expectedDecision });
+});

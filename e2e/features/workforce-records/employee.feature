@@ -27,6 +27,14 @@ Feature: Employee workforce records
     Then the employee can see that their occupation correction was accepted as "Human Resources Consultant"
     And the authorized record owner can see the accepted decision and its reason.
 
+  @id-workforce-015 @accepted @actor_worker @process_workforce_record @operation_amend @jurisdiction_unknown @evidence_regulation @coverage_partial
+  Scenario: Receive a declined correction request
+    Given an employee has submitted an occupation correction request
+    When an authorized record owner declines the request because the supporting record does not confirm the value
+    Then the employee can see that their occupation correction was declined
+    And the employee's occupation remains "Human Resources Specialist"
+    And the authorized record owner can see the declined decision and its reason.
+
   # GDPR Articles 5, 15, 16; applicable law, purpose, plus access controls determine whether a worker can see a particular field.
   # https://eur-lex.europa.eu/eli/reg/2016/679/oj
   @actor_worker @process_access @operation_review @jurisdiction_unknown @condition_permission_limited @evidence_regulation @coverage_partial

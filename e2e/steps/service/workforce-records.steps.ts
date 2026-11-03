@@ -166,6 +166,31 @@ Then("the authorized record owner can see the accepted decision and its reason."
     value: { outcome: "corrected", reason: "The supporting record confirms the value." },
   });
 });
+When("an authorized record owner declines the request because the supporting record does not confirm the value", async ({ workforceScenario }) => {
+  await workforceScenario.declineOwnProfileCorrectionRequest("The supporting record does not confirm the value.");
+});
+
+Then("the employee can see that their occupation correction was declined", async ({ workforceScenario }) => {
+  expect(workforceScenario.employeeCorrectionOutcomeResult).toMatchObject({
+    ok: true,
+    value: { field: "occupation", status: "declined" },
+  });
+});
+
+Then("the employee's occupation remains {string}", async ({ workforceScenario }, occupation: string) => {
+  await workforceScenario.reviewOwnEmployeeProfile();
+  expect(workforceScenario.employeeOwnProfileResult).toMatchObject({
+    ok: true,
+    value: { occupation },
+  });
+});
+
+Then("the authorized record owner can see the declined decision and its reason.", async ({ workforceScenario }) => {
+  expect(workforceScenario.employeeCorrectionDecisionResult).toMatchObject({
+    ok: true,
+    value: { outcome: "declined", reason: "The supporting record does not confirm the value." },
+  });
+});
 Given("an approved contractor engagement identifies the responsible organization along with work details", async ({ workforceScenario }) => {
   await workforceScenario.confirmContractorEngagementDetails();
 });

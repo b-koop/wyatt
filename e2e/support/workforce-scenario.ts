@@ -565,6 +565,17 @@ export class WorkforceScenario {
     return this.ownProfileCorrectionRequestCommandResult;
   }
   async approveOwnProfileCorrectionRequest(reason: string): Promise<void> {
+    await this.decideOwnProfileCorrectionRequest('corrected', reason);
+  }
+
+  async declineOwnProfileCorrectionRequest(reason: string): Promise<void> {
+    await this.decideOwnProfileCorrectionRequest('declined', reason);
+  }
+
+  private async decideOwnProfileCorrectionRequest(
+    outcome: 'corrected' | 'declined',
+    reason: string,
+  ): Promise<void> {
     if (!this.wyatt || !this.context || !this.employeeRecordOwnerContext) {
       throw new Error('Given step must submit a correction request before record-owner review');
     }
@@ -583,7 +594,7 @@ export class WorkforceScenario {
     };
     this.employeeCorrectionDecisionCommandResult = await this.wyatt.modules.workforce.decideEmployeeProfileCorrectionRequest(
       reviewerContext,
-      { requestId, outcome: 'corrected', reason },
+      { requestId, outcome, reason },
     );
     if (!this.employeeCorrectionDecisionCommandResult.ok) {
       throw new Error(`Expected the record owner to decide the employee correction request, received ${this.employeeCorrectionDecisionCommandResult.error.code}`);
