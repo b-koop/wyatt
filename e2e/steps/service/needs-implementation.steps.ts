@@ -3782,23 +3782,6 @@ Then('the record distinguishes the missed deadline from any documented context o
   throw new Error("Needs implementation");
 });
 
-Given('a worker disputes evidence in a draft review', async ({}) => {
-  // Step: Given a worker disputes evidence in a draft review
-  // From: e2e/features/performance-talent-learning/manager.feature:37:5
-  throw new Error("Needs implementation");
-});
-
-When('the manager records the review decision', async ({}) => {
-  // Step: When the manager records the review decision
-  // From: e2e/features/performance-talent-learning/manager.feature:38:5
-  throw new Error("Needs implementation");
-});
-
-Then('the worker\'s disagreement, along with the manager\'s response, remains visible in the review', async ({}) => {
-  // Step: Then the worker's disagreement, along with the manager's response, remains visible in the review
-  // From: e2e/features/performance-talent-learning/manager.feature:39:5
-  throw new Error("Needs implementation");
-});
 
 Given('a request for {int} safety glasses includes a business reason, delivery location, estimated cost', async ({}, arg: number) => {
   // Step: Given a request for 12 safety glasses includes a business reason, delivery location, estimated cost

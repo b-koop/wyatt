@@ -89,7 +89,7 @@ Then('the current record reflects the correction. It preserves an understandable
     },
   });
 });
-Given('a worker has agreed objectives; feedback is dated', async ({ talentScenario }) => {
+Given('a worker has agreed objectives; feedback is dated, and the worker responds to a disputed statement', async ({ talentScenario }) => {
   await talentScenario.setUpManagerPerformanceReview();
 });
 
@@ -97,7 +97,7 @@ When('the manager completes a performance review', async ({ talentScenario }) =>
   await talentScenario.completePerformanceReview();
 });
 
-Then('the review identifies evidence, outcomes, worker comments; agreed next steps are listed', async ({ talentScenario }) => {
+Then('the completed review shows the worker\'s disputed statement and response, alongside manager evidence, outcome, and agreed next steps', async ({ talentScenario }) => {
   expect(talentScenario.recordedPerformanceReview).toMatchObject({
     ok: true,
     value: {
