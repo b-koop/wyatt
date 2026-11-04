@@ -36,12 +36,17 @@ Feature: Recruiter-led hiring workflow
     When a recruiter records the assessment outcome
     Then the decision record shows the criteria, evidence, outcome, along with any required reviewer
 
-  # US federal FCRA requirements where a consumer report is used: https://consumer.ftc.gov/articles/employer-background-checks-and-your-rights
+  # US FCRA trigger includes reliance in whole or in part; workflow safeguards and open policy choices:
+  # ./rejection-and-adverse-action-notes.md#flows-for-id-recruiting-006
+  # https://www.ftc.gov/business-guidance/resources/background-checks-what-employers-need-know
   @id-recruiting-006 @accepted @actor_recruiter @operation_notify @evidence_regulation @coverage_partial @jurisdiction_us
   Scenario: Pause a report-based rejection for pre-adverse notice
-    Given a recruiter may reject a candidate based partly on a consumer report from a reporting agency
+    Given a recruiter is considering rejecting a candidate based wholly or partly on a consumer report from a consumer reporting agency
+    And the applicable pre-adverse notice and response requirements have been established
     When the recruiter starts the adverse-action process
-    Then the candidate receives the report with a rights summary before a final decision
+    Then the candidate receives a copy of the report relied on and the prescribed summary of rights
+    And the candidate is told how to respond before a final decision
+    And the application remains pending while the required response and review steps are incomplete
 
   # Generic workflow proposal; UK retention principles: https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/employment/recruitment-and-selection/
   @id-recruiting-007 @accepted @actor_recruiter @operation_approve @evidence_government_guidance @coverage_partial @jurisdiction_gb
@@ -50,12 +55,19 @@ Feature: Recruiter-led hiring workflow
     When a recruiter sends the offer to the selected candidate
     Then the candidate can review the terms, then respond; the recruiter can see the response status
 
-  # Generic workflow proposal; avoid recording unsupported conclusions: https://www.eeoc.gov/employers/summary-selected-recordkeeping-obligations-29-cfr-part-1602
-  @id-recruiting-008 @accepted @actor_recruiter @operation_reject @evidence_regulation @coverage_partial @jurisdiction_us
+  # Product workflow proposal across US, UK and EU clients; not a universal legal duty to record reasons or send notices.
+  # ./rejection-and-adverse-action-notes.md#flows-for-id-recruiting-008
+  # EEOC source supports covered recordkeeping only: https://www.eeoc.gov/employers/summary-selected-recordkeeping-obligations-29-cfr-part-1602
+  @id-recruiting-008 @accepted @actor_recruiter @operation_reject @evidence_domain_reference @coverage_suggested
   Scenario: Close unsuccessful applications with a recorded decision
-    Given a candidate is not selected; the decision is final
+    Given an authorized decision-maker has recorded a final decision not to select a candidate
+    And the decision includes a job-related reason and supporting evidence
+    And all required pre-decision notices, response periods and reviews are complete
     When a recruiter closes the application
-    Then authorized hiring staff can see the decision reason alongside the notice status
+    Then the application is recorded as unsuccessful
+    And authorized hiring staff can see the decision reason, decision-maker and decision date
+    And those staff can see the candidate notice status separately from the decision
+    And any outstanding required final notice remains visible as an obligation
 
   # EEOC retention scope varies by employer; duration varies by record: https://www.eeoc.gov/employers/summary-selected-recordkeeping-obligations-29-cfr-part-1602
   @id-recruiting-009 @accepted @actor_recruiter @operation_track @evidence_regulation @coverage_partial @jurisdiction_us

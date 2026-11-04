@@ -26,6 +26,8 @@ Recruiting spans workforce planning, candidate attraction, selection, offers, fo
 - Accessibility is not exhausted by providing an accommodation contact. Validate the application, assessments, communications, interview logistics against local accessibility duties while addressing candidate needs. Web accessibility standards can inform technical evaluation, but do not by themselves decide every employer's legal duty. [W3C WCAG 2.2](https://www.w3.org/TR/WCAG22/)
 
 ## Background checks, records
+See [rejection and adverse-action research notes](./rejection-and-adverse-action-notes.md) for the source boundaries, proposed US/UK/EU flows, draft BDD examples and unresolved policy decisions for `@id-recruiting-006` and `@id-recruiting-008`.
+
 Where a U.S. employer obtains an employment consumer report through a consumer reporting agency, the FCRA generally requires disclosure, written permission, pre-adverse notices, as well as adverse-action notices. This source does not establish a rule for employer-created searches or other jurisdictions. [FTC employment background checks](https://consumer.ftc.gov/articles/employer-background-checks-and-your-rights)
 
 A recruiting record may include requisition approvals, vacancy version, applications, assessment evidence, decision, communications, accommodation handling, notices, any offer response. Applicable policy or jurisdiction determines which items must be collected, segregated, disclosed, or retained. Store an auditable explanation of consequential decisions only where appropriate, in a lawful manner; do not retain unnecessary sensitive detail.
