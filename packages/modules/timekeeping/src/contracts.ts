@@ -115,7 +115,12 @@ export interface OwnWorkedShiftCorrection {
   readonly decisionHistory: readonly WorkedShiftCorrectionHistoryEntry[];
 }
 
-export type TimeRecordExceptionIssue = 'missing_clock_out' | 'duplicate_punch';
+export type TimeRecordExceptionIssue =
+  | 'missing_clock_out'
+  | 'duplicate_punch'
+  | 'late_submitted_hours'
+  | 'shift_differs_from_schedule'
+  | 'missing_time_record';
 export type TimeRecordExceptionNextAction = 'correction' | 'review';
 
 interface TimeRecordExceptionInputBase {
@@ -131,6 +136,19 @@ export type DocumentTimeRecordExceptionInput = TimeRecordExceptionInputBase & (
   | {
       readonly issue: 'duplicate_punch';
       readonly workedShiftIds: readonly [string, string];
+    }
+  | {
+      readonly issue: 'late_submitted_hours';
+      readonly workedShiftId: string;
+    }
+  | {
+      readonly issue: 'shift_differs_from_schedule';
+      readonly workedShiftId: string;
+      readonly scheduleShiftId: string;
+    }
+  | {
+      readonly issue: 'missing_time_record';
+      readonly scheduleShiftId: string;
     }
 );
 

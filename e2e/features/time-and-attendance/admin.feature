@@ -75,18 +75,18 @@ Feature: Administrator scheduling, attendance, pay preparation
     When the administrator records a duplicate-punch note for both records with an explanation and selects review as the next action
     Then the note identifies both records and their worker, preserves the explanation and selected action, and leaves both submitted records unchanged
 
-  @actor_people_ops @process_timekeeping @operation_reconcile @platform_generic @coverage_suggested
-  Scenario Outline: Review a time-record exception
-    Given an administrator is reviewing attendance records
-    When the administrator identifies a <exception>
-    Then the administrator can document the issue, then determine a correction or review action
+  @actor_people_ops @process_timekeeping @operation_reconcile @platform_generic @coverage_suggested @id-timekeeping-010 @accepted
+  Scenario Outline: Document a time-record exception note without changing source records
+    Given an administrator is reviewing a <exception> case
+    When the administrator records the exception note with an explanation and selects <action> as the next action
+    Then the note identifies the affected worker and relevant records, preserves the explanation and selected action, and leaves source records unchanged
     # Accurate records matter for covered U.S. FLSA workers; law does not prescribe exception handling. [U.S. DOL Fact Sheet 21](https://www.dol.gov/agencies/whd/fact-sheets/21-flsa-recordkeeping)
 
     Examples:
-      | exception                  |
-      | late submitted hours       |
-      | shift differs from schedule|
-      | missing time record        |
+      | exception                   | action     |
+      | late submitted hours        | correction |
+      | shift differs from schedule | review     |
+      | missing time record         | correction |
 
   @actor_approver @process_approval @process_leave @operation_approve @platform_generic @coverage_suggested
   Scenario: Decide a leave request

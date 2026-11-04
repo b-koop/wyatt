@@ -35,8 +35,17 @@ function isInput(value: unknown): value is DocumentTimeRecordExceptionInput {
     || (input.nextAction !== 'correction' && input.nextAction !== 'review')
   ) return false;
 
-  if (input.issue === 'missing_clock_out') {
+  if (input.issue === 'missing_clock_out' || input.issue === 'missing_time_record') {
     return typeof input.scheduleShiftId === 'string' && isUuid(input.scheduleShiftId);
+  }
+  if (input.issue === 'late_submitted_hours') {
+    return typeof input.workedShiftId === 'string' && isUuid(input.workedShiftId);
+  }
+  if (input.issue === 'shift_differs_from_schedule') {
+    return typeof input.workedShiftId === 'string'
+      && isUuid(input.workedShiftId)
+      && typeof input.scheduleShiftId === 'string'
+      && isUuid(input.scheduleShiftId);
   }
   if (input.issue === 'duplicate_punch') {
     const workedShiftIds = input.workedShiftIds;

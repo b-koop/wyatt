@@ -28,6 +28,71 @@ export class TimekeepingScenario {
   readonly duplicatePunchDescription = 'The same worked time was submitted twice.';
   private documentedException?: Result<unknown>;
   readonly exceptionDescription = 'No clock-out was recorded for the scheduled shift.';
+  private exceptionCaseIssue?: string;
+  private exceptionCaseAction?: string;
+  private exceptionCaseWorkedShiftId?: string;
+  readonly exceptionCaseDescription = 'The submitted hours need administrator attention.';
+  async setUpAdministratorForException(exception: string): Promise<void> {
+    await this.setUpAdministratorWithReviewedSchedule(['timekeeping.exception.document']);
+    await this.publishReviewedSchedule();
+    if (!this.publication?.ok || !this.affectedEmployeePrincipalId || !this.wyatt || !this.context) {
+      throw new Error('Given steps must publish a schedule for the affected worker');
+    }
+    await this.reviewPublishedScheduleAsAffectedEmployee();
+    const shifts = (this.reviewed?.ok ? (this.reviewed.value as { readonly shifts?: readonly { readonly id?: unknown }[] }).shifts : undefined);
+    if (!shifts?.[0] || typeof shifts[0].id !== 'string') throw new Error('Given steps must establish a scheduled shift identifier');
+    this.exceptionShiftId = shifts[0].id;
+    const issues: Record<string, string> = {
+      'late submitted hours': 'late_submitted_hours',
+      'shift differs from schedule': 'shift_differs_from_schedule',
+      'missing time record': 'missing_time_record',
+    };
+    this.exceptionCaseIssue = issues[exception];
+    if (!this.exceptionCaseIssue) throw new Error(`Unsupported time-record exception: ${exception}`);
+    if (exception !== 'missing time record') {
+      const employeeContext: ExecutionContext = { ...this.context, principal: { id: this.affectedEmployeePrincipalId, kind: 'user', permissions: ['timekeeping.shift.record'] } };
+      const recorded = await this.wyatt.modules.timekeeping.recordWorkedShift(employeeContext, this.shift);
+      if (!recorded.ok) throw new Error('Given steps must submit a worked shift');
+      this.exceptionCaseWorkedShiftId = recorded.value.id;
+    }
+  }
+
+  async documentExceptionCase(action: string): Promise<void> {
+    if (!this.wyatt || !this.context || !this.exceptionCaseIssue) throw new Error('Given steps must establish the exception case first');
+    this.exceptionCaseAction = action;
+    const input: Record<string, unknown> = {
+      issue: this.exceptionCaseIssue,
+      description: this.exceptionCaseDescription,
+      nextAction: action,
+    };
+    if (this.exceptionCaseIssue === 'late_submitted_hours') input.workedShiftId = this.exceptionCaseWorkedShiftId;
+    else input.scheduleShiftId = this.exceptionShiftId;
+    if (this.exceptionCaseIssue === 'shift_differs_from_schedule') input.workedShiftId = this.exceptionCaseWorkedShiftId;
+    this.documentedException = await this.wyatt.modules.timekeeping.documentTimeRecordException(this.context, input as never);
+  }
+
+  get documentedExceptionCase(): Result<unknown> | undefined { return this.documentedException; }
+  get expectedExceptionIssue(): string | undefined { return this.exceptionCaseIssue; }
+  get expectedExceptionAction(): string | undefined { return this.exceptionCaseAction; }
+  get expectedWorkedShiftId(): string | undefined { return this.exceptionCaseWorkedShiftId; }
+
+  async isExceptionCaseSourceUnchanged(): Promise<boolean> {
+    return Boolean(this.exceptionShiftId && await this.isPublishedShiftUnchanged())
+      && (!this.exceptionCaseWorkedShiftId || await this.areExceptionWorkedShiftValuesUnchanged());
+  }
+
+  private async areExceptionWorkedShiftValuesUnchanged(): Promise<boolean> {
+    if (!this.database || !this.context || !this.exceptionCaseWorkedShiftId || !this.affectedEmployeePrincipalId) return false;
+    const rows = await withOrganization(this.database, { organizationId: this.context.organizationId }, async (_transaction, client) =>
+      (await client.query<{ id: string; employee_principal_id: string; started_at: string; ended_at: string; unpaid_break_minutes: number; status: string }>(
+        `SELECT id, employee_principal_id, started_at, ended_at, unpaid_break_minutes, status FROM timekeeping.worked_shifts WHERE organization_id=$1::uuid AND id=$2::uuid`,
+        [this.context!.organizationId, this.exceptionCaseWorkedShiftId],
+      )).rows);
+    const row = rows[0];
+    return rows.length === 1 && row?.employee_principal_id === this.affectedEmployeePrincipalId
+      && row.started_at === this.shift.startedAt && row.ended_at === this.shift.endedAt
+      && row.unpaid_break_minutes === this.shift.unpaidBreakMinutes && row.status === 'submitted';
+  }
   private scheduleInput?: PublishScheduleInput;
   readonly shift = {
     startedAt: '2026-01-14T09:00:00.000Z',

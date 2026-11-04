@@ -193,3 +193,37 @@ Then('the note identifies both records and their worker, preserves the explanati
   });
   await expect(timekeepingScenario.areDuplicatePunchRecordsUnchanged()).resolves.toBe(true);
 });
+Given(/^an administrator is reviewing a (.+) case$/, async ({ timekeepingScenario }, exception: string) => {
+  await timekeepingScenario.setUpAdministratorForException(exception);
+});
+
+When(/^the administrator records the exception note with an explanation and selects (.+) as the next action$/, async ({ timekeepingScenario }, action: string) => {
+  await timekeepingScenario.documentExceptionCase(action);
+});
+
+Then('the note identifies the affected worker and relevant records, preserves the explanation and selected action, and leaves source records unchanged', async ({ timekeepingScenario }) => {
+  expect(timekeepingScenario.documentedExceptionCase).toMatchObject({
+    ok: true,
+    value: {
+      issue: timekeepingScenario.expectedExceptionIssue,
+      employeePrincipalId: timekeepingScenario.expectedExceptionEmployeePrincipalId,
+      description: timekeepingScenario.exceptionCaseDescription,
+      nextAction: timekeepingScenario.expectedExceptionAction,
+    },
+  });
+  if (timekeepingScenario.expectedExceptionIssue === 'late_submitted_hours') {
+    expect(timekeepingScenario.documentedExceptionCase).toMatchObject({
+      value: { workedShiftId: timekeepingScenario.expectedWorkedShiftId },
+    });
+  } else {
+    expect(timekeepingScenario.documentedExceptionCase).toMatchObject({
+      value: { scheduleShiftId: timekeepingScenario.expectedExceptionShiftId },
+    });
+  }
+  if (timekeepingScenario.expectedExceptionIssue === 'shift_differs_from_schedule') {
+    expect(timekeepingScenario.documentedExceptionCase).toMatchObject({
+      value: { workedShiftId: timekeepingScenario.expectedWorkedShiftId },
+    });
+  }
+  await expect(timekeepingScenario.isExceptionCaseSourceUnchanged()).resolves.toBe(true);
+});
