@@ -6,7 +6,7 @@ const baseURL = process.env.BASE_URL ?? `http://localhost:${PORT}`;
 const CI = !!process.env.CI;
 
 // UI features use browser steps; domain scenarios are in-process service specs.
-const steps = ["e2e/support/**/*.ts", "e2e/steps/**/*.ts"];
+const steps = ["e2e/support/**/*.ts", "e2e/steps/ui/**/*.ts"];
 
 const serviceOnly = process.argv.includes("--project=service") || (process.argv.includes("--project") && process.argv.includes("service"));
 export default defineConfig({
