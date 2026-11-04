@@ -1,8 +1,12 @@
-import type { ExecutionContext, OrganizationId, PrincipalId } from '@wyatt/kernel';
-import type { ContractorOnboarding, ContractorInvitationIssuedEvent, ContractorInvitationRedeemedEvent } from '../contracts.js';
+import type { ExecutionContext, OrganizationId, PrincipalId, Result } from '@wyatt/kernel';
+import type { ContractorOnboardingRecord, ContractorInvitationIssuedEvent, ContractorInvitationRedeemedEvent, ContractorOnboardingTask } from '../contracts.js';
 
 export interface ContractorOnboardingRepository {
-  save(record: ContractorOnboarding): Promise<ContractorOnboarding | undefined>;
+  save(record: ContractorOnboardingRecord): Promise<ContractorOnboardingRecord | undefined>;
+}
+
+export interface ContractorOnboardingProfileReader {
+  getForOrganization(context: ExecutionContext): Promise<Result<readonly ContractorOnboardingTask[]>>;
 }
 
 export interface ContractingBusinessIdentityRecord {

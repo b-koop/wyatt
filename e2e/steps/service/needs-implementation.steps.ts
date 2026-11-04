@@ -1,4 +1,5 @@
 // Placeholders generated from currently missing service steps. Replace each with a real implementation.
+import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
 Given('an employee receives enrollment information about a specific plan for a defined period', async ({}) => {
@@ -2479,52 +2480,70 @@ Then('an authorized owner can identify whether the workflow remains active or ho
   throw new Error("Needs implementation");
 });
 
-Given('the contracting business identity has been confirmed', async ({}) => {
-  // Step: And the contracting business identity has been confirmed
-  // From: e2e/features/onboarding/contractor.feature:70:7
-  throw new Error("Needs implementation");
+Given('U.S. contractor sign-up preapproval is in place', async ({ contractorStartScenario }) => {
+  await contractorStartScenario.setUpPreapprovedOrganization();
+});
+Given('no additional sensitive information is configured for onboarding preparation', async ({ contractorStartScenario }) => {
+  await contractorStartScenario.prepareContractorOnboarding();
 });
 
-Given('the contractor can access the onboarding entry point', async ({}) => {
-  // Step: And the contractor can access the onboarding entry point
-  // From: e2e/features/onboarding/contractor.feature:71:7
-  throw new Error("Needs implementation");
+Given('the contracting business identity has been confirmed', async ({ contractorStartScenario }) => {
+  await contractorStartScenario.confirmBusinessIdentity();
 });
 
-Given('the engagement\'s work state and start date are recorded', async ({}) => {
-  // Step: And the engagement's work state and start date are recorded
-  // From: e2e/features/onboarding/contractor.feature:72:7
-  throw new Error("Needs implementation");
+Given('the contractor can access the onboarding entry point', async ({ contractorStartScenario }) => {
+  contractorStartScenario.grantContractorOnboardingAccess();
 });
 
-When('the contractor starts onboarding', async ({}) => {
-  // Step: When the contractor starts onboarding
-  // From: e2e/features/onboarding/contractor.feature:73:7
-  throw new Error("Needs implementation");
+Given('the engagement\'s work state and start date are recorded', async ({ contractorStartScenario }) => {
+  contractorStartScenario.recordEngagement('California', '2026-11-16');
 });
 
-Then('Wyatt creates a pending contractor onboarding record', async ({}) => {
-  // Step: Then Wyatt creates a pending contractor onboarding record
-  // From: e2e/features/onboarding/contractor.feature:74:7
-  throw new Error("Needs implementation");
+Given('the service configuration includes the task {string} for the {string} to {string} with initial status {string}', async ({ contractorStartScenario }, name: string, responsibleOwner: string, purpose: string, initialStatus: string) => {
+  contractorStartScenario.configureTask({ name, responsibleOwner, purpose, initialStatus });
 });
 
-Then('Wyatt shows the applicable engagement, tax, and reporting tasks with their owner and status', async ({}) => {
-  // Step: And Wyatt shows the applicable engagement, tax, and reporting tasks with their owner and status
-  // From: e2e/features/onboarding/contractor.feature:75:7
-  throw new Error("Needs implementation");
+When('the contractor starts onboarding', async ({ contractorStartScenario }) => {
+  await contractorStartScenario.startOnboarding();
 });
 
-Then('Wyatt explains why each sensitive field or document is requested', async ({}) => {
-  // Step: And Wyatt explains why each sensitive field or document is requested
-  // From: e2e/features/onboarding/contractor.feature:76:7
-  throw new Error("Needs implementation");
+Then('Wyatt creates a pending contractor onboarding record', async ({ contractorStartScenario }) => {
+  expect(contractorStartScenario.onboardingResult).toMatchObject({
+    ok: true,
+    value: {
+      contractorPrincipalId: expect.any(String),
+      workState: 'California',
+      startDate: '2026-11-16',
+      status: 'pending',
+    },
+  });
 });
 
-Then('the organization retains responsibility for the worker-classification decision', async ({}) => {
-  // Step: And the organization retains responsibility for the worker-classification decision
-  // From: e2e/features/onboarding/contractor.feature:77:7
-  throw new Error("Needs implementation");
+Then('Wyatt displays only the service-configured onboarding tasks with each task\'s purpose, responsible owner, and initial status', async ({ contractorStartScenario }) => {
+  const result = contractorStartScenario.onboardingResult;
+  expect(result).toMatchObject({ ok: true });
+  if (!result?.ok) return;
+  expect(result.value).toHaveProperty('tasks');
+  if (typeof result.value !== 'object' || result.value === null || !('tasks' in result.value)) return;
+  expect(result.value.tasks).toEqual(contractorStartScenario.configuredTasks);
+});
+Then('Wyatt explains why each sensitive field or document is requested', async ({ contractorStartScenario }) => {
+  expect(contractorStartScenario.preparationResult).toMatchObject({
+    ok: true,
+    value: {
+      businessIdentityConfirmation: {
+        legalName: { explanationCode: 'contracting-business-identity' },
+        legalAddress: { explanationCode: 'contracting-business-identity' },
+      },
+      additionalSensitiveInformation: [],
+    },
+  });
+});
+Then('the organization retains responsibility for the worker-classification decision', async ({ contractorStartScenario }) => {
+  const result = contractorStartScenario.onboardingResult;
+  expect(result).toMatchObject({ ok: true });
+  if (!result?.ok) return;
+  expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
 Given('the organization has agreed the engagement scope; commercial terms are set', async ({}) => {

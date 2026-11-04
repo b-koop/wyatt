@@ -24,6 +24,7 @@ const profile: WorkspaceProfile = {
   country: 'US',
   contractorSignupApproved: true,
   enabledServiceRequiredInformation: [],
+  onboardingTasks: [],
 };
 
 test('asks administrators to confirm the contracting business identity without unrelated sensitive data', async () => {

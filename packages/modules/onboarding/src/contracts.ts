@@ -5,13 +5,24 @@ export interface StartContractorOnboardingInput {
   readonly startDate: string;
 }
 
-export interface ContractorOnboarding {
+export interface ContractorOnboardingRecord {
   readonly id: string;
   readonly organizationId: OrganizationId;
   readonly contractorPrincipalId: PrincipalId;
   readonly workState: string;
   readonly startDate: string;
   readonly status: 'pending';
+}
+
+export interface ContractorOnboardingTask {
+  readonly name: string;
+  readonly purpose: string;
+  readonly responsibleOwner: string;
+  readonly initialStatus: string;
+}
+
+export interface ContractorOnboarding extends ContractorOnboardingRecord {
+  readonly tasks: readonly ContractorOnboardingTask[];
 }
 
 

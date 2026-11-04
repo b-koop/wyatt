@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { Database } from '@wyatt/db';
-import type { ExecutionContext, Principal, Result } from '@wyatt/kernel';
-import type { ContractorOnboardingPreparation, WorkspaceProfileReader } from '@wyatt/onboarding';
+import type { ExecutionContext, Principal } from '@wyatt/kernel';
+import type { WorkspaceProfileReader } from '@wyatt/onboarding';
 import { createWyattApplication } from '../src/index.js';
 
 function databaseAdapter(): Database {
@@ -26,6 +26,7 @@ test('createWyattApplication uses its injected workspace profile reader for onbo
           country: 'US',
           contractorSignupApproved: true,
           enabledServiceRequiredInformation: [],
+          onboardingTasks: [],
         },
       };
     },
@@ -45,10 +46,7 @@ test('createWyattApplication uses its injected workspace profile reader for onbo
     now: new Date('2026-11-04T12:00:00.000Z'),
   };
 
-  const onboardingOperations = wyatt.modules.onboarding as unknown as {
-    prepareContractorOnboarding: (context: ExecutionContext, input: unknown) => Promise<Result<ContractorOnboardingPreparation>>;
-  };
-  const result = await onboardingOperations.prepareContractorOnboarding(context, {});
+  const result = await wyatt.modules.onboarding.prepareContractorOnboarding(context, {});
 
   assert.equal(result.ok, true);
   if (result.ok) {

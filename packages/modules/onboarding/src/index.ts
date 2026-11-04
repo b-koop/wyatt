@@ -12,8 +12,9 @@ import { getFormI9Review, recordFormI9Review } from './application/form-i9-revie
 import { PostgresEmployeeI9ReviewRepository } from './infrastructure/postgres-employee-i9-review-repository.ts';
 import { startContractorOnboarding, START_CONTRACTOR_ONBOARDING_PERMISSION } from './application/start-contractor-onboarding.ts';
 import { PostgresContractorOnboardingRepository } from './infrastructure/postgres-contractor-onboarding-repository.ts';
+import type { ContractorOnboardingTask } from './contracts.ts';
 export { START_CONTRACTOR_ONBOARDING_PERMISSION };
-export type { ContractorOnboarding, StartContractorOnboardingInput } from './contracts.ts';
+export type { ContractorOnboarding, ContractorOnboardingRecord, ContractorOnboardingTask, StartContractorOnboardingInput } from './contracts.ts';
 export { PREPARE_CONTRACTOR_ONBOARDING_PERMISSION, prepareContractorOnboarding };
 export { READ_EMPLOYEE_I9_REVIEW_PERMISSION, RECORD_EMPLOYEE_I9_REVIEW_PERMISSION } from './contracts.ts';
 export type {
@@ -42,6 +43,7 @@ export interface WorkspaceProfile {
   readonly country: string;
   readonly contractorSignupApproved: boolean;
   readonly enabledServiceRequiredInformation: readonly SensitiveInformationRequirement[];
+  readonly onboardingTasks: readonly ContractorOnboardingTask[];
 }
 
 export interface WorkspaceProfileReader {
@@ -80,8 +82,15 @@ export function createOnboardingModule(options: OnboardingModuleOptions) {
         new PostgresContractingBusinessIdentityRepository(uow.transaction as DatabaseTransaction),
         options.workspaceAdministrator,
       ),
-      startContractorOnboarding: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
-        startContractorOnboarding(context, input, new PostgresContractorOnboardingRepository(uow.transaction as DatabaseTransaction)),
+      startContractorOnboarding: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) => {
+        return startContractorOnboarding(context, input, new PostgresContractorOnboardingRepository(uow.transaction as DatabaseTransaction), {
+          getForOrganization: async (profileContext) => {
+            if (!options.workspaceProfiles) return err({ code: 'not_found' });
+            const profile = await options.workspaceProfiles.getForOrganization(profileContext);
+            return profile.ok ? { ok: true, value: profile.value.onboardingTasks } : profile;
+          },
+        });
+      },
       issueContractorInvitation: async (context: ExecutionContext, input: unknown, uow: {
         readonly transaction: unknown;
         readonly outbox?: (event: unknown) => Promise<void>;

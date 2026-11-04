@@ -51,18 +51,23 @@ test('an authorized contractor starts onboarding with a persisted pending record
         (organization_id, name, primary_operating_jurisdiction, created_by_principal_id)
         VALUES ($1, $2, $3, $4)`, [organizationId, 'Onboarding test', 'United States', administratorId]);
       const transaction = drizzle(client);
+      const configuredTasks = [{
+        name: 'Complete service setup',
+        purpose: 'Prepare the configured service workspace',
+        responsibleOwner: 'organization',
+        initialStatus: 'pending',
+      }];
+      const profile = {
+        name: 'Onboarding test',
+        country: 'US',
+        contractorSignupApproved: true,
+        enabledServiceRequiredInformation: [],
+        onboardingTasks: configuredTasks,
+      };
       const onboarding = createOnboardingModule({
         workspaceAdministrator: { isInitialAdministrator: async (context) => context.principal.id === administratorId },
         workspaceProfiles: {
-          getForOrganization: async () => ({
-            ok: true,
-            value: {
-              name: 'Onboarding test',
-              country: 'US',
-              contractorSignupApproved: true,
-              enabledServiceRequiredInformation: [],
-            },
-          }),
+          getForOrganization: async () => ({ ok: true, value: profile }),
         },
       });
       const identity = await onboarding.operations.recordContractingBusinessIdentity(administratorContext, {
@@ -75,7 +80,8 @@ test('an authorized contractor starts onboarding with a persisted pending record
         workState: 'California',
         startDate: '2026-11-16',
       }, { transaction });
-      assert.equal(result.ok, true);
+      assert.ok(result.ok);
+      assert.deepEqual('tasks' in result.value ? result.value.tasks : undefined, configuredTasks);
       const persisted = await client.query<{ organization_id: string; contractor_principal_id: string; work_state: string; start_date: string; status: string }>(
         `SELECT organization_id, contractor_principal_id, work_state, start_date::text AS start_date, status
          FROM onboarding.contractor_onboardings WHERE organization_id = $1`, [organizationId],

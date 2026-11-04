@@ -64,19 +64,19 @@ Feature: Contractor onboarding
       And Wyatt preserves the pending invitation's original expiry
 
     @id-onboarding-002 @mvp @draft @needs-human-validation @category-core @actor_contractor @process_workforce_record @operation_create @condition_country_specific @jurisdiction_us @coverage_unknown
-    Scenario: Start United States contractor onboarding for a pre-approved organization
-      # Flow stub only. This does not decide classification or establish a universal required-field list.
-      Given the organization is pre-approved to sign up U.S. contractors
+    Scenario: Start U.S. contractor onboarding with configured service tasks
+      Given U.S. contractor sign-up preapproval is in place
       And the contracting business identity has been confirmed
+      And no additional sensitive information is configured for onboarding preparation
       And the contractor can access the onboarding entry point
       And the engagement's work state and start date are recorded
+      And the service configuration includes the task "Share project access preferences" for the "Organization administrator" to "Coordinate project access before work begins" with initial status "not_started"
       When the contractor starts onboarding
       Then Wyatt creates a pending contractor onboarding record
-      And Wyatt shows the applicable engagement, tax, and reporting tasks with their owner and status
+      And Wyatt displays only the service-configured onboarding tasks with each task's purpose, responsible owner, and initial status
       And Wyatt explains why each sensitive field or document is requested
       And the organization retains responsibility for the worker-classification decision
-      # Research: request Form W-9 only when needed for payer information reporting; determine state-specific fields and deadlines before automating.
-      # Sources: https://www.irs.gov/forms-pubs/about-form-w-9 ; https://www.irs.gov/businesses/small-businesses-self-employed/employee-common-law-employee ; https://ocsp.acf.hhs.gov/irg/irgpdf.pdf?addrClassType=EMP&addrType=NHR&geoType=OGP&groupCode=EMP
+
 
     @actor_people_ops @process_agreement @operation_create @coverage_suggested
     Scenario: Prepare an agreement for a contractor engagement

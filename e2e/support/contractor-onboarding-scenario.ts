@@ -30,6 +30,7 @@ export class ContractorOnboardingScenario {
       country: 'US',
       contractorSignupApproved: false,
       enabledServiceRequiredInformation: [],
+      onboardingTasks: [],
     };
     const workspaceProfiles: WorkspaceProfileReader = {
       getForOrganization: async (context) => {
