@@ -176,6 +176,13 @@ Then("the employee can see that their occupation correction was declined", async
     value: { field: "occupation", status: "declined" },
   });
 });
+Then("the employee can see the declined decision reason {string}", async ({ workforceScenario }, reason: string) => {
+  expect(workforceScenario.employeeCorrectionOutcomeResult).toMatchObject({
+    ok: true,
+    value: { reason },
+  });
+});
+
 
 Then("the employee's occupation remains {string}", async ({ workforceScenario }, occupation: string) => {
   await workforceScenario.reviewOwnEmployeeProfile();

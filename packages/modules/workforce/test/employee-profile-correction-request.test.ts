@@ -261,7 +261,7 @@ test('a person without correction authority cannot decide an employee request', 
   assert.equal(decisionAttempted, false);
 });
 
-test('an employee can see a corrected profile request without the reviewer reason', async () => {
+test('an employee can see a corrected profile request with its decision reason', async () => {
   let outcomeLookup: readonly unknown[] | undefined;
   const result = await getOwnEmployeeProfileCorrectionRequest(context, 'request-a', {
     async getOwn(organizationId, principalId, asOf) {
@@ -286,6 +286,7 @@ test('an employee can see a corrected profile request without the reviewer reaso
         field: 'occupation',
         proposedValue: 'Human Resources Consultant',
         status: 'corrected',
+        reason: 'The supporting record confirms the value.',
       };
     },
   });
@@ -296,6 +297,7 @@ test('an employee can see a corrected profile request without the reviewer reaso
       field: 'occupation',
       proposedValue: 'Human Resources Consultant',
       status: 'corrected',
+      reason: 'The supporting record confirms the value.',
     },
   });
   assert.deepEqual(outcomeLookup, [context.organizationId, profile.id, context.principal.id, 'request-a']);

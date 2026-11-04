@@ -78,6 +78,7 @@ interface EmployeeProfileCorrectionRequestOutcomeRow extends Record<string, unkn
   readonly field: EmployeeProfileCorrectionRequestOutcome['field'];
   readonly proposedValue: string;
   readonly status: EmployeeProfileCorrectionRequestOutcome['status'];
+  readonly reason: string | null;
 }
 
 function applyProfileCorrection(
@@ -328,7 +329,7 @@ export class PostgresEmployeeProfileRepository implements
     requestId: string,
   ): Promise<EmployeeProfileCorrectionRequestOutcome | undefined> {
     const result = await this.transaction.execute<EmployeeProfileCorrectionRequestOutcomeRow>(sql`
-      SELECT field, proposed_value AS "proposedValue", status
+      SELECT field, proposed_value AS "proposedValue", status, decision_reason AS reason
       FROM workforce.employee_profile_correction_requests
       WHERE organization_id = ${organizationId}
         AND employee_profile_id = ${profileId}

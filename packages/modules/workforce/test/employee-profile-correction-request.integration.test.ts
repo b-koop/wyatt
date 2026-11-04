@@ -118,6 +118,19 @@ test('Postgres applies accepted corrections, preserves declined profiles, and sc
       proposedValue: 'Human Resources Consultant',
       status: 'pending',
     });
+    const pendingEmployeeOutcome = await withOrganization(app, ownContext, (transaction) => {
+      const repository = new PostgresEmployeeProfileRepository(transaction);
+      return getOwnEmployeeProfileCorrectionRequest(ownContext, submission.value.requestId, repository, repository);
+    });
+    assert.deepEqual(pendingEmployeeOutcome, {
+      ok: true,
+      value: {
+        field: 'occupation',
+        proposedValue: 'Human Resources Consultant',
+        status: 'pending',
+        reason: null,
+      },
+    });
 
     const reviewerContext: ExecutionContext = {
       organizationId: organizationA,
@@ -178,9 +191,9 @@ test('Postgres applies accepted corrections, preserves declined profiles, and sc
         field: 'occupation',
         proposedValue: 'Human Resources Consultant',
         status: 'corrected',
+        reason,
       },
     });
-
     const profileAfterCorrection = await withOrganization(app, reviewerContext, (transaction) =>
       new PostgresEmployeeProfileRepository(transaction).get(organizationA, profileA, now),
     );
@@ -271,6 +284,7 @@ test('Postgres applies accepted corrections, preserves declined profiles, and sc
         field: 'occupation',
         proposedValue: 'Human Resources Consultant',
         status: 'declined',
+        reason: declinedReason,
       },
     });
     const profileAfterDecline = await withOrganization(app, reviewerContext, (transaction) =>

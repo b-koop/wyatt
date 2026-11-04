@@ -32,6 +32,7 @@ Feature: Employee workforce records
     Given an employee has submitted an occupation correction request
     When an authorized record owner declines the request because the supporting record does not confirm the value
     Then the employee can see that their occupation correction was declined
+    And the employee can see the declined decision reason "The supporting record does not confirm the value."
     And the employee's occupation remains "Human Resources Specialist"
     And the authorized record owner can see the declined decision and its reason.
 

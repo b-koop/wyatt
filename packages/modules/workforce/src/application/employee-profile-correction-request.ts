@@ -64,6 +64,7 @@ export interface EmployeeProfileCorrectionRequestOutcome {
   readonly field: EmployeeProfileCorrectionField;
   readonly proposedValue: string;
   readonly status: 'pending' | EmployeeProfileCorrectionOutcome;
+  readonly reason: string | null;
 }
 
 export interface EmployeeProfileCorrectionRequestRepository {
