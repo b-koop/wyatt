@@ -10,6 +10,10 @@ import { redeemContractorInvitation } from './application/redeem-contractor-invi
 import { PREPARE_CONTRACTOR_ONBOARDING_PERMISSION, prepareContractorOnboarding } from './application/prepare-contractor-onboarding.ts';
 import { getFormI9Review, recordFormI9Review } from './application/form-i9-review.ts';
 import { PostgresEmployeeI9ReviewRepository } from './infrastructure/postgres-employee-i9-review-repository.ts';
+import { startContractorOnboarding, START_CONTRACTOR_ONBOARDING_PERMISSION } from './application/start-contractor-onboarding.ts';
+import { PostgresContractorOnboardingRepository } from './infrastructure/postgres-contractor-onboarding-repository.ts';
+export { START_CONTRACTOR_ONBOARDING_PERMISSION };
+export type { ContractorOnboarding, StartContractorOnboardingInput } from './contracts.ts';
 export { PREPARE_CONTRACTOR_ONBOARDING_PERMISSION, prepareContractorOnboarding };
 export { READ_EMPLOYEE_I9_REVIEW_PERMISSION, RECORD_EMPLOYEE_I9_REVIEW_PERMISSION } from './contracts.ts';
 export type {
@@ -76,6 +80,8 @@ export function createOnboardingModule(options: OnboardingModuleOptions) {
         new PostgresContractingBusinessIdentityRepository(uow.transaction as DatabaseTransaction),
         options.workspaceAdministrator,
       ),
+      startContractorOnboarding: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        startContractorOnboarding(context, input, new PostgresContractorOnboardingRepository(uow.transaction as DatabaseTransaction)),
       issueContractorInvitation: async (context: ExecutionContext, input: unknown, uow: {
         readonly transaction: unknown;
         readonly outbox?: (event: unknown) => Promise<void>;

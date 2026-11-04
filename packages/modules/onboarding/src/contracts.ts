@@ -1,5 +1,19 @@
 import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
 
+export interface StartContractorOnboardingInput {
+  readonly workState: string;
+  readonly startDate: string;
+}
+
+export interface ContractorOnboarding {
+  readonly id: string;
+  readonly organizationId: OrganizationId;
+  readonly contractorPrincipalId: PrincipalId;
+  readonly workState: string;
+  readonly startDate: string;
+  readonly status: 'pending';
+}
+
 
 export const RECORD_EMPLOYEE_I9_REVIEW_PERMISSION = 'onboarding.employee_i9_review.record';
 export const READ_EMPLOYEE_I9_REVIEW_PERMISSION = 'onboarding.employee_i9_review.read';

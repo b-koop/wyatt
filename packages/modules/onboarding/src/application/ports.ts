@@ -1,5 +1,9 @@
 import type { ExecutionContext, OrganizationId, PrincipalId } from '@wyatt/kernel';
-import type { ContractorInvitationIssuedEvent, ContractorInvitationRedeemedEvent } from '../contracts.js';
+import type { ContractorOnboarding, ContractorInvitationIssuedEvent, ContractorInvitationRedeemedEvent } from '../contracts.js';
+
+export interface ContractorOnboardingRepository {
+  save(record: ContractorOnboarding): Promise<ContractorOnboarding | undefined>;
+}
 
 export interface ContractingBusinessIdentityRecord {
   readonly organizationId: OrganizationId;
