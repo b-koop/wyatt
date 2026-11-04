@@ -64,3 +64,5 @@ next-env.d.ts
 # api contract build output
 /packages/api-contract/dist/
 .tmp/
+.playwright-mcp/
+.pnpm/
