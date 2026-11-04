@@ -5421,36 +5421,6 @@ Then('the administrator can identify the pending item, including its configured 
   throw new Error("Needs implementation");
 });
 
-Given('an administrator is reviewing attendance records', async ({}) => {
-  // Step: Given an administrator is reviewing attendance records
-  // From: e2e/features/time-and-attendance/admin.feature:80:5
-  throw new Error("Needs implementation");
-});
-
-When('the administrator identifies a late submitted hours', async ({}) => {
-  // Step: When the administrator identifies a late submitted hours
-  // From: e2e/features/time-and-attendance/admin.feature:81:5
-  throw new Error("Needs implementation");
-});
-
-Then('the administrator can document the issue, then determine a correction or review action', async ({}) => {
-  // Step: Then the administrator can document the issue, then determine a correction or review action
-  // From: e2e/features/time-and-attendance/admin.feature:82:5
-  throw new Error("Needs implementation");
-});
-
-When('the administrator identifies a shift differs from schedule', async ({}) => {
-  // Step: When the administrator identifies a shift differs from schedule
-  // From: e2e/features/time-and-attendance/admin.feature:81:5
-  throw new Error("Needs implementation");
-});
-
-When('the administrator identifies a missing time record', async ({}) => {
-  // Step: When the administrator identifies a missing time record
-  // From: e2e/features/time-and-attendance/admin.feature:81:5
-  throw new Error("Needs implementation");
-});
-
 Given('a leave request is awaiting an authorized decision', async ({}) => {
   // Step: Given a leave request is awaiting an authorized decision
   // From: e2e/features/time-and-attendance/admin.feature:93:5
