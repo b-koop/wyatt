@@ -8,9 +8,9 @@ import type { ConfigureContractorInvitationExpiryInput, ContractorInvitationExpi
 import { createOnboardingModule } from '@wyatt/onboarding';
 import type { ContractingBusinessIdentity, IssueContractorInvitationInput, ContractorInvitation, ContractorInvitationRedemption, RecordContractingBusinessIdentityInput, WorkspaceAdministratorReader, ContractorInvitationExpiryReader, EmployeeI9ReviewStatus, GetEmployeeI9ReviewInput, RecordEmployeeI9ReviewInput, RecordEmployeeI9ReviewOutput } from '@wyatt/onboarding';
 import { createRecruitingModule } from '@wyatt/recruiting';
-import type { AccommodationAssignment, AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, ApprovedRequisitionInput, AssessmentDecision, AssessmentDecisionInput, PublicationInput, PublishedVacancy, Requisition, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
-import { createWorkflowModule, getRequiredApprovals } from '@wyatt/workflow';
-import type { ApprovalGate, ApprovalGateInput, ApprovalRequirement, ConfigureApprovalRequirementInput } from '@wyatt/workflow/contracts';
+import type { AccommodationAssignment, AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, ApprovedRequisitionInput, AssessmentDecision, AssessmentDecisionInput, CandidateApplication, CandidateOffer, CreateOfferTermsInput, GetOfferResponseStatusInput, OfferResponseStatus, OfferTerms, PublicationInput, PublishedVacancy, RecordSelectionDecisionInput, Requisition, RespondToOfferInput, ReviewCandidateOfferInput, SelectionDecision, SendOfferInput, ShortlistDecision, ShortlistDecisionInput, SubmitCandidateApplicationInput } from '@wyatt/recruiting';
+import { createWorkflowModule, getApprovalGate } from '@wyatt/workflow';
+import type { ApprovalGateInput, ApprovalGateResult, ApprovalRequirement, ApprovalRequest, ConfigureApprovalRequirementInput, DecideApprovalRequestInput, RequestApprovalInput } from '@wyatt/workflow/contracts';
 import { createProcurementModule } from '@wyatt/procurement';
 import type {
   BusinessNeedRequest,
@@ -92,7 +92,7 @@ export interface ModuleDefinition {
 export interface WyattAdapters {
   readonly database: Database;
   readonly modules?: Readonly<Record<string, ModuleDefinition>>;
-  readonly approvalGate?: (transaction: unknown, ctx: ExecutionContext, input: ApprovalGateInput) => Promise<readonly ApprovalRequirement[]>;
+  readonly approvalGate?: (transaction: unknown, ctx: ExecutionContext, input: ApprovalGateInput) => Promise<ApprovalGateResult>;
   readonly outbox?: (transaction: unknown, ctx: ExecutionContext, event: unknown) => Promise<void>;
 }
 
@@ -134,9 +134,18 @@ export interface WyattApplication extends Wyatt {
       assignAccommodationCoordinator: PublicOperation<AccommodationAssignment, AccommodationAssignmentInput>;
       submitAccommodationRequest: PublicOperation<AccommodationRequest, AccommodationRequestInput>;
       getAccommodationRequest: PublicOperation<AccommodationRequest, { readonly requestId: string }>;
+      submitCandidateApplication: PublicOperation<CandidateApplication, SubmitCandidateApplicationInput>;
+      recordSelectionDecision: PublicOperation<SelectionDecision, RecordSelectionDecisionInput>;
+      createOfferTerms: PublicOperation<OfferTerms, CreateOfferTermsInput>;
+      sendOffer: PublicOperation<OfferResponseStatus, SendOfferInput>;
+      reviewCandidateOffer: PublicOperation<CandidateOffer, ReviewCandidateOfferInput>;
+      respondToOffer: PublicOperation<OfferResponseStatus, RespondToOfferInput>;
+      getOfferResponseStatus: PublicOperation<OfferResponseStatus, GetOfferResponseStatusInput>;
     }>;
     readonly workflow: Readonly<{
       configureApprovalRequirement: PublicOperation<ApprovalRequirement, ConfigureApprovalRequirementInput>;
+      requestApproval: PublicOperation<readonly ApprovalRequest[], RequestApprovalInput>;
+      decideApprovalRequest: PublicOperation<ApprovalRequest, DecideApprovalRequestInput>;
     }>;
     readonly workforce: Readonly<{
       createEmployeeProfile: PublicOperation<EmployeeProfile, CreateEmployeeProfileInput>;
@@ -291,7 +300,7 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
   };
   return createWyatt({
     ...wyattAdapters,
-    approvalGate: wyattAdapters.approvalGate ?? ((transaction, context, input) => getRequiredApprovals(transaction, context, input)),
+    approvalGate: wyattAdapters.approvalGate ?? ((transaction, context, input) => getApprovalGate(transaction, context, input)),
     outbox: wyattAdapters.outbox ?? persistOutboxEvent,
     modules: {
       ...adapters.modules,

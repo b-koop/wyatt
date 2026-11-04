@@ -149,3 +149,25 @@ Then('the vacancy remains unpublished; the recruiter can see which approval is m
   });
   expect(await recruitingScenario.hasPublishedVacancyForRequisition()).toBe(false);
 });
+Given('the selection decision, along with the offer terms, has the required approvals', async ({ recruitingScenario }) => {
+  await recruitingScenario.prepareApprovedOffer();
+});
+
+When('a recruiter sends the offer to the selected candidate', async ({ recruitingScenario }) => {
+  await recruitingScenario.sendApprovedOffer();
+});
+
+Then('the candidate can review the terms, then respond; the recruiter can see the response status', async ({ recruitingScenario }) => {
+  await recruitingScenario.candidateReviewsAndResponds();
+  expect(recruitingScenario.candidateOfferReview).toMatchObject({
+    ok: true,
+    value: {
+      title: 'Employment offer: People Operations Manager',
+      document: 'Role: People Operations Manager\nLocation: Denver, Colorado\nAnnual salary: USD 128,000\nStart date: 2026-02-02\nEmployment type: Full-time',
+    },
+  });
+  expect(recruitingScenario.offerResponseStatus).toMatchObject({
+    ok: true,
+    value: { status: 'accepted' },
+  });
+});

@@ -6,12 +6,14 @@ import type { ExecutionContext } from '@wyatt/kernel';
 import { migrateModule } from '@wyatt/db/migrate';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { workflowMigrations } from '../src/migrations.js';
+import { getApprovalGate } from '../src/index.js';
+import { PostgresApprovalRequestRepository } from '../src/infrastructure/postgres-approval-request-repository.js';
 
 const ownerUrl = process.env.DATABASE_OWNER_URL;
 const appUrl = process.env.DATABASE_APP_URL;
 if (!ownerUrl || !appUrl) throw new Error('DATABASE_OWNER_URL and DATABASE_APP_URL are required for workflow RLS integration tests');
 
-test('organization approval requirements are visible only within their tenant under forced RLS', async () => {
+test('workflow approvals stay tenant-scoped under forced RLS and approval request retries are idempotent', async () => {
   await migrateModule(ownerUrl, 'organization', organizationMigrations);
   await migrateModule(ownerUrl, 'workflow', workflowMigrations);
   const owner = createDatabase(ownerUrl);
@@ -20,6 +22,8 @@ test('organization approval requirements are visible only within their tenant un
   const organizationB = randomUUID() as ExecutionContext['organizationId'];
   const requirementA = randomUUID();
   const requirementB = randomUUID();
+  const gateSubject = randomUUID();
+  const retrySubject = randomUUID();
 
   try {
     const role = await app.pool.query<{ current_user: string; rolsuper: boolean; rolbypassrls: boolean }>(
@@ -43,8 +47,36 @@ test('organization approval requirements are visible only within their tenant un
            VALUES ($1, $2, 'recruiting.vacancy.publish', $3, $4, $5, '2026-01-01T00:00:00Z')`,
           [organizationId, requirementId, name, randomUUID(), randomUUID()],
         );
+        if (organizationId === organizationA) {
+          await client.query(
+            `INSERT INTO workflow.approval_requests
+               (organization_id, id, action, subject_id, requirement_id, approver_principal_id, requested_by_principal_id, requested_at, decision, decided_at)
+             VALUES ($1, $2, 'recruiting.vacancy.publish', $3, $4, $5, $6, '2026-01-01T00:00:00Z', 'approved', '2026-01-02T00:00:00Z')`,
+            [organizationId, randomUUID(), gateSubject, requirementId, randomUUID(), randomUUID()],
+          );
+        }
       });
     }
+
+    const requestInput = { action: 'recruiting.vacancy.publish', subjectId: retrySubject };
+    const firstRetry = await withOrganization(app, { organizationId: organizationA }, (transaction) =>
+      new PostgresApprovalRequestRepository(transaction).createForRequirements(
+        organizationA,
+        requestInput,
+        randomUUID() as ExecutionContext['principal']['id'],
+        new Date('2026-01-03T00:00:00Z'),
+      ),
+    );
+    const secondRetry = await withOrganization(app, { organizationId: organizationA }, (transaction) =>
+      new PostgresApprovalRequestRepository(transaction).createForRequirements(
+        organizationA,
+        requestInput,
+        randomUUID() as ExecutionContext['principal']['id'],
+        new Date('2026-01-04T00:00:00Z'),
+      ),
+    );
+    assert.equal(firstRetry.length, 1);
+    assert.equal(secondRetry[0]?.id, firstRetry[0]?.id);
 
     const unscoped = await app.pool.query('SELECT id FROM workflow.approval_requirements');
     assert.equal(unscoped.rowCount, 0);
@@ -60,6 +92,28 @@ test('organization approval requirements are visible only within their tenant un
     );
     assert.deepEqual(visibleA.rows.map(({ id, name }) => [id, name]), [[requirementA, 'Hiring manager approval']]);
     assert.deepEqual(visibleB.rows.map(({ id, name }) => [id, name]), [[requirementB, 'Finance director approval']]);
+    const gateA = await withOrganization(app, { organizationId: organizationA }, (transaction) =>
+      getApprovalGate(transaction, { organizationId: organizationA, principal: { id: randomUUID(), kind: 'user', permissions: [] }, now: new Date() }, {
+        action: 'recruiting.vacancy.publish', subjectId: gateSubject,
+      }),
+    );
+    assert.deepEqual(gateA.missing, []);
+    assert.equal(gateA.required.length, 1);
+    const gateB = await withOrganization(app, { organizationId: organizationB }, (transaction) =>
+      getApprovalGate(transaction, { organizationId: organizationB, principal: { id: randomUUID(), kind: 'user', permissions: [] }, now: new Date() }, {
+        action: 'recruiting.vacancy.publish', subjectId: gateSubject,
+      }),
+    );
+    assert.equal(gateB.missing.length, 1);
+    assert.equal(gateB.required.length, 1);
+    const requestVisibilityA = await withOrganization(app, { organizationId: organizationA }, async (_transaction, client) =>
+      client.query<{ count: string }>('SELECT count(*)::text AS count FROM workflow.approval_requests'),
+    );
+    const requestVisibilityB = await withOrganization(app, { organizationId: organizationB }, async (_transaction, client) =>
+      client.query<{ count: string }>('SELECT count(*)::text AS count FROM workflow.approval_requests'),
+    );
+    assert.equal(requestVisibilityA.rows[0]?.count, '2');
+    assert.equal(requestVisibilityB.rows[0]?.count, '0');
 
     await assert.rejects(withOrganization(app, { organizationId: organizationA }, async (_transaction, client) =>
       client.query(

@@ -60,7 +60,7 @@ function repository(): VacancyRepository & { published?: PublishedVacancy } {
 
 test('an authorized recruiter publishes approved criteria, application steps, and an access-needs contact for candidates', async () => {
   const store = repository();
-  const published = await publishVacancy(recruiterContext, publication, store, async () => []);
+  const published = await publishVacancy(recruiterContext, publication, store, async () => ({ required: [], missing: [] }));
 
   assert.deepEqual(published, {
     ok: true,
@@ -89,7 +89,7 @@ test('an authorized recruiter publishes approved criteria, application steps, an
 
 test('a required organization approval prevents publication and names the missing approval', async () => {
   const store = repository();
-  const approvalGate: ApprovalGate = async () => [{
+  const requirement: ApprovalRequirement = {
     id: '00000000-0000-4000-8000-000000000004',
     organizationId: recruiterContext.organizationId,
     action: 'recruiting.vacancy.publish',
@@ -97,7 +97,8 @@ test('a required organization approval prevents publication and names the missin
     approverPrincipalId: '00000000-0000-4000-8000-000000000005' as ApprovalRequirement['approverPrincipalId'],
     configuredByPrincipalId: '00000000-0000-4000-8000-000000000006' as ApprovalRequirement['configuredByPrincipalId'],
     configuredAt: recruiterContext.now,
-  }];
+  };
+  const approvalGate: ApprovalGate = async () => ({ required: [requirement], missing: [requirement] });
 
   const result = await publishVacancy(recruiterContext, publication, store, approvalGate);
 

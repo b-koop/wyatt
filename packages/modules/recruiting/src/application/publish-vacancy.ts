@@ -14,11 +14,11 @@ export async function publishVacancy(
   if (!requisition) return err({ code: 'not_found' });
   if (requisition.status !== 'sourcing') return err({ code: 'conflict' });
   if (!approvalGate) return err({ code: 'internal' });
-  const missingApprovals = await approvalGate({ action: 'recruiting.vacancy.publish', subjectId: requisition.id });
-  if (missingApprovals.length > 0) {
+  const approvalStatus = await approvalGate({ action: 'recruiting.vacancy.publish', subjectId: requisition.id });
+  if (approvalStatus.missing.length > 0) {
     return err({
       code: 'conflict',
-      details: { missingApprovals: missingApprovals.map(({ name }) => name) },
+      details: { missingApprovals: approvalStatus.missing.map(({ name }) => name) },
     });
   }
   const existing = await repository.publish(context.organizationId, input, context.now);

@@ -27,5 +27,33 @@ export interface ApprovalGateInput {
   readonly subjectId: string;
 }
 
-export type ApprovalGate = (input: ApprovalGateInput) => Promise<readonly ApprovalRequirement[]>;
-export type ApprovalGateAdapter = (context: ExecutionContext, input: ApprovalGateInput) => Promise<readonly ApprovalRequirement[]>;
+export interface ApprovalGateResult {
+  readonly required: readonly ApprovalRequirement[];
+  readonly missing: readonly ApprovalRequirement[];
+}
+
+export type ApprovalGate = (input: ApprovalGateInput) => Promise<ApprovalGateResult>;
+export type RequestApprovalInput = ApprovalGateInput;
+
+export interface DecideApprovalRequestInput {
+  readonly requestId: string;
+  readonly decision: 'approved' | 'rejected';
+}
+
+export interface ApprovalRequest {
+  readonly id: string;
+  readonly organizationId: OrganizationId;
+  readonly action: string;
+  readonly subjectId: string;
+  readonly requirementId: string;
+  readonly approverPrincipalId: PrincipalId;
+  readonly requestedByPrincipalId: PrincipalId;
+  readonly requestedAt: Date;
+  readonly decision: 'approved' | 'rejected' | null;
+  readonly decidedAt: Date | null;
+}
+
+export interface ApprovalRequestReader {
+  listForSubject(organizationId: OrganizationId, input: ApprovalGateInput): Promise<readonly ApprovalRequest[]>;
+}
+export type ApprovalGateAdapter = (context: ExecutionContext, input: ApprovalGateInput) => Promise<ApprovalGateResult>;

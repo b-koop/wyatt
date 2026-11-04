@@ -13,11 +13,16 @@ import { PostgresAssessmentRepository } from './infrastructure/postgres-assessme
 import { assignAccommodationCoordinator, submitAccommodationRequest, getAccommodationRequest } from './application/accommodation.ts';
 import { PostgresAccommodationRepository } from './infrastructure/postgres-accommodation-repository.ts';
 import type { ApprovalGate } from '@wyatt/workflow/contracts';
+import { submitCandidateApplication, recordSelectionDecision, createOfferTerms, sendOffer, reviewCandidateOffer, respondToOffer, getOfferResponseStatus } from './application/offers.ts';
+import { PostgresOfferRepository } from './infrastructure/postgres-offer-repository.ts';
+import type { SendOfferOutbox } from './application/offer-ports.ts';
 export type { ApprovedRequisitionInput, Requisition } from './contracts.ts';
-export type { PublicationInput, PublishedVacancy } from './application/vacancy-ports.js';
-export type { ShortlistDecision, ShortlistDecisionInput } from './application/shortlist-ports.js';
-export type { AssessmentDecision, AssessmentDecisionInput } from './application/assessment-ports.js';
-export type { AccommodationAssignment, AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput } from './application/accommodation-ports.js';
+export type { PublicationInput, PublishedVacancy } from './application/vacancy-ports.ts';
+export type { ShortlistDecision, ShortlistDecisionInput } from './application/shortlist-ports.ts';
+export type { AssessmentDecision, AssessmentDecisionInput } from './application/assessment-ports.ts';
+export type { AccommodationAssignment, AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput } from './application/accommodation-ports.ts';
+export { submitCandidateApplication, recordSelectionDecision, createOfferTerms, sendOffer, reviewCandidateOffer, respondToOffer, getOfferResponseStatus } from './application/offers.ts';
+export type { CandidateApplication, SelectionDecision, OfferTerms, OfferResponse, OfferResponseStatus, CandidateOffer, OfferRepository, SendOfferOutbox, SubmitCandidateApplicationInput, RecordSelectionDecisionInput, CreateOfferTermsInput, SendOfferInput, ReviewCandidateOfferInput, RespondToOfferInput, GetOfferResponseStatusInput } from './application/offer-ports.ts';
 
 export function createRecruitingModule() {
   return {
@@ -52,6 +57,35 @@ export function createRecruitingModule() {
         submitAccommodationRequest(context, input, new PostgresAccommodationRepository(uow.transaction as DatabaseTransaction)),
       getAccommodationRequest: async (context: Parameters<typeof getAccommodationRequest>[0], input: unknown, uow: { readonly transaction: unknown }) =>
         getAccommodationRequest(context, input, new PostgresAccommodationRepository(uow.transaction as DatabaseTransaction)),
+      submitCandidateApplication: async (context: Parameters<typeof submitCandidateApplication>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        submitCandidateApplication(context, input, new PostgresOfferRepository(uow.transaction as DatabaseTransaction)),
+      recordSelectionDecision: async (context: Parameters<typeof recordSelectionDecision>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        recordSelectionDecision(context, input, new PostgresOfferRepository(uow.transaction as DatabaseTransaction)),
+      createOfferTerms: async (context: Parameters<typeof createOfferTerms>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        createOfferTerms(context, input, new PostgresOfferRepository(uow.transaction as DatabaseTransaction)),
+      sendOffer: async (
+        context: Parameters<typeof sendOffer>[0],
+        input: unknown,
+        uow: {
+          readonly transaction: unknown;
+          readonly approvalGate?: (input: unknown) => Promise<unknown>;
+          readonly outbox?: (event: unknown) => Promise<void>;
+        },
+      ) => uow.approvalGate && uow.outbox
+        ? sendOffer(
+          context,
+          input,
+          new PostgresOfferRepository(uow.transaction as DatabaseTransaction),
+          uow.approvalGate as ApprovalGate,
+          uow.outbox as SendOfferOutbox,
+        )
+        : err({ code: 'conflict' }),
+      reviewCandidateOffer: async (context: Parameters<typeof reviewCandidateOffer>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        reviewCandidateOffer(context, input, new PostgresOfferRepository(uow.transaction as DatabaseTransaction)),
+      respondToOffer: async (context: Parameters<typeof respondToOffer>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        respondToOffer(context, input, new PostgresOfferRepository(uow.transaction as DatabaseTransaction)),
+      getOfferResponseStatus: async (context: Parameters<typeof getOfferResponseStatus>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        getOfferResponseStatus(context, input, new PostgresOfferRepository(uow.transaction as DatabaseTransaction)),
     },
   } as const;
 }
