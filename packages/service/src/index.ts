@@ -7,8 +7,8 @@ import { createOrganizationModule } from '@wyatt/organization';
 import type { ConfigureContractorInvitationExpiryInput, ContractorInvitationExpiry, CreateWorkspaceInput, Workspace } from '@wyatt/organization/contracts';
 import { createOnboardingModule } from '@wyatt/onboarding';
 import type { ContractingBusinessIdentity, IssueContractorInvitationInput, ContractorInvitation, ContractorInvitationRedemption, RecordContractingBusinessIdentityInput, WorkspaceAdministratorReader, ContractorInvitationExpiryReader, EmployeeI9ReviewStatus, GetEmployeeI9ReviewInput, RecordEmployeeI9ReviewInput, RecordEmployeeI9ReviewOutput } from '@wyatt/onboarding';
-import { createRecruitingModule } from '@wyatt/recruiting';
-import type { AccommodationAssignment, AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, ApprovedRequisitionInput, AssessmentDecision, AssessmentDecisionInput, CandidateApplication, CandidateOffer, CreateOfferTermsInput, GetOfferResponseStatusInput, OfferResponseStatus, OfferTerms, PublicationInput, PublishedVacancy, RecordSelectionDecisionInput, Requisition, RespondToOfferInput, ReviewCandidateOfferInput, SelectionDecision, SendOfferInput, ShortlistDecision, ShortlistDecisionInput, SubmitCandidateApplicationInput } from '@wyatt/recruiting';
+import { createRecruitingModule, RECRUITING_RECORD_PURGE_PERMISSION, RECRUITING_RETENTION_PURGE_JOB_NAME } from '@wyatt/recruiting';
+import type { AccommodationAssignment, AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, ApprovedRequisitionInput, AssessmentDecision, AssessmentDecisionInput, CandidateApplication, CandidateOffer, CreateOfferTermsInput, GetOfferResponseStatusInput, OfferResponseStatus, OfferTerms, PublicationInput, PublishedVacancy, RecordSelectionDecisionInput, Requisition, RespondToOfferInput, ReviewCandidateOfferInput, SelectionDecision, SendOfferInput, ShortlistDecision, ShortlistDecisionInput, SubmitCandidateApplicationInput, RecruitingLegalHold, RecruitingRecordPurgeResult, RecruitingRecordType } from '@wyatt/recruiting';
 import { createWorkflowModule, getApprovalGate } from '@wyatt/workflow';
 import type { ApprovalGateInput, ApprovalGateResult, ApprovalRequirement, ApprovalRequest, ConfigureApprovalRequirementInput, DecideApprovalRequestInput, RequestApprovalInput } from '@wyatt/workflow/contracts';
 import { createProcurementModule } from '@wyatt/procurement';
@@ -141,6 +141,12 @@ export interface WyattApplication extends Wyatt {
       reviewCandidateOffer: PublicOperation<CandidateOffer, ReviewCandidateOfferInput>;
       respondToOffer: PublicOperation<OfferResponseStatus, RespondToOfferInput>;
       getOfferResponseStatus: PublicOperation<OfferResponseStatus, GetOfferResponseStatusInput>;
+      createLegalHold: PublicOperation<RecruitingLegalHold, {
+        readonly claimId: string;
+        readonly recordType: RecruitingRecordType;
+        readonly recordId: string;
+      }>;
+      releaseLegalHold: PublicOperation<RecruitingLegalHold, { readonly holdId: string }>;
     }>;
     readonly workflow: Readonly<{
       configureApprovalRequirement: PublicOperation<ApprovalRequirement, ConfigureApprovalRequirementInput>;
@@ -319,6 +325,19 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
 }
 
 export { CONTRACTOR_MEMBERSHIP_GRANT_PERMISSION };
+export { RECRUITING_RECORD_PURGE_PERMISSION, RECRUITING_RETENTION_PURGE_JOB_NAME };
+
+export function purgeRecruitingRecordFromRetentionWorker(
+  context: ExecutionContext,
+  input: { readonly recordType: RecruitingRecordType; readonly recordId: string; readonly jobId: string },
+  transaction: unknown,
+): Promise<Result<RecruitingRecordPurgeResult>> {
+  const workerContext: ExecutionContext = {
+    ...context,
+    principal: { ...context.principal, permissions: [RECRUITING_RECORD_PURGE_PERMISSION] },
+  };
+  return createRecruitingModule().operations.purgeRecruitingRecord(workerContext, input, { transaction }) as Promise<Result<RecruitingRecordPurgeResult>>;
+}
 
 export function recordContractorMembershipFromInvitation(
   context: ExecutionContext,

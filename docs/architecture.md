@@ -114,7 +114,7 @@ The authoritative ownership/spec mapping is the README [module catalogue](../REA
 | Roles | `wyatt_owner` migrates only; `wyatt_app` organization DML/no table ownership; `wyatt_worker` platform claims only; `wyatt_auth` auth-schema DML only and no business/platform access | db (ADR 0008, ADR 0011) |
 | Authority | Commands declare capabilities; application checks scope and separation of duties | owning module/application (access module remains planned) |
 | Evidence | Append-only source, submitter, approver, decision and effective-time evidence | module records |
-| Retention | Per-record retention; legal holds block purge | module policy/worker |
+| Retention | Recruiting legal holds are claim-scoped and explicit for typed records; only a claimed retention job may purge, direct and cascading deletes are blocked by database guards, release is explicit, and no expiry is inferred | owning module/worker |
 | Jurisdiction | Unknown jurisdiction yields explicit `requires_review` | module policies |
 | Handoffs | Downstream completion has tracked status | outbox/workflow |
 | Terminology | Organization overrides are framework-free, not domain logic | `@wyatt/i18n` |

@@ -34,4 +34,20 @@ export const recruitingMigrations = [
     version: '0008-recruiting-offer-ownership',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0008-recruiting-offer-ownership.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0009-recruiting-legal-holds',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0009-recruiting-legal-holds.sql', import.meta.url)), 'utf8'),
+  },
+  {
+    version: '0010-recruiting-legal-hold-trigger-variables',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0010-recruiting-legal-hold-trigger-variables.sql', import.meta.url)), 'utf8'),
+  },
+  {
+    version: '0011-recruiting-retention-lock-row-counts',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0011-recruiting-retention-lock-row-counts.sql', import.meta.url)), 'utf8'),
+  },
+  {
+    version: '0012-recruiting-purge-worker-job-authorization',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0012-recruiting-purge-worker-job-authorization.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;

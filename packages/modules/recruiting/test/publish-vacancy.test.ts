@@ -126,7 +126,7 @@ test('a person without vacancy-publishing authority cannot publish a requisition
   const result = await publishVacancy({
     ...recruiterContext,
     principal: { ...recruiterContext.principal, permissions: [] },
-  }, publication, store, async () => []);
+  }, publication, store, async () => ({ required: [], missing: [] }));
   assert.deepEqual(result, { ok: false, error: { code: 'forbidden' } });
   assert.equal(persisted, false);
 });

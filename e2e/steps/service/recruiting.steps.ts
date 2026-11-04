@@ -171,3 +171,15 @@ Then('the candidate can review the terms, then respond; the recruiter can see th
     value: { status: 'accepted' },
   });
 });
+
+Given('a hiring record is subject to a pending discrimination charge or litigation', async ({ recruitingScenario }) => {
+  await recruitingScenario.preparePendingClaimHold();
+});
+
+When('its ordinary deletion date arrives', async ({ recruitingScenario }) => {
+  await recruitingScenario.ordinaryDeletionDateArrives();
+});
+
+Then('the record remains preserved until the applicable preservation duty ends', async ({ recruitingScenario }) => {
+  expect(await recruitingScenario.isHeldRequisitionPreserved()).toBe(true);
+});

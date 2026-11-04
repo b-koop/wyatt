@@ -16,6 +16,10 @@ import type { ApprovalGate } from '@wyatt/workflow/contracts';
 import { submitCandidateApplication, recordSelectionDecision, createOfferTerms, sendOffer, reviewCandidateOffer, respondToOffer, getOfferResponseStatus } from './application/offers.ts';
 import { PostgresOfferRepository } from './infrastructure/postgres-offer-repository.ts';
 import type { SendOfferOutbox } from './application/offer-ports.ts';
+import { createLegalHold, releaseLegalHold, purgeRecruitingRecord } from './application/purge-recruiting-record.ts';
+import { PostgresRecruitingRecordPurgeRepository } from './infrastructure/postgres-recruiting-record-purge-repository.ts';
+export { LEGAL_HOLD_MANAGE_PERMISSION, RECRUITING_RECORD_PURGE_PERMISSION, RECRUITING_RETENTION_PURGE_JOB_NAME, recruitingRecordTypes } from './application/purge-recruiting-record.ts';
+export type { RecruitingLegalHold, RecruitingRecordType, RecruitingRecordPurgeResult } from './application/purge-recruiting-record.ts';
 export type { ApprovedRequisitionInput, Requisition } from './contracts.ts';
 export type { PublicationInput, PublishedVacancy } from './application/vacancy-ports.ts';
 export type { ShortlistDecision, ShortlistDecisionInput } from './application/shortlist-ports.ts';
@@ -86,6 +90,12 @@ export function createRecruitingModule() {
         respondToOffer(context, input, new PostgresOfferRepository(uow.transaction as DatabaseTransaction)),
       getOfferResponseStatus: async (context: Parameters<typeof getOfferResponseStatus>[0], input: unknown, uow: { readonly transaction: unknown }) =>
         getOfferResponseStatus(context, input, new PostgresOfferRepository(uow.transaction as DatabaseTransaction)),
+      createLegalHold: async (context: Parameters<typeof createLegalHold>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        createLegalHold(context, input, new PostgresRecruitingRecordPurgeRepository(uow.transaction as DatabaseTransaction)),
+      releaseLegalHold: async (context: Parameters<typeof releaseLegalHold>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        releaseLegalHold(context, input, new PostgresRecruitingRecordPurgeRepository(uow.transaction as DatabaseTransaction)),
+      purgeRecruitingRecord: async (context: Parameters<typeof purgeRecruitingRecord>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        purgeRecruitingRecord(context, input, new PostgresRecruitingRecordPurgeRepository(uow.transaction as DatabaseTransaction)),
     },
   } as const;
 }

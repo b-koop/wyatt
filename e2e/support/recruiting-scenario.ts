@@ -5,7 +5,7 @@ import type { ExecutionContext, Result } from '@wyatt/kernel';
 import type { AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, AssessmentDecision, AssessmentDecisionInput, CandidateApplication, CandidateOffer, OfferResponseStatus, OfferTerms, PublicationInput, PublishedVacancy, Requisition, SelectionDecision, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
 import { recruitingMigrations } from '@wyatt/recruiting/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
-import { createWyattApplication, type WyattApplication } from '@wyatt/service';
+import { createWyattApplication, RECRUITING_RETENTION_PURGE_JOB_NAME, type WyattApplication } from '@wyatt/service';
 import { workflowMigrations } from '@wyatt/workflow/migrations';
 import { handlers } from '../../apps/worker/src/handlers.js';
 import { runWorker } from '../../apps/worker/src/main.js';
@@ -32,6 +32,8 @@ export class RecruitingScenario {
   private offerRespondToken?: string;
   private offerRespondId?: string;
   private offerLinkURL?: string;
+  private heldRequisitionId?: string;
+  private retentionPurgeJobId?: string;
   private readonly applicationId = randomUUID();
   readonly approvedNeed = {
     roleTitle: 'People Operations Manager',
@@ -422,6 +424,81 @@ export class RecruitingScenario {
 
   get candidateOfferLink(): string | undefined {
     return this.offerLinkURL;
+  }
+
+  async preparePendingClaimHold(): Promise<void> {
+    await this.setUpApprovedNeed();
+    await this.openRequisition();
+    if (!this.wyatt || !this.organizationAdministratorContext || !this.openedResult?.ok) {
+      throw new Error('Given step must establish a hiring record and legal-hold authority');
+    }
+    const legalHoldContext: ExecutionContext = {
+      ...this.organizationAdministratorContext,
+      principal: {
+        ...this.organizationAdministratorContext.principal,
+        permissions: [...this.organizationAdministratorContext.principal.permissions, 'recruiting.legal-hold.manage'],
+      },
+    };
+    const hold = await this.wyatt.modules.recruiting.createLegalHold(legalHoldContext, {
+      claimId: randomUUID(),
+      recordType: 'requisition',
+      recordId: this.openedResult.value.id,
+    });
+    if (!hold.ok) throw new Error(`Given step must place the requisition under a claim hold: ${hold.error.code}`);
+    this.heldRequisitionId = this.openedResult.value.id;
+  }
+
+  async ordinaryDeletionDateArrives(): Promise<void> {
+    const workerUrl = process.env.WORKER_DATABASE_URL;
+    const appUrl = process.env.DATABASE_APP_URL;
+    if (!this.database || !this.recruiterContext || !this.heldRequisitionId || !workerUrl || !appUrl) {
+      throw new Error('When step requires an organization, held record, and worker database');
+    }
+    const jobId = randomUUID();
+    await withOrganization(this.database, this.recruiterContext, async (_transaction, client) => {
+      await client.query(
+        `INSERT INTO platform.jobs (organization_id,id,name,payload,available_at)
+         VALUES ($1,$2,$3,$4::jsonb,now())`,
+        [this.recruiterContext!.organizationId, jobId, RECRUITING_RETENTION_PURGE_JOB_NAME, JSON.stringify({ recordType: 'requisition', recordId: this.heldRequisitionId })],
+      );
+    });
+    this.retentionPurgeJobId = jobId;
+    const controller = new AbortController();
+    const worker = runWorker(workerUrl, appUrl, handlers, controller.signal);
+    try {
+      const deadline = Date.now() + 5_000;
+      while (Date.now() < deadline) {
+        const status = await withOrganization(this.database, this.recruiterContext, async (_transaction, client) =>
+          client.query<{ completed: boolean; deadLettered: boolean; attempts: number }>(
+            `SELECT completed_at IS NOT NULL AS completed,
+              dead_lettered_at IS NOT NULL AS "deadLettered", attempts
+             FROM platform.jobs WHERE organization_id=$1 AND id=$2`,
+            [this.recruiterContext!.organizationId, jobId],
+          ),
+        );
+        const job = status.rows[0];
+        if (job?.completed) return;
+        if (job?.deadLettered || (job && job.attempts > 0)) {
+          throw new Error('When step must process the due recruiting retention job successfully');
+        }
+        await new Promise<void>((resolve) => setTimeout(resolve, 50));
+      }
+      throw new Error('When step must complete the due recruiting retention job');
+    } finally {
+      controller.abort();
+      await worker;
+    }
+  }
+
+  async isHeldRequisitionPreserved(): Promise<boolean> {
+    if (!this.database || !this.recruiterContext || !this.heldRequisitionId || !this.retentionPurgeJobId) return false;
+    const result = await withOrganization(this.database, this.recruiterContext, async (_transaction, client) =>
+      client.query('SELECT 1 FROM recruiting.requisitions WHERE organization_id=$1 AND id=$2', [
+        this.recruiterContext!.organizationId,
+        this.heldRequisitionId,
+      ]),
+    );
+    return result.rowCount === 1;
   }
 
   private async runOfferEmailWorker(): Promise<{ readonly offerId: string; readonly token: string } | undefined> {
