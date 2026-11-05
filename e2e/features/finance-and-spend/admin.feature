@@ -15,11 +15,11 @@ Feature: Finance review, payment, accounting, plus reporting
       | rejects  | rejected | The receipt does not support this expense. |
 
   @actor_approver @process_approval @operation_review @platform_generic @coverage_partial
-  Scenario: Resolve an approval conflict
+  Scenario: Prevent a claimant from approving their own expense claim
     # Separation-of-duties requirements depend on the organization plus its applicable control framework; no universal approver rule is asserted. [GAO Green Book](https://www.gao.gov/greenbook)
-    Given the claimant also has assignment as the claim approver
-    When the approval assignment is reviewed
-    Then the conflict is visible, while the claim remains pending until an authorized decision occurs
+    Given the claimant is assigned as an approver for their own claim alongside an authorized reviewer
+    When the claimant attempts to approve their claim
+    Then the attempt is denied and the claim remains pending for the authorized reviewer
 
   @actor_payroll @process_finance @operation_pay @platform_generic @coverage_partial
   Scenario: Review a rejected reimbursement payment

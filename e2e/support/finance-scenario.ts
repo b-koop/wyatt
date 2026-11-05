@@ -20,6 +20,14 @@ export class FinanceScenario {
   private reviewClaimId?: string;
   private approverId?: ExecutionContext['principal']['id'];
   private approvalRequestId?: string;
+  private selfApprovalResult?: Result<unknown>;
+  private selfApprovalAssignments?: readonly {
+    readonly approverPrincipalId?: unknown;
+    readonly actionable?: unknown;
+    readonly decision?: unknown;
+    readonly requestDecision?: unknown;
+  }[];
+  private selfApprovalClaim?: Result<unknown>;
   readonly expense = {
     amount: 42.75,
     transactionDate: '2026-01-14',
@@ -145,6 +153,110 @@ export class FinanceScenario {
     }
     this.approvalRequestId = request.id;
   }
+
+  async setUpSelfApprovalConflict(): Promise<void> {
+    await this.setUpEmployee();
+    if (!this.wyatt || !this.context) throw new Error('Given step must establish an employee expense context first');
+    const claimantId = this.context.principal.id;
+    const reviewerId = randomUUID() as ExecutionContext['principal']['id'];
+    const policyContext: ExecutionContext = {
+      ...this.context,
+      principal: {
+        ...this.context.principal,
+        permissions: [...this.context.principal.permissions, 'organization.approval-policy.manage'],
+      },
+    };
+    const workflow = this.wyatt.modules.workflow as unknown as Record<string, (context: ExecutionContext, input: unknown) => Promise<Result<unknown>>>;
+    const group = await workflow.configureApprovalGroup(policyContext, {
+      name: 'Expense claimant and authorized reviewer',
+      approverPrincipalIds: [claimantId, reviewerId],
+    });
+    if (!group.ok || typeof group.value !== 'object' || group.value === null || !('id' in group.value) || typeof group.value.id !== 'string') {
+      throw new Error('Expected an expense claim approver group to be configured');
+    }
+    const policy = await workflow.configureApprovalPolicy(policyContext, {
+      action: 'finance.expense_claim.review',
+      expression: { allOf: [{ groupId: group.value.id, mode: 'oneOf' }] },
+    });
+    if (!policy.ok) throw new Error('Expected an expense claim approval policy to be configured');
+    await this.submitExpense();
+    const claim = this.result?.ok ? this.result.value as { readonly id?: unknown } : undefined;
+    if (!claim || typeof claim.id !== 'string') throw new Error('Expected the expense claim to be submitted');
+    this.reviewClaimId = claim.id;
+    this.approverId = reviewerId;
+    const reviewerContext: ExecutionContext = {
+      ...this.context,
+      principal: { id: reviewerId, kind: 'user', permissions: ['workflow.approval.decide'] },
+    };
+    const requests = await this.wyatt.modules.workflow.listApprovalRequestsForSubject(reviewerContext, {
+      action: 'finance.expense_claim.review',
+      subjectId: claim.id,
+    });
+    if (!requests.ok || !Array.isArray(requests.value)) throw new Error('Expected a workflow approval request for the submitted expense claim');
+    const request = requests.value.find((candidate) => typeof candidate === 'object' && candidate !== null && 'approverPrincipalId' in candidate && candidate.approverPrincipalId === reviewerId);
+    if (!request || typeof request !== 'object' || !('id' in request) || typeof request.id !== 'string') {
+      throw new Error('Expected an approval request assigned to the authorized reviewer');
+    }
+    this.approvalRequestId = request.id;
+    const claimantContext: ExecutionContext = {
+      ...this.context,
+      principal: { ...this.context.principal, permissions: [...this.context.principal.permissions, 'workflow.approval.decide'] },
+    };
+    const claimantRequests = await this.wyatt.modules.workflow.listApprovalRequestsForSubject(claimantContext, {
+      action: 'finance.expense_claim.review',
+      subjectId: claim.id,
+    });
+    if (!claimantRequests.ok || !Array.isArray(claimantRequests.value)
+      || !claimantRequests.value.some((candidate) => typeof candidate === 'object' && candidate !== null
+        && 'approverPrincipalId' in candidate && candidate.approverPrincipalId === claimantId
+        && 'actionable' in candidate && candidate.actionable === true
+        && 'decision' in candidate && candidate.decision === null)) {
+      throw new Error('Expected an actionable approval request assigned to the claimant');
+    }
+  }
+
+  async attemptClaimantApproval(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.approvalRequestId || !this.reviewClaimId || !this.approverId) {
+      throw new Error('Given step must configure self-approval and submit the claim first');
+    }
+    this.selfApprovalResult = await this.wyatt.modules.workflow.decideApprovalRequest({
+      ...this.context,
+      principal: { ...this.context.principal, permissions: [...this.context.principal.permissions, 'workflow.approval.decide'] },
+    }, { requestId: this.approvalRequestId, decision: 'approved', reason: 'Claimant attempted self-approval' });
+    const reviewerContext: ExecutionContext = {
+      ...this.context,
+      principal: { id: this.approverId, kind: 'user', permissions: ['workflow.approval.decide'] },
+    };
+    const requests = await this.wyatt.modules.workflow.listApprovalRequestsForSubject(reviewerContext, {
+      action: 'finance.expense_claim.review',
+      subjectId: this.reviewClaimId,
+    });
+    if (!requests.ok || !Array.isArray(requests.value)) throw new Error('Expected the authorized reviewer to retain access to the approval assignment');
+    this.selfApprovalAssignments = requests.value.filter((candidate) =>
+      typeof candidate === 'object' && candidate !== null && 'approverPrincipalId' in candidate
+      && candidate.approverPrincipalId === this.approverId,
+    ) as readonly {
+      readonly approverPrincipalId?: unknown;
+      readonly actionable?: unknown;
+      readonly decision?: unknown;
+      readonly requestDecision?: unknown;
+    }[];
+    this.selfApprovalClaim = await this.wyatt.modules.finance.getOwnExpenseClaim(this.context, { claimId: this.reviewClaimId });
+  }
+
+  get selfApprovalOutcome(): {
+    readonly result?: Result<unknown>;
+    readonly assignments?: readonly {
+      readonly approverPrincipalId?: unknown;
+      readonly actionable?: unknown;
+      readonly decision?: unknown;
+      readonly requestDecision?: unknown;
+    }[];
+    readonly claim?: Result<unknown>;
+  } {
+    return { result: this.selfApprovalResult, assignments: this.selfApprovalAssignments, claim: this.selfApprovalClaim };
+  }
+
 
   async decideExpenseClaim(decision: 'approved' | 'rejected', reason: string): Promise<void> {
     if (!this.wyatt || !this.context || !this.approverId || !this.approvalRequestId || !this.reviewClaimId) {

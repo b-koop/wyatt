@@ -55,6 +55,27 @@ Then('the employee can see the new claim flagged as a possible duplicate while i
     },
   });
 });
+
+Given('the claimant is assigned as an approver for their own claim alongside an authorized reviewer', async ({ financeScenario }) => {
+  await financeScenario.setUpSelfApprovalConflict();
+});
+
+When('the claimant attempts to approve their claim', async ({ financeScenario }) => {
+  await financeScenario.attemptClaimantApproval();
+});
+
+Then('the attempt is denied and the claim remains pending for the authorized reviewer', async ({ financeScenario }) => {
+  expect(financeScenario.selfApprovalOutcome.result).toMatchObject({ ok: false, error: { code: 'forbidden' } });
+  expect(financeScenario.selfApprovalOutcome.assignments).toEqual([
+    expect.objectContaining({
+      actionable: true,
+      decision: null,
+      requestDecision: null,
+    }),
+  ]);
+  expect(financeScenario.selfApprovalOutcome.claim).toMatchObject({ ok: true, value: { reviewStatus: 'pending_review' } });
+});
+
 Given('an authorized approver has a submitted claim with its supporting evidence', async ({ financeScenario }) => {
   await financeScenario.setUpClaimForWorkflowReview();
 });

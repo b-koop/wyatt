@@ -1370,25 +1370,6 @@ Then('the denial does not reveal the evidence or identities of people involved',
   throw new Error("Needs implementation");
 });
 
-
-Given('the claimant also has assignment as the claim approver', async ({}) => {
-  // Step: Given the claimant also has assignment as the claim approver
-  // From: e2e/features/finance-and-spend/admin.feature:15:5
-  throw new Error("Needs implementation");
-});
-
-When('the approval assignment is reviewed', async ({}) => {
-  // Step: When the approval assignment is reviewed
-  // From: e2e/features/finance-and-spend/admin.feature:16:5
-  throw new Error("Needs implementation");
-});
-
-Then('the conflict is visible, while the claim remains pending until an authorized decision occurs', async ({}) => {
-  // Step: Then the conflict is visible, while the claim remains pending until an authorized decision occurs
-  // From: e2e/features/finance-and-spend/admin.feature:17:5
-  throw new Error("Needs implementation");
-});
-
 Given('an approved reimbursement has a rejected payment result', async ({}) => {
   // Step: Given an approved reimbursement has a rejected payment result
   // From: e2e/features/finance-and-spend/admin.feature:22:5
