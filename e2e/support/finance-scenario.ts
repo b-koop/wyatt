@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import { createDatabase, type Database } from '@wyatt/db';
+import { createDatabase, processClaimedWork, withOrganization, type ClaimedWork, type Database } from '@wyatt/db';
 import type { SubmitExpenseClaimInput } from '@wyatt/finance';
-import { migrateModule } from '@wyatt/db/migrate';
+import { migrate, migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { financeMigrations } from '@wyatt/finance/migrations';
+import { workflowMigrations } from '@wyatt/workflow/migrations';
 import { createWyattApplication, type WyattApplication } from '@wyatt/service';
-
+import { handlers } from '../../apps/worker/src/handlers.js';
+ 
 export class FinanceScenario {
   private ownerDatabase?: Database;
   private database?: Database;
@@ -15,6 +17,9 @@ export class FinanceScenario {
   private created = false;
   private correctionResult?: Result<unknown>;
   private returnResult?: Result<unknown>;
+  private reviewClaimId?: string;
+  private approverId?: ExecutionContext['principal']['id'];
+  private approvalRequestId?: string;
   readonly expense = {
     amount: 42.75,
     transactionDate: '2026-01-14',
@@ -51,7 +56,9 @@ export class FinanceScenario {
     const ownerUrl = process.env.DATABASE_OWNER_URL;
     const appUrl = process.env.DATABASE_APP_URL;
     if (!ownerUrl || !appUrl) throw new Error('DATABASE_OWNER_URL and DATABASE_APP_URL are required for finance scenarios');
+    await migrate(ownerUrl);
     await migrateModule(ownerUrl, 'organization', organizationMigrations);
+    await migrateModule(ownerUrl, 'workflow', workflowMigrations);
     await migrateModule(ownerUrl, 'finance', financeMigrations);
     this.ownerDatabase = createDatabase(ownerUrl);
     this.database = createDatabase(appUrl);
@@ -81,6 +88,112 @@ export class FinanceScenario {
   async submitExpense(expense: SubmitExpenseClaimInput = this.expense): Promise<void> {
     if (!this.wyatt || !this.context) throw new Error('Given steps must establish an employee expense context first');
     this.result = await this.wyatt.modules.finance.submitExpenseClaim(this.context, expense);
+  }
+
+  async setUpClaimForWorkflowReview(): Promise<void> {
+    await this.setUpEmployee();
+    if (!this.wyatt || !this.context) throw new Error('Given step must establish an employee expense context first');
+    const workflow = this.wyatt.modules.workflow as unknown as Record<string, (context: ExecutionContext, input: unknown) => Promise<Result<unknown>>>;
+    const reviewerId = randomUUID() as ExecutionContext['principal']['id'];
+    const policyContext: ExecutionContext = {
+      ...this.context,
+      principal: {
+        ...this.context.principal,
+        permissions: [...this.context.principal.permissions, 'organization.approval-policy.manage'],
+      },
+    };
+    const group = await workflow.configureApprovalGroup(policyContext, {
+      name: 'Expense claim reviewers',
+      approverPrincipalIds: [reviewerId],
+    });
+    if (!group.ok || typeof group.value !== 'object' || group.value === null || !('id' in group.value) || typeof group.value.id !== 'string') {
+      throw new Error('Expected an expense claim approver group to be configured');
+    }
+    const policy = await workflow.configureApprovalPolicy(policyContext, {
+      action: 'finance.expense_claim.review',
+      expression: { allOf: [{ groupId: group.value.id, mode: 'oneOf' }] },
+    });
+    if (!policy.ok) throw new Error('Expected an expense claim approval policy to be configured');
+    await this.submitExpense();
+    const claim = this.result?.ok ? this.result.value as { readonly id?: unknown } : undefined;
+    if (!claim || typeof claim.id !== 'string') throw new Error('Expected the expense claim to be submitted');
+    this.reviewClaimId = claim.id;
+    this.approverId = reviewerId;
+    const reviewerContext: ExecutionContext = {
+      ...this.context,
+      principal: { id: reviewerId, kind: 'user', permissions: ['finance.expense.review.read'] },
+    };
+    const reviewerClaim = await this.wyatt.modules.finance.getExpenseClaimForReview(reviewerContext, { claimId: claim.id });
+    if (!reviewerClaim.ok || reviewerClaim.value.receiptReference !== this.expense.receiptReference) {
+      throw new Error('Expected the authorized reviewer to read the submitted claim and supporting evidence');
+    }
+    const workflowReviewerContext: ExecutionContext = {
+      ...reviewerContext,
+      principal: {
+        ...reviewerContext.principal,
+        permissions: [...reviewerContext.principal.permissions, 'workflow.approval.decide'],
+      },
+    };
+    const requests = await this.wyatt.modules.workflow.listApprovalRequestsForSubject(workflowReviewerContext, {
+      action: 'finance.expense_claim.review',
+      subjectId: claim.id,
+    });
+    if (!requests.ok || !Array.isArray(requests.value)) throw new Error('Expected a workflow approval request for the submitted expense claim');
+    const request = requests.value.find((candidate) => typeof candidate === 'object' && candidate !== null && 'approverPrincipalId' in candidate && candidate.approverPrincipalId === reviewerId);
+    if (!request || typeof request !== 'object' || !('id' in request) || typeof request.id !== 'string') {
+      throw new Error('Expected an approval request assigned to the configured reviewer');
+    }
+    this.approvalRequestId = request.id;
+  }
+
+  async decideExpenseClaim(decision: 'approved' | 'rejected', reason: string): Promise<void> {
+    if (!this.wyatt || !this.context || !this.approverId || !this.approvalRequestId || !this.reviewClaimId) {
+      throw new Error('Given step must configure review and submit the claim before deciding');
+    }
+    const reviewerContext: ExecutionContext = {
+      ...this.context,
+      principal: { id: this.approverId, kind: 'user', permissions: ['workflow.approval.decide'] },
+    };
+    const result = await this.wyatt.modules.workflow.decideApprovalRequest(reviewerContext, {
+      requestId: this.approvalRequestId,
+      decision,
+      reason,
+    });
+    if (!result.ok) throw new Error('Expected the configured approver to decide the expense claim');
+    await this.processWorkflowDecisionEvent();
+  }
+
+  async reviewExpenseDecision(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.reviewClaimId) throw new Error('Given step must submit the claim before claimant history is reviewed');
+    this.reviewResult = await this.wyatt.modules.finance.getOwnExpenseClaim(this.context, { claimId: this.reviewClaimId });
+  }
+
+  private async processWorkflowDecisionEvent(): Promise<void> {
+    const ownerDatabase = this.ownerDatabase;
+    const database = this.database;
+    const context = this.context;
+    const subjectId = this.reviewClaimId;
+    if (!ownerDatabase || !database || !context || !subjectId) throw new Error('Given step must establish and submit the expense claim first');
+    const event = await withOrganization(ownerDatabase, context, async (_transaction, client) => {
+      const result = await client.query<{ readonly id: string; readonly eventId: string; readonly name: string; readonly payload: unknown; readonly attempts: number }>(
+        `SELECT id, event_id AS "eventId", event_type AS name, payload, attempts
+         FROM platform.outbox
+         WHERE organization_id=$1 AND aggregate_id=$2 AND event_type='workflow.RequestDecided' AND completed_at IS NULL
+         ORDER BY occurred_at, id LIMIT 1`,
+        [context.organizationId, subjectId],
+      );
+      return result.rows[0];
+    });
+    if (!event) throw new Error('Expected workflow.RequestDecided in the outbox after the reviewer decision');
+    const work: ClaimedWork = { kind: 'outbox', organizationId: context.organizationId, ...event };
+    const handler = handlers[work.name];
+    if (!handler) throw new Error(`No worker handler is registered for ${work.name}`);
+    const workerContext: ExecutionContext = {
+      organizationId: context.organizationId,
+      principal: { id: 'worker' as ExecutionContext['principal']['id'], kind: 'client', permissions: [] },
+      now: new Date(),
+    };
+    await processClaimedWork(database, work, (transaction, client) => handler(work, workerContext, transaction, client));
   }
 
   async submitExpenseWithoutReceipt(): Promise<void> {
@@ -173,9 +286,17 @@ export class FinanceScenario {
   async close(): Promise<void> {
     const ownerDatabase = this.ownerDatabase;
     const database = this.database;
+    const context = this.context;
     try {
-      if (ownerDatabase && this.context && this.created) {
-        await ownerDatabase.pool.query('DELETE FROM organization.workspaces WHERE organization_id=$1', [this.context.organizationId]);
+      if (ownerDatabase && context && this.created) {
+        await withOrganization(ownerDatabase, context, async (_transaction, client) => {
+          await client.query('DELETE FROM platform.inbox WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM platform.outbox WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workflow.approval_policy_requests WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workflow.approval_policies WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workflow.approval_groups WHERE organization_id=$1', [context.organizationId]);
+        });
+        await ownerDatabase.pool.query('DELETE FROM organization.workspaces WHERE organization_id=$1', [context.organizationId]);
       }
     } finally {
       await Promise.all([ownerDatabase?.close(), database?.close()]);

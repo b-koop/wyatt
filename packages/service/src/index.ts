@@ -22,6 +22,8 @@ import { createFinanceModule } from '@wyatt/finance';
 import type {
   CorrectReturnedExpenseClaimInput,
   ExpenseClaim,
+  DecideExpenseClaimWorkflowInput,
+  ExpenseClaimDetails,
   GetOwnExpenseClaimInput,
   OwnExpenseClaimDetails,
   ReturnExpenseClaimInput,
@@ -194,6 +196,7 @@ export interface WyattApplication extends Wyatt {
     readonly finance: Readonly<{
       submitExpenseClaim: PublicOperation<ExpenseClaim, SubmitExpenseClaimInput>;
       getOwnExpenseClaim: PublicOperation<OwnExpenseClaimDetails, GetOwnExpenseClaimInput>;
+      getExpenseClaimForReview: PublicOperation<ExpenseClaimDetails, GetOwnExpenseClaimInput>;
       returnExpenseClaim: PublicOperation<ExpenseClaim, ReturnExpenseClaimInput>;
       correctReturnedExpenseClaim: PublicOperation<ExpenseClaim, CorrectReturnedExpenseClaimInput>;
     }>;
@@ -373,6 +376,18 @@ export function applyWorkflowApprovalDecisionToWorkforce(
     { transaction, context: workerContext },
   );
 }
+export function applyWorkflowApprovalDecisionToFinance(
+  context: ExecutionContext,
+  input: DecideExpenseClaimWorkflowInput,
+  transaction: unknown,
+): Promise<Result<unknown>> {
+  const workerContext: ExecutionContext = {
+    ...context,
+    principal: { ...context.principal, permissions: ['finance.expense.workflow.decide'] },
+  };
+  return createFinanceModule().operations.decideExpenseClaimWorkflow(workerContext, input, { transaction });
+}
+
 
 export function createWyatt(adapters: WyattAdapters): Wyatt {
   if (!adapters?.database) throw new Error('createWyatt requires a database adapter');

@@ -14,9 +14,20 @@ export interface ExpenseClaim extends SubmitExpenseClaimInput {
   readonly organizationId: OrganizationId;
   readonly employeePrincipalId: PrincipalId;
   readonly possibleDuplicate: boolean;
-  readonly reviewStatus: 'pending_review' | 'returned';
+  readonly reviewStatus: ExpenseClaimReviewStatus;
   readonly submittedAt: Date;
 }
+
+export interface DecideExpenseClaimWorkflowInput {
+  readonly claimId: string;
+  readonly outcome: 'approved' | 'rejected';
+  readonly reasons: readonly string[];
+}
+
+export const FINANCE_EXPENSE_CLAIM_REVIEW_ACTION = 'finance.expense_claim.review';
+
+export type ExpenseClaimEventType = 'submitted' | 'returned' | 'corrected' | 'approved' | 'rejected';
+export type ExpenseClaimReviewStatus = 'pending_review' | 'returned' | 'approved' | 'rejected';
 
 export interface GetOwnExpenseClaimInput {
   readonly claimId: string;
@@ -34,7 +45,7 @@ export interface CorrectReturnedExpenseClaimInput {
 }
 
 export interface ExpenseClaimHistoryEntry {
-  readonly eventType: 'submitted' | 'returned' | 'corrected';
+  readonly eventType: ExpenseClaimEventType;
   readonly amount: number;
   readonly transactionDate: string;
   readonly currency: string;
@@ -42,8 +53,9 @@ export interface ExpenseClaimHistoryEntry {
   readonly receiptReference?: string;
   readonly missingReceiptExplanation?: string;
   readonly possibleDuplicate: boolean;
-  readonly reviewStatus: 'pending_review' | 'returned';
+  readonly reviewStatus: ExpenseClaimReviewStatus;
   readonly reason?: string;
+  readonly reasons?: readonly string[];
   readonly recordedAt: Date;
 }
 
@@ -57,6 +69,11 @@ export interface OwnExpenseClaimDetails {
   readonly receiptReference?: string;
   readonly missingReceiptExplanation?: string;
   readonly possibleDuplicate: boolean;
-  readonly reviewStatus: 'pending_review' | 'returned';
+  readonly reviewStatus: ExpenseClaimReviewStatus;
   readonly decisionHistory: readonly ExpenseClaimHistoryEntry[];
 }
+
+export interface ExpenseClaimDetails extends OwnExpenseClaimDetails {
+  readonly employeePrincipalId: PrincipalId;
+}
+

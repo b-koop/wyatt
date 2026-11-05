@@ -1,11 +1,11 @@
+import { FINANCE_EXPENSE_CLAIM_REVIEW_ACTION } from '@wyatt/finance';
 import type { ClaimedWork, DatabaseTransaction, OrganizationClient } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import { applyWorkflowApprovalDecisionToWorkforce } from '@wyatt/service';
+import { applyWorkflowApprovalDecisionToFinance, applyWorkflowApprovalDecisionToWorkforce } from '@wyatt/service';
 import type { RequestDecidedEvent } from '@wyatt/workflow';
 import type { WorkHandler } from './main.js';
 
 const EMPLOYEE_PROFILE_CORRECTION_ACTION = 'workforce.employee_profile.correction';
-
 export const applyWorkflowRequestDecision: WorkHandler = async (
   work: ClaimedWork,
   context: ExecutionContext,
@@ -14,6 +14,17 @@ export const applyWorkflowRequestDecision: WorkHandler = async (
 ): Promise<void> => {
   if (work.kind !== 'outbox' || work.name !== 'workflow.RequestDecided') return;
   if (!isDecisionPayload(work.payload)) throw new Error('Workflow decision event payload is invalid');
+  if (work.payload.action === FINANCE_EXPENSE_CLAIM_REVIEW_ACTION) {
+    const result = await applyWorkflowApprovalDecisionToFinance(context, {
+      claimId: work.payload.subjectId,
+      outcome: work.payload.decision,
+      reasons: work.payload.reasons,
+    }, transaction);
+    if (!result.ok && result.error.code !== 'conflict') {
+      throw new Error(`Could not apply finance expense claim decision: ${result.error.code}`);
+    }
+    return;
+  }
   if (work.payload.action !== EMPLOYEE_PROFILE_CORRECTION_ACTION) return;
 
   const result = await applyWorkflowApprovalDecisionToWorkforce(context, work.payload, transaction);

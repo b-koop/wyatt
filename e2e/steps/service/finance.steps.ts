@@ -55,6 +55,36 @@ Then('the employee can see the new claim flagged as a possible duplicate while i
     },
   });
 });
+Given('an authorized approver has a submitted claim with its supporting evidence', async ({ financeScenario }) => {
+  await financeScenario.setUpClaimForWorkflowReview();
+});
+
+When('the approver {word} the claim with the reason {string}', async ({ financeScenario }, decision: 'approves' | 'rejects', reason: string) => {
+  await financeScenario.decideExpenseClaim(decision === 'approves' ? 'approved' : 'rejected', reason);
+});
+
+Then('the claimant can see the {string} decision with reason {string} in the claim history', async ({ financeScenario }, status: 'approved' | 'rejected', reason: string) => {
+  await financeScenario.reviewExpenseDecision();
+  expect(financeScenario.reviewedClaim).toMatchObject({
+    ok: true,
+    value: {
+      reviewStatus: status,
+      decisionHistory: [
+        expect.objectContaining({
+          eventType: 'submitted',
+          purpose: financeScenario.expense.purpose,
+          receiptReference: financeScenario.expense.receiptReference,
+        }),
+        expect.objectContaining({
+          eventType: status,
+          reasons: [reason],
+          reviewStatus: status,
+        }),
+      ],
+    },
+  });
+});
+
 
 Given('an employee has submitted an expense claim for review', async ({ financeScenario }) => {
   await financeScenario.setUpEmployee();

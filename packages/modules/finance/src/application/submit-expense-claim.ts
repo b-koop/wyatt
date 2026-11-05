@@ -1,11 +1,13 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
 import type { ExpenseClaim, SubmitExpenseClaimInput } from '../contracts.js';
+import { FINANCE_EXPENSE_CLAIM_REVIEW_ACTION } from '../contracts.js';
 import type { ExpenseClaimRepository } from './ports.js';
 
 export async function submitExpenseClaim(
   context: ExecutionContext,
   value: unknown,
   repository: ExpenseClaimRepository,
+  workflowApprovalRequest?: (input: { readonly action: string; readonly subjectId: string }) => Promise<void>,
 ): Promise<Result<ExpenseClaim>> {
   if (!isInput(value)) return err({ code: 'invalid_input' });
   if (context.principal.kind !== 'user' || !context.principal.permissions.includes('finance.expense.submit')) {
@@ -27,13 +29,18 @@ export async function submitExpenseClaim(
     context.principal.id,
     input,
   );
-  return ok(await repository.create(
+  const claim = await repository.create(
     context.organizationId,
     context.principal.id,
     input,
     new Date(context.now),
     possibleDuplicate,
-  ));
+  );
+  if (workflowApprovalRequest) {
+    await workflowApprovalRequest({ action: FINANCE_EXPENSE_CLAIM_REVIEW_ACTION, subjectId: claim.id });
+  }
+  return ok(claim);
+
 }
 
 function isInput(value: unknown): value is SubmitExpenseClaimInput {

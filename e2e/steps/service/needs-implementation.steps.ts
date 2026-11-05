@@ -1370,23 +1370,6 @@ Then('the denial does not reveal the evidence or identities of people involved',
   throw new Error("Needs implementation");
 });
 
-Given('an authorized approver has a submitted claim with its supporting evidence', async ({}) => {
-  // Step: Given an authorized approver has a submitted claim with its supporting evidence
-  // From: e2e/features/finance-and-spend/admin.feature:8:5
-  throw new Error("Needs implementation");
-});
-
-When('the approver approves or rejects the claim with a recorded reason', async ({}) => {
-  // Step: When the approver approves or rejects the claim with a recorded reason
-  // From: e2e/features/finance-and-spend/admin.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-Then('the claimant can see the decision alongside the claim\'s next status', async ({}) => {
-  // Step: Then the claimant can see the decision alongside the claim's next status
-  // From: e2e/features/finance-and-spend/admin.feature:10:5
-  throw new Error("Needs implementation");
-});
 
 Given('the claimant also has assignment as the claim approver', async ({}) => {
   // Step: Given the claimant also has assignment as the claim approver
