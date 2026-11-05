@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { ExecutionContext } from '@wyatt/kernel';
 import { createOfferTerms, getOfferResponseStatus, recordSelectionDecision, respondToOffer, reviewCandidateOffer, sendOffer, submitCandidateApplication } from '../src/application/offers.js';
 import type { CandidateApplication, OfferRepository, OfferResponseStatus, OfferTerms, SelectionDecision, SendOfferOutbox } from '../src/application/offer-ports.js';
-import type { ApprovalGate, ApprovalGateInput, ApprovalRequirement } from '@wyatt/workflow/contracts';
+import type { ApprovalGate, ApprovalGateInput, ApprovalGateResult } from '@wyatt/workflow/contracts';
 
 const now = new Date('2026-05-10T00:00:00.000Z');
 const context = (permissions: string[] = [], verifiedContactEmail = 'candidate@example.test'): ExecutionContext => ({
@@ -39,21 +39,9 @@ function repository(overrides: Partial<OfferRepository> = {}): OfferRepository &
   return value;
 }
 const all = ['recruiting.application.submit.own', 'recruiting.selection.decision.record', 'recruiting.offer.terms.create', 'recruiting.offer.send', 'recruiting.offer.response.read'];
-const requirement = (action: string, name: string): ApprovalRequirement => ({
-  id: action === 'recruiting.selection.approve' ? '00000000-0000-4000-8000-000000000008' : '00000000-0000-4000-8000-000000000009',
-  organizationId: '00000000-0000-4000-8000-000000000001' as ApprovalRequirement['organizationId'],
-  action,
-  name,
-  approverPrincipalId: '00000000-0000-4000-8000-000000000002' as ApprovalRequirement['approverPrincipalId'],
-  configuredByPrincipalId: '00000000-0000-4000-8000-000000000003' as ApprovalRequirement['configuredByPrincipalId'],
-  configuredAt: now,
-});
-const noApproval: ApprovalGate = async ({ action }) => {
-  const required = requirement(action, action === 'recruiting.selection.approve' ? 'Selection approver' : 'Terms approver');
-  return { required: [required], missing: [required] };
-};
-const satisfied: ApprovalGate = async ({ action }) => ({ required: [requirement(action, 'Approver')], missing: [] });
-
+const noApproval: ApprovalGate = async ({ action }) => ({ configured: false, status: 'not_required', reasons: [action] });
+const pending: ApprovalGateResult = { configured: true, status: 'pending', reasons: ['Hiring manager approval'] };
+const satisfied: ApprovalGateResult = { configured: true, status: 'approved', reasons: [] };
 test('application submission binds the authenticated principal to its verified email and rejects caller identity', async () => {
   const repo = repository();
   const result = await submitCandidateApplication(context(all), { vacancyId, candidatePrincipalId: 'attacker', email: 'attacker@example.test' }, repo);
@@ -85,24 +73,21 @@ test('missing selection and terms approvals prevent offer and outbox persistence
   const events: unknown[] = [];
   const outbox: SendOfferOutbox = async (event) => { events.push(event); };
   const result = await sendOffer(context(['recruiting.offer.send']), { offerTermsId: termsId }, repo, noApproval, outbox);
-  assert.deepEqual(result, { ok: false, error: { code: 'conflict', details: { missingApprovals: ['Selection approver', 'Terms approver'] } } });
+  assert.deepEqual(result, { ok: false, error: { code: 'conflict', details: { missingApprovals: ['recruiting.selection.approve', 'recruiting.offer.terms.approve'] } } });
   assert.equal(repo.sent, 0);
   assert.deepEqual(events, []);
 });
 
-test('offer cannot be sent unless selection and terms each have a configured approval requirement', async () => {
-  for (const unconfiguredAction of ['recruiting.selection.approve', 'recruiting.offer.terms.approve']) {
+
+test('offer cannot be sent unless selection and terms each have an approved configured policy', async () => {
+  for (const unapprovedAction of ['recruiting.selection.approve', 'recruiting.offer.terms.approve']) {
     const repo = repository();
     const events: unknown[] = [];
-    const gate: ApprovalGate = async ({ action }) => ({
-      required: action === unconfiguredAction ? [] : [requirement(action, 'Approver')],
-      missing: [],
-    });
+    const gate: ApprovalGate = async ({ action }) => action === unapprovedAction ? pending : satisfied;
     const result = await sendOffer(context(['recruiting.offer.send']), { offerTermsId: termsId }, repo, gate, async (event) => { events.push(event); });
-
     assert.deepEqual(result, {
       ok: false,
-      error: { code: 'conflict', details: { missingApprovals: [unconfiguredAction] } },
+      error: { code: 'conflict', details: { missingApprovals: ['Hiring manager approval'] } },
     });
     assert.equal(repo.sent, 0);
     assert.deepEqual(events, []);
@@ -110,11 +95,12 @@ test('offer cannot be sent unless selection and terms each have a configured app
 });
 
 
+
 test('successful send checks both approvals, emits the exact outbox type, and does not expose token', async () => {
   const repo = repository();
   const events: { id: string; type: string; aggregateId: string; occurredAt: Date; payload: { token: string; destinationEmail: string; respondBy: Date } }[] = [];
   const gateInputs: unknown[] = [];
-  const gate: ApprovalGate = async (input: ApprovalGateInput) => { gateInputs.push(input); return satisfied(input); };
+  const gate: ApprovalGate = async (input: ApprovalGateInput) => { gateInputs.push(input); return satisfied; };
   const outbox: SendOfferOutbox = async (event) => { events.push(event as typeof events[number]); };
   const result = await sendOffer(context(['recruiting.offer.send']), { offerTermsId: termsId }, repo, gate, outbox);
   assert.deepEqual(gateInputs, [{ action: 'recruiting.selection.approve', subjectId: decisionId }, { action: 'recruiting.offer.terms.approve', subjectId: termsId }]);

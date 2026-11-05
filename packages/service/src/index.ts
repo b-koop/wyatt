@@ -9,8 +9,8 @@ import { createOnboardingModule } from '@wyatt/onboarding';
 import type { ContractorOnboardingPreparation, ContractingBusinessIdentity, IssueContractorInvitationInput, ContractorInvitation, ContractorInvitationRedemption, RecordContractingBusinessIdentityInput, WorkspaceAdministratorReader, ContractorInvitationExpiryReader, WorkspaceProfileReader, EmployeeI9ReviewStatus, GetEmployeeI9ReviewInput, RecordEmployeeI9ReviewInput, RecordEmployeeI9ReviewOutput, ContractorOnboarding, StartContractorOnboardingInput } from '@wyatt/onboarding';
 import { createRecruitingModule, RECRUITING_RECORD_PURGE_PERMISSION, RECRUITING_RETENTION_PURGE_JOB_NAME } from '@wyatt/recruiting';
 import type { AccommodationAssignment, AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, ApprovedRequisitionInput, AssessmentDecision, AssessmentDecisionInput, CandidateApplication, CandidateOffer, CreateOfferTermsInput, GetOfferResponseStatusInput, OfferResponseStatus, OfferTerms, PublicationInput, PublishedVacancy, RecordSelectionDecisionInput, Requisition, RespondToOfferInput, ReviewCandidateOfferInput, SelectionDecision, SendOfferInput, ShortlistDecision, ShortlistDecisionInput, SubmitCandidateApplicationInput, RecruitingLegalHold, RecruitingRecordPurgeResult, RecruitingRecordType } from '@wyatt/recruiting';
-import { createWorkflowModule, getApprovalGate } from '@wyatt/workflow';
-import type { ApprovalGateInput, ApprovalGateResult, ApprovalRequirement, ApprovalRequest, ConfigureApprovalRequirementInput, DecideApprovalRequestInput, RequestApprovalInput } from '@wyatt/workflow/contracts';
+import { createApprovalRequestForSubject, createWorkflowModule, getApprovalGate } from '@wyatt/workflow';
+import type { ApprovalGateInput, ApprovalGateResult, ApprovalRequestSummary, ApprovalGroup, ApprovalPolicy, ConfigureApprovalGroupInput, ConfigureApprovalPolicyInput, DecideApprovalRequestInput, PolicyApprovalAssignment, RequestApprovalInput } from '@wyatt/workflow';
 import { createProcurementModule } from '@wyatt/procurement';
 import type {
   BusinessNeedRequest,
@@ -57,8 +57,9 @@ import type {
   RecordPerformanceRecordCorrectionInput,
   ReportOwnLearningAccessBarrierInput,
 } from '@wyatt/talent';
-import { createWorkforceModule } from '@wyatt/workforce';
+import { APPLY_WORKFLOW_PROFILE_CORRECTION_PERMISSION, createWorkforceModule } from '@wyatt/workforce';
 import type {
+  ApplyWorkflowEmployeeProfileCorrectionDecisionInput,
   CreateEmployeeProfileInput,
   EmployeeProfile,
   DecideEmployeeProfileCorrectionRequestInput,
@@ -79,7 +80,8 @@ export interface UnitOfWork {
   readonly transaction: unknown;
   readonly context: ExecutionContext;
   readonly approvalGate?: (input: unknown) => Promise<unknown>;
-  readonly outbox?: (event: unknown) => Promise<void>;
+  readonly workflowApprovalRequest?: (input: ApprovalGateInput) => Promise<void>;
+  readonly outbox: (event: unknown) => Promise<void>;
 }
 
 export type Operation = (ctx: ExecutionContext, input: unknown, uow: UnitOfWork) => Promise<Result<unknown>>;
@@ -93,6 +95,7 @@ export interface WyattAdapters {
   readonly database: Database;
   readonly modules?: Readonly<Record<string, ModuleDefinition>>;
   readonly approvalGate?: (transaction: unknown, ctx: ExecutionContext, input: ApprovalGateInput) => Promise<ApprovalGateResult>;
+  readonly workflowApprovalRequest?: (transaction: unknown, ctx: ExecutionContext, input: ApprovalGateInput) => Promise<void>;
   readonly outbox?: (transaction: unknown, ctx: ExecutionContext, event: unknown) => Promise<void>;
 }
 
@@ -149,9 +152,11 @@ export interface WyattApplication extends Wyatt {
       releaseLegalHold: PublicOperation<RecruitingLegalHold, { readonly holdId: string }>;
     }>;
     readonly workflow: Readonly<{
-      configureApprovalRequirement: PublicOperation<ApprovalRequirement, ConfigureApprovalRequirementInput>;
-      requestApproval: PublicOperation<readonly ApprovalRequest[], RequestApprovalInput>;
-      decideApprovalRequest: PublicOperation<ApprovalRequest, DecideApprovalRequestInput>;
+      configureApprovalGroup: PublicOperation<ApprovalGroup, ConfigureApprovalGroupInput>;
+      configureApprovalPolicy: PublicOperation<ApprovalPolicy, ConfigureApprovalPolicyInput>;
+      requestApproval: PublicOperation<readonly PolicyApprovalAssignment[], RequestApprovalInput>;
+      listApprovalRequestsForSubject: PublicOperation<readonly ApprovalRequestSummary[], RequestApprovalInput>;
+      decideApprovalRequest: PublicOperation<PolicyApprovalAssignment, DecideApprovalRequestInput>;
     }>;
     readonly workforce: Readonly<{
       createEmployeeProfile: PublicOperation<EmployeeProfile, CreateEmployeeProfileInput>;
@@ -308,7 +313,10 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
   return createWyatt({
     ...wyattAdapters,
     approvalGate: wyattAdapters.approvalGate ?? ((transaction, context, input) => getApprovalGate(transaction, context, input)),
-    outbox: wyattAdapters.outbox ?? persistOutboxEvent,
+    workflowApprovalRequest: wyattAdapters.workflowApprovalRequest ?? (async (transaction, context, input) => {
+      const result = await createApprovalRequestForSubject(transaction, context, input);
+      if (!result.ok) throw new Error(`Could not create workflow approval request: ${result.error.code}`);
+    }),
     modules: {
       ...adapters.modules,
       organization,
@@ -346,6 +354,24 @@ export function recordContractorMembershipFromInvitation(
   transaction: unknown,
 ): Promise<Result<ContractorMembership>> {
   return createAccessModule().operations.recordContractorMembershipFromInvitation(context, input, { transaction });
+}
+export function applyWorkflowApprovalDecisionToWorkforce(
+  context: ExecutionContext,
+  input: ApplyWorkflowEmployeeProfileCorrectionDecisionInput,
+  transaction: unknown,
+): Promise<Result<unknown>> {
+  const workerContext: ExecutionContext = {
+    ...context,
+    principal: {
+      ...context.principal,
+      permissions: [APPLY_WORKFLOW_PROFILE_CORRECTION_PERMISSION],
+    },
+  };
+  return createWorkforceModule().operations.applyWorkflowEmployeeProfileCorrectionDecision(
+    workerContext,
+    input,
+    { transaction, context: workerContext },
+  );
 }
 
 export function createWyatt(adapters: WyattAdapters): Wyatt {
@@ -428,8 +454,9 @@ function createUnitOfWork(adapters: WyattAdapters, transaction: unknown, context
     ...(adapters.approvalGate
       ? { approvalGate: (input: unknown) => adapters.approvalGate!(transaction, context, input as ApprovalGateInput) }
       : {}),
-    ...(adapters.outbox
-      ? { outbox: (event: unknown) => adapters.outbox!(transaction, context, event) }
+    outbox: (event: unknown) => (adapters.outbox ?? persistOutboxEvent)(transaction, context, event),
+    ...(adapters.workflowApprovalRequest
+      ? { workflowApprovalRequest: (input: ApprovalGateInput) => adapters.workflowApprovalRequest!(transaction, context, input) }
       : {}),
   };
 }

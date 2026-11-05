@@ -31,10 +31,12 @@ import { linkEmployeeProfileAccount as linkProfileAccount } from './application/
 import { PostgresEmployeeProfileAccountRepository } from './infrastructure/postgres-employee-profile-account-repository.ts';
 import { getOwnEmployeeProfile as getOwnProfile } from './application/get-own-employee-profile.ts';
 import {
+  applyWorkflowEmployeeProfileCorrectionDecision as applyWorkflowCorrectionDecision,
   decideEmployeeProfileCorrectionRequest as decideCorrectionRequest,
   getOwnEmployeeProfileCorrectionRequest as getOwnCorrectionRequest,
   listPendingEmployeeProfileCorrectionRequests as listPendingCorrectionRequests,
   submitEmployeeProfileCorrectionRequest as submitCorrectionRequest,
+  type ApplyWorkflowEmployeeProfileCorrectionDecisionInput,
   type DecideEmployeeProfileCorrectionRequestInput,
   type EmployeeProfileCorrectionField,
   type EmployeeProfileCorrectionRequestOutcome,
@@ -57,6 +59,7 @@ export type {
 export type { EmployeeSelfProfile } from './application/get-own-employee-profile.ts';
 export type { EmployeeProfileAccountLink, LinkEmployeeProfileAccountInput } from './application/link-employee-profile-account.ts';
 export type {
+  ApplyWorkflowEmployeeProfileCorrectionDecisionInput,
   DecideEmployeeProfileCorrectionRequestInput,
   EmployeeProfileCorrectionDecision,
   EmployeeProfileCorrectionField,
@@ -65,6 +68,7 @@ export type {
   EmployeeProfileCorrectionRequestSubmission,
   SubmitEmployeeProfileCorrectionRequestInput,
 } from './application/employee-profile-correction-request.ts';
+export { APPLY_WORKFLOW_PROFILE_CORRECTION_PERMISSION } from './application/employee-profile-correction-request.ts';
 
 
 export interface OrganizationUnit {
@@ -207,6 +211,7 @@ export interface WorkforceUnitOfWork {
   readonly context: ExecutionContext;
   readonly approvalGate?: (input: unknown) => Promise<unknown>;
   readonly outbox?: (event: unknown) => Promise<void>;
+  readonly workflowApprovalRequest?: (input: { readonly action: string; readonly subjectId: string }) => Promise<void>;
 }
 
 export interface WorkforceModule {
@@ -290,7 +295,7 @@ export function createWorkforceModule(): WorkforceModule {
       submitEmployeeProfileCorrectionRequest: async (context, input, uow) => {
         if (!isSubmitEmployeeProfileCorrectionRequestInput(input)) return err({ code: 'invalid_input' });
         const repository = new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction);
-        return submitCorrectionRequest(context, input, repository, repository);
+        return submitCorrectionRequest(context, input, repository, repository, uow.workflowApprovalRequest);
       },
       listPendingEmployeeProfileCorrectionRequests: async (context, input, uow) => {
         if (!isGetEmployeeProfileInput(input)) return err({ code: 'invalid_input' });
@@ -308,6 +313,12 @@ export function createWorkforceModule(): WorkforceModule {
           new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction),
         );
       },
+      applyWorkflowEmployeeProfileCorrectionDecision: async (context, input, uow) =>
+        applyWorkflowCorrectionDecision(
+          context,
+          input,
+          new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction),
+        ),
       getOwnEmployeeProfileCorrectionRequest: async (context, input, uow) => {
         if (!isGetEmployeeProfileCorrectionRequestInput(input)) return err({ code: 'invalid_input' });
         const repository = new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction);

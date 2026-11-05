@@ -46,10 +46,8 @@ export async function sendOffer(context: ExecutionContext, input: unknown, repo:
     approvalGate({ action: 'recruiting.offer.terms.approve', subjectId: terms.id }),
   ]);
   const missing = [
-    ...(selectionApproval.required.length === 0 ? ['recruiting.selection.approve'] : []),
-    ...selectionApproval.missing.map(({ name }) => name),
-    ...(termsApproval.required.length === 0 ? ['recruiting.offer.terms.approve'] : []),
-    ...termsApproval.missing.map(({ name }) => name),
+    ...(!selectionApproval.configured ? ['recruiting.selection.approve'] : selectionApproval.status !== 'approved' ? [...(selectionApproval.reasons.length ? selectionApproval.reasons : ['recruiting.selection.approve'])] : []),
+    ...(!termsApproval.configured ? ['recruiting.offer.terms.approve'] : termsApproval.status !== 'approved' ? [...(termsApproval.reasons.length ? termsApproval.reasons : ['recruiting.offer.terms.approve'])] : []),
   ];
   if (missing.length) return err({ code: 'conflict', details: { missingApprovals: missing } });
   const application = await repo.getApplication(context.organizationId, decision.applicationId);

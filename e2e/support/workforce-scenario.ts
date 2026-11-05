@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { createDatabase, withOrganization } from '@wyatt/db';
-import { migrateModule } from '@wyatt/db/migrate';
-import type { Database } from '@wyatt/db';
-import { createWyatt, type Wyatt } from '@wyatt/service';
+import { createDatabase, processClaimedWork, withOrganization, type ClaimedWork, type Database } from '@wyatt/db';
+import { migrate, migrateModule } from '@wyatt/db/migrate';
+import { createWyattApplication, type Wyatt } from '@wyatt/service';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
-import { createWorkforceModule } from '@wyatt/workforce';
+import { workflowMigrations } from '@wyatt/workflow/migrations';
 import { workforceMigrations } from '@wyatt/workforce/migrations';
+import { organizationMigrations } from '@wyatt/organization/migrations';
+import { handlers } from '../../apps/worker/src/handlers.js';
 
 const CREATE_STRUCTURE_PERMISSION = 'workforce.organization_structure.create';
 const CREATE_EMPLOYEE_PROFILE_PERMISSION = 'workforce.employee_profile.create';
@@ -117,11 +118,28 @@ export class WorkforceScenario {
     const ownerUrl = process.env.DATABASE_OWNER_URL;
     const appUrl = process.env.DATABASE_APP_URL;
     if (!ownerUrl || !appUrl) throw new Error('DATABASE_OWNER_URL and DATABASE_APP_URL are required for workforce service scenarios');
+    await migrate(ownerUrl);
+    await migrateModule(ownerUrl, 'organization', organizationMigrations);
     await migrateModule(ownerUrl, 'workforce', workforceMigrations);
+    await migrateModule(ownerUrl, 'workflow', workflowMigrations);
     this.ownerDatabase = createDatabase(ownerUrl);
     this.database = createDatabase(appUrl);
+    this.wyatt = createWyattApplication({
+      database: this.database,
+      organizationBaseDomain: 'localtest.me',
+    });
+    const creator = {
+      id: randomUUID() as ExecutionContext['principal']['id'],
+      kind: 'user' as const,
+      permissions: ['organization.create'],
+    };
+    const workspace = await this.wyatt.bootstrap.organization.createWorkspace(creator, {
+      name: 'Workforce service scenario',
+      primaryOperatingJurisdiction: 'United States',
+    });
+    if (!workspace.ok) throw new Error('Given step must create the workforce organization');
     this.context = {
-      organizationId: randomUUID() as ExecutionContext['organizationId'],
+      organizationId: workspace.value.id,
       principal: {
         id: randomUUID() as ExecutionContext['principal']['id'],
         kind: 'user',
@@ -129,10 +147,6 @@ export class WorkforceScenario {
       },
       now: new Date(),
     };
-    this.wyatt = createWyatt({
-      database: this.database,
-      modules: { workforce: createWorkforceModule() },
-    });
   }
   async confirmEmployeeEngagementDetails(): Promise<void> {
     await this.confirmOrganizationDetails();
@@ -718,8 +732,13 @@ export class WorkforceScenario {
     if (!ownerDatabase && !database) return;
     try {
       const context = this.context;
-      if (ownerDatabase && context && this.commandResult?.ok) {
+      if (ownerDatabase && context) {
         await withOrganization(ownerDatabase, context, async (_transaction, client) => {
+          await client.query('DELETE FROM platform.inbox WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM platform.outbox WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workflow.approval_policy_requests WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workflow.approval_policies WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workflow.approval_groups WHERE organization_id=$1', [context.organizationId]);
           const statusHistoryTable = await client.query<{ readonly exists: boolean }>(
             "SELECT to_regclass('workforce.employee_profile_status_history') IS NOT NULL AS exists",
           );
@@ -739,9 +758,184 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.positions WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.organization_units WHERE organization_id=$1', [context.organizationId]);
         });
+        await ownerDatabase.pool.query('DELETE FROM organization.workspaces WHERE organization_id=$1', [context.organizationId]);
       }
     } finally {
       await Promise.all([ownerDatabase?.close(), database?.close()]);
     }
   }
+  readonly correctionApprovers = {
+    first: randomUUID() as ExecutionContext['principal']['id'],
+    remaining: randomUUID() as ExecutionContext['principal']['id'],
+  };
+  private correctionRequestId?: string;
+  private correctionApprovalRequestIds: Record<string, string> = {};
+  private correctionApprovalResult?: Result<unknown>;
+  private correctionFinalityAttemptResult?: Result<unknown>;
+
+  async prepareNestedApprovalCorrection(): Promise<void> {
+    await this.prepareOwnProfileCorrectionRequest();
+    const ownerContext = this.employeeRecordOwnerContext;
+    if (!this.wyatt || !ownerContext) throw new Error('Given step must establish the employee profile first');
+    const workflow = this.wyatt.modules.workflow as unknown as Record<string, (context: ExecutionContext, input: unknown) => Promise<Result<unknown>>>;
+    const policyContext: ExecutionContext = {
+      ...ownerContext,
+      principal: {
+        ...ownerContext.principal,
+        permissions: [...ownerContext.principal.permissions, 'organization.approval-policy.manage'],
+      },
+    };
+    const groupResult = await workflow.configureApprovalGroup(policyContext, {
+      name: 'People Operations reviewers',
+      approverPrincipalIds: [this.correctionApprovers.first, this.correctionApprovers.remaining],
+    });
+    if (!groupResult.ok || typeof groupResult.value !== 'object' || groupResult.value === null || !('id' in groupResult.value) || typeof groupResult.value.id !== 'string') {
+      throw new Error('Expected the People Operations approver group to be configured');
+    }
+    const groupId = groupResult.value.id;
+    const policyResult = await workflow.configureApprovalPolicy(policyContext, {
+      action: 'workforce.employee_profile.correction',
+      expression: { allOf: [{ groupId, mode: 'oneOf' }] },
+    });
+    if (!policyResult.ok) throw new Error('Expected the nested approval policy to be configured');
+  }
+
+  async submitNestedApprovalCorrection(): Promise<void> {
+    await this.submitOwnProfileCorrectionRequest();
+    const submission = this.ownProfileCorrectionRequestCommandResult;
+    if (!submission?.ok || typeof submission.value !== 'object' || submission.value === null || !('requestId' in submission.value) || typeof submission.value.requestId !== 'string') {
+      throw new Error('Expected the employee correction request to be submitted');
+    }
+    this.correctionRequestId = submission.value.requestId;
+    const ownerContext = this.employeeRecordOwnerContext;
+    if (!this.wyatt || !ownerContext) throw new Error('Given step must establish the employee profile first');
+    const approverContext: ExecutionContext = {
+      ...ownerContext,
+      principal: {
+        id: this.correctionApprovers.first,
+        kind: 'user',
+        permissions: ['workflow.approval.decide'],
+      },
+    };
+    const workflow = this.wyatt.modules.workflow as unknown as Record<string, (context: ExecutionContext, input: unknown) => Promise<Result<unknown>>>;
+    const approvalRequests = await workflow.listApprovalRequestsForSubject(approverContext, {
+      action: 'workforce.employee_profile.correction',
+      subjectId: this.correctionRequestId,
+    });
+    if (!approvalRequests.ok || !Array.isArray(approvalRequests.value)) {
+      throw new Error('Expected workflow approval requests for the submitted correction');
+    }
+    for (const request of approvalRequests.value) {
+      if (typeof request !== 'object' || request === null || !('id' in request) || typeof request.id !== 'string' || !('approverPrincipalId' in request) || typeof request.approverPrincipalId !== 'string') {
+        throw new Error('Expected workflow approval requests to identify their approvers');
+      }
+      this.correctionApprovalRequestIds[request.approverPrincipalId] = request.id;
+    }
+  }
+
+  async decideCorrectionAsApprover(principalId: string, decision: 'approved' | 'rejected', reason: string): Promise<void> {
+    if (!this.wyatt || !this.employeeRecordOwnerContext || !this.correctionRequestId) {
+      throw new Error('Given step must submit the correction request before an approver decides');
+    }
+    const approverContext: ExecutionContext = {
+      ...this.employeeRecordOwnerContext,
+      principal: {
+        id: principalId as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['workflow.approval.decide'],
+      },
+    };
+    const approvalRequestId = this.correctionApprovalRequestIds[principalId];
+    if (!approvalRequestId) throw new Error('Expected a workflow approval request for this approver');
+    this.correctionApprovalResult = await this.wyatt.modules.workflow.decideApprovalRequest(approverContext, {
+      requestId: approvalRequestId,
+      decision,
+      reason,
+    });
+    await this.processWorkflowDecisionEvent();
+  }
+  private async processWorkflowDecisionEvent(): Promise<void> {
+    const ownerDatabase = this.ownerDatabase;
+    const database = this.database;
+    const context = this.employeeRecordOwnerContext;
+    const subjectId = this.correctionRequestId;
+    if (!ownerDatabase || !database || !context || !subjectId) {
+      throw new Error('Given step must initialize and submit the employee correction first');
+    }
+    const event = await withOrganization(ownerDatabase, context, async (_transaction, client) => {
+      const result = await client.query<{
+        readonly id: string;
+        readonly eventId: string;
+        readonly name: string;
+        readonly payload: unknown;
+        readonly attempts: number;
+      }>(
+        `SELECT id, event_id AS "eventId", event_type AS name, payload, attempts
+         FROM platform.outbox
+         WHERE organization_id=$1 AND aggregate_id=$2 AND event_type='workflow.RequestDecided' AND completed_at IS NULL
+         ORDER BY occurred_at, id LIMIT 1`,
+        [context.organizationId, subjectId],
+      );
+      return result.rows[0];
+    });
+    if (!event) return;
+    const work: ClaimedWork = {
+      kind: 'outbox',
+      organizationId: context.organizationId,
+      ...event,
+    };
+    const handler = handlers[work.name];
+    if (!handler) throw new Error(`No worker handler is registered for ${work.name}`);
+    const workerContext: ExecutionContext = {
+      organizationId: context.organizationId,
+      principal: {
+        id: 'worker' as ExecutionContext['principal']['id'],
+        kind: 'client',
+        permissions: [],
+      },
+      now: new Date(),
+    };
+    await processClaimedWork(database, work, (transaction, client) =>
+      handler(work, workerContext, transaction, client),
+    );
+  }
+
+  async tryRemainingApproverDecision(): Promise<void> {
+    if (!this.wyatt || !this.employeeRecordOwnerContext || !this.correctionRequestId) {
+      throw new Error('Given step must submit the correction request before an approver decides');
+    }
+    const approverContext: ExecutionContext = {
+      ...this.employeeRecordOwnerContext,
+      principal: {
+        id: this.correctionApprovers.remaining,
+        kind: 'user',
+        permissions: ['workflow.approval.decide'],
+      },
+    };
+    const approvalRequestId = this.correctionApprovalRequestIds[this.correctionApprovers.remaining];
+    if (!approvalRequestId) throw new Error('Expected a workflow approval request for the remaining approver');
+    this.correctionFinalityAttemptResult = await this.wyatt.modules.workflow.decideApprovalRequest(approverContext, {
+      requestId: approvalRequestId,
+      decision: 'approved',
+      reason: 'A late decision must not change the completed correction.',
+    });
+  }
+
+  async employeeCorrectionApprovalStatus(): Promise<Result<unknown>> {
+    if (!this.wyatt || !this.context || !this.correctionRequestId) {
+      throw new Error('Given step must submit the correction request before checking its status');
+    }
+    return this.wyatt.modules.workforce.getOwnEmployeeProfileCorrectionRequest(this.context, {
+      requestId: this.correctionRequestId,
+    });
+  }
+
+  get correctionApprovalDecisionResult(): Result<unknown> | undefined {
+    return this.correctionApprovalResult;
+  }
+
+  get correctionFinalityAttempt(): Result<unknown> | undefined {
+    return this.correctionFinalityAttemptResult;
+  }
+
 }

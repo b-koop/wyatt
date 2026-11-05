@@ -128,7 +128,7 @@ test('Postgres applies accepted corrections, preserves declined profiles, and sc
         field: 'occupation',
         proposedValue: 'Human Resources Consultant',
         status: 'pending',
-        reason: null,
+        reasons: [],
       },
     });
 
@@ -176,7 +176,7 @@ test('Postgres applies accepted corrections, preserves declined profiles, and sc
         field: 'occupation',
         proposedValue: 'Human Resources Consultant',
         outcome: 'corrected',
-        reason,
+        reasons: [reason],
         decidedAt: now,
       },
     });
@@ -191,9 +191,13 @@ test('Postgres applies accepted corrections, preserves declined profiles, and sc
         field: 'occupation',
         proposedValue: 'Human Resources Consultant',
         status: 'corrected',
-        reason,
+        reasons: [reason],
       },
     });
+    assert.deepEqual(
+      (employeeOutcome.ok ? employeeOutcome.value as unknown as { reasons?: readonly string[] } : undefined)?.reasons,
+      [reason],
+    );
     const profileAfterCorrection = await withOrganization(app, reviewerContext, (transaction) =>
       new PostgresEmployeeProfileRepository(transaction).get(organizationA, profileA, now),
     );
@@ -265,7 +269,7 @@ test('Postgres applies accepted corrections, preserves declined profiles, and sc
         field: 'occupation',
         proposedValue: 'Human Resources Consultant',
         outcome: 'declined',
-        reason: declinedReason,
+        reasons: [declinedReason],
         decidedAt: now,
       },
     });
@@ -284,9 +288,13 @@ test('Postgres applies accepted corrections, preserves declined profiles, and sc
         field: 'occupation',
         proposedValue: 'Human Resources Consultant',
         status: 'declined',
-        reason: declinedReason,
+        reasons: [declinedReason],
       },
     });
+    assert.deepEqual(
+      (declinedEmployeeOutcome.ok ? declinedEmployeeOutcome.value as unknown as { reasons?: readonly string[] } : undefined)?.reasons,
+      [declinedReason],
+    );
     const profileAfterDecline = await withOrganization(app, reviewerContext, (transaction) =>
       new PostgresEmployeeProfileRepository(transaction).get(organizationA, profileC, now),
     );

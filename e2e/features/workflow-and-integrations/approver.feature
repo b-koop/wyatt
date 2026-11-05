@@ -1,14 +1,21 @@
 @lifecycle_active_work @worker_unknown @platform_generic
-Feature: Review routed work, then decide
-  Describe generic decision or approval candidates; confirm local policy plus decision authority.
+Feature: Approve employee profile corrections
+  An employee correction changes the profile only when its configured approval policy reaches a final decision.
 
   @important
-  @actor_approver @process_workflow @process_approval @operation_review @coverage_suggested @evidence_domain_reference
-  Scenario: Review a complete request within assigned authority
-    # APQC supplies a customizable process taxonomy, not a universal approval chain. [APQC Cross-Industry PCF](https://www.apqc.org/resource-library/resource-listing/apqc-process-classification-framework-pcf-cross-industry-pdf-13)
-    Given an approver has an assigned request with enough information to assess it
-    When the approver records a decision under the organization's policy
-    Then the requester can see the decision, along with any permitted next steps
+  @actor_employee @actor_approver @process_workflow @process_approval @operation_approve @evidence_domain_reference
+  Scenario: A correction is applied when one member of a nested approval policy approves
+    Given an employee has submitted an occupation correction under an all-of policy using a reusable one-of group with two approvers
+    When the first approver in the one-of group approves with reason "The supporting record confirms the occupation."
+    Then the employee sees the correction approved, with occupation "Human Resources Consultant" and that reason
+    And remaining approvers cannot decide the completed correction
+
+  @actor_employee @actor_approver @process_workflow @process_approval @operation_reject @evidence_domain_reference
+  Scenario: A correction remains unchanged when every approver in a one-of group rejects
+    Given an employee has submitted an occupation correction under an all-of policy using a reusable one-of group with two approvers
+    When every member of the one-of group rejects with their reasons
+    Then the employee sees the correction declined with every rejection reason
+    And the employee's occupation remains "Human Resources Specialist"
 
   @actor_approver @process_access @process_approval @operation_approve @coverage_partial @evidence_standard
   Scenario: Do not disclose restricted request information

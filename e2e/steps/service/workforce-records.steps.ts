@@ -153,17 +153,17 @@ When("an authorized record owner approves the request because the supporting rec
   await workforceScenario.approveOwnProfileCorrectionRequest("The supporting record confirms the value.");
 });
 
-Then("the employee can see that their occupation correction was accepted as {string}", async ({ workforceScenario }, acceptedValue: string) => {
+Then("the employee can see that their occupation correction was accepted as {string} with decision reason {string}", async ({ workforceScenario }, acceptedValue: string, reason: string) => {
   expect(workforceScenario.employeeCorrectionOutcomeResult).toMatchObject({
     ok: true,
-    value: { field: "occupation", proposedValue: acceptedValue, status: "corrected" },
+    value: { field: "occupation", proposedValue: acceptedValue, status: "corrected", reasons: [reason] },
   });
 });
 
 Then("the authorized record owner can see the accepted decision and its reason.", async ({ workforceScenario }) => {
   expect(workforceScenario.employeeCorrectionDecisionResult).toMatchObject({
     ok: true,
-    value: { outcome: "corrected", reason: "The supporting record confirms the value." },
+    value: { outcome: "corrected", reasons: ["The supporting record confirms the value."] },
   });
 });
 When("an authorized record owner declines the request because the supporting record does not confirm the value", async ({ workforceScenario }) => {
@@ -179,7 +179,7 @@ Then("the employee can see that their occupation correction was declined", async
 Then("the employee can see the declined decision reason {string}", async ({ workforceScenario }, reason: string) => {
   expect(workforceScenario.employeeCorrectionOutcomeResult).toMatchObject({
     ok: true,
-    value: { reason },
+    value: { reasons: [reason] },
   });
 });
 
@@ -195,7 +195,68 @@ Then("the employee's occupation remains {string}", async ({ workforceScenario },
 Then("the authorized record owner can see the declined decision and its reason.", async ({ workforceScenario }) => {
   expect(workforceScenario.employeeCorrectionDecisionResult).toMatchObject({
     ok: true,
-    value: { outcome: "declined", reason: "The supporting record does not confirm the value." },
+    value: { outcome: "declined", reasons: ["The supporting record does not confirm the value."] },
+  });
+});
+Given("an employee has submitted an occupation correction under an all-of policy using a reusable one-of group with two approvers", async ({ workforceScenario }) => {
+  await workforceScenario.prepareNestedApprovalCorrection();
+  await workforceScenario.submitNestedApprovalCorrection();
+});
+
+When("the first approver in the one-of group approves with reason {string}", async ({ workforceScenario }, reason: string) => {
+  await workforceScenario.decideCorrectionAsApprover(workforceScenario.correctionApprovers.first, "approved", reason);
+});
+
+Then("the employee sees the correction approved, with occupation {string} and that reason", async ({ workforceScenario }, occupation: string) => {
+  expect(workforceScenario.correctionApprovalDecisionResult).toMatchObject({ ok: true });
+  expect(await workforceScenario.employeeCorrectionApprovalStatus()).toMatchObject({
+    ok: true,
+    value: {
+      status: "corrected",
+      field: "occupation",
+      proposedValue: occupation,
+      reasons: ["The supporting record confirms the occupation."],
+    },
+  });
+  await workforceScenario.reviewOwnEmployeeProfile();
+  expect(workforceScenario.employeeOwnProfileResult).toMatchObject({
+    ok: true,
+    value: { occupation },
+  });
+});
+
+Then("remaining approvers cannot decide the completed correction", async ({ workforceScenario }) => {
+  await workforceScenario.tryRemainingApproverDecision();
+  expect(workforceScenario.correctionFinalityAttempt).toMatchObject({
+    ok: false,
+    error: { code: "conflict" },
+  });
+});
+
+When("every member of the one-of group rejects with their reasons", async ({ workforceScenario }) => {
+  const reasons = [
+    "The submitted record does not establish the occupation.",
+    "The manager's record supports the existing occupation.",
+  ];
+  await workforceScenario.decideCorrectionAsApprover(workforceScenario.correctionApprovers.first, "rejected", reasons[0]);
+  expect(await workforceScenario.employeeCorrectionApprovalStatus()).toMatchObject({
+    ok: true,
+    value: { status: "pending" },
+  });
+  await workforceScenario.decideCorrectionAsApprover(workforceScenario.correctionApprovers.remaining, "rejected", reasons[1]);
+});
+
+Then("the employee sees the correction declined with every rejection reason", async ({ workforceScenario }) => {
+  expect(workforceScenario.correctionApprovalDecisionResult).toMatchObject({ ok: true });
+  expect(await workforceScenario.employeeCorrectionApprovalStatus()).toMatchObject({
+    ok: true,
+    value: {
+      status: "declined",
+      reasons: [
+        "The submitted record does not establish the occupation.",
+        "The manager's record supports the existing occupation.",
+      ],
+    },
   });
 });
 Given("an approved contractor engagement identifies the responsible organization along with work details", async ({ workforceScenario }) => {

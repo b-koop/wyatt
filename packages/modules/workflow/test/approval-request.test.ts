@@ -1,73 +1,67 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { ExecutionContext } from '@wyatt/kernel';
-import { decideApprovalRequest, requestApproval, type ApprovalRequestRepository, DECIDE_APPROVAL_PERMISSION, REQUEST_APPROVAL_PERMISSION } from '../src/application/approval-request.js';
-import type { ApprovalRequest } from '../src/contracts.js';
+import { decidePolicyApprovalRequest, requestPolicyApproval, type PolicyApprovalAssignment, type PolicyApprovalRequestRepository, DECIDE_APPROVAL_PERMISSION, REQUEST_APPROVAL_PERMISSION } from '../src/application/approval-policy-request.ts';
+import type { ApprovalRule, RequestDecidedEvent } from '../src/contracts.ts';
 
-const orgId = '00000000-0000-4000-8000-000000000001' as ExecutionContext['organizationId'];
+const organizationId = '00000000-0000-4000-8000-000000000001' as ExecutionContext['organizationId'];
 const requesterId = '00000000-0000-4000-8000-000000000002' as ExecutionContext['principal']['id'];
-const approverId = '00000000-0000-4000-8000-000000000003' as ExecutionContext['principal']['id'];
-const subjectId = '00000000-0000-4000-8000-000000000004';
+const approverA = '00000000-0000-4000-8000-000000000003' as ExecutionContext['principal']['id'];
+const approverB = '00000000-0000-4000-8000-000000000004' as ExecutionContext['principal']['id'];
 const requestId = '00000000-0000-4000-8000-000000000005';
-const at = new Date('2026-01-02T00:00:00Z');
-const request: ApprovalRequest = {
-  id: requestId, organizationId: orgId, action: 'recruiting.selection.approve', subjectId,
-  requirementId: '00000000-0000-4000-8000-000000000006', approverPrincipalId: approverId,
-  requestedByPrincipalId: requesterId, requestedAt: at, decision: null, decidedAt: null,
-};
+const subjectId = '00000000-0000-4000-8000-000000000006';
+const groupId = '00000000-0000-4000-8000-000000000007';
+const action = 'workforce.employee-profile-correction.approve';
+const now = new Date('2026-01-02T00:00:00Z');
+const rule: ApprovalRule = { allOf: [{ groupId, mode: 'oneOf' }] };
 
 function context(principalId = requesterId, permissions: readonly string[] = [REQUEST_APPROVAL_PERMISSION]): ExecutionContext {
-  return { organizationId: orgId, principal: { id: principalId, kind: 'user', permissions }, now: at };
+  return { organizationId, principal: { id: principalId, kind: 'user', permissions }, now };
 }
-function repository(): ApprovalRequestRepository & { requests: ApprovalRequest[]; decisionCalls: number } {
-  const store = {
-    requests: [request], decisionCalls: 0,
-    async createForRequirements(organizationId: typeof orgId, input: { action: string; subjectId: string }, requesterPrincipalId: typeof requesterId, requestedAt: Date) {
-      return [ { ...request, organizationId, action: input.action, subjectId: input.subjectId, requestedByPrincipalId: requesterPrincipalId, requestedAt } ];
-    },
-    async find(_organizationId: typeof orgId, id: string) { return store.requests.find((item) => item.id === id); },
-    async decide(_organizationId: typeof orgId, id: string, decision: 'approved' | 'rejected', decidedAt: Date) {
-      store.decisionCalls += 1;
-      const i = store.requests.findIndex((item) => item.id === id);
-      if (i < 0 || store.requests[i]?.decision !== null) return undefined;
-      store.requests[i] = { ...store.requests[i]!, decision, decidedAt };
-      return store.requests[i];
+
+function repository(): PolicyApprovalRequestRepository & { calls: number; assignments: PolicyApprovalAssignment[] } {
+  const store: PolicyApprovalRequestRepository & { calls: number; assignments: PolicyApprovalAssignment[] } = {
+    calls: 0,
+    assignments: [approverA, approverB].map((approverPrincipalId) => ({
+      requestId, action, subjectId, approverPrincipalId, decision: null, requestDecision: null, reasons: [],
+      requestedAt: now, decidedAt: null, reason: null, actionable: true, groupId, mode: 'oneOf',
+    })),
+    async createForPolicy() { store.calls += 1; return store.assignments; },
+    async listForSubject() { return store.assignments; },
+    async findRequester() { return requesterId; },
+    async decide(_org, id, principalId, decision, reason, decidedAt) {
+      const index = store.assignments.findIndex((item) => item.requestId === id && item.approverPrincipalId === principalId && item.actionable);
+      if (index < 0) return undefined;
+      const assignment = store.assignments[index]!;
+      store.assignments[index] = { ...assignment, decision, reason: decision === 'rejected' ? reason : null, decidedAt };
+      const approved = store.assignments.some((item) => item.decision === 'approved');
+      const pending = store.assignments.some((item) => item.decision === null);
+      const status = approved ? 'approved' : pending ? 'pending' : 'rejected';
+      if (status !== 'pending') store.assignments = store.assignments.map((item) => ({
+        ...item, actionable: false, requestDecision: status, reasons: status === 'rejected' ? store.assignments.flatMap((vote) => vote.reason ? [vote.reason] : []) : [],
+      }));
+      return { assignments: store.assignments, expression: rule, finalReasons: status === 'rejected' ? store.assignments.flatMap((item) => item.reason ? [item.reason] : []) : [], status };
     },
   };
   return store;
 }
 
-test('requestApproval creates a request for each configured requirement', async () => {
+test('direct approval requests require the workflow request permission', async () => {
   const store = repository();
-  const result = await requestApproval(context(), { action: request.action, subjectId }, store);
+  assert.deepEqual(await requestPolicyApproval(context(requesterId, []), { action, subjectId }, store), { ok: false, error: { code: 'forbidden' } });
+  assert.equal(store.calls, 0);
+});
+
+test('a final oneOf decision closes remaining assignments and publishes one final event', async () => {
+  const store = repository();
+  const events: RequestDecidedEvent[] = [];
+  const publish = async (event: RequestDecidedEvent) => { events.push(event); };
+  const result = await decidePolicyApprovalRequest(context(approverA, [DECIDE_APPROVAL_PERMISSION]), { requestId, decision: 'approved', reason: 'Evidence verified.' }, store, publish);
   assert.equal(result.ok, true);
-  if (result.ok) assert.deepEqual(result.value.map(({ requirementId, requestedByPrincipalId }) => [requirementId, requestedByPrincipalId]), [[request.requirementId, requesterId]]);
-});
-
-test('requestApproval requires its permission and validates the typed payload', async () => {
-  const store = repository();
-  assert.deepEqual(await requestApproval(context(requesterId, []), { action: request.action, subjectId }, store), { ok: false, error: { code: 'forbidden' } });
-  assert.deepEqual(await requestApproval(context(), { action: request.action, subjectId: 'bad' }, store), { ok: false, error: { code: 'invalid_input' } });
-});
-
-test('decideApprovalRequest authorizes only the assigned named approver', async () => {
-  const store = repository();
-  const wrongApprover = await decideApprovalRequest(context(requesterId, [DECIDE_APPROVAL_PERMISSION]), { requestId, decision: 'approved' }, store);
-  assert.deepEqual(wrongApprover, { ok: false, error: { code: 'forbidden' } });
-  const unauthorized = await decideApprovalRequest(context(approverId, []), { requestId, decision: 'approved' }, store);
-  assert.deepEqual(unauthorized, { ok: false, error: { code: 'forbidden' } });
-  const approved = await decideApprovalRequest(context(approverId, [DECIDE_APPROVAL_PERMISSION]), { requestId, decision: 'approved' }, store);
-  assert.equal(approved.ok, true);
-  const repeated = await decideApprovalRequest(context(approverId, [DECIDE_APPROVAL_PERMISSION]), { requestId, decision: 'rejected' }, store);
-  assert.deepEqual(repeated, { ok: false, error: { code: 'conflict' } });
-  assert.equal(store.decisionCalls, 1);
-});
-
-test('a requester cannot decide their own approval request', async () => {
-  const ownRequest = { ...request, approverPrincipalId: requesterId };
-  const store = repository();
-  store.requests[0] = ownRequest;
-  const result = await decideApprovalRequest(context(requesterId, [DECIDE_APPROVAL_PERMISSION]), { requestId, decision: 'approved' }, store);
-  assert.deepEqual(result, { ok: false, error: { code: 'forbidden' } });
-  assert.equal(store.decisionCalls, 0);
+  assert.equal(store.assignments.every((item) => !item.actionable), true);
+  assert.equal(events.length, 1);
+  assert.deepEqual(events[0]?.payload, { action, subjectId, decision: 'approved', reasons: [] });
+  const late = await decidePolicyApprovalRequest(context(approverB, [DECIDE_APPROVAL_PERMISSION]), { requestId, decision: 'rejected', reason: 'Late decision.' }, store, publish);
+  assert.deepEqual(late, { ok: false, error: { code: 'conflict' } });
+  assert.equal(events.length, 1);
 });

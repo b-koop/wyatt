@@ -5583,23 +5583,6 @@ Then('the displayed times, elapsed hours follow the confirmed organization polic
   throw new Error("Needs implementation");
 });
 
-Given('an approver has an assigned request with enough information to assess it', async ({}) => {
-  // Step: Given an approver has an assigned request with enough information to assess it
-  // From: e2e/features/workflow-and-integrations/approver.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-When('the approver records a decision under the organization\'s policy', async ({}) => {
-  // Step: When the approver records a decision under the organization's policy
-  // From: e2e/features/workflow-and-integrations/approver.feature:10:5
-  throw new Error("Needs implementation");
-});
-
-Then('the requester can see the decision, along with any permitted next steps', async ({}) => {
-  // Step: Then the requester can see the decision, along with any permitted next steps
-  // From: e2e/features/workflow-and-integrations/approver.feature:11:5
-  throw new Error("Needs implementation");
-});
 
 Given('an approver\'s permission to view sensitive request information has been revoked', async ({}) => {
   // Step: Given an approver's permission to view sensitive request information has been revoked

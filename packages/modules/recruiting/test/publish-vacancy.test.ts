@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import type { ApprovalGate, ApprovalRequirement } from '@wyatt/workflow/contracts';
+import type { ApprovalGate, ApprovalGateResult } from '@wyatt/workflow/contracts';
 import type { ExecutionContext } from '@wyatt/kernel';
 import { getPublishedVacancy } from '../src/application/get-published-vacancy.js';
 import { publishVacancy } from '../src/application/publish-vacancy.js';
@@ -60,7 +60,8 @@ function repository(): VacancyRepository & { published?: PublishedVacancy } {
 
 test('an authorized recruiter publishes approved criteria, application steps, and an access-needs contact for candidates', async () => {
   const store = repository();
-  const published = await publishVacancy(recruiterContext, publication, store, async () => ({ required: [], missing: [] }));
+  const approved: ApprovalGateResult = { configured: true, status: 'approved', reasons: [] };
+  const published = await publishVacancy(recruiterContext, publication, store, async () => approved);
 
   assert.deepEqual(published, {
     ok: true,
@@ -87,27 +88,14 @@ test('an authorized recruiter publishes approved criteria, application steps, an
   assert.deepEqual(candidateView, published);
 });
 
-test('a required organization approval prevents publication and names the missing approval', async () => {
+test('a configured pending organization approval prevents publication and reports reasons', async () => {
   const store = repository();
-  const requirement: ApprovalRequirement = {
-    id: '00000000-0000-4000-8000-000000000004',
-    organizationId: recruiterContext.organizationId,
-    action: 'recruiting.vacancy.publish',
-    name: 'Hiring manager approval',
-    approverPrincipalId: '00000000-0000-4000-8000-000000000005' as ApprovalRequirement['approverPrincipalId'],
-    configuredByPrincipalId: '00000000-0000-4000-8000-000000000006' as ApprovalRequirement['configuredByPrincipalId'],
-    configuredAt: recruiterContext.now,
-  };
-  const approvalGate: ApprovalGate = async () => ({ required: [requirement], missing: [requirement] });
-
+  const pending: ApprovalGateResult = { configured: true, status: 'pending', reasons: ['Hiring manager approval'] };
+  const approvalGate: ApprovalGate = async () => pending;
   const result = await publishVacancy(recruiterContext, publication, store, approvalGate);
-
   assert.deepEqual(result, {
     ok: false,
-    error: {
-      code: 'conflict',
-      details: { missingApprovals: ['Hiring manager approval'] },
-    },
+    error: { code: 'conflict', details: { missingApprovals: ['Hiring manager approval'] } },
   });
   assert.equal(store.published, undefined);
 });
@@ -126,7 +114,7 @@ test('a person without vacancy-publishing authority cannot publish a requisition
   const result = await publishVacancy({
     ...recruiterContext,
     principal: { ...recruiterContext.principal, permissions: [] },
-  }, publication, store, async () => ({ required: [], missing: [] }));
+  }, publication, store, async () => ({ configured: true, status: 'approved', reasons: [] }));
   assert.deepEqual(result, { ok: false, error: { code: 'forbidden' } });
   assert.equal(persisted, false);
 });

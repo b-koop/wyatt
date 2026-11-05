@@ -202,13 +202,13 @@ test('an authorized record owner can accept a correction request and provide the
     field: 'occupation' as const,
     proposedValue: 'Human Resources Consultant',
     outcome: 'corrected' as const,
-    reason: 'The supporting record confirms the value.',
+    reasons: ['The supporting record confirms the value.'],
     decidedAt: now,
   };
   const result = await decideEmployeeProfileCorrectionRequest(reviewerContext, {
     requestId: expectedDecision.requestId,
     outcome: 'corrected',
-    reason: expectedDecision.reason,
+    reason: expectedDecision.reasons[0]!,
   }, {
     async submitRequest() {
       throw new Error('A decision cannot submit requests');
@@ -221,11 +221,14 @@ test('an authorized record owner can accept a correction request and provide the
       assert.deepEqual(input, {
         requestId: expectedDecision.requestId,
         outcome: 'corrected',
-        reason: expectedDecision.reason,
+        reason: expectedDecision.reasons[0],
       });
       assert.equal(decidedByPrincipalId, context.principal.id);
       assert.equal(decidedAt, context.now);
       return expectedDecision;
+    },
+    async decideWorkflowRequest() {
+      throw new Error('A record-owner decision cannot decide a workflow request');
     },
     async getOwnRequestOutcome() {
       throw new Error('A decision cannot read employee outcomes');
@@ -251,6 +254,9 @@ test('a person without correction authority cannot decide an employee request', 
     async decideRequest() {
       decisionAttempted = true;
       throw new Error('An unauthorized decision reached persistence');
+    },
+    async decideWorkflowRequest() {
+      throw new Error('An unauthorized decision reached workflow persistence');
     },
     async getOwnRequestOutcome() {
       throw new Error('A decision cannot read employee outcomes');
@@ -280,13 +286,16 @@ test('an employee can see a corrected profile request with its decision reason',
     async decideRequest() {
       throw new Error('An outcome lookup cannot decide requests');
     },
+    async decideWorkflowRequest() {
+      throw new Error('An outcome lookup cannot decide workflow requests');
+    },
     async getOwnRequestOutcome(organizationId, profileId, principalId, requestId) {
       outcomeLookup = [organizationId, profileId, principalId, requestId];
       return {
         field: 'occupation',
         proposedValue: 'Human Resources Consultant',
         status: 'corrected',
-        reason: 'The supporting record confirms the value.',
+        reasons: ['The supporting record confirms the value.'],
       };
     },
   });
@@ -297,7 +306,7 @@ test('an employee can see a corrected profile request with its decision reason',
       field: 'occupation',
       proposedValue: 'Human Resources Consultant',
       status: 'corrected',
-      reason: 'The supporting record confirms the value.',
+      reasons: ['The supporting record confirms the value.'],
     },
   });
   assert.deepEqual(outcomeLookup, [context.organizationId, profile.id, context.principal.id, 'request-a']);
@@ -317,13 +326,13 @@ test('an authorized record owner can decline a correction request and provide th
     field: 'occupation' as const,
     proposedValue: 'Human Resources Consultant',
     outcome: 'declined' as const,
-    reason: 'The supporting record does not confirm the value.',
+    reasons: ['The supporting record does not confirm the value.'],
     decidedAt: now,
   };
   const result = await decideEmployeeProfileCorrectionRequest(reviewerContext, {
     requestId: expectedDecision.requestId,
     outcome: 'declined',
-    reason: expectedDecision.reason,
+    reason: expectedDecision.reasons[0]!,
   }, {
     async submitRequest() {
       throw new Error('A decision cannot submit requests');
@@ -336,11 +345,14 @@ test('an authorized record owner can decline a correction request and provide th
       assert.deepEqual(input, {
         requestId: expectedDecision.requestId,
         outcome: 'declined',
-        reason: expectedDecision.reason,
+        reason: expectedDecision.reasons[0],
       });
       assert.equal(decidedByPrincipalId, context.principal.id);
       assert.equal(decidedAt, context.now);
       return expectedDecision;
+    },
+    async decideWorkflowRequest() {
+      throw new Error('A record-owner decision cannot decide a workflow request');
     },
     async getOwnRequestOutcome() {
       throw new Error('A decision cannot read employee outcomes');

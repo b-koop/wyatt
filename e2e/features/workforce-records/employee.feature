@@ -24,7 +24,7 @@ Feature: Employee workforce records
   Scenario: Receive the outcome of a correction request
     Given an employee has submitted an occupation correction request
     When an authorized record owner approves the request because the supporting record confirms the value
-    Then the employee can see that their occupation correction was accepted as "Human Resources Consultant"
+    Then the employee can see that their occupation correction was accepted as "Human Resources Consultant" with decision reason "The supporting record confirms the value."
     And the authorized record owner can see the accepted decision and its reason.
 
   @id-workforce-015 @accepted @actor_worker @process_workforce_record @operation_amend @jurisdiction_unknown @evidence_regulation @coverage_partial

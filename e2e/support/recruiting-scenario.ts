@@ -16,6 +16,7 @@ export class RecruitingScenario {
   private recruiterContext?: ExecutionContext;
   private hiringManagerContext?: ExecutionContext;
   private organizationAdministratorContext?: ExecutionContext;
+  private hiringManagerApprovalGroupId?: string;
   private created = false;
   private publishedResult?: Result<PublishedVacancy>;
   private openedResult?: Result<Requisition>;
@@ -90,12 +91,26 @@ export class RecruitingScenario {
   async requireApprovalBeforePublication(): Promise<void> {
     await this.prepareVacancyPublication();
     if (!this.wyatt || !this.organizationAdministratorContext) throw new Error('Given steps must create an organization policy administrator');
-    const requirement = await this.wyatt.modules.workflow.configureApprovalRequirement(this.organizationAdministratorContext, {
+    const groupId = await this.configureHiringManagerGroup();
+    const policy = await this.wyatt.modules.workflow.configureApprovalPolicy(this.organizationAdministratorContext, {
       action: 'recruiting.vacancy.publish',
-      name: 'Hiring manager approval',
-      approverPrincipalId: this.approvedNeed.hiringManagerId,
+      expression: { allOf: [{ groupId, mode: 'oneOf' }] },
     });
-    if (!requirement.ok) throw new Error(`Given step must configure the required approval: ${requirement.error.code}`);
+    if (!policy.ok) throw new Error(`Given step must configure the required approval policy: ${policy.error.code}`);
+  }
+
+  private async configureHiringManagerGroup(): Promise<string> {
+    if (this.hiringManagerApprovalGroupId) return this.hiringManagerApprovalGroupId;
+    if (!this.wyatt || !this.organizationAdministratorContext) throw new Error('Given steps must create an organization policy administrator');
+    const group = await this.wyatt.modules.workflow.configureApprovalGroup(this.organizationAdministratorContext, {
+      name: 'Hiring manager',
+      approverPrincipalIds: [this.approvedNeed.hiringManagerId],
+    });
+    if (!group.ok || typeof group.value !== 'object' || group.value === null || !('id' in group.value) || typeof group.value.id !== 'string') {
+      throw new Error('Given step must configure the hiring manager approval group');
+    }
+    this.hiringManagerApprovalGroupId = group.value.id;
+    return group.value.id;
   }
 
   async prepareVacancyPublication(): Promise<void> {
@@ -272,6 +287,29 @@ export class RecruitingScenario {
   }
   async prepareApprovedOffer(): Promise<void> {
     await this.prepareVacancyPublication();
+    if (!this.wyatt || !this.organizationAdministratorContext || !this.recruiterContext || !this.openedResult?.ok || !this.hiringManagerContext) {
+      throw new Error('Given steps must establish a requisition and policy administrator');
+    }
+    const publicationGroupId = await this.configureHiringManagerGroup();
+    const policy = await this.wyatt.modules.workflow.configureApprovalPolicy(this.organizationAdministratorContext, {
+      action: 'recruiting.vacancy.publish',
+      expression: { allOf: [{ groupId: publicationGroupId, mode: 'oneOf' }] },
+    });
+    if (!policy.ok) throw new Error(`Given step must configure vacancy approval policy: ${policy.error.code}`);
+    const requestContext: ExecutionContext = {
+      ...this.recruiterContext,
+      principal: { ...this.recruiterContext.principal, permissions: [...this.recruiterContext.principal.permissions, 'workflow.approval.request'] },
+    };
+    const requests = await this.wyatt.modules.workflow.requestApproval(requestContext, {
+      action: 'recruiting.vacancy.publish',
+      subjectId: this.openedResult.value.id,
+    });
+    if (!requests.ok || requests.value.length !== 1) throw new Error('Given step must request vacancy approval');
+    const decision = await this.wyatt.modules.workflow.decideApprovalRequest({
+      ...this.hiringManagerContext,
+      principal: { ...this.hiringManagerContext.principal, permissions: ['workflow.approval.decide'] },
+    }, { requestId: requests.value[0]!.requestId, decision: 'approved', reason: 'Hiring manager approved the vacancy for publication' });
+    if (!decision.ok) throw new Error('Given step must approve vacancy publication');
     await this.publishVacancy();
     if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok || !this.organizationAdministratorContext || !this.hiringManagerContext) {
       throw new Error('Given steps must establish a published vacancy before preparing an approved offer');
@@ -316,20 +354,19 @@ export class RecruitingScenario {
     if (!this.selectionDecisionResult.ok) {
       throw new Error(`Given step must record the final selection decision: ${this.selectionDecisionResult.error.code}`);
     }
-    const requirements = await Promise.all([
-      this.wyatt.modules.workflow.configureApprovalRequirement(this.organizationAdministratorContext, {
+    const groupId = await this.configureHiringManagerGroup();
+    const policies = await Promise.all([
+      this.wyatt.modules.workflow.configureApprovalPolicy(this.organizationAdministratorContext, {
         action: 'recruiting.selection.approve',
-        name: 'Hiring manager selection approval',
-        approverPrincipalId: this.approvedNeed.hiringManagerId,
+        expression: { allOf: [{ groupId, mode: 'oneOf' }] },
       }),
-      this.wyatt.modules.workflow.configureApprovalRequirement(this.organizationAdministratorContext, {
+      this.wyatt.modules.workflow.configureApprovalPolicy(this.organizationAdministratorContext, {
         action: 'recruiting.offer.terms.approve',
-        name: 'Hiring manager offer terms approval',
-        approverPrincipalId: this.approvedNeed.hiringManagerId,
+        expression: { allOf: [{ groupId, mode: 'oneOf' }] },
       }),
     ]);
-    if (requirements.some((result) => !result.ok)) {
-      throw new Error('Given step must configure named selection and offer-term approvers');
+    if (policies.some((result) => !result.ok)) {
+      throw new Error('Given step must configure nested selection and offer-term approval policies');
     }
     this.offerTermsResult = await this.wyatt.modules.recruiting.createOfferTerms(this.recruiterContext, {
       selectionDecisionId: this.selectionDecisionResult.value.id,
@@ -363,16 +400,18 @@ export class RecruitingScenario {
     };
     const decisions = await Promise.all([
       this.wyatt.modules.workflow.decideApprovalRequest(approverContext, {
-        requestId: selectionRequests.value[0]!.id,
+        requestId: selectionRequests.value[0]!.requestId,
         decision: 'approved',
+        reason: 'Hiring manager approved the final selection',
       }),
       this.wyatt.modules.workflow.decideApprovalRequest(approverContext, {
-        requestId: termsRequests.value[0]!.id,
+        requestId: termsRequests.value[0]!.requestId,
         decision: 'approved',
+        reason: 'Hiring manager approved the offer terms',
       }),
     ]);
     if (decisions.some((result) => !result.ok)) {
-      throw new Error('Given step must record the assigned approver decision for both requests');
+      throw new Error(`Given step must record the assigned approver decision for both requests: ${decisions.map((result) => result.ok ? 'approved' : result.error.code).join(', ')}`);
     }
   }
 

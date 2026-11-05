@@ -70,7 +70,7 @@ interface EmployeeProfileCorrectionDecisionRow extends Record<string, unknown> {
   readonly field: EmployeeProfileCorrectionDecision['field'];
   readonly proposedValue: string;
   readonly outcome: EmployeeProfileCorrectionDecision['outcome'];
-  readonly reason: string;
+  readonly reasons: readonly string[];
   readonly decidedAt: Date | string;
 }
 
@@ -78,7 +78,7 @@ interface EmployeeProfileCorrectionRequestOutcomeRow extends Record<string, unkn
   readonly field: EmployeeProfileCorrectionRequestOutcome['field'];
   readonly proposedValue: string;
   readonly status: EmployeeProfileCorrectionRequestOutcome['status'];
-  readonly reason: string | null;
+  readonly reasons: readonly string[] | null;
 }
 
 function applyProfileCorrection(
@@ -254,6 +254,42 @@ export class PostgresEmployeeProfileRepository implements
     decidedByPrincipalId: EmployeeProfileCorrectionRequestRecord['employeePrincipalId'],
     decidedAt: Date,
   ): Promise<EmployeeProfileCorrectionDecision | undefined> {
+    return this.decideRequestWithReasons(
+      organizationId,
+      input.requestId,
+      input.outcome,
+      [input.reason],
+      decidedByPrincipalId,
+      decidedAt,
+    );
+  }
+
+  async decideWorkflowRequest(
+    organizationId: EmployeeProfileCorrectionRequestRecord['organizationId'],
+    requestId: string,
+    outcome: EmployeeProfileCorrectionDecision['outcome'],
+    reasons: readonly string[],
+    decidedByPrincipalId: EmployeeProfileCorrectionRequestRecord['employeePrincipalId'],
+    decidedAt: Date,
+  ): Promise<EmployeeProfileCorrectionDecision | undefined> {
+    return this.decideRequestWithReasons(
+      organizationId,
+      requestId,
+      outcome,
+      reasons,
+      decidedByPrincipalId,
+      decidedAt,
+    );
+  }
+
+  private async decideRequestWithReasons(
+    organizationId: EmployeeProfileCorrectionRequestRecord['organizationId'],
+    requestId: string,
+    outcome: EmployeeProfileCorrectionDecision['outcome'],
+    reasons: readonly string[],
+    decidedByPrincipalId: EmployeeProfileCorrectionRequestRecord['employeePrincipalId'],
+    decidedAt: Date,
+  ): Promise<EmployeeProfileCorrectionDecision | undefined> {
     const requestResult = await this.transaction.execute<{
       readonly profileId: string;
       readonly field: EmployeeProfileCorrectionDecision['field'];
@@ -262,14 +298,14 @@ export class PostgresEmployeeProfileRepository implements
       SELECT employee_profile_id AS "profileId", field, proposed_value AS "proposedValue"
       FROM workforce.employee_profile_correction_requests
       WHERE organization_id = ${organizationId}
-        AND id = ${input.requestId}
+        AND id = ${requestId}
         AND status = 'pending'
       FOR UPDATE
     `);
     const request = requestResult.rows[0];
     if (!request) return undefined;
 
-    if (input.outcome === 'corrected') {
+    if (outcome === 'corrected') {
       const profileResult = await this.transaction.execute<EmployeeProfileRow>(sql`
         SELECT
           id, organization_id AS "organizationId", person_id AS "personId", role,
@@ -309,13 +345,13 @@ export class PostgresEmployeeProfileRepository implements
 
     const decisionResult = await this.transaction.execute<EmployeeProfileCorrectionDecisionRow>(sql`
       UPDATE workforce.employee_profile_correction_requests
-      SET status = ${input.outcome}, decision_reason = ${input.reason},
+      SET status = ${outcome}, decision_reasons = ARRAY[${sql.join(reasons.map((reason) => sql`${reason}`), sql`, `)}]::text[],
         decided_by_principal_id = ${decidedByPrincipalId}, decided_at = ${decidedAt}
-      WHERE organization_id = ${organizationId} AND id = ${input.requestId} AND status = 'pending'
+      WHERE organization_id = ${organizationId} AND id = ${requestId} AND status = 'pending'
       RETURNING
         id AS "requestId", employee_profile_id AS "profileId", field,
         proposed_value AS "proposedValue", status AS outcome,
-        decision_reason AS reason, decided_at AS "decidedAt"
+        decision_reasons AS reasons, decided_at AS "decidedAt"
     `);
     const decision = decisionResult.rows[0];
     if (!decision) throw new Error('Employee correction request was no longer pending after locking');
@@ -329,14 +365,14 @@ export class PostgresEmployeeProfileRepository implements
     requestId: string,
   ): Promise<EmployeeProfileCorrectionRequestOutcome | undefined> {
     const result = await this.transaction.execute<EmployeeProfileCorrectionRequestOutcomeRow>(sql`
-      SELECT field, proposed_value AS "proposedValue", status, decision_reason AS reason
+      SELECT field, proposed_value AS "proposedValue", status, decision_reasons AS reasons
       FROM workforce.employee_profile_correction_requests
       WHERE organization_id = ${organizationId}
         AND employee_profile_id = ${profileId}
         AND employee_principal_id = ${employeePrincipalId}
         AND id = ${requestId}
     `);
-    return result.rows[0];
+    return result.rows[0] ? { ...result.rows[0], reasons: result.rows[0].reasons ?? [] } : undefined;
   }
 
   async update(organizationId: string, input: UpdateEmployeeProfileAssignmentInput): Promise<EmployeeProfile | undefined> {

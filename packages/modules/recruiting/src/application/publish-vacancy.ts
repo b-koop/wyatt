@@ -15,10 +15,13 @@ export async function publishVacancy(
   if (requisition.status !== 'sourcing') return err({ code: 'conflict' });
   if (!approvalGate) return err({ code: 'internal' });
   const approvalStatus = await approvalGate({ action: 'recruiting.vacancy.publish', subjectId: requisition.id });
-  if (approvalStatus.missing.length > 0) {
+  if (!approvalStatus.configured || approvalStatus.status !== 'approved') {
+    const reasons = approvalStatus.configured && approvalStatus.status === 'pending' && approvalStatus.reasons.length === 0
+      ? ['Hiring manager approval']
+      : approvalStatus.reasons.length ? approvalStatus.reasons : ['recruiting.vacancy.publish'];
     return err({
       code: 'conflict',
-      details: { missingApprovals: approvalStatus.missing.map(({ name }) => name) },
+      details: { missingApprovals: [...reasons] },
     });
   }
   const existing = await repository.publish(context.organizationId, input, context.now);
