@@ -37,7 +37,18 @@ export default defineConfig({
         ...(checkpointOutputDir ? { outputDir: path.join(checkpointOutputDir, "ui") } : {}),
         steps,
         ...(checkpointFeature ? { missingSteps: "fail-on-gen" as const } : {}),
-        tags: "not @superseded",
+        tags: "not @superseded and (not @auth-integration-deferred or @auth-ui-only)",
+      }),
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      ...defineBddProject({
+        name: "auth-integration",
+        features: appFeatures,
+        ...(checkpointOutputDir ? { outputDir: path.join(checkpointOutputDir, "auth-integration") } : {}),
+        steps,
+        missingSteps: "fail-on-gen",
+        tags: "@auth-integration and not @superseded",
       }),
       use: { ...devices["Desktop Chrome"] },
     },
@@ -62,6 +73,7 @@ export default defineConfig({
         url: baseURL,
         reuseExistingServer: !CI,
         timeout: 180_000,
+        env: { WYATT_AUTH_E2E_MOCKS: "true" },
       },
 });
 

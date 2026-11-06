@@ -1,0 +1,31 @@
+schema_version: 1
+ordering:
+  nodes:
+    - id: AUTH-014
+      selector: pnpm exec playwright test --project=auth-integration --grep @id-auth-014 --retries=0
+    - id: AUTH-017
+      selector: pnpm exec playwright test --project=auth-integration --grep @id-auth-017 --retries=0
+  edges: []
+  edge_assessment:
+    explicit_edges: []
+    inferred_edges: []
+    rationale: Each browser scenario receives its own AuthScenario fixture and random persona ID; neither scenario consumes another scenario's created identity or workspace. Playwright is fullyParallel. No ordering dependency is inferred.
+    confirmation_owner: planner
+    confirmation_evidence:
+      - e2e/support/auth-scenario.ts:9-13
+      - playwright.config.ts:13-16
+      - observed generated suite selected both scenarios independently
+  cycle_check:
+    result: acyclic
+    method: two-node graph with no edges
+  suite_selector:
+    generator: pnpm exec bddgen test --tags @auth-integration
+    runner: pnpm exec playwright test --project=auth-integration
+    package_script: pnpm test:e2e:auth
+    selected_scenarios: [AUTH-014, AUTH-017]
+  runtime_dependencies:
+    - real Wyatt web application using auth.localtest.me host
+    - PostgreSQL auth, app, and owner role URLs plus current migrations
+    - WYATT_AUTH_DEV_PROVIDER=true in development/test only
+    - SMTP and Mailpit API for AUTH-017
+  test_status: blocked; both tests timed out in the current worktree, so ordering is planned but runtime success is not confirmed

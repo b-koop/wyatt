@@ -3,13 +3,14 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "pnpm --filter @wyatt/web dev",
+    "dev": "node scripts/dev.mjs",
     "build": "pnpm --filter @wyatt/web build",
     "start": "pnpm --filter @wyatt/web start",
     "lint": "pnpm --filter @wyatt/web lint",
     "bddgen": "bddgen",
     "test:e2e": "bddgen && playwright test",
     "test:e2e:app": "bddgen && playwright test --project=ui",
+    "test:e2e:auth": "bddgen test --tags @auth-integration && playwright test --project=auth-integration",
     "test:e2e:ui": "bddgen && playwright test --ui",
     "checkpoint": "node e2e/support/checkpoint-run.mjs",
     "test:e2e:report": "playwright show-report",
@@ -17,7 +18,7 @@
     "api:bundle": "redocly bundle --config packages/api-contract/redocly.yaml wyatt@v1 --ext json -o packages/api-contract/dist/openapi.json",
     "api:check": "pnpm api:lint && pnpm api:bundle && node packages/api-contract/scripts/check.mjs",
     "api:docs": "redocly build-docs --config packages/api-contract/redocly.yaml wyatt@v1 -o packages/api-contract/dist/index.html",
-    "db:migrate": "pnpm --filter @wyatt/db exec tsx src/migrate.ts && pnpm --filter @wyatt/auth-adapter-better-auth migrate && pnpm --filter @wyatt/organization migrate && pnpm --filter @wyatt/access migrate && pnpm --filter @wyatt/onboarding migrate && pnpm --filter @wyatt/recruiting migrate && pnpm --filter @wyatt/workflow migrate && pnpm --filter @wyatt/procurement migrate && pnpm --filter @wyatt/finance migrate && pnpm --filter @wyatt/timekeeping migrate && pnpm --filter @wyatt/talent migrate",
+    "db:migrate": "pnpm --filter @wyatt/db exec tsx src/migrate.ts && pnpm --filter @wyatt/auth-adapter-better-auth migrate && pnpm --filter @wyatt/organization migrate && pnpm --filter @wyatt/access migrate && pnpm --filter @wyatt/workforce migrate && pnpm --filter @wyatt/onboarding migrate && pnpm --filter @wyatt/recruiting migrate && pnpm --filter @wyatt/workflow migrate && pnpm --filter @wyatt/procurement migrate && pnpm --filter @wyatt/finance migrate && pnpm --filter @wyatt/timekeeping migrate && pnpm --filter @wyatt/talent migrate",
     "check": "node scripts/check.mjs"
   },
   "devDependencies": {

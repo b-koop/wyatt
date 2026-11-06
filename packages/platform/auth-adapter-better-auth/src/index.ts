@@ -80,6 +80,9 @@ export function createBetterAuthAdapter(options: BetterAuthAdapterOptions): Bett
   };
 
   const authOptions: BetterAuthOptions = {
+    logger: {
+      disabled: process.env.NODE_ENV !== "production" && process.env.WYATT_AUTH_E2E_MOCKS === "true",
+    },
     appName: "Wyatt",
     baseURL: options.baseURL,
     trustedOrigins: organizationAuth.trustedOrigins,

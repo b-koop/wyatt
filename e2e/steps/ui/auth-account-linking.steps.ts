@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { Given, When, Then } from "../../support/fixtures";
 
@@ -78,6 +79,36 @@ Then("Wyatt creates an account for my provider identity", async ({ page, authSce
 });
 Given("I am not signed in", async ({ page }) => {
   await page.context().clearCookies();
+  await mockAuthenticationEndpoints(page);
+});
+
+Given("I am on the login page and sign-up cannot be started", async ({ page }) => {
+  await page.context().clearCookies();
+  await mockAuthenticationEndpoints(page);
+  await page.goto("/login");
+  await expect(page.getByRole("button", { name: "Sign up with GitHub" })).toBeVisible();
+});
+
+async function mockAuthenticationEndpoints(page: Page): Promise<void> {
+  await page.route("**/api/auth/**", (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "Authentication is disabled in UI-only E2E tests" }),
+    }),
+  );
+}
+
+When("I try to sign up with GitHub", async ({ page }) => {
+  await page.getByRole("button", { name: "Sign up with GitHub" }).click();
+});
+
+Then("I see a retryable sign-up error", async ({ page }) => {
+  await expect(page.locator("p[role='alert']")).toHaveText("Wyatt could not start sign-up with GitHub. Try again.");
+});
+
+Then("I can try signing up with GitHub again", async ({ page }) => {
+  await expect(page.getByRole("button", { name: "Sign up with GitHub" })).toBeEnabled();
 });
 
 Given("development OAuth is enabled for this Wyatt deployment", async () => {

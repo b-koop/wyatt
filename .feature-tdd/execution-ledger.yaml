@@ -1,0 +1,51 @@
+schema_version: 1
+ledger_policy:
+  history: append-only
+  planned_scenarios_never_default_to_complete: true
+scenarios:
+  - id: AUTH-014
+    state: blocked
+    attempt_ids: [auth-014-runtime-local, auth-lane-generated-suite]
+    lease: null
+    artifact_hashes: []
+    blockers:
+      - Real-auth browser journey did not reach provider authorization; test timed out waiting for /settings/connected-accounts while repeatedly navigating to /login.
+      - Current web development log contains unrelated source parser errors; causal relation to this failure is not established.
+    attempts:
+      - attempt_id: auth-014-runtime-local
+        command: focused Playwright run for @id-auth-014 with local PostgreSQL and local development OAuth settings
+        result: failed
+        evidence: test-results/e2e-features-login.feature-3aead-re-creating-an-organization-auth-integration-retry2/error-context.md; earlier run observed timeout waiting for /api/dev-oauth/authorize and /settings/connected-accounts
+      - attempt_id: auth-lane-generated-suite
+        command: pnpm test:e2e:auth -- --list
+        result: failed; two generated scenarios were executed instead of list-only because arguments were appended after the composed script
+        evidence: test-results/e2e-features-login.feature-3aead-re-creating-an-organization-auth-integration-retry2/error-context.md; execution output showed exactly AUTH-014 and AUTH-017 and both failed
+  - id: AUTH-017
+    state: blocked
+    attempt_ids: [auth-lane-generated-suite]
+    lease: null
+    artifact_hashes: []
+    blockers:
+      - Test timed out before provider authorization; Mailpit verification path was not reached.
+      - Runtime failure is not evidence that email verification behavior passed or failed.
+    attempts:
+      - attempt_id: auth-lane-generated-suite
+        command: pnpm test:e2e:auth -- --list
+        result: failed; generated scenario executed, not listed
+        evidence: test-results/e2e-features-login.feature-3aead-re-creating-an-organization-auth-integration-retry2/error-context.md
+transition_history:
+  - sequence: 1
+    scenario_id: AUTH-014
+    from: planned
+    to: blocked
+    evidence: failed real-auth browser run; test timed out before provider authorization
+  - sequence: 2
+    scenario_id: AUTH-017
+    from: planned
+    to: blocked
+    evidence: failed real-auth browser run; test timed out before provider authorization
+  - sequence: 3
+    scenario_id: AUTH-014
+    from: blocked
+    to: blocked
+    evidence: AuthLanePlanReviewer verified the lane selector scope; runtime blocker remains unresolved

@@ -1,0 +1,55 @@
+schema_version: 1
+recorded_at: 2026-11-04
+canonical_root: .feature-tdd
+scope: selected real-auth browser scenarios
+inputs:
+  - path: e2e/features/login.feature
+    sha256: dbd63a42d602e599ce41aa62e74dd2bbb25f39c7bc886ba62ecd8beb761cccea
+    role: behavior source; AUTH-014 and AUTH-017 tagged @auth-integration
+  - path: playwright.config.ts
+    sha256: 66864244856cd085bf0dfbcbcea7798b2a5ed654755053c273fba587abbab1bd
+    role: UI and auth-integration Playwright selectors
+  - path: package.json
+    sha256: b19ea7625cb609584c17e30941c8e9e5930375a727dc0fbdf9b23b2e6ec483bc
+    role: test:e2e:auth command and preserved existing test scripts
+  - path: README.md
+    sha256: 3d3efaccba2825c908cb51eb749e9f346feb04805684c0efb4376aa5decbf47b
+    role: local runtime prerequisites and commands
+  - path: e2e/support/auth-scenario.ts
+    sha256: d680bd49f2752c34ceee7228faa823b4647028b30262c750479694c7a7162e4e
+    role: local OAuth persona, real session, workspace setup and cleanup
+  - path: e2e/steps/ui/auth-organization-onboarding.steps.ts
+    sha256: 7deb120e5c7725ce04e50c208c17ddbb4379879f48f18c2808a989fd162dc6f7
+    role: browser steps for onboarding and email verification
+  - path: e2e/steps/ui/auth-account-linking.steps.ts
+    sha256: f531c3593b0508e1f88813d540ddaba830f2f0d4b920493f3710acd82e818e91
+    role: browser steps for account/auth flows
+  - path: docs/adr/0006-testing-strategy.md
+    sha256: d0409e53acfb0aaac4f32cf541c7839554a9c9112023d16e2af5f087e9d8b7a6
+    role: test strata and BDD responsibility boundaries
+  - path: docs/adr/0010-authentication-oauth.md
+    sha256: b0feff2ef271fa724691690eaca42ec761ba9b1c30ee1750b63e645d190ce11f
+    role: local provider safety and real Better Auth callback contract
+  - path: compose.yaml
+    sha256: f47de19ae4cb679dd3e0816d66cf8ff4d48865a7e598c74fadf91467db52f4ee
+    role: local PostgreSQL and Mailpit dependencies
+scenarios:
+  - id: AUTH-014
+    stable_name: Become the first administrator of a new organization
+    feature_path: e2e/features/login.feature
+    tags: [auth-integration, id-auth-014, accepted, category-core, auth]
+    test_path: .features-gen/auth-integration/e2e/features/login.feature.spec.js
+  - id: AUTH-017
+    stable_name: Verify a contact email before creating an organization
+    feature_path: e2e/features/login.feature
+    tags: [auth-integration, id-auth-017, accepted, category-core, auth]
+    test_path: .features-gen/auth-integration/e2e/features/login.feature.spec.js
+selector_adapter:
+  generator: pnpm exec bddgen test --tags @auth-integration
+  runner: pnpm exec playwright test --project=auth-integration
+  package_command: pnpm test:e2e:auth
+  default_ui_excludes: feature-level @auth-integration-deferred except scenarios tagged @auth-ui-only
+unresolved_inputs:
+  - Runtime success is not established; selected real-auth tests timed out before provider authorization.
+  - Current worktree has unrelated syntax/parse errors in e2e/support/recruiting-scenario.ts and service/workflow files; their relationship to the auth loop is not established.
+  - External live-provider compatibility is explicitly out of scope.
