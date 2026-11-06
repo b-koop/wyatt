@@ -1,6 +1,6 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
 import type { ExpenseClaim, SubmitExpenseClaimInput } from '../contracts.js';
-import { FINANCE_EXPENSE_CLAIM_REVIEW_ACTION } from '../contracts.js';
+import { FINANCE_EXPENSE_CLAIM_REVIEW_ACTION } from '../contracts.ts';
 import type { ExpenseClaimRepository } from './ports.js';
 
 export async function submitExpenseClaim(

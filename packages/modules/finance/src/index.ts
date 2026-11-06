@@ -20,7 +20,7 @@ export type {
   ReturnExpenseClaimInput,
   SubmitExpenseClaimInput,
 } from './contracts.js';
-export { FINANCE_EXPENSE_CLAIM_REVIEW_ACTION } from './contracts.js';
+export { FINANCE_EXPENSE_CLAIM_REVIEW_ACTION } from './contracts.ts';
 
 interface FinanceUnitOfWork {
   readonly transaction: unknown;
