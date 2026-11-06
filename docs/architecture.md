@@ -110,14 +110,18 @@ The authoritative ownership/spec mapping is the README [module catalogue](../REA
 
 | Concern | Rule | Home |
 |---|---|---|
-| Organization | `ctx.organizationId`; forced RLS fails closed without transaction-local `app.organization_id`; organization key/FK includes `organization_id` first | kernel, db, service UoW |
-| Roles | `wyatt_owner` migrates only; `wyatt_app` organization DML/no table ownership; `wyatt_worker` platform claims only; `wyatt_auth` auth-schema DML only and no business/platform access | db (ADR 0008, ADR 0011) |
+| Organization | `ctx.organizationId`; forced RLS fails closed without transaction-local `app.organization_id`; organization key/FK includes `organization_id` first. A requester-approved first-workspace bootstrap may establish the first ID without an `ExecutionContext`, limited to creating that workspace; its database mechanism requires separate design and security review; all later tenant access uses `withOrganization`. | kernel, db, service UoW |
+| Roles | `wyatt_owner` migrates only; `wyatt_app` organization DML/no table ownership; `wyatt_worker` platform claims only; `wyatt_auth` auth-schema DML only and no business/platform access. Bootstrap does not approve a role/grant or change ADR 0003/0008. | db (ADR 0008, ADR 0011) |
 | Authority | Commands declare capabilities; application checks scope and separation of duties | owning module/application (access module remains planned) |
+| Effective time | Valid `date` range plus system `tstzrange`; approved changes only | subject module (ADR 0009) |
 | Evidence | Append-only source, submitter, approver, decision and effective-time evidence | module records |
 | Retention | Recruiting legal holds are claim-scoped and explicit for typed records; only a claimed retention job may purge, direct and cascading deletes are blocked by database guards, release is explicit, and no expiry is inferred | owning module/worker |
 | Jurisdiction | Unknown jurisdiction yields explicit `requires_review` | module policies |
 | Handoffs | Downstream completion has tracked status | outbox/workflow |
 | Terminology | Organization overrides are framework-free, not domain logic | `@wyatt/i18n` |
+
+The first-workspace bootstrap exception is limited to the pre-organization operation required to establish the initial organization identity; it does not permit a fabricated `ExecutionContext`, broad platform or cross-tenant access, or disabling/bypassing RLS. After creation, all tenant data access remains in `withOrganization(ctx, …)` under the established role and forced-RLS rules. The requester has approved this architecture-policy direction and the authenticated actor contract recorded in [DEC-0010](decisions/DEC-0010-safe-persisted-workspace-bootstrap.md). No database privilege/enforcement mechanism is selected or approved: design it separately, preserve ADRs 0003/0008 role grants, and obtain security review before implementing any code. The bootstrap remains blocked until that concrete least-privilege mechanism is approved.
+
 
 ## 7. How the UI talks to logic
 

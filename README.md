@@ -233,8 +233,7 @@ pnpm dev                                 # http://localhost:3000
 
 **Styling.** vanilla-extract theme rendering and components live in `packages/ui`; pure organization theme schema, validation and contrast functions live in `packages/platform/theme-core`. Import UI features through `@wyatt/ui` and styles/assets through declared package exports. `apps/web/src/app/layout.tsx` loads the layer and base styles, then injects the active organization's compiled stylesheet. The Next.js config is in `apps/web/next.config.ts`.
 
-- **Tests and behavior specs.** `pnpm check` runs web lint/typecheck/build, package tests, dependency-boundary checks and `pnpm api:check`. PostgreSQL integration tests require the local Docker database and role-specific URLs; they fail when required URLs are absent rather than reporting skipped coverage. Both Playwright BDD projects fail generation on missing steps; Playwright forbids `.only` in every environment.
-Recruiting offer delivery in local E2E runs also requires `WYATT_WEB_URL` (the public web origin, e.g. `http://localhost:3000`), `MAILPIT_API_URL`, `WYATT_EMAIL_SMTP_URL`, and `WYATT_EMAIL_FROM`; `WYATT_WEB_URL` is separate from `BETTER_AUTH_URL`.
+**Tests and behavior specs.** `pnpm check` runs web lint/typecheck/build, package tests, dependency-boundary checks and `pnpm api:check`. The Playwright BDD harness has `service` and `ui` projects: `service` discovers domain scenarios without a browser/web server and skips unimplemented steps; `ui` runs top-level app-shell scenarios in the browser. Gherkin in `e2e/features/` remains the behavior contract. Checkpoint runs fail generation if the requested prefix contains an unimplemented step. Recruiting offer delivery in local E2E runs also requires `WYATT_WEB_URL` (the public web origin, e.g. `http://localhost:3000`), `MAILPIT_API_URL`, `WYATT_EMAIL_SMTP_URL`, and `WYATT_EMAIL_FROM`; `WYATT_WEB_URL` is separate from `BETTER_AUTH_URL`.
 
 ```bash
 pnpm exec playwright install chromium                         # once per machine
@@ -334,6 +333,7 @@ WYATT_ORGANIZATION_BASE_DOMAIN=localtest.me \
 BETTER_AUTH_SECRET=wyatt-local-development-secret-for-auth-testing-32chars \
 WYATT_AUTH_DEV_PROVIDER=true MAILPIT_API_URL=http://localhost:8025 \
 pnpm exec playwright test --project=ui --grep @id-auth-017 --retries=0
+```
 ```
 
 - **UI features:** top-level files in `e2e/features/`; their steps live in `e2e/steps/ui/`.
