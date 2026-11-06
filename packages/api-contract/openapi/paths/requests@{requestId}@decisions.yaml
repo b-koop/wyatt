@@ -47,5 +47,4 @@ post:
     '429':
       $ref: ../components/responses/common.yaml#/TooManyRequests
   x-wyatt-scenarios:
-  - 'workflow-and-integrations/approver.feature: Review a complete request within assigned authority'
   - 'workflow-and-integrations/approver.feature: Return a request that lacks decision-critical information'

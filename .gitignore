@@ -69,3 +69,4 @@ next-env.d.ts
 .tmp/
 .playwright-mcp/
 .pnpm/
+.feature-tdd/

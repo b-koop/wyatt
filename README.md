@@ -264,7 +264,7 @@ pnpm exec bddgen test --tags @id-workforce-001                  # single accepte
 pnpm exec bddgen test --tags @id-onboarding-001                 # single accepted contractor-identity scenario
 pnpm exec bddgen test --tags @id-auth-009                        # single accepted provider-link scenario
 pnpm exec bddgen test --tags @id-auth-016                        # matching verified-email account-link scenario
-pnpm exec bddgen test --tags @id-auth-012                        # create an account with an unlinked social identity
+pnpm test:e2e:auth                                           # real Better Auth browser journeys with local OAuth/Mailpit
 pnpm exec bddgen test --tags @id-auth-013                        # choose organization create or join path
 DATABASE_APP_URL=postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt pnpm exec playwright test --project=service --grep "Confirm the contracting business before contractor onboarding proceeds" --retries=0
 CI= DATABASE_AUTH_URL=postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyatt BETTER_AUTH_URL=http://localhost:3101 WYATT_ORGANIZATION_BASE_DOMAIN=localhost BETTER_AUTH_SECRET="$(openssl rand -base64 32)" WYATT_AUTH_DEV_PROVIDER=true PORT=3101 pnpm exec playwright test --project=ui --grep "Explicitly link a provider identity when verified emails do not match" --retries=0
@@ -286,8 +286,10 @@ WYATT_ORGANIZATION_BASE_DOMAIN=localtest.me \
 BETTER_AUTH_SECRET=wyatt-local-development-secret-for-auth-testing-32chars \
 WYATT_EMAIL_SMTP_URL=smtp://127.0.0.1:1025 \
 WYATT_EMAIL_FROM='Wyatt <no-reply@wyatt.test>' \
-WYATT_AUTH_DEV_PROVIDER=true PORT=3101 pnpm dev
+WYATT_AUTH_DEV_PROVIDER=true WYATT_NEXT_DIST_DIR=.next-auth-integration-bdd PORT=3101 pnpm dev
 ```
+
+Use a distinct `WYATT_NEXT_DIST_DIR` for each concurrently running Next.js development server so their generated build output stays separate.
 
 ```bash
 # Terminal 2; BASE_URL disables Playwright's managed webServer.
@@ -298,7 +300,15 @@ DATABASE_OWNER_URL=postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt
 BETTER_AUTH_URL=http://auth.localtest.me:3101 \
 WYATT_ORGANIZATION_BASE_DOMAIN=localtest.me \
 BETTER_AUTH_SECRET=wyatt-local-development-secret-for-auth-testing-32chars \
-WYATT_AUTH_DEV_PROVIDER=true pnpm exec bddgen test --tags @id-auth-014
+WYATT_AUTH_DEV_PROVIDER=true MAILPIT_API_URL=http://localhost:8025 \
+pnpm test:e2e:auth
+```
+
+Local authentication requires `DATABASE_AUTH_URL`, `BETTER_AUTH_URL`, `WYATT_ORGANIZATION_BASE_DOMAIN`, and a `BETTER_AUTH_SECRET` of at least 32 characters. The configured base domain must match the auth URL host or one of its subdomains; auth cookies and trusted origins cover generated workspace subdomains. Contact-email verification additionally requires `WYATT_EMAIL_SMTP_URL` and `WYATT_EMAIL_FROM`; local Docker Compose runs Mailpit on SMTP port 1025 and its UI/API at `http://localhost:8025`, so messages stay local. Set `WYATT_AUTH_DEV_PROVIDER=true` only for local development and tests; the adapter rejects this provider in production. The development provider uses the real Better Auth OAuth callback and the dedicated `wyatt_auth` PostgreSQL role, but does not validate live GitHub or Discord credentials.
+Run the selected real-auth browser journeys with `pnpm test:e2e:auth` after starting the web server and setting the environment above. The lane selects AUTH-014 and AUTH-017, uses real Better Auth callbacks, sessions, and PostgreSQL, and does not install `/api/auth/*` mocks. Local development OAuth replaces the external identity provider; Mailpit replaces external email delivery.
+To run both selected scenarios from a second terminal:
+
+```bash
 BASE_URL=http://auth.localtest.me:3101 PORT=3101 CI= \
 DATABASE_AUTH_URL=postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyatt \
 DATABASE_APP_URL=postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt \
@@ -306,10 +316,9 @@ DATABASE_OWNER_URL=postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt
 BETTER_AUTH_URL=http://auth.localtest.me:3101 \
 WYATT_ORGANIZATION_BASE_DOMAIN=localtest.me \
 BETTER_AUTH_SECRET=wyatt-local-development-secret-for-auth-testing-32chars \
-WYATT_AUTH_DEV_PROVIDER=true pnpm exec playwright test --project=ui --grep @id-auth-014 --retries=0
+WYATT_AUTH_DEV_PROVIDER=true MAILPIT_API_URL=http://localhost:8025 \
+pnpm test:e2e:auth
 ```
-
-Local authentication requires `DATABASE_AUTH_URL`, `BETTER_AUTH_URL`, `WYATT_ORGANIZATION_BASE_DOMAIN`, and a `BETTER_AUTH_SECRET` of at least 32 characters. The configured base domain must match the auth URL host or one of its subdomains; auth cookies and trusted origins cover generated workspace subdomains. Contact-email verification additionally requires `WYATT_EMAIL_SMTP_URL` and `WYATT_EMAIL_FROM`; local Docker Compose runs Mailpit on SMTP port 1025 and its UI/API at `http://localhost:8025`, so messages stay local. Set `WYATT_AUTH_DEV_PROVIDER=true` only for local development and tests; the adapter rejects this provider in production. The development provider uses the real Better Auth OAuth callback and the dedicated `wyatt_auth` PostgreSQL role, but does not validate live GitHub or Discord credentials.
 
 **AUTH-017 contact-email verification:** start the server with the SMTP variables above, then run the acceptance scenario with Mailpit's API URL:
 
@@ -332,7 +341,7 @@ BETTER_AUTH_URL=http://auth.localtest.me:3101 \
 WYATT_ORGANIZATION_BASE_DOMAIN=localtest.me \
 BETTER_AUTH_SECRET=wyatt-local-development-secret-for-auth-testing-32chars \
 WYATT_AUTH_DEV_PROVIDER=true MAILPIT_API_URL=http://localhost:8025 \
-pnpm exec playwright test --project=ui --grep @id-auth-017 --retries=0
+pnpm exec playwright test --project=auth-integration --grep @id-auth-017 --retries=0
 ```
 ```
 

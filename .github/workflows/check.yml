@@ -5,6 +5,20 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_local
+          POSTGRES_DB: wyatt
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d wyatt"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -15,4 +29,27 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check
+      - name: Initialize PostgreSQL roles
+        run: |
+          docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d wyatt -v ON_ERROR_STOP=1 \
+            < packages/platform/db/migrations/0000-roles.sql
+      - name: Migrate PostgreSQL schemas
+        run: pnpm db:migrate
+        env:
+          DATABASE_URL: postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt
+          DATABASE_OWNER_URL: postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt
+      - name: Check
+        run: pnpm check
+        env:
+          DATABASE_URL: postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt
+          DATABASE_APP_URL: postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt
+          DATABASE_OWNER_URL: postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt
+          DATABASE_AUTH_URL: postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyatt
+          WORKER_DATABASE_URL: postgres://wyatt_worker:wyatt_worker_local@localhost:5432/wyatt
+          BETTER_AUTH_URL: http://auth.localtest.me:3101
+          WYATT_ORGANIZATION_BASE_DOMAIN: localtest.me
+          BETTER_AUTH_SECRET: wyatt-local-development-secret-for-auth-testing-32chars
+          WYATT_AUTH_DEV_PROVIDER: "true"
+      - name: PostgreSQL logs
+        if: ${{ failure() }}
+        run: docker logs "${{ job.services.postgres.id }}"

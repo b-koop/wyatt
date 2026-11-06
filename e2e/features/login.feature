@@ -1,15 +1,24 @@
-@ui
+@ui @auth-integration-deferred
 Feature: Sign in to Wyatt
   The `/login` route lets a person create a Wyatt account or start a sign-in attempt using a configured identity provider.
   After sign-up, the person can create an organization or join an existing one through its access process.
   Provider credentials and identity claims are handled by the authentication boundary, not by the page.
 
-  @id-auth-001 @mvp @accepted @category-core @auth
+  The default UI project covers provider-choice and sign-up recovery with mocked auth endpoints. The separate auth-integration project runs selected real Better Auth journeys with local development OAuth and Mailpit.
+
+  @auth-ui-only @id-auth-001 @mvp @accepted @category-core @auth
   Scenario: See and choose configured sign-in providers on Wyatt's login page
     Given I am not signed in
     When I visit the Wyatt login page
     Then I see the available sign-in providers
     And I can choose GitHub or Discord
+
+  @auth-ui-only @id-auth-024 @accepted @category-core @auth
+  Scenario: Show a retry message when sign-up cannot be started
+    Given I am on the login page and sign-up cannot be started
+    When I try to sign up with GitHub
+    Then I see a retryable sign-up error
+    And I can try signing up with GitHub again
 
   @id-auth-002 @mvp @accepted @category-core @auth
   Scenario: Authenticate with a configured provider without sharing my password
@@ -98,7 +107,7 @@ Feature: Sign in to Wyatt
     When I continue from account creation
     Then I can choose to create a new organization or join an existing one
 
-  @id-auth-014 @accepted @category-core @auth
+  @auth-integration @id-auth-014 @accepted @category-core @auth
   Scenario: Become the first administrator of a new organization
     Given I have signed up with GitHub or Discord
     And I do not yet belong to a Wyatt organization
@@ -112,7 +121,7 @@ Feature: Sign in to Wyatt
     And I become its initial administrator
     And my session is scoped to that organization
 
-  @id-auth-017 @accepted @category-core @auth
+  @auth-integration @id-auth-017 @accepted @category-core @auth
   Scenario: Verify a contact email before creating an organization
     Given I have signed up with GitHub or Discord
     And I do not yet belong to a Wyatt organization

@@ -1,0 +1,40 @@
+schema_version: 1
+scenario_groups:
+  - group_id: auth-real-organization-creation
+    primary_scenarios: [AUTH-014]
+    purpose: Prove a signed-up person completes the organization-creation journey and receives first-administrator access through the real browser/auth/session/database path.
+    responsibility_boundary: Browser-visible onboarding, real Better Auth callback/session, and organization creation; no live external identity provider.
+    shared_fixtures_and_contracts:
+      - AuthScenario local development OAuth persona, session inspection, workspace setup, cleanup
+      - auth organization-onboarding browser steps
+      - DATABASE_AUTH_URL, DATABASE_APP_URL, DATABASE_OWNER_URL
+      - auth.localtest.me host for shared cookies across generated workspace subdomains
+    risks:
+      - Callback or trusted-origin failure can leave the person on login rather than reaching account settings.
+      - PostgreSQL records require scenario cleanup and role-separated URLs.
+      - This scenario does not validate live GitHub/Discord.
+    dependencies: []
+    citations:
+      - e2e/features/login.feature:110-122
+      - e2e/support/auth-scenario.ts:212-235
+      - e2e/steps/ui/auth-organization-onboarding.steps.ts
+      - docs/adr/0010-authentication-oauth.md:59-78
+  - group_id: auth-real-contact-email-verification
+    primary_scenarios: [AUTH-017]
+    purpose: Prove a signed-up person must verify a contact email before creating an organization and can continue after verification.
+    responsibility_boundary: Browser-visible verification journey, real Better Auth email verification/session and PostgreSQL; local OAuth/Mailpit replace external identity/email.
+    shared_fixtures_and_contracts:
+      - AuthScenario local development OAuth persona and cleanup
+      - auth organization-onboarding browser steps
+      - Mailpit SMTP on 127.0.0.1:1025 and API at localhost:8025
+      - DATABASE_AUTH_URL, DATABASE_APP_URL, DATABASE_OWNER_URL
+    risks:
+      - Missing SMTP or Mailpit configuration blocks delivery/inspection.
+      - The fake inbox must be isolated enough that a verification message is not confused with another scenario.
+      - No live third-party email delivery is tested.
+    dependencies: []
+    citations:
+      - e2e/features/login.feature:124-133
+      - e2e/steps/ui/auth-organization-onboarding.steps.ts:110-113
+      - README.md:278-345
+      - docs/adr/0010-authentication-oauth.md:59-78

@@ -37,7 +37,9 @@
     ".next/dev/types/**/*.ts",
     ".next-auth-test/types/**/*.ts",
     ".next-auth-test/dev/types/**/*.ts",
-    "**/*.mts"
+    "**/*.mts",
+    ".next-auth-integration-bdd/types/**/*.ts",
+    ".next-auth-integration-bdd/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
