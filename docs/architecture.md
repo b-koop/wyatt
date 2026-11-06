@@ -119,6 +119,9 @@ The authoritative ownership/spec mapping is the README [module catalogue](../REA
 | Handoffs | Downstream completion has tracked status | outbox/workflow |
 | Terminology | Organization overrides are framework-free, not domain logic | `@wyatt/i18n` |
 
+The first-workspace bootstrap exception is limited to the pre-organization operation required to establish the initial organization identity; it does not permit a fabricated `ExecutionContext`, broad platform or cross-tenant access, or disabling/bypassing RLS. After creation, all tenant data access remains in `withOrganization(ctx, …)` under the established role and forced-RLS rules. The requester has approved this architecture-policy direction and the authenticated actor contract recorded in [DEC-0010](decisions/DEC-0010-safe-persisted-workspace-bootstrap.md). No database privilege/enforcement mechanism is selected or approved: design it separately, preserve ADRs 0003/0008 role grants, and obtain security review before implementing any code. The bootstrap remains blocked until that concrete least-privilege mechanism is approved.
+
+
 ## 7. How the UI talks to logic
 
 ```

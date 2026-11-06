@@ -335,6 +335,7 @@ BETTER_AUTH_SECRET=wyatt-local-development-secret-for-auth-testing-32chars \
 WYATT_AUTH_DEV_PROVIDER=true MAILPIT_API_URL=http://localhost:8025 \
 pnpm exec playwright test --project=ui --grep @id-auth-017 --retries=0
 ```
+```
 
 - **UI features:** top-level files in `e2e/features/`; their steps live in `e2e/steps/ui/`.
 - **Domain specs:** files in `e2e/features/<domain>/`; implementations belong in `e2e/steps/service/` and call `createWyatt()` in-process.

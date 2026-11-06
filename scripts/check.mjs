@@ -18,6 +18,7 @@ const checks = [
   ['pnpm', ['--filter', '@wyatt/workforce', 'exec', 'tsc', '-p', 'tsconfig.json']],
   ['pnpm', ['--filter', '@wyatt/onboarding', 'exec', 'tsc', '-p', 'tsconfig.json']],
   ['pnpm', ['--filter', '@wyatt/worker', 'exec', 'tsc', '-p', 'tsconfig.json']],
+  ['pnpm', ['--filter', '@wyatt/web', 'exec', 'next', 'typegen']],
   ['pnpm', ['--filter', '@wyatt/web', 'exec', 'tsc', '--noEmit']],
   ['node', ['scripts/check-boundaries.mjs']],
   ['pnpm', ['-r', '--if-present', 'test']],
