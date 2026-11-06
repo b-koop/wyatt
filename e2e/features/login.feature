@@ -1,24 +1,24 @@
-@ui @skip
+@ui
 Feature: Sign in to Wyatt
   The `/login` route lets a person create a Wyatt account or start a sign-in attempt using a configured identity provider.
   After sign-up, the person can create an organization or join an existing one through its access process.
   Provider credentials and identity claims are handled by the authentication boundary, not by the page.
 
-  @id-auth-001 @draft @category-core @auth @needs-human-validation
-  Scenario: Open the login route
+  @id-auth-001 @mvp @accepted @category-core @auth
+  Scenario: See and choose configured sign-in providers on Wyatt's login page
     Given I am not signed in
-    When I open `/login`
+    When I visit the Wyatt login page
     Then I see the available sign-in providers
     And I can choose GitHub or Discord
 
-  @id-auth-002 @draft @category-core @auth @needs-human-validation
-  Scenario: Start sign-in with a configured provider
+  @id-auth-002 @mvp @accepted @category-core @auth
+  Scenario: Authenticate with a configured provider without sharing my password
     Given I am viewing the login route
     When I choose a configured sign-in provider
     Then I am redirected to that provider to authenticate
     And Wyatt does not receive my provider password
 
-  @id-auth-003 @draft @category-core @auth @needs-human-validation
+  @id-auth-003 @mvp @accepted @category-core @auth
   Scenario: Return from a successful provider sign-in
     Given I started sign-in with a configured provider
     When the provider confirms my identity and returns me to Wyatt
@@ -26,27 +26,27 @@ Feature: Sign in to Wyatt
     And Wyatt grants organization-scoped access only after matching my account to the organization resolved for this host
     And I continue to the intended destination or the onboarding step required by my account state
 
-  @id-auth-004 @draft @category-core @auth @needs-human-validation
+  @id-auth-004 @mvp @accepted @category-core @auth
   Scenario: Provider sign-in is declined or cancelled
-    Given I started sign-in with a configured provider
+    Given I started a sign-in attempt with a configured provider
     When I decline authorization or cancel the provider flow
     Then I do not gain a signed-in session
     And I see a clear way to try again
 
-  @id-auth-005 @draft @category-core @auth @needs-human-validation
+  @id-auth-005 @mvp @accepted @category-core @auth
   Scenario: Provider sign-in cannot be completed
-    Given I started sign-in with a configured provider
+    Given I started a sign-in attempt with a configured provider
     When the provider returns an error or the callback cannot be validated
     Then I do not gain a signed-in session
     And I see a recoverable sign-in error without secrets or provider tokens
 
-  @id-auth-006 @draft @category-core @auth @needs-human-validation
+  @id-auth-006 @accepted @category-core @auth
   Scenario: A provider is not configured
     Given a sign-in provider is not configured for this Wyatt deployment
     When I open the login route
     Then that provider is not offered as an available sign-in choice
 
-  @id-auth-007 @draft @category-core @auth @needs-human-validation
+  @id-auth-007 @mvp @accepted @category-core @auth
   Scenario: Reject a signed-in identity for another organization
     Given I started sign-in from an organization-specific Wyatt host
     When the returned identity is bound to a different organization
@@ -84,7 +84,7 @@ Feature: Sign in to Wyatt
     Then Wyatt associates the provider identity with the invited account in that organization
     And I receive a session only for that organization
 
-  @id-auth-012 @accepted @category-core @auth
+  @id-auth-012 @mvp @accepted @category-core @auth
   Scenario: Create a Wyatt account with a social provider
     Given I do not already have a Wyatt account for this provider identity
     And the provider email does not match an existing Wyatt account as verified
@@ -103,8 +103,12 @@ Feature: Sign in to Wyatt
     Given I have signed up with GitHub or Discord
     And I do not yet belong to a Wyatt organization
     And I have a verified contact email address
-    When I create a new organization
-    Then Wyatt creates an organization for that organization
+    When I continue from account creation
+    And I choose to create a new organization
+    Then the workspace form asks only for a name and primary operating jurisdiction
+    When I create a new organization named "Harbor Works" in the primary operating jurisdiction "Ontario, Canada"
+    Then Wyatt creates a workspace named "Harbor Works" with primary operating jurisdiction "Ontario, Canada"
+    And Wyatt assigns the workspace a stable platform-generated host
     And I become its initial administrator
     And my session is scoped to that organization
 
@@ -114,32 +118,73 @@ Feature: Sign in to Wyatt
     And I do not yet belong to a Wyatt organization
     And I do not have a verified contact email address
     When I choose to create a new organization
-    Then Wyatt asks me to provide and verify a contact email address
-    And Wyatt does not create the organization until that email is verified
+    Then Wyatt does not create the organization until that email is verified
+    And Wyatt asks me to provide and verify a contact email address
     When I verify the contact email address
     Then I can continue creating the organization
 
   @id-auth-015 @accepted @category-core @auth
-  Scenario: Join an existing organization with authorization
-    Given I have signed up with GitHub or Discord
+  Scenario: Join an existing organization with a valid invitation
+    Given a pre-approved organization has invited the verified email of my provider account
+    And I have signed up with GitHub or Discord
     And I do not yet belong to a Wyatt organization
     And I have a verified contact email address
-    When I join an existing organization with a valid invitation or administrator approval
-    Then Wyatt associates my account with that organization
-    And my session is scoped to that organization
+    When I open the contractor invitation link
+    Then Wyatt associates my account with the organization authorized by the invitation
+    And Wyatt grants me access only to that organization
+    And my session is scoped to the invited organization
 
-  @id-auth-018 @accepted @category-core @auth
+  @id-auth-020 @mvp @accepted @category-core @auth
+  Scenario: Enter contractor onboarding when my verified provider email matches the invitation
+    Given a pre-approved organization has invited the verified email of my provider account
+    When I open the contractor invitation link
+    Then I am asked to authenticate with a configured provider
+    When I authenticate with that provider
+    Then Wyatt authenticates or links my account according to the account-linking rules
+    And Wyatt associates my account with the organization authorized by the invitation
+    And Wyatt grants me access only to that organization
+    And Wyatt takes me to the contractor onboarding entry point for that organization
+    And Wyatt does not ask me to create or choose another organization
+
+  @id-auth-023 @mvp @accepted @category-core @auth
+  Scenario: Verify the invited email when my provider supplies no verified email
+    Given a pre-approved organization has invited a specific contractor email
+    And I authenticate with a provider that supplies no verified email
+    When I continue from the contractor invitation
+    Then Wyatt asks me to provide and verify the invitation email as my contact email
+    And Wyatt does not associate my account with the organization until that email is verified
+    When I verify the invitation email as my contact email
+    Then Wyatt associates my account with the organization authorized by the invitation
+    And Wyatt grants me access only to that organization
+    And Wyatt takes me to the contractor onboarding entry point for that organization
+
+  @id-auth-021 @mvp @accepted @category-core @auth
+  Scenario: Keep organization access blocked when my verified email does not match the contractor invitation
+    Given I have a valid contractor onboarding invitation addressed to one email
+    And I authenticate with a Wyatt account whose verified contact email is different
+    When I try to redeem the invitation
+    Then Wyatt does not associate my account with the invited organization
+    And Wyatt does not grant me access to the organization's contractor onboarding
+    And Wyatt explains that the verified contact email must match the invitation address
+    And I can retry after verifying the invitation address as my contact email
+
+  @id-auth-018 @mvp @accepted @category-core @auth
   Scenario: Verify a contact email before joining an organization
-    Given I have signed up with GitHub or Discord
+    Given a pre-approved organization has invited a specific contractor email
+    And I have signed up with GitHub or Discord
     And I do not yet belong to a Wyatt organization
     And I do not have a verified contact email address
     When I try to join an existing organization
     Then Wyatt asks me to provide and verify a contact email address
     And Wyatt does not associate my account with the organization until that email is verified
     When I verify the contact email address
-    Then I can continue with the invitation or administrator approval process
+    Then I can continue with the invitation process
+    When I open the contractor invitation link
+    Then Wyatt associates my account with the organization authorized by the invitation
+    And my session is scoped to the invited organization
 
-  @id-auth-019 @draft @category-core @auth @needs-human-validation
+  # Superseded by accepted AUTH-014 under DEC-0010; general workspace creation does not collect type-specific details.
+  @id-auth-019 @superseded @category-core @auth
   Scenario: Complete the organization creation form
     Given I have signed up with GitHub or Discord
     And I have a verified contact email address
@@ -159,3 +204,11 @@ Feature: Sign in to Wyatt
     When the provider returns that same email address as verified
     Then Wyatt links the provider identity to my existing account
     And I receive a session for that existing account
+  @id-auth-022 @accepted @category-core @auth @dev-only
+  Scenario: Sign in with Wyatt's local test account during development
+    Given I am not signed in
+    And development OAuth is enabled for this Wyatt deployment
+    When I visit the Wyatt login page
+    Then I see an option to use the local development test account
+    When I choose the local development test account
+    Then I am signed in as Wyatt's local development test account

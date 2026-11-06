@@ -1,0 +1,33 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+export const timekeepingMigrations = [
+  {
+    version: '0001-timekeeping-worked-shifts',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0001-timekeeping-worked-shifts.sql', import.meta.url)), 'utf8'),
+  },
+  {
+    version: '0002-published-shifts',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0002-published-shifts.sql', import.meta.url)), 'utf8'),
+  },
+  {
+    version: '0003-publish-schedules',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0003-publish-schedules.sql', import.meta.url)), 'utf8'),
+  },
+  {
+    version: '0004-worked-shift-correction-history',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0004-worked-shift-correction-history.sql', import.meta.url)), 'utf8'),
+  },
+  {
+    version: '0005-time-record-exception-notes',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0005-time-record-exception-notes.sql', import.meta.url)), 'utf8'),
+  },
+  {
+    version: '0006-duplicate-punch-exception-notes',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0006-duplicate-punch-exception-notes.sql', import.meta.url)), 'utf8'),
+  },
+  {
+    version: '0007-documentation-only-exception-categories',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0007-documentation-only-exception-categories.sql', import.meta.url)), 'utf8'),
+  },
+];

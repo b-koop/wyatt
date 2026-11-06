@@ -3,7 +3,7 @@ Feature: Administrator talent records
   Generic workflows are candidates, not claims about any software product. [ICO employment records](https://ico.org.uk/media/for-organisations/uk-gdpr-guidance-and-resources/employment/keeping-employment-records-0-0.pdf); [EEOC recordkeeping](https://www.eeoc.gov/employers/summary-selected-recordkeeping-obligations-29-cfr-part-1602)
 
   # Candidate workflow informed by ICO employment-record guidance on accuracy, including corrections; not evidence of software behavior. https://ico.org.uk/media/for-organisations/uk-gdpr-guidance-and-resources/employment/keeping-employment-records-0-0.pdf
-  @actor_people_ops @process_performance @operation_update @evidence_domain_reference @coverage_suggested
+  @actor_people_ops @process_performance @operation_update @evidence_domain_reference @coverage_suggested @id-talent-005 @accepted
   Scenario: Correct a disputed factual record
     Given a worker has challenged a factual item in a performance record
     When an authorized administrator records a correction

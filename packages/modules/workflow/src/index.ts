@@ -1,0 +1,76 @@
+import { sql } from 'drizzle-orm';
+import type { ApprovalGateInput, ApprovalGateResult, ApprovalRule, RequestDecidedEvent } from './contracts.ts';
+import { configureApprovalGroup, configureApprovalPolicy } from './application/configure-approval-policy.ts';
+import { createPolicyApprovalRequest, decidePolicyApprovalRequest, listApprovalRequestsForSubject, requestPolicyApproval } from './application/approval-policy-request.ts';
+import { parseApprovalRule, resolveApprovalRule, type ApprovalVote } from './application/approval-policy.ts';
+import type { DatabaseTransaction } from '@wyatt/db';
+import type { ExecutionContext } from '@wyatt/kernel';
+import { PostgresApprovalPolicyRepository } from './infrastructure/postgres-approval-policy-repository.ts';
+import { PostgresPolicyApprovalRequestRepository } from './infrastructure/postgres-policy-approval-request-repository.ts';
+export { configureApprovalGroup, configureApprovalPolicy } from './application/configure-approval-policy.ts';
+export { MANAGE_APPROVAL_POLICY_PERMISSION } from './contracts.ts';
+export { DECIDE_APPROVAL_PERMISSION, REQUEST_APPROVAL_PERMISSION } from './application/approval-policy-request.ts';
+export type { ApprovalGate, ApprovalGateInput, ApprovalGateResult, ApprovalRule, ApprovalGroup, ApprovalPolicy, ConfigureApprovalGroupInput, ConfigureApprovalPolicyInput, ApprovalRequestSummary, RequestDecidedEvent, RequestApprovalInput, DecideApprovalRequestInput } from './contracts.ts';
+export type { PolicyApprovalAssignment } from './application/approval-policy-request.ts';
+
+export function createWorkflowModule() {
+  return {
+    operations: {
+      configureApprovalGroup: async (context: Parameters<typeof configureApprovalGroup>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        configureApprovalGroup(context, input, new PostgresApprovalPolicyRepository(uow.transaction as DatabaseTransaction)),
+      configureApprovalPolicy: async (context: Parameters<typeof configureApprovalPolicy>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        configureApprovalPolicy(context, input, new PostgresApprovalPolicyRepository(uow.transaction as DatabaseTransaction)),
+      requestApproval: async (context: Parameters<typeof requestPolicyApproval>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        requestPolicyApproval(context, input, new PostgresPolicyApprovalRequestRepository(uow.transaction as DatabaseTransaction)),
+      listApprovalRequestsForSubject: async (context: Parameters<typeof listApprovalRequestsForSubject>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        listApprovalRequestsForSubject(context, input, new PostgresPolicyApprovalRequestRepository(uow.transaction as DatabaseTransaction)),
+      decideApprovalRequest: async (context: Parameters<typeof decidePolicyApprovalRequest>[0], input: unknown, uow: { readonly transaction: unknown; readonly outbox: (event: unknown) => Promise<void> }) =>
+        decidePolicyApprovalRequest(context, input, new PostgresPolicyApprovalRequestRepository(uow.transaction as DatabaseTransaction), uow.outbox as (event: RequestDecidedEvent) => Promise<void>),
+    },
+  } as const;
+}
+
+export async function createApprovalRequestForSubject(transaction: unknown, context: ExecutionContext, input: unknown) {
+  return createPolicyApprovalRequest(context, input, new PostgresPolicyApprovalRequestRepository(transaction as DatabaseTransaction));
+}
+
+export async function getApprovalGate(transaction: unknown, context: ExecutionContext, input: ApprovalGateInput): Promise<ApprovalGateResult> {
+  if (!isGateInput(input)) throw new TypeError('Approval gate input is invalid');
+  const tx = transaction as DatabaseTransaction;
+  const policyResult = await tx.execute(sql`
+    SELECT expression FROM workflow.approval_policies
+    WHERE organization_id = ${context.organizationId}::uuid AND action = ${input.action}
+  `);
+  const policyRow = policyResult.rows[0];
+  if (!policyRow) return { configured: false, status: 'not_required', reasons: [] };
+  const requestResult = await tx.execute(sql`
+    SELECT id, expression FROM workflow.approval_policy_requests
+    WHERE organization_id = ${context.organizationId}::uuid AND action = ${input.action} AND subject_id = ${input.subjectId}::uuid
+  `);
+  const request = requestResult.rows[0];
+  if (!request) return { configured: true, status: 'pending', reasons: [] };
+  const assignmentResult = await tx.execute(sql`
+    SELECT group_id, approver_principal_id, decision, reason
+    FROM workflow.approval_policy_assignments
+    WHERE organization_id = ${context.organizationId}::uuid AND request_id = ${String(request.id)}::uuid
+    ORDER BY group_id, approver_principal_id
+  `);
+  const votesByGroup = new Map<string, ApprovalVote[]>();
+  for (const row of assignmentResult.rows) {
+    const groupId = String(row.group_id);
+    const votes = votesByGroup.get(groupId) ?? [];
+    votes.push({ principalId: String(row.approver_principal_id), decision: row.decision === null ? null : row.decision as ApprovalVote['decision'], reason: row.reason === null ? null : String(row.reason) });
+    votesByGroup.set(groupId, votes);
+  }
+  const expression = parseApprovalRule(request.expression);
+  const resolution = resolveApprovalRule(expression, votesByGroup);
+  return { configured: true, status: resolution.status, reasons: resolution.reasons };
+}
+
+function isGateInput(value: unknown): value is ApprovalGateInput {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return Object.keys(input).length === 2 && typeof input.action === 'string'
+    && /^[a-z][a-z0-9]*(\.[a-z][a-z0-9_-]*)+$/.test(input.action)
+    && typeof input.subjectId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.subjectId);
+}

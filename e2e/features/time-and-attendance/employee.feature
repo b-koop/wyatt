@@ -4,26 +4,26 @@ Feature: Employee schedules, time, time away
 
   # Capability taxonomy only; it does not establish a product workflow. [APQC Cross-Industry PCF](https://www.apqc.org/resource-library/resource-listing/apqc-process-classification-framework-pcf-cross-industry-pdf-13)
   @important
-  @actor_worker @process_workforce_planning @operation_review @platform_generic @coverage_suggested
+  @actor_worker @process_workforce_planning @operation_review @platform_generic @coverage_suggested @id-timekeeping-002 @accepted
   Scenario: Review a published schedule
     Given an employee has an assigned schedule
     When the employee reviews the schedule for a date range
     Then the employee can see assigned shifts with their effective dates
     # Schedule visibility, notifications, edit rights depend on organization policy; they remain product questions.
 
-  @actor_worker @process_timekeeping @operation_create @platform_generic @coverage_suggested
+  @actor_worker @process_timekeeping @operation_create @platform_generic @coverage_suggested @id-timekeeping-001 @accepted
   Scenario: Record a worked shift
     Given an employee is expected to record worked time
     When the employee records a shift with start time, end time, any unpaid break
     Then the employee can review the entry, including its current status
     # U.S. FLSA recordkeeping rules require accurate hours for covered non-exempt workers but do not prescribe this workflow. [U.S. DOL Fact Sheet 21](https://www.dol.gov/agencies/whd/fact-sheets/21-flsa-recordkeeping)
 
-  @actor_worker @process_timekeeping @operation_update @platform_generic @coverage_suggested
-  Scenario: Request a correction to a time record
-    Given an employee finds a missing, duplicate, late, or incorrect time record
-    When the employee submits the requested correction with a reason
-    Then the employee can see whether it is pending, accepted, declined, or needs more information
-    # Correction rights, deadlines, required record history need research into employer requirements alongside jurisdictional rules.
+  @actor_worker @process_timekeeping @operation_update @platform_generic @coverage_partial @id-timekeeping-004 @accepted
+  Scenario: Request a correction to an existing time record
+    Given an employee has submitted a time record with incorrect shift values
+    When the employee requests new start and end times and an unpaid break with a reason
+    Then the employee can see the proposed shift values and reason pending review while the submitted time record remains unchanged
+    # Missing, duplicate, and late records use separate scenarios; reviewer decisions are covered by the approver flow.
 
   @actor_worker @process_leave @operation_create @platform_generic @coverage_suggested
   Scenario: Request time away

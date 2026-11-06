@@ -1,7 +1,7 @@
 {
   "name": "wyatt",
   "version": "0.1.0",
-  "private": true,
+  "type": "module",
   "scripts": {
     "dev": "pnpm --filter @wyatt/web dev",
     "build": "pnpm --filter @wyatt/web build",
@@ -17,13 +17,27 @@
     "api:bundle": "redocly bundle --config packages/api-contract/redocly.yaml wyatt@v1 --ext json -o packages/api-contract/dist/openapi.json",
     "api:check": "pnpm api:lint && pnpm api:bundle && node packages/api-contract/scripts/check.mjs",
     "api:docs": "redocly build-docs --config packages/api-contract/redocly.yaml wyatt@v1 -o packages/api-contract/dist/index.html",
-    "db:migrate": "pnpm --filter @wyatt/db exec tsx src/migrate.ts",
+    "db:migrate": "pnpm --filter @wyatt/db exec tsx src/migrate.ts && pnpm --filter @wyatt/auth-adapter-better-auth migrate && pnpm --filter @wyatt/organization migrate && pnpm --filter @wyatt/access migrate && pnpm --filter @wyatt/onboarding migrate && pnpm --filter @wyatt/recruiting migrate && pnpm --filter @wyatt/workflow migrate && pnpm --filter @wyatt/procurement migrate && pnpm --filter @wyatt/finance migrate && pnpm --filter @wyatt/timekeeping migrate && pnpm --filter @wyatt/talent migrate",
     "check": "node scripts/check.mjs"
   },
   "devDependencies": {
     "@cucumber/gherkin": "39.1.0",
     "@playwright/test": "^1.64.1",
     "@redocly/cli": "2.67.0",
+    "@wyatt/auth-adapter-better-auth": "workspace:*",
+    "@wyatt/access": "workspace:*",
+    "@wyatt/db": "workspace:*",
+    "@wyatt/kernel": "workspace:*",
+    "@wyatt/organization": "workspace:*",
+    "@wyatt/service": "workspace:*",
+    "@wyatt/workforce": "workspace:*",
+    "@wyatt/onboarding": "workspace:*",
+    "@wyatt/procurement": "workspace:*",
+    "@wyatt/finance": "workspace:*",
+    "@wyatt/timekeeping": "workspace:*",
+    "@wyatt/talent": "workspace:*",
+    "@wyatt/recruiting": "workspace:*",
+    "@wyatt/workflow": "workspace:*",
     "dependency-cruiser": "^17.3.7",
     "playwright-bdd": "^9.2.1",
     "typescript": "^5"

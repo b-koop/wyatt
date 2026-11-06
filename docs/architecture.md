@@ -18,6 +18,8 @@ Decisions behind this document live in [`docs/adr/`](./adr). Change an ADR first
 | [0008](./adr/0008-database-roles-background-work.md) | Roles, organization isolation, claims and delivery retry/dead-letter |
 | [0009](./adr/0009-bitemporal-records.md) | Append-only changes and bitemporal projections |
 | [0010](./adr/0010-authentication-oauth.md) | Neutral auth ports, isolated provider definitions and adapter |
+| [0011](./adr/0011-auth-persistence-boundary.md) | Dedicated, least-privilege global authentication persistence |
+| [0012](./adr/0012-rls-scoped-organization-bootstrap.md) | RLS-scoped, generated organization bootstrap and initial administrator |
 
 ---
 
@@ -74,7 +76,7 @@ UI imports theme-core, not business packages.
 
 ## 4. Package layout and module boundaries
 
-Every implemented module follows this shape; do not create empty placeholder modules. `package.json#exports` exposes only its root API. Public contracts live separately in dependency-free leaf packages under `packages/contracts/<name>/`.
+Every implemented module follows this shape; do not create empty placeholder modules. `package.json#exports` exposes its public root and, where needed, a dependency-free `./contracts` entry.
 
 ```
 packages/modules/workforce/
@@ -108,12 +110,12 @@ The authoritative ownership/spec mapping is the README [module catalogue](../REA
 
 | Concern | Rule | Home |
 |---|---|---|
-| Organization | `ctx.organizationId`; forced RLS fails closed without transaction-local `app.organization_id`; organization key/FK includes `organization_id` first. A requester-approved first-workspace bootstrap may establish the first ID without an `ExecutionContext`, limited to creating that workspace; all later tenant access uses `withOrganization`. | kernel, db, service UoW |
-| Roles | `wyatt_owner` migrates only; `wyatt_app` organization DML/no table ownership; `wyatt_worker` platform claims only. Bootstrap does not approve a role/grant or change ADR 0003/0008. | db (ADR 0008) |
-| Authority | Commands declare capabilities; application checks scope and separation of duties | access/application |
+| Organization | `ctx.organizationId`; forced RLS fails closed without transaction-local `app.organization_id`; organization key/FK includes `organization_id` first. A requester-approved first-workspace bootstrap may establish the first ID without an `ExecutionContext`, limited to creating that workspace; its database mechanism requires separate design and security review; all later tenant access uses `withOrganization`. | kernel, db, service UoW |
+| Roles | `wyatt_owner` migrates only; `wyatt_app` organization DML/no table ownership; `wyatt_worker` platform claims only; `wyatt_auth` auth-schema DML only and no business/platform access. Bootstrap does not approve a role/grant or change ADR 0003/0008. | db (ADR 0008, ADR 0011) |
+| Authority | Commands declare capabilities; application checks scope and separation of duties | owning module/application (access module remains planned) |
 | Effective time | Valid `date` range plus system `tstzrange`; approved changes only | subject module (ADR 0009) |
 | Evidence | Append-only source, submitter, approver, decision and effective-time evidence | module records |
-| Retention | Per-record retention; legal holds block purge | module policy/worker |
+| Retention | Recruiting legal holds are claim-scoped and explicit for typed records; only a claimed retention job may purge, direct and cascading deletes are blocked by database guards, release is explicit, and no expiry is inferred | owning module/worker |
 | Jurisdiction | Unknown jurisdiction yields explicit `requires_review` | module policies |
 | Handoffs | Downstream completion has tracked status | outbox/workflow |
 | Terminology | Organization overrides are framework-free, not domain logic | `@wyatt/i18n` |
@@ -138,7 +140,8 @@ Reads map query DTOs before components receive them. Writes use the same service
 - Package exports and dependency-cruiser enforce public APIs and dependency direction.
 - `server-only` guards only `apps/web/src/server/*`; UI imports theme-core, not business packages.
 - RLS catalog/isolation tests use `wyatt_app` and fail if executed as superuser or table owner.
-- Unit tests use in-memory ports. Playwright BDD has `service` (in-process, no browser/web server, `missingSteps: "skip-scenario"`) and `ui` (browser plus web server) projects.
+- Unit tests use in-memory ports. Playwright BDD has `service` (in-process, no browser/web server) and `ui` (browser plus web server); both fail generation on missing steps. Focused selectors scope the run but never skip missing behavior.
+- Authentication persistence keeps global user/session/account data in `auth`; only `@wyatt/auth-adapter-better-auth` uses `wyatt_auth`, while business data remains `withOrganization`-scoped (ADR 0011).
 
 ## 9. Roadmap
 

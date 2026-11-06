@@ -1,0 +1,160 @@
+import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
+
+export interface RecordWorkedShiftInput {
+  readonly startedAt: string;
+  readonly endedAt: string;
+  readonly unpaidBreakMinutes?: number;
+}
+
+export interface WorkedShift extends RecordWorkedShiftInput {
+  readonly id: string;
+  readonly organizationId: OrganizationId;
+  readonly employeePrincipalId: PrincipalId;
+  readonly unpaidBreakMinutes: number;
+  readonly status: 'submitted';
+  readonly recordedAt: Date;
+}
+
+export interface ReviewOwnScheduleInput {
+  readonly startDate: string;
+  readonly endDate: string;
+}
+
+export interface AssignedShift {
+  readonly id: string;
+  readonly label: string;
+  readonly startsAtLocalTime: string;
+  readonly endsAtLocalTime: string;
+  readonly effectiveFrom: string;
+  readonly effectiveThrough: string;
+}
+
+export interface OwnSchedule {
+  readonly shifts: readonly AssignedShift[];
+}
+
+export interface PublishShiftInput {
+  readonly employeePrincipalId: PrincipalId;
+  readonly label: string;
+  readonly startsAtLocalTime: string;
+  readonly endsAtLocalTime: string;
+  readonly effectiveFrom: string;
+  readonly effectiveThrough: string;
+}
+
+export interface PublishScheduleInput {
+  readonly shifts: readonly PublishShiftInput[];
+}
+
+export interface PublishedSchedule {
+  readonly publicationId: string;
+  readonly publishedShiftCount: number;
+  readonly publishedByPrincipalId: PrincipalId;
+  readonly publishedAt: Date;
+}
+export interface RequestWorkedShiftCorrectionInput {
+  readonly workedShiftId: string;
+  readonly startedAt: string;
+  readonly endedAt: string;
+  readonly unpaidBreakMinutes: number;
+  readonly reason: string;
+}
+
+export interface GetOwnWorkedShiftCorrectionInput {
+  readonly correctionRequestId: string;
+}
+
+export interface GetPendingWorkedShiftCorrectionInput {
+  readonly correctionRequestId: string;
+}
+
+export interface ApproveWorkedShiftCorrectionInput {
+  readonly correctionRequestId: string;
+}
+
+export interface DeclineWorkedShiftCorrectionInput {
+  readonly correctionRequestId: string;
+  readonly reason: string;
+}
+
+export type WorkedShiftCorrectionStatus = 'pending' | 'approved' | 'declined';
+
+export type WorkedShiftCorrectionEventType = 'requested' | 'approved' | 'declined';
+
+export interface WorkedShiftSnapshot {
+  readonly startedAt: string;
+  readonly endedAt: string;
+  readonly unpaidBreakMinutes: number;
+  readonly status: 'submitted';
+  readonly recordedAt: Date;
+}
+
+export interface ProposedWorkedShift {
+  readonly startedAt: string;
+  readonly endedAt: string;
+  readonly unpaidBreakMinutes: number;
+}
+
+export interface WorkedShiftCorrectionHistoryEntry {
+  readonly eventId: string;
+  readonly eventType: WorkedShiftCorrectionEventType;
+  readonly status: WorkedShiftCorrectionStatus;
+  readonly proposedShift: ProposedWorkedShift;
+  readonly reason?: string;
+  readonly recordedAt: Date;
+}
+
+export interface OwnWorkedShiftCorrection {
+  readonly id: string;
+  readonly workedShiftId: string;
+  readonly submittedShift: WorkedShiftSnapshot;
+  readonly proposedShift: ProposedWorkedShift;
+  readonly status: WorkedShiftCorrectionStatus;
+  readonly reason: string;
+  readonly requestedAt: Date;
+  readonly decisionHistory: readonly WorkedShiftCorrectionHistoryEntry[];
+}
+
+export type TimeRecordExceptionIssue =
+  | 'missing_clock_out'
+  | 'duplicate_punch'
+  | 'late_submitted_hours'
+  | 'shift_differs_from_schedule'
+  | 'missing_time_record';
+export type TimeRecordExceptionNextAction = 'correction' | 'review';
+
+interface TimeRecordExceptionInputBase {
+  readonly description: string;
+  readonly nextAction: TimeRecordExceptionNextAction;
+}
+
+export type DocumentTimeRecordExceptionInput = TimeRecordExceptionInputBase & (
+  | {
+      readonly issue: 'missing_clock_out';
+      readonly scheduleShiftId: string;
+    }
+  | {
+      readonly issue: 'duplicate_punch';
+      readonly workedShiftIds: readonly [string, string];
+    }
+  | {
+      readonly issue: 'late_submitted_hours';
+      readonly workedShiftId: string;
+    }
+  | {
+      readonly issue: 'shift_differs_from_schedule';
+      readonly workedShiftId: string;
+      readonly scheduleShiftId: string;
+    }
+  | {
+      readonly issue: 'missing_time_record';
+      readonly scheduleShiftId: string;
+    }
+);
+
+export type TimeRecordExceptionNote = DocumentTimeRecordExceptionInput & {
+  readonly id: string;
+  readonly employeePrincipalId: PrincipalId;
+  readonly recordedByPrincipalId: PrincipalId;
+  readonly recordedAt: Date;
+};

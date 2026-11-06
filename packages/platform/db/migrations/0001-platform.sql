@@ -1,7 +1,7 @@
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 DO $$ BEGIN
-  IF (SELECT count(*) FROM pg_roles WHERE rolname = ANY(ARRAY['wyatt_owner','wyatt_app','wyatt_worker'])) <> 3 THEN
-    RAISE EXCEPTION 'wyatt_owner, wyatt_app, and wyatt_worker roles must be provisioned before migration';
+  IF (SELECT count(*) FROM pg_roles WHERE rolname = ANY(ARRAY['wyatt_owner','wyatt_app','wyatt_worker','wyatt_auth'])) <> 4 THEN
+    RAISE EXCEPTION 'wyatt_owner, wyatt_app, wyatt_worker, and wyatt_auth roles must be provisioned before migration';
   END IF;
 END $$;
 CREATE SCHEMA IF NOT EXISTS platform;

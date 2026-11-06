@@ -1,0 +1,17 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+export const procurementMigrations = [
+  {
+    version: '0001-procurement-business-need-requests',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0001-procurement-business-need-requests.sql', import.meta.url)), 'utf8'),
+  },
+  {
+    version: '0002-procurement-unauthorized-commitments',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0002-procurement-unauthorized-commitments.sql', import.meta.url)), 'utf8'),
+  },
+  {
+    version: '0003-procurement-supplier-proposals',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0003-procurement-supplier-proposals.sql', import.meta.url)), 'utf8'),
+  },
+] as const;

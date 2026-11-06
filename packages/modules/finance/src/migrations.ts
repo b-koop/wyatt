@@ -1,0 +1,29 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+export const financeMigrations = [
+  {
+    version: '0001-finance-expense-claims',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0001-finance-expense-claims.sql', import.meta.url)), 'utf8'),
+  },
+  {
+    version: '0002-finance-missing-receipt-explanation',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0002-finance-missing-receipt-explanation.sql', import.meta.url)), 'utf8'),
+  },
+  {
+    version: '0003-finance-possible-duplicate-flag',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0003-finance-possible-duplicate-flag.sql', import.meta.url)), 'utf8'),
+  },
+  {
+    version: '0004-finance-expense-claim-history',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0004-finance-expense-claim-history.sql', import.meta.url)), 'utf8'),
+  },
+  {
+    version: '0005-finance-expense-claim-corrections',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0005-finance-expense-claim-corrections.sql', import.meta.url)), 'utf8'),
+  },
+  {
+    version: '0006-finance-expense-claim-workflow-decisions',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0006-finance-expense-claim-workflow-decisions.sql', import.meta.url)), 'utf8'),
+  },
+] as const;

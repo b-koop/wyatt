@@ -1,0 +1,84 @@
+import type { ExecutionContext, OrganizationId, PrincipalId } from '@wyatt/kernel';
+export interface ConfigureApprovalGroupInput {
+  readonly name: string;
+  readonly approverPrincipalIds: readonly string[];
+}
+
+export interface ApprovalGroup {
+  readonly id: string;
+  readonly organizationId: OrganizationId;
+  readonly name: string;
+  readonly approverPrincipalIds: readonly PrincipalId[];
+  readonly configuredByPrincipalId: PrincipalId;
+  readonly configuredAt: Date;
+}
+
+export type ApprovalRule =
+  | { readonly allOf: readonly ApprovalRule[] }
+  | { readonly oneOf: readonly ApprovalRule[] }
+  | { readonly groupId: string; readonly mode: 'allOf' | 'oneOf' };
+
+export interface ConfigureApprovalPolicyInput {
+  readonly action: string;
+  readonly expression: ApprovalRule;
+}
+
+export interface ApprovalPolicy {
+  readonly organizationId: OrganizationId;
+  readonly action: string;
+  readonly expression: ApprovalRule;
+  readonly configuredByPrincipalId: PrincipalId;
+  readonly configuredAt: Date;
+}
+
+export interface ApprovalRequestSummary {
+  readonly id: string;
+  readonly action: string;
+  readonly subjectId: string;
+  readonly approverPrincipalId?: PrincipalId;
+  readonly decision: 'approved' | 'rejected' | null;
+  readonly requestDecision: 'approved' | 'rejected' | null;
+  readonly reasons: readonly string[];
+  readonly actionable: boolean;
+  readonly requestedAt: Date;
+  readonly decidedAt: Date | null;
+}
+
+export interface RequestDecidedEvent {
+  readonly id: string;
+  readonly type: 'workflow.RequestDecided';
+  readonly aggregateId: string;
+  readonly occurredAt: Date;
+  readonly payload: {
+    readonly action: string;
+    readonly subjectId: string;
+    readonly decision: 'approved' | 'rejected';
+    readonly reasons: readonly string[];
+  };
+}
+
+export const MANAGE_APPROVAL_POLICY_PERMISSION = 'organization.approval-policy.manage';
+
+export interface ApprovalGateInput {
+  readonly action: string;
+  readonly subjectId: string;
+}
+
+export interface ApprovalGateResult {
+  readonly configured: boolean;
+  readonly status: 'not_required' | 'pending' | 'approved' | 'rejected';
+  readonly reasons: readonly string[];
+}
+
+export interface RequestApprovalInput {
+  readonly action: string;
+  readonly subjectId: string;
+}
+
+export interface DecideApprovalRequestInput {
+  readonly requestId: string;
+  readonly decision: 'approved' | 'rejected';
+  readonly reason: string;
+}
+
+export type ApprovalGate = (input: ApprovalGateInput) => Promise<ApprovalGateResult>;

@@ -1,0 +1,90 @@
+import type { DatabaseTransaction } from '@wyatt/db';
+import { submitExpenseClaim } from './application/submit-expense-claim.ts';
+import { returnExpenseClaim } from './application/return-expense-claim.ts';
+import { correctReturnedExpenseClaim } from './application/correct-returned-expense-claim.ts';
+import { getOwnExpenseClaim } from './application/get-own-expense-claim.ts';
+import { getExpenseClaimForReview } from './application/get-expense-claim-for-review.ts';
+import { decideExpenseClaimWorkflow } from './application/decide-expense-claim-workflow.ts';
+import { PostgresExpenseClaimRepository } from './infrastructure/postgres-expense-claim-repository.ts';
+
+export type {
+  CorrectReturnedExpenseClaimInput,
+  DecideExpenseClaimWorkflowInput,
+  ExpenseClaim,
+  ExpenseClaimDetails,
+  ExpenseClaimEventType,
+  ExpenseClaimHistoryEntry,
+  ExpenseClaimReviewStatus,
+  GetOwnExpenseClaimInput,
+  OwnExpenseClaimDetails,
+  ReturnExpenseClaimInput,
+  SubmitExpenseClaimInput,
+} from './contracts.js';
+export { FINANCE_EXPENSE_CLAIM_REVIEW_ACTION } from './contracts.js';
+
+interface FinanceUnitOfWork {
+  readonly transaction: unknown;
+  readonly workflowApprovalRequest?: (input: { readonly action: string; readonly subjectId: string }) => Promise<void>;
+}
+
+export function createFinanceModule() {
+  return {
+    operations: {
+      submitExpenseClaim: async (
+        context: Parameters<typeof submitExpenseClaim>[0],
+        input: unknown,
+        uow: FinanceUnitOfWork,
+      ) => submitExpenseClaim(
+        context,
+        input,
+        new PostgresExpenseClaimRepository(uow.transaction as DatabaseTransaction),
+        uow.workflowApprovalRequest,
+      ),
+      getExpenseClaimForReview: async (
+        context: Parameters<typeof getExpenseClaimForReview>[0],
+        input: unknown,
+        uow: FinanceUnitOfWork,
+      ) => getExpenseClaimForReview(
+        context,
+        input,
+        new PostgresExpenseClaimRepository(uow.transaction as DatabaseTransaction),
+      ),
+      decideExpenseClaimWorkflow: async (
+        context: Parameters<typeof decideExpenseClaimWorkflow>[0],
+        input: unknown,
+        uow: FinanceUnitOfWork,
+      ) => decideExpenseClaimWorkflow(
+        context,
+        input,
+        new PostgresExpenseClaimRepository(uow.transaction as DatabaseTransaction),
+      ),
+      getOwnExpenseClaim: async (
+        context: Parameters<typeof getOwnExpenseClaim>[0],
+        input: unknown,
+        uow: FinanceUnitOfWork,
+      ) => getOwnExpenseClaim(
+        context,
+        input,
+        new PostgresExpenseClaimRepository(uow.transaction as DatabaseTransaction),
+      ),
+      returnExpenseClaim: async (
+        context: Parameters<typeof returnExpenseClaim>[0],
+        input: unknown,
+        uow: FinanceUnitOfWork,
+      ) => returnExpenseClaim(
+        context,
+        input,
+        new PostgresExpenseClaimRepository(uow.transaction as DatabaseTransaction),
+      ),
+      correctReturnedExpenseClaim: async (
+        context: Parameters<typeof correctReturnedExpenseClaim>[0],
+        input: unknown,
+        uow: FinanceUnitOfWork,
+      ) => correctReturnedExpenseClaim(
+        context,
+        input,
+        new PostgresExpenseClaimRepository(uow.transaction as DatabaseTransaction),
+      ),
+    },
+  } as const;
+}

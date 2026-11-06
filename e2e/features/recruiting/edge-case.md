@@ -29,6 +29,8 @@ These cases identify behavior questions, not universal rules. Confirm local law,
 
 ## Accommodation, sensitive data, checks
 
+The [rejection and adverse-action notes](./rejection-and-adverse-action-notes.md) develop the report-dispute, notice-failure, jurisdiction-review and closure-blocking flows below into draft BDD examples for `@id-recruiting-006` and `@id-recruiting-008`.
+
 - **Accommodation request near the selection date:** Decide how to pause or reschedule fairly, who can see request details, how the candidate learns the outcome. The U.S. ADA process is not a global rule. [EEOC reasonable accommodation guidance](https://www.eeoc.gov/laws/guidance/enforcement-guidance-reasonable-accommodation-and-undue-hardship-under-ada)
 - **Medical information shared unsolicited:** Determine how staff restrict access, avoid using irrelevant information in selection, securely manage the record. U.S. pre-offer inquiry rules have specific limits. [EEOC pre-employment inquiries](https://www.eeoc.gov/pre-employment-inquiries-and-medical-questions-examinations)
 - **Background report is inaccurate or delayed:** Define candidate notification, time to dispute, review responsibility, how the decision pauses. For U.S. FCRA-covered reports, pre-adverse action steps include a report, rights summary before a final adverse decision. [FTC employment background checks](https://consumer.ftc.gov/articles/employer-background-checks-and-your-rights)

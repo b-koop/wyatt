@@ -4,11 +4,11 @@ Feature: Manager performance; talent planning
 
   # Candidate workflow informed by CIPD performance management guidance; not evidence of software behavior. https://www.cipd.org/uk/knowledge/guides/manager-guide-effective-performance-management/
   @important
-  @actor_manager @process_performance @operation_review @evidence_domain_reference @coverage_suggested
+  @id-talent-006 @accepted @actor_manager @process_performance @operation_review @evidence_domain_reference @coverage_suggested
   Scenario: Review performance with worker context
-    Given a worker has agreed objectives; feedback is dated
+    Given a worker has agreed objectives; feedback is dated, and the worker responds to a disputed statement
     When the manager completes a performance review
-    Then the review identifies evidence, outcomes, worker comments; agreed next steps are listed
+    Then the completed review shows the worker's disputed statement and response, alongside manager evidence, outcome, and agreed next steps
 
   # Candidate workflow; manager-change ownership, attribution remain an open process question. See backend-legal.md.
   @actor_manager @process_performance @operation_update @evidence_domain_reference @coverage_suggested
@@ -25,15 +25,9 @@ Feature: Manager performance; talent planning
     Then the record distinguishes the missed deadline from any documented context or changed priorities
 
   # Candidate workflow informed by CIPD development guidance; not evidence of software behavior. https://www.cipd.org/uk/knowledge/guides/manager-guide-effective-performance-management/
-  @actor_manager @process_training @operation_assign @evidence_domain_reference @coverage_suggested
+  @id-talent-007 @accepted @actor_manager @process_training @operation_assign @evidence_domain_reference @coverage_suggested
   Scenario: Assign development learning
     Given a worker, together with their manager, has identified a skill to develop
     When the manager assigns relevant learning with a due date
     Then the worker can see the learning purpose; the completion expectation is clear
 
-  # Candidate workflow; no cited source establishes this disputed-review record behavior.
-  @actor_manager @process_performance @operation_update @evidence_domain_reference @coverage_suggested
-  Scenario: Document a disputed review
-    Given a worker disputes evidence in a draft review
-    When the manager records the review decision
-    Then the worker's disagreement, along with the manager's response, remains visible in the review

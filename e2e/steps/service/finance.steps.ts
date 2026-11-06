@@ -1,0 +1,208 @@
+import { expect } from '@playwright/test';
+import { Given, When, Then } from '../../support/fixtures';
+
+Given('an employee has incurred a work expense under an applicable organizational process', async ({ financeScenario }) => {
+  await financeScenario.setUpEmployee();
+});
+
+When('the employee submits the amount, transaction date, currency, purpose, along with any available receipt', async ({ financeScenario }) => {
+  await financeScenario.submitExpense();
+});
+
+Then('the employee can see the submitted claim plus its review status', async ({ financeScenario }) => {
+  expect(financeScenario.submittedClaim).toMatchObject({
+    ok: true,
+    value: {
+      ...financeScenario.expense,
+      reviewStatus: 'pending_review',
+    },
+  });
+});
+
+Given('an employee has incurred a work expense but cannot provide a receipt', async ({ financeScenario }) => {
+  await financeScenario.setUpEmployee();
+});
+
+When('the employee submits the claim with an explanation', async ({ financeScenario }) => {
+  await financeScenario.submitExpenseWithoutReceipt();
+});
+
+Then('the employee can see whether the claim is accepted for review or needs more information', async ({ financeScenario }) => {
+  expect(financeScenario.submittedClaim).toMatchObject({
+    ok: true,
+    value: {
+      ...financeScenario.expenseWithoutReceipt,
+      reviewStatus: 'pending_review',
+    },
+  });
+});
+
+Given('an employee has already submitted a claim with a transaction date, currency, and amount', async ({ financeScenario }) => {
+  await financeScenario.setUpEmployee();
+  await financeScenario.submitExpense();
+});
+
+When('the employee submits another claim with the same transaction date, currency, and amount', async ({ financeScenario }) => {
+  await financeScenario.submitExpense(financeScenario.possibleDuplicateExpense);
+});
+
+Then('the employee can see the new claim flagged as a possible duplicate while it remains pending review', async ({ financeScenario }) => {
+  expect(financeScenario.submittedClaim).toMatchObject({
+    ok: true,
+    value: {
+      possibleDuplicate: true,
+      reviewStatus: 'pending_review',
+    },
+  });
+});
+
+Given('the claimant is assigned as an approver for their own claim alongside an authorized reviewer', async ({ financeScenario }) => {
+  await financeScenario.setUpSelfApprovalConflict();
+});
+
+When('the claimant attempts to approve their claim', async ({ financeScenario }) => {
+  await financeScenario.attemptClaimantApproval();
+});
+
+Then('the attempt is denied and the claim remains pending for the authorized reviewer', async ({ financeScenario }) => {
+  expect(financeScenario.selfApprovalOutcome.result).toMatchObject({ ok: false, error: { code: 'forbidden' } });
+  expect(financeScenario.selfApprovalOutcome.assignments).toEqual([
+    expect.objectContaining({
+      actionable: true,
+      decision: null,
+      requestDecision: null,
+    }),
+  ]);
+  expect(financeScenario.selfApprovalOutcome.claim).toMatchObject({ ok: true, value: { reviewStatus: 'pending_review' } });
+});
+
+Given('an authorized approver has a submitted claim with its supporting evidence', async ({ financeScenario }) => {
+  await financeScenario.setUpClaimForWorkflowReview();
+});
+
+When('the approver {word} the claim with the reason {string}', async ({ financeScenario }, decision: 'approves' | 'rejects', reason: string) => {
+  await financeScenario.decideExpenseClaim(decision === 'approves' ? 'approved' : 'rejected', reason);
+});
+
+Then('the claimant can see the {string} decision with reason {string} in the claim history', async ({ financeScenario }, status: 'approved' | 'rejected', reason: string) => {
+  await financeScenario.reviewExpenseDecision();
+  expect(financeScenario.reviewedClaim).toMatchObject({
+    ok: true,
+    value: {
+      reviewStatus: status,
+      decisionHistory: [
+        expect.objectContaining({
+          eventType: 'submitted',
+          purpose: financeScenario.expense.purpose,
+          receiptReference: financeScenario.expense.receiptReference,
+        }),
+        expect.objectContaining({
+          eventType: status,
+          reasons: [reason],
+          reviewStatus: status,
+        }),
+      ],
+    },
+  });
+});
+
+
+Given('an employee has submitted an expense claim for review', async ({ financeScenario }) => {
+  await financeScenario.setUpEmployee();
+  await financeScenario.submitExpense();
+});
+
+When('a reviewer returns the claim with a reason', async ({ financeScenario }) => {
+  await financeScenario.returnExpenseForReview();
+});
+
+Then('the employee can see the claim returned with the reason in its decision history', async ({ financeScenario }) => {
+  await financeScenario.reviewReturnedExpense();
+  expect(financeScenario.reviewedClaim).toMatchObject({
+    ok: true,
+    value: {
+      reviewStatus: 'returned',
+      decisionHistory: [
+        expect.objectContaining({
+          eventType: 'submitted',
+          purpose: financeScenario.expense.purpose,
+          reviewStatus: 'pending_review',
+        }),
+        expect.objectContaining({
+          eventType: 'returned',
+          reason: financeScenario.returnReason,
+          reviewStatus: 'returned',
+        }),
+      ],
+    },
+  });
+});
+Given('a reviewer has returned an employee\'s expense claim with a reason', async ({ financeScenario }) => {
+  await financeScenario.setUpReturnedExpense();
+});
+
+When('the employee corrects the claim\'s purpose and receipt evidence', async ({ financeScenario }) => {
+  await financeScenario.correctReturnedExpense();
+});
+
+Then('the employee can see the revised claim pending review with its original submission and return reason in the decision history', async ({ financeScenario }) => {
+  await financeScenario.reviewCorrectedExpense();
+  expect(financeScenario.reviewedClaim).toMatchObject({
+    ok: true,
+    value: {
+      amount: financeScenario.expense.amount,
+      currency: financeScenario.expense.currency,
+      transactionDate: financeScenario.expense.transactionDate,
+      purpose: financeScenario.correctedExpense.purpose,
+      receiptReference: financeScenario.correctedExpense.receiptReference,
+      reviewStatus: 'pending_review',
+      decisionHistory: [
+        expect.objectContaining({
+          eventType: 'submitted',
+          amount: financeScenario.expense.amount,
+          transactionDate: financeScenario.expense.transactionDate,
+          currency: financeScenario.expense.currency,
+          purpose: financeScenario.expense.purpose,
+          receiptReference: financeScenario.expense.receiptReference,
+        }),
+        expect.objectContaining({
+          eventType: 'returned',
+          reason: financeScenario.returnReason,
+          reviewStatus: 'returned',
+        }),
+        expect.objectContaining({
+          eventType: 'corrected',
+          amount: financeScenario.expense.amount,
+          transactionDate: financeScenario.expense.transactionDate,
+          currency: financeScenario.expense.currency,
+          purpose: financeScenario.correctedExpense.purpose,
+          receiptReference: financeScenario.correctedExpense.receiptReference,
+          reviewStatus: 'pending_review',
+        }),
+      ],
+    },
+  });
+});
+
+
+
+Given('an employee submits a claim in a currency different from the organization\'s reporting currency', async ({ financeScenario }) => {
+  await financeScenario.setUpEmployee();
+  await financeScenario.submitExpense(financeScenario.foreignExpense);
+});
+
+When('the employee reviews the claim details', async ({ financeScenario }) => {
+  await financeScenario.reviewExpenseDetails();
+});
+
+Then('the employee can see the original amount, currency, transaction date, plus any confirmed conversion basis', async ({ financeScenario }) => {
+  expect(financeScenario.reviewedClaim).toMatchObject({
+    ok: true,
+    value: {
+      amount: financeScenario.foreignExpense.amount,
+      currency: financeScenario.foreignExpense.currency,
+      transactionDate: financeScenario.foreignExpense.transactionDate,
+      conversionBasis: null,
+    },
+  });
+});

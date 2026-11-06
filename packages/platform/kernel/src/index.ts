@@ -6,7 +6,7 @@ export const err = <E extends WyattError>(error: E): Result<never, E> => ({ ok: 
 export type Brand<T, Name extends string> = T & { readonly __brand: Name };
 export type OrganizationId = Brand<string, 'OrganizationId'>;
 export type PrincipalId = Brand<string, 'PrincipalId'>;
-export interface Principal { readonly id: PrincipalId; readonly kind: 'user' | 'client'; readonly permissions: readonly string[] }
+export interface Principal { readonly id: PrincipalId; readonly kind: 'user' | 'client'; readonly permissions: readonly string[]; readonly verifiedContactEmail?: string }
 export interface ExecutionContext { readonly organizationId: OrganizationId; readonly principal: Principal; readonly now: Date }
 export type EffectiveDate = Brand<string, 'EffectiveDate'>;
 export interface EffectiveDated<T> { readonly value: T; readonly effectiveFrom: EffectiveDate; readonly effectiveTo?: EffectiveDate }

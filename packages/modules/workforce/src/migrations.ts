@@ -1,0 +1,60 @@
+import { readFileSync } from 'node:fs';
+
+export const workforceMigrations = [
+  {
+    version: '0001-workforce',
+    sql: readFileSync(new URL('../migrations/0001-workforce.sql', import.meta.url), 'utf8'),
+  },
+  {
+    version: '0002-workforce-employee-profiles',
+    sql: readFileSync(new URL('../migrations/0002-workforce-employee-profiles.sql', import.meta.url), 'utf8'),
+  },
+  {
+    version: '0003-workforce-contractor-review',
+    sql: readFileSync(new URL('../migrations/0003-workforce-contractor-review.sql', import.meta.url), 'utf8'),
+  },
+  {
+    version: '0004-workforce-employee-assignment-history',
+    sql: readFileSync(new URL('../migrations/0004-workforce-employee-assignment-history.sql', import.meta.url), 'utf8'),
+  },
+  {
+    version: '0005-workforce-employee-profile-corrections',
+    sql: readFileSync(new URL('../migrations/0005-workforce-employee-profile-corrections.sql', import.meta.url), 'utf8'),
+  },
+  {
+    version: '0006-workforce-retention-reviews',
+    sql: readFileSync(new URL('../migrations/0006-workforce-retention-reviews.sql', import.meta.url), 'utf8'),
+  },
+  {
+    version: '0007-workforce-profile-conflicts',
+    sql: readFileSync(new URL('../migrations/0007-workforce-profile-conflicts.sql', import.meta.url), 'utf8'),
+  },
+  {
+    version: '0008-workforce-future-assignments',
+    sql: readFileSync(new URL('../migrations/0008-workforce-future-assignments.sql', import.meta.url), 'utf8'),
+  },
+  {
+    version: '0009-workforce-future-assignment-manager-text',
+    sql: readFileSync(new URL('../migrations/0009-workforce-future-assignment-manager-text.sql', import.meta.url), 'utf8'),
+  },
+  {
+    version: '0010-workforce-employee-profile-account-links',
+    sql: readFileSync(new URL('../migrations/0010-workforce-employee-profile-account-links.sql', import.meta.url), 'utf8'),
+  },
+  {
+    version: '0011-workforce-employee-profile-correction-requests',
+    sql: readFileSync(new URL('../migrations/0011-workforce-employee-profile-correction-requests.sql', import.meta.url), 'utf8'),
+  },
+  {
+    version: '0012-workforce-employee-profile-correction-decisions',
+    sql: readFileSync(new URL('../migrations/0012-workforce-employee-profile-correction-decisions.sql', import.meta.url), 'utf8'),
+  },
+  {
+    version: '0013-workforce-employee-profile-status',
+    sql: readFileSync(new URL('../migrations/0013-workforce-employee-profile-status.sql', import.meta.url), 'utf8'),
+  },
+  {
+    version: '0014-workforce-employee-profile-correction-reasons',
+    sql: readFileSync(new URL('../migrations/0014-workforce-employee-profile-correction-reasons.sql', import.meta.url), 'utf8'),
+  },
+] as const;

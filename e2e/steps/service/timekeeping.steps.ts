@@ -1,0 +1,229 @@
+import { expect } from '@playwright/test';
+import { Given, When, Then } from '../../support/fixtures';
+
+Given('an employee is expected to record worked time', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.setUpEmployee();
+});
+
+When('the employee records a shift with start time, end time, any unpaid break', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.recordWorkedShift();
+});
+
+Then('the employee can review the entry, including its current status', async ({ timekeepingScenario }) => {
+  expect(timekeepingScenario.recordedShift).toMatchObject({
+    ok: true,
+    value: {
+      ...timekeepingScenario.shift,
+      status: 'submitted',
+    },
+  });
+});
+Given('an employee has submitted a time record with incorrect shift values', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.setUpEmployeeWithIncorrectShift();
+});
+
+When('the employee requests new start and end times and an unpaid break with a reason', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.requestWorkedShiftCorrection();
+});
+
+Then('the employee can see the proposed shift values and reason pending review while the submitted time record remains unchanged', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.reviewShiftCorrection();
+  expect(timekeepingScenario.reviewedCorrection).toMatchObject({
+    ok: true,
+    value: {
+      status: 'pending',
+      reason: timekeepingScenario.correctionReason,
+      submittedShift: {
+        ...timekeepingScenario.shift,
+        status: 'submitted',
+      },
+      proposedShift: timekeepingScenario.correctedShift,
+      decisionHistory: [
+        expect.objectContaining({
+          eventType: 'requested',
+          status: 'pending',
+          reason: timekeepingScenario.correctionReason,
+        }),
+      ],
+    },
+  });
+});
+
+Given('an employee has requested a correction to a submitted time record', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.setUpEmployeeWithPendingCorrection();
+});
+
+When('an authorized approver reviews the pending correction', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.reviewPendingCorrectionAsApprover();
+});
+
+Then('the approver can see the submitted shift, proposed values, employee reason, and request history', async ({ timekeepingScenario }) => {
+  expect(timekeepingScenario.reviewedCorrectionAsApprover).toMatchObject({
+    ok: true,
+    value: {
+      status: 'pending',
+      reason: timekeepingScenario.correctionReason,
+      submittedShift: {
+        ...timekeepingScenario.shift,
+        status: 'submitted',
+      },
+      proposedShift: timekeepingScenario.correctedShift,
+      decisionHistory: [
+        expect.objectContaining({
+          eventType: 'requested',
+          status: 'pending',
+          reason: timekeepingScenario.correctionReason,
+        }),
+      ],
+    },
+  });
+});
+
+When('an authorized approver approves the pending correction', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.approvePendingCorrectionAsApprover();
+});
+
+Then('the employee can see the approved replacement values and original shift in correction history', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.reviewApprovedCorrectionAsEmployee();
+  expect(timekeepingScenario.correctionApprovalResult).toMatchObject({ ok: true });
+  expect(timekeepingScenario.approvedCorrectionForEmployee).toMatchObject({
+    ok: true,
+    value: {
+      status: 'approved',
+      submittedShift: { ...timekeepingScenario.shift, status: 'submitted' },
+      proposedShift: timekeepingScenario.correctedShift,
+      decisionHistory: [
+        expect.objectContaining({ eventType: 'requested', status: 'pending', reason: timekeepingScenario.correctionReason }),
+        expect.objectContaining({ eventType: 'approved', status: 'approved' }),
+      ],
+    },
+  });
+});
+
+When('an authorized approver declines the pending correction with a reason', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.declinePendingCorrectionAsApprover();
+});
+
+Then('the employee can see the declined status and reviewer reason in history while the submitted shift remains unchanged', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.reviewDeclinedCorrectionAsEmployee();
+  expect(timekeepingScenario.correctionDeclineResult).toMatchObject({ ok: true });
+  expect(timekeepingScenario.reviewedCorrection).toMatchObject({
+    ok: true,
+    value: {
+      status: 'declined',
+      reason: timekeepingScenario.correctionReason,
+      submittedShift: { ...timekeepingScenario.shift, status: 'submitted' },
+      proposedShift: timekeepingScenario.correctedShift,
+      decisionHistory: [
+        expect.objectContaining({
+          eventType: 'requested',
+          status: 'pending',
+          reason: timekeepingScenario.correctionReason,
+        }),
+        expect.objectContaining({
+          eventType: 'declined',
+          status: 'declined',
+          reason: timekeepingScenario.correctionDeclineReason,
+        }),
+      ],
+    },
+  });
+});
+
+Given('an employee has an assigned schedule', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.setUpEmployeeWithAssignedSchedule();
+});
+
+When('the employee reviews the schedule for a date range', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.reviewSchedule();
+});
+
+Then('the employee can see assigned shifts with their effective dates', async ({ timekeepingScenario }) => {
+  expect(timekeepingScenario.reviewedSchedule).toMatchObject({
+    ok: true,
+    value: {
+      shifts: [{
+        ...timekeepingScenario.assignedShift,
+      }],
+    },
+  });
+});
+Given('an administrator is reviewing a published shift with no completed time record', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.setUpAdministratorWithMissingClockOut();
+});
+
+When('the administrator records the missing clock-out issue with an explanation and selects correction as the next action', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.documentMissingClockOutForCorrection();
+});
+
+Then('the issue note identifies the worker and shift, preserves the explanation and selected action, and leaves the published shift unchanged', async ({ timekeepingScenario }) => {
+  expect(timekeepingScenario.expectedExceptionShiftId).toEqual(expect.any(String));
+  expect(timekeepingScenario.expectedExceptionEmployeePrincipalId).toEqual(expect.any(String));
+  expect(timekeepingScenario.documentedTimeRecordException).toMatchObject({
+    ok: true,
+    value: {
+      scheduleShiftId: timekeepingScenario.expectedExceptionShiftId,
+      employeePrincipalId: timekeepingScenario.expectedExceptionEmployeePrincipalId,
+      issue: 'missing_clock_out',
+      description: timekeepingScenario.exceptionDescription,
+      nextAction: 'correction',
+    },
+  });
+  await expect(timekeepingScenario.isPublishedShiftUnchanged()).resolves.toBe(true);
+});
+Given('an administrator is reviewing two time records they have identified as a duplicate-punch pair', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.setUpAdministratorWithDuplicatePunchPair();
+});
+
+When('the administrator records a duplicate-punch note for both records with an explanation and selects review as the next action', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.documentDuplicatePunchPairForReview();
+});
+
+Then('the note identifies both records and their worker, preserves the explanation and selected action, and leaves both submitted records unchanged', async ({ timekeepingScenario }) => {
+  expect(timekeepingScenario.expectedDuplicatePunchRecordIds).toHaveLength(2);
+  expect(timekeepingScenario.documentedTimeRecordException).toMatchObject({
+    ok: true,
+    value: {
+      issue: 'duplicate_punch',
+      workedShiftIds: timekeepingScenario.expectedDuplicatePunchRecordIds,
+      employeePrincipalId: timekeepingScenario.expectedExceptionEmployeePrincipalId,
+      description: timekeepingScenario.duplicatePunchDescription,
+      nextAction: 'review',
+    },
+  });
+  await expect(timekeepingScenario.areDuplicatePunchRecordsUnchanged()).resolves.toBe(true);
+});
+Given(/^an administrator is reviewing a (.+) case$/, async ({ timekeepingScenario }, exception: string) => {
+  await timekeepingScenario.setUpAdministratorForException(exception);
+});
+
+When(/^the administrator records the exception note with an explanation and selects (.+) as the next action$/, async ({ timekeepingScenario }, action: string) => {
+  await timekeepingScenario.documentExceptionCase(action);
+});
+
+Then('the note identifies the affected worker and relevant records, preserves the explanation and selected action, and leaves source records unchanged', async ({ timekeepingScenario }) => {
+  expect(timekeepingScenario.documentedExceptionCase).toMatchObject({
+    ok: true,
+    value: {
+      issue: timekeepingScenario.expectedExceptionIssue,
+      employeePrincipalId: timekeepingScenario.expectedExceptionEmployeePrincipalId,
+      description: timekeepingScenario.exceptionCaseDescription,
+      nextAction: timekeepingScenario.expectedExceptionAction,
+    },
+  });
+  if (timekeepingScenario.expectedExceptionIssue === 'late_submitted_hours') {
+    expect(timekeepingScenario.documentedExceptionCase).toMatchObject({
+      value: { workedShiftId: timekeepingScenario.expectedWorkedShiftId },
+    });
+  } else {
+    expect(timekeepingScenario.documentedExceptionCase).toMatchObject({
+      value: { scheduleShiftId: timekeepingScenario.expectedExceptionShiftId },
+    });
+  }
+  if (timekeepingScenario.expectedExceptionIssue === 'shift_differs_from_schedule') {
+    expect(timekeepingScenario.documentedExceptionCase).toMatchObject({
+      value: { workedShiftId: timekeepingScenario.expectedWorkedShiftId },
+    });
+  }
+  await expect(timekeepingScenario.isExceptionCaseSourceUnchanged()).resolves.toBe(true);
+});

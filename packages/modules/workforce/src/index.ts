@@ -1,0 +1,476 @@
+import { err, type ExecutionContext, type Result } from '@wyatt/kernel';
+import type { DatabaseTransaction } from '@wyatt/db';
+import { establishOrganizationStructure as establish, listOrganizationStructure as list } from './application/establish-organization-structure.ts';
+import { createEmployeeProfile as createProfile } from './application/create-employee-profile.ts';
+import { PostgresOrganizationStructureRepository } from './infrastructure/postgres-organization-structure-repository.ts';
+import { PostgresEmployeeProfileRepository } from './infrastructure/postgres-employee-profile-repository.ts';
+import {
+  createContractorProfile as createContractor,
+  listPendingContractorClassificationReviews as listPendingContractorReviews,
+} from './application/create-contractor-profile.ts';
+import { PostgresContractorProfileRepository } from './infrastructure/postgres-contractor-profile-repository.ts';
+import { getEmployeeProfile as getProfile } from './application/get-employee-profile.ts';
+import {
+  listEmployeeProfileAssignmentHistory as listAssignmentHistory,
+  updateEmployeeProfileAssignment as updateAssignment,
+} from './application/employee-assignment.ts';
+import {
+  correctEmployeeProfile as correctProfile,
+  listEmployeeProfileCorrectionHistory as listCorrectionHistory,
+} from './application/employee-correction.ts';
+import { reviewEmployeeRecordRetention as reviewRetention } from './application/employee-retention-review.ts';
+import {
+  getEmployeeProfileConflict as getProfileConflict,
+  submitEmployeeProfileConflict as submitProfileConflict,
+} from './application/employee-profile-conflict.ts';
+import {
+  listFutureEmployeeAssignments as listFutureAssignments,
+  scheduleFutureEmployeeAssignment as scheduleFutureAssignment,
+} from './application/future-employee-assignment.ts';
+import { linkEmployeeProfileAccount as linkProfileAccount } from './application/link-employee-profile-account.ts';
+import { PostgresEmployeeProfileAccountRepository } from './infrastructure/postgres-employee-profile-account-repository.ts';
+import { getOwnEmployeeProfile as getOwnProfile } from './application/get-own-employee-profile.ts';
+import {
+  applyWorkflowEmployeeProfileCorrectionDecision as applyWorkflowCorrectionDecision,
+  decideEmployeeProfileCorrectionRequest as decideCorrectionRequest,
+  getOwnEmployeeProfileCorrectionRequest as getOwnCorrectionRequest,
+  listPendingEmployeeProfileCorrectionRequests as listPendingCorrectionRequests,
+  submitEmployeeProfileCorrectionRequest as submitCorrectionRequest,
+  type ApplyWorkflowEmployeeProfileCorrectionDecisionInput,
+  type DecideEmployeeProfileCorrectionRequestInput,
+  type EmployeeProfileCorrectionField,
+  type EmployeeProfileCorrectionRequestOutcome,
+  type SubmitEmployeeProfileCorrectionRequestInput,
+} from './application/employee-profile-correction-request.ts';
+import {
+  listEmployeeProfileStatusHistory as listProfileStatusHistory,
+  recordEmployeeProfileStatusChange as recordProfileStatusChange,
+  type EmployeeProfileStatusChangeInput,
+} from './application/employee-profile-status-change.ts';
+import { PostgresEmployeeProfileStatusRepository } from './infrastructure/postgres-employee-profile-status-repository.ts';
+export type {
+  EmployeeProfileStatus,
+  EmployeeProfileStatusTransition,
+} from './domain/employee-profile-status.ts';
+export type {
+  EmployeeProfileStatusChange,
+  EmployeeProfileStatusChangeInput,
+} from './application/employee-profile-status-change.ts';
+export type { EmployeeSelfProfile } from './application/get-own-employee-profile.ts';
+export type { EmployeeProfileAccountLink, LinkEmployeeProfileAccountInput } from './application/link-employee-profile-account.ts';
+export type {
+  ApplyWorkflowEmployeeProfileCorrectionDecisionInput,
+  DecideEmployeeProfileCorrectionRequestInput,
+  EmployeeProfileCorrectionDecision,
+  EmployeeProfileCorrectionField,
+  EmployeeProfileCorrectionRequestOutcome,
+  EmployeeProfileCorrectionRequestReview,
+  EmployeeProfileCorrectionRequestSubmission,
+  SubmitEmployeeProfileCorrectionRequestInput,
+} from './application/employee-profile-correction-request.ts';
+export { APPLY_WORKFLOW_PROFILE_CORRECTION_PERMISSION } from './application/employee-profile-correction-request.ts';
+
+
+export interface OrganizationUnit {
+  readonly id: string;
+  readonly name: string;
+  readonly updateOwnerName: string;
+}
+
+export interface WorkforcePosition {
+  readonly id: string;
+  readonly organizationUnitId: string;
+  readonly name: string;
+  readonly updateOwnerName: string;
+}
+
+export interface OrganizationStructure {
+  readonly organizationUnit: OrganizationUnit;
+  readonly position: WorkforcePosition;
+}
+
+export interface OrganizationStructureCollection {
+  readonly organizationUnits: readonly OrganizationUnit[];
+  readonly positions: readonly WorkforcePosition[];
+}
+
+export interface EstablishOrganizationStructureInput {
+  readonly organizationUnit: { readonly name: string; readonly updateOwnerName: string };
+  readonly position: { readonly name: string; readonly updateOwnerName: string };
+}
+export interface CreateEmployeeProfileInput {
+  readonly personId: string;
+  readonly role: string;
+  readonly managerId: string;
+  readonly workLocation?: string;
+  readonly engagementCategory: string;
+  readonly occupation: string;
+  readonly jobTitle: string;
+}
+
+export interface EmployeeProfile extends CreateEmployeeProfileInput {
+  readonly id: string;
+  readonly organizationId: string;
+}
+
+export interface GetEmployeeProfileInput {
+  readonly profileId: string;
+}
+
+export interface UpdateEmployeeProfileAssignmentInput {
+  readonly profileId: string;
+  readonly managerId: string;
+  readonly workLocation: string;
+}
+
+export interface EmployeeProfileAssignmentHistory {
+  readonly id: string;
+  readonly profileId: string;
+  readonly previousManagerId: string;
+  readonly previousWorkLocation?: string;
+  readonly recordedAt: Date;
+}
+
+export interface CorrectEmployeeProfileInput {
+  readonly profileId: string;
+  readonly decisionDate: string;
+  readonly correctedProfile: CreateEmployeeProfileInput;
+}
+
+export interface EmployeeProfileCorrectionRecord {
+  readonly id: string;
+  readonly profileId: string;
+  readonly decisionDate: string;
+  readonly previousProfile: EmployeeProfile;
+  readonly correctedProfile: EmployeeProfile;
+  readonly recordedAt: Date;
+}
+export interface EmployeeRetentionReviewInput {
+  readonly profileId: string;
+  readonly reviewDate: string;
+  readonly retentionBasis: string;
+  readonly reviewOutcome: string;
+}
+
+export interface EmployeeRetentionReviewRecord extends EmployeeRetentionReviewInput {
+  readonly id: string;
+  readonly recordedAt: Date;
+}
+export interface EmployeeProfileConflictValues {
+  readonly managerId: string;
+  readonly workLocation: string;
+}
+
+export interface SubmitEmployeeProfileConflictInput {
+  readonly profileId: string;
+  readonly existingValues: EmployeeProfileConflictValues;
+  readonly existingSource: string;
+  readonly proposedValues: EmployeeProfileConflictValues;
+  readonly proposedSource: string;
+}
+
+export interface EmployeeProfileConflict extends SubmitEmployeeProfileConflictInput {
+  readonly id: string;
+  readonly recordedAt: Date;
+}
+
+
+export interface ScheduleFutureEmployeeAssignmentInput {
+  readonly profileId: string;
+  readonly effectiveDate: string;
+  readonly managerId: string;
+  readonly workLocation: string;
+}
+
+export interface FutureEmployeeAssignment extends ScheduleFutureEmployeeAssignmentInput {
+  readonly id: string;
+  readonly recordedAt: Date;
+}
+export interface CreateContractorProfileInput {
+  readonly personId: string;
+  readonly workDetails: string;
+  readonly occupation: string;
+}
+
+export interface ContractorProfile extends CreateContractorProfileInput {
+  readonly id: string;
+  readonly organizationId: string;
+  readonly engagementCategory: 'contractor';
+  readonly legalClassification: null;
+  readonly classificationReviewStatus: 'pending';
+}
+
+export interface ContractorClassificationReview {
+  readonly id: string;
+  readonly profileId: string;
+  readonly status: 'pending';
+}
+
+export interface WorkforceUnitOfWork {
+  readonly transaction: unknown;
+  readonly context: ExecutionContext;
+  readonly approvalGate?: (input: unknown) => Promise<unknown>;
+  readonly outbox?: (event: unknown) => Promise<void>;
+  readonly workflowApprovalRequest?: (input: { readonly action: string; readonly subjectId: string }) => Promise<void>;
+}
+
+export interface WorkforceModule {
+  readonly operations: Readonly<Record<string, (ctx: ExecutionContext, input: unknown, uow: WorkforceUnitOfWork) => Promise<Result<unknown>>>>;
+}
+
+
+export function createWorkforceModule(): WorkforceModule {
+  return {
+    operations: {
+      establishOrganizationStructure: async (context, input, uow) => {
+        if (!isEstablishOrganizationStructureInput(input)) return err({ code: 'invalid_input' });
+        return establish(context, input, new PostgresOrganizationStructureRepository(uow.transaction as DatabaseTransaction));
+      },
+      listOrganizationStructure: async (context, _input, uow) =>
+        list(context, new PostgresOrganizationStructureRepository(uow.transaction as DatabaseTransaction)),
+      createEmployeeProfile: async (context, input, uow) => {
+        if (!isCreateEmployeeProfileInput(input)) return err({ code: 'invalid_input' });
+        return createProfile(context, input, new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction));
+      },
+      getEmployeeProfile: async (context, input, uow) => {
+        if (!isGetEmployeeProfileInput(input)) return err({ code: 'invalid_input' });
+        return getProfile(context, input.profileId, new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction));
+      },
+      updateEmployeeProfileAssignment: async (context, input, uow) => {
+        if (!isUpdateEmployeeProfileAssignmentInput(input)) return err({ code: 'invalid_input' });
+        return updateAssignment(context, input, new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction));
+      },
+      listEmployeeProfileAssignmentHistory: async (context, input, uow) => {
+        if (!isGetEmployeeProfileInput(input)) return err({ code: 'invalid_input' });
+        return listAssignmentHistory(context, input.profileId, new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction));
+      },
+      correctEmployeeProfile: async (context, input, uow) => {
+        if (!isCorrectEmployeeProfileInput(input)) return err({ code: 'invalid_input' });
+        return correctProfile(context, input, new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction));
+      },
+      listEmployeeProfileCorrectionHistory: async (context, input, uow) => {
+        if (!isGetEmployeeProfileInput(input)) return err({ code: 'invalid_input' });
+        return listCorrectionHistory(context, input.profileId, new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction));
+      },
+      reviewEmployeeRecordRetention: async (context, input, uow) => {
+        if (!isEmployeeRetentionReviewInput(input)) return err({ code: 'invalid_input' });
+        return reviewRetention(context, input, new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction));
+      },
+      submitEmployeeProfileConflict: async (context, input, uow) => {
+        if (!isSubmitEmployeeProfileConflictInput(input)) return err({ code: 'invalid_input' });
+        return submitProfileConflict(context, input, new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction));
+      },
+      getEmployeeProfileConflict: async (context, input, uow) => {
+        if (!isGetEmployeeProfileConflictInput(input)) return err({ code: 'invalid_input' });
+        return getProfileConflict(context, input.conflictId, new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction));
+      },
+      scheduleFutureEmployeeAssignment: async (context, input, uow) => {
+        if (!isScheduleFutureEmployeeAssignmentInput(input)) return err({ code: 'invalid_input' });
+        return scheduleFutureAssignment(context, input, new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction));
+      },
+      listFutureEmployeeAssignments: async (context, input, uow) => {
+        if (!isGetEmployeeProfileInput(input)) return err({ code: 'invalid_input' });
+        return listFutureAssignments(context, input.profileId, new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction));
+      },
+      recordEmployeeProfileStatusChange: async (context, input, uow) => {
+        if (!isEmployeeProfileStatusChangeInput(input)) return err({ code: 'invalid_input' });
+        return recordProfileStatusChange(
+          context,
+          input,
+          new PostgresEmployeeProfileStatusRepository(uow.transaction as DatabaseTransaction),
+        );
+      },
+      listEmployeeProfileStatusHistory: async (context, input, uow) => {
+        if (!isGetEmployeeProfileInput(input)) return err({ code: 'invalid_input' });
+        return listProfileStatusHistory(
+          context,
+          input.profileId,
+          new PostgresEmployeeProfileStatusRepository(uow.transaction as DatabaseTransaction),
+        );
+      },
+      linkEmployeeProfileAccount: async (context, input, uow) =>
+        linkProfileAccount(context, input, new PostgresEmployeeProfileAccountRepository(uow.transaction as DatabaseTransaction)),
+      getOwnEmployeeProfile: async (context, _input, uow) =>
+        getOwnProfile(context, new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction)),
+      submitEmployeeProfileCorrectionRequest: async (context, input, uow) => {
+        if (!isSubmitEmployeeProfileCorrectionRequestInput(input)) return err({ code: 'invalid_input' });
+        const repository = new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction);
+        return submitCorrectionRequest(context, input, repository, repository, uow.workflowApprovalRequest);
+      },
+      listPendingEmployeeProfileCorrectionRequests: async (context, input, uow) => {
+        if (!isGetEmployeeProfileInput(input)) return err({ code: 'invalid_input' });
+        return listPendingCorrectionRequests(
+          context,
+          input.profileId,
+          new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction),
+        );
+      },
+      decideEmployeeProfileCorrectionRequest: async (context, input, uow) => {
+        if (!isDecideEmployeeProfileCorrectionRequestInput(input)) return err({ code: 'invalid_input' });
+        return decideCorrectionRequest(
+          context,
+          input,
+          new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction),
+        );
+      },
+      applyWorkflowEmployeeProfileCorrectionDecision: async (context, input, uow) =>
+        applyWorkflowCorrectionDecision(
+          context,
+          input,
+          new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction),
+        ),
+      getOwnEmployeeProfileCorrectionRequest: async (context, input, uow) => {
+        if (!isGetEmployeeProfileCorrectionRequestInput(input)) return err({ code: 'invalid_input' });
+        const repository = new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction);
+        return getOwnCorrectionRequest(context, input.requestId, repository, repository);
+      },
+      createContractorProfile: async (context, input, uow) => {
+        if (!isCreateContractorProfileInput(input)) return err({ code: 'invalid_input' });
+        return createContractor(context, input, new PostgresContractorProfileRepository(uow.transaction as DatabaseTransaction));
+      },
+      listPendingContractorClassificationReviews: async (context, _input, uow) =>
+        listPendingContractorReviews(context, new PostgresContractorProfileRepository(uow.transaction as DatabaseTransaction)),
+    },
+  };
+}
+
+function isEstablishOrganizationStructureInput(value: unknown): value is EstablishOrganizationStructureInput {
+  if (typeof value !== 'object' || value === null || Array.isArray(value) || !('organizationUnit' in value) || !('position' in value)) return false;
+  const organizationUnit = value.organizationUnit;
+  const position = value.position;
+  if (typeof organizationUnit !== 'object' || organizationUnit === null || Array.isArray(organizationUnit) || !('name' in organizationUnit) || !('updateOwnerName' in organizationUnit)) return false;
+  if (typeof position !== 'object' || position === null || Array.isArray(position) || !('name' in position) || !('updateOwnerName' in position)) return false;
+  return typeof organizationUnit.name === 'string' && typeof organizationUnit.updateOwnerName === 'string'
+    && typeof position.name === 'string' && typeof position.updateOwnerName === 'string';
+}
+function isCreateEmployeeProfileInput(value: unknown): value is CreateEmployeeProfileInput {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return typeof input.personId === 'string'
+    && typeof input.role === 'string'
+    && typeof input.managerId === 'string'
+    && (input.workLocation === undefined || typeof input.workLocation === 'string')
+    && typeof input.engagementCategory === 'string'
+    && typeof input.occupation === 'string'
+    && typeof input.jobTitle === 'string';
+}
+
+function isCreateContractorProfileInput(value: unknown): value is CreateContractorProfileInput {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return typeof input.personId === 'string'
+    && typeof input.workDetails === 'string'
+    && typeof input.occupation === 'string';
+}
+
+function isGetEmployeeProfileInput(value: unknown): value is GetEmployeeProfileInput {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    && 'profileId' in value && typeof value.profileId === 'string';
+}
+
+function isEmployeeProfileStatusChangeInput(value: unknown): value is EmployeeProfileStatusChangeInput {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const candidate = value as Record<string, unknown>;
+  return typeof candidate.profileId === 'string'
+    && candidate.profileId.trim().length > 0
+    && candidate.status === 'ended'
+    && typeof candidate.effectiveDate === 'string';
+}
+
+function isUpdateEmployeeProfileAssignmentInput(value: unknown): value is UpdateEmployeeProfileAssignmentInput {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return typeof input.profileId === 'string'
+    && typeof input.managerId === 'string'
+    && typeof input.workLocation === 'string';
+}
+
+function isCorrectEmployeeProfileInput(value: unknown): value is CorrectEmployeeProfileInput {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return typeof input.profileId === 'string'
+    && typeof input.decisionDate === 'string'
+    && isDateOnly(input.decisionDate)
+    && isCreateEmployeeProfileInput(input.correctedProfile);
+}
+
+function isSubmitEmployeeProfileCorrectionRequestInput(
+  value: unknown,
+): value is SubmitEmployeeProfileCorrectionRequestInput {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return isEmployeeProfileCorrectionField(input.field) && typeof input.proposedValue === 'string';
+}
+
+function isEmployeeProfileCorrectionField(value: unknown): value is EmployeeProfileCorrectionField {
+  return value === 'role'
+    || value === 'workLocation'
+    || value === 'engagementCategory'
+    || value === 'occupation'
+    || value === 'jobTitle';
+}
+function isDecideEmployeeProfileCorrectionRequestInput(
+  value: unknown,
+): value is DecideEmployeeProfileCorrectionRequestInput {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return typeof input.requestId === 'string'
+    && input.requestId.trim().length > 0
+    && (input.outcome === 'corrected' || input.outcome === 'declined')
+    && typeof input.reason === 'string'
+    && input.reason.trim().length > 0;
+}
+
+function isGetEmployeeProfileCorrectionRequestInput(value: unknown): value is { readonly requestId: string } {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    && 'requestId' in value && typeof value.requestId === 'string' && value.requestId.trim().length > 0;
+}
+function isEmployeeRetentionReviewInput(value: unknown): value is EmployeeRetentionReviewInput {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return typeof input.profileId === 'string'
+    && typeof input.reviewDate === 'string'
+    && isDateOnly(input.reviewDate)
+    && typeof input.retentionBasis === 'string'
+    && input.retentionBasis.trim().length > 0
+    && typeof input.reviewOutcome === 'string'
+    && input.reviewOutcome.trim().length > 0;
+}
+function isSubmitEmployeeProfileConflictInput(value: unknown): value is SubmitEmployeeProfileConflictInput {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return typeof input.profileId === 'string'
+    && isEmployeeProfileConflictValues(input.existingValues)
+    && typeof input.existingSource === 'string'
+    && input.existingSource.trim().length > 0
+    && isEmployeeProfileConflictValues(input.proposedValues)
+    && typeof input.proposedSource === 'string'
+    && input.proposedSource.trim().length > 0;
+}
+
+function isEmployeeProfileConflictValues(value: unknown): value is EmployeeProfileConflictValues {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const values = value as Record<string, unknown>;
+  return typeof values.managerId === 'string' && typeof values.workLocation === 'string';
+}
+
+function isGetEmployeeProfileConflictInput(value: unknown): value is { readonly conflictId: string } {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    && 'conflictId' in value && typeof value.conflictId === 'string';
+}
+function isScheduleFutureEmployeeAssignmentInput(value: unknown): value is ScheduleFutureEmployeeAssignmentInput {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return typeof input.profileId === 'string'
+    && typeof input.effectiveDate === 'string'
+    && isDateOnly(input.effectiveDate)
+    && typeof input.managerId === 'string'
+    && typeof input.workLocation === 'string'
+    && input.workLocation.trim().length > 0;
+}
+
+function isDateOnly(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+}

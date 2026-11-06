@@ -1,7 +1,7 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-/node_modules
+node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -15,6 +15,8 @@
 
 # next.js
 /.next/
+apps/web/.next/
+apps/web/.next-*/
 /out/
 
 # production
@@ -64,3 +66,6 @@ next-env.d.ts
 
 # api contract build output
 /packages/api-contract/dist/
+.tmp/
+.playwright-mcp/
+.pnpm/

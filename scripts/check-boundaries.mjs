@@ -4,7 +4,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const result = spawnSync('pnpm', ['exec', 'depcruise', '--config', 'tooling/dependency-cruiser.cjs', '--output-type', 'json', 'apps', 'packages'], { encoding: 'utf8', cwd: root });
+const result = spawnSync('pnpm', ['exec', 'depcruise', '--config', 'tooling/dependency-cruiser.cjs', '--output-type', 'json', 'apps', 'packages'], { encoding: 'utf8', cwd: root, maxBuffer: 32 * 1024 * 1024 });
+if (result.error) {
+  console.error(`Dependency cruiser failed: ${result.error.message}`);
+  process.exit(1);
+}
 if (result.status !== 0) {
   process.stderr.write(result.stderr);
   process.exit(result.status ?? 1);

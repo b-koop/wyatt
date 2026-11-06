@@ -4,7 +4,7 @@ Feature: Administrator scheduling, attendance, pay preparation
 
   # Capability taxonomy only; it does not establish a product workflow. [APQC Cross-Industry PCF](https://www.apqc.org/resource-library/resource-listing/apqc-process-classification-framework-pcf-cross-industry-pdf-13)
   @important
-  @actor_people_ops @process_workforce_planning @operation_create @platform_generic @coverage_suggested
+  @actor_people_ops @process_workforce_planning @operation_create @platform_generic @coverage_suggested @id-timekeeping-003 @accepted
   Scenario: Publish an approved schedule
     Given a schedule has been reviewed for its effective dates, including assigned workers
     When an administrator publishes the schedule
@@ -26,6 +26,27 @@ Feature: Administrator scheduling, attendance, pay preparation
     Then the employee can see whether the record was approved or returned for correction
     # Federal recordkeeping rules do not require this approval workflow. [U.S. DOL Fact Sheet 21](https://www.dol.gov/agencies/whd/fact-sheets/21-flsa-recordkeeping)
 
+  @actor_approver @process_approval @process_timekeeping @operation_review @platform_generic @coverage_partial @id-timekeeping-005 @accepted
+  Scenario: Review a pending time correction
+    Given an employee has requested a correction to a submitted time record
+    When an authorized approver reviews the pending correction
+    Then the approver can see the submitted shift, proposed values, employee reason, and request history
+    # Review exposes the request; approval and decline are separate decisions.
+
+  @actor_approver @process_approval @process_timekeeping @operation_approve @platform_generic @coverage_partial @id-timekeeping-006 @accepted
+  Scenario: Approve a pending time correction
+    Given an employee has requested a correction to a submitted time record
+    When an authorized approver approves the pending correction
+    Then the employee can see the approved replacement values and original shift in correction history
+    # Approval records the correction decision; payroll processing remains separate.
+
+  @actor_approver @process_approval @process_timekeeping @operation_reject @platform_generic @coverage_partial @id-timekeeping-007 @accepted
+  Scenario: Decline a pending time correction
+    Given an employee has requested a correction to a submitted time record
+    When an authorized approver declines the pending correction with a reason
+    Then the employee can see the declined status and reviewer reason in history while the submitted shift remains unchanged
+    # Decline records the supplied decision; no appeal or downstream payroll policy is inferred.
+
   # This generic correction proposal is not a legal requirement. [U.S. DOL Fact Sheet 21](https://www.dol.gov/agencies/whd/fact-sheets/21-flsa-recordkeeping)
   @actor_approver @process_approval @process_timekeeping @operation_reject @platform_generic @coverage_suggested
   Scenario: Decline an incorrect time record
@@ -42,20 +63,30 @@ Feature: Administrator scheduling, attendance, pay preparation
     Then the administrator can identify the pending item, including its configured reassignment or escalation route
     # A replacement approver, escalation deadline, authorization remain unknown; confirm them for each organization.
 
-  @actor_people_ops @process_timekeeping @operation_reconcile @platform_generic @coverage_suggested
-  Scenario Outline: Review a time-record exception
-    Given an administrator is reviewing attendance records
-    When the administrator identifies a <exception>
-    Then the administrator can document the issue, then determine a correction or review action
+  @actor_people_ops @process_timekeeping @operation_reconcile @platform_generic @coverage_suggested @id-timekeeping-008 @accepted
+  Scenario: Document a missing clock-out issue with a correction action
+    Given an administrator is reviewing a published shift with no completed time record
+    When the administrator records the missing clock-out issue with an explanation and selects correction as the next action
+    Then the issue note identifies the worker and shift, preserves the explanation and selected action, and leaves the published shift unchanged
+
+  @actor_people_ops @process_timekeeping @operation_reconcile @platform_generic @coverage_suggested @id-timekeeping-009 @accepted
+  Scenario: Document a manually identified duplicate-punch pair for review
+    Given an administrator is reviewing two time records they have identified as a duplicate-punch pair
+    When the administrator records a duplicate-punch note for both records with an explanation and selects review as the next action
+    Then the note identifies both records and their worker, preserves the explanation and selected action, and leaves both submitted records unchanged
+
+  @actor_people_ops @process_timekeeping @operation_reconcile @platform_generic @coverage_suggested @id-timekeeping-010 @accepted
+  Scenario Outline: Document a time-record exception note without changing source records
+    Given an administrator is reviewing a <exception> case
+    When the administrator records the exception note with an explanation and selects <action> as the next action
+    Then the note identifies the affected worker and relevant records, preserves the explanation and selected action, and leaves source records unchanged
     # Accurate records matter for covered U.S. FLSA workers; law does not prescribe exception handling. [U.S. DOL Fact Sheet 21](https://www.dol.gov/agencies/whd/fact-sheets/21-flsa-recordkeeping)
 
     Examples:
-      | exception                  |
-      | missing clock-out          |
-      | duplicate punch            |
-      | late submitted hours       |
-      | shift differs from schedule|
-      | missing time record        |
+      | exception                   | action     |
+      | late submitted hours        | correction |
+      | shift differs from schedule | review     |
+      | missing time record         | correction |
 
   @actor_approver @process_approval @process_leave @operation_approve @platform_generic @coverage_suggested
   Scenario: Decide a leave request

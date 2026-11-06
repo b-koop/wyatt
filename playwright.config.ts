@@ -11,12 +11,12 @@ const checkpointOutputDir = process.env.WYATT_BDD_CHECKPOINT_OUTPUT;
 const CI = !!process.env.CI;
 
 // UI features use browser steps; domain scenarios are in-process service specs.
-const steps = ["e2e/support/**/*.ts", "e2e/steps/**/*.ts"];
+const steps = ["e2e/support/**/*.ts", "e2e/steps/ui/**/*.ts"];
 
 const serviceOnly = process.argv.includes("--project=service") || (process.argv.includes("--project") && process.argv.includes("service"));
 export default defineConfig({
   fullyParallel: true,
-  forbidOnly: CI,
+  forbidOnly: true,
   retries: CI ? 2 : 0,
   workers: CI ? 2 : undefined,
   reporter: [
@@ -37,6 +37,7 @@ export default defineConfig({
         ...(checkpointOutputDir ? { outputDir: path.join(checkpointOutputDir, "ui") } : {}),
         steps,
         ...(checkpointFeature ? { missingSteps: "fail-on-gen" as const } : {}),
+        tags: "not @superseded",
       }),
       use: { ...devices["Desktop Chrome"] },
     },
@@ -47,13 +48,14 @@ export default defineConfig({
         name: "service",
         features: serviceFeatures,
         ...(checkpointOutputDir ? { outputDir: path.join(checkpointOutputDir, "service") } : {}),
-        steps,
+        steps: ["e2e/support/**/*.ts", "e2e/steps/service/**/*.ts"],
         missingSteps: checkpointFeature ? "fail-on-gen" : "skip-scenario",
+        tags: "not @superseded",
       }),
       use: {},
     },
   ],
-  webServer: serviceOnly || process.env.BASE_URL
+  webServer: serviceOnly || (process.env.BASE_URL && process.env.PLAYWRIGHT_START_WEB_SERVER !== "true")
     ? undefined
     : {
         command: CI ? "pnpm build && pnpm start" : "pnpm dev",

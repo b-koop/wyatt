@@ -1,0 +1,121 @@
+import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
+
+export interface RecordOwnLearningCompletionInput {
+  readonly learningReference: string;
+  readonly completionDate: string;
+}
+
+export interface LearningCompletion {
+  readonly id: string;
+  readonly organizationId: OrganizationId;
+  readonly learnerPrincipalId: PrincipalId;
+  readonly learningReference: string;
+  readonly status: 'completed';
+  readonly completionDate: string;
+  readonly recordedAt: Date;
+}
+
+export interface AssignDevelopmentLearningInput {
+  readonly workerPrincipalId: PrincipalId;
+  readonly learningReference: string;
+  readonly purpose: string;
+  readonly dueDate: string;
+}
+
+export interface LearningAssignment extends AssignDevelopmentLearningInput {
+  readonly id: string;
+  readonly organizationId: OrganizationId;
+  readonly assignedByPrincipalId: PrincipalId;
+  readonly assignedAt: Date;
+}
+
+export interface RecordOwnPerformanceObjectiveInput {
+  readonly objective: string;
+  readonly successMeasure: string;
+  readonly reviewDate: string;
+}
+
+export interface PerformanceObjective extends RecordOwnPerformanceObjectiveInput {
+  readonly id: string;
+  readonly organizationId: OrganizationId;
+  readonly workerPrincipalId: PrincipalId;
+  readonly recordedAt: Date;
+}
+
+export interface RecordOwnPerformanceReviewResponseInput {
+  readonly reviewReference: string;
+  readonly disputedStatement: string;
+  readonly response: string;
+}
+
+export interface PerformanceReviewResponse extends RecordOwnPerformanceReviewResponseInput {
+  readonly id: string;
+  readonly organizationId: OrganizationId;
+  readonly workerPrincipalId: PrincipalId;
+  readonly recordedAt: Date;
+}
+
+export interface ReportOwnLearningAccessBarrierInput {
+  readonly assignmentReference: string;
+  readonly accessBarrier: string;
+}
+
+export interface LearningAccessBarrierReport extends ReportOwnLearningAccessBarrierInput {
+  readonly id: string;
+  readonly organizationId: OrganizationId;
+  readonly workerPrincipalId: PrincipalId;
+  readonly status: 'unresolved';
+  readonly supportNeeded: true;
+  readonly recordedAt: Date;
+}
+
+export interface RecordPerformanceRecordCorrectionInput {
+  readonly recordReference: string;
+  readonly disputedStatement: string;
+  readonly correctedStatement: string;
+}
+
+export interface PerformanceRecordCorrectionHistoryEntry {
+  readonly previousStatement: string;
+  readonly correctedStatement: string;
+  readonly correctedByPrincipalId: PrincipalId;
+  readonly correctedAt: Date;
+}
+
+export interface PerformanceRecordCorrection {
+  readonly id: string;
+  readonly organizationId: OrganizationId;
+  readonly recordReference: string;
+  readonly currentStatement: string;
+  readonly correctionHistory: readonly PerformanceRecordCorrectionHistoryEntry[];
+}
+
+export interface CompletePerformanceReviewInput {
+  readonly workerPrincipalId: PrincipalId;
+  readonly objectiveReference: string;
+  readonly reviewReference: string;
+  readonly feedbackDate: string;
+  readonly evidence: string;
+  readonly outcome: string;
+  readonly agreedNextSteps: string;
+}
+
+export interface PerformanceReviewObjectiveContext {
+  readonly objective: string;
+  readonly successMeasure: string;
+  readonly reviewDate: string;
+}
+
+export interface PerformanceReviewWorkerComment {
+  readonly disputedStatement: string;
+  readonly response: string;
+}
+
+export interface PerformanceReview extends CompletePerformanceReviewInput {
+  readonly id: string;
+  readonly organizationId: OrganizationId;
+  readonly managerPrincipalId: PrincipalId;
+  readonly objective: PerformanceReviewObjectiveContext;
+  readonly workerComments: readonly PerformanceReviewWorkerComment[];
+  readonly recordedAt: Date;
+}

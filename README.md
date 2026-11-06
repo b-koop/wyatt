@@ -11,7 +11,7 @@ A white-label, multi-organization HR/ERP service. Organizations can change Wyatt
 Wyatt is an **isolated (modular) monolith**: one deployable service built from many small packages that can't reach into each other. Two rules shape everything:
 
 1. **Business logic never knows how it is shown.** Domain modules are plain TypeScript. They can't import React, Next.js or vanilla-extract, and they run without the web app: in tests, in the background worker, behind the API.
-2. **Modules only meet through published contracts.** A module exposes commands, queries and events through a small contracts package. Its tables, rules and internals stay private.
+2. **Modules only meet through published contracts.** A module exposes commands, queries and events through public package entries such as `@wyatt/<module>/contracts`. Its tables, rules and internals stay private.
 
 ### The layers
 
@@ -39,7 +39,7 @@ Wyatt is an **isolated (modular) monolith**: one deployable service built from m
                 └────────────────────────────────────────────┘
 ```
 
-Imports follow the dependency rules below: the service composes modules and platform adapters; the service wrapper owns each transaction/unit of work (UoW). Contracts are independent, dependency-free leaf packages.
+Imports follow the dependency rules below: the service composes modules and platform adapters; the service wrapper owns each transaction/unit of work (UoW). Public contracts are dependency-free module package entries.
 
 | Layer | What lives there | May import | Must not import |
 |---|---|---|---|
@@ -101,7 +101,7 @@ There are no cross-module database joins or foreign keys. Modules refer to each 
 
 | Module | Owns |
 |---|---|
-| `organization` | Organizations, settings, jurisdictions in use, approval policies, theme and terminology config |
+| `organization` | Workspace identity, generated host, primary operating jurisdiction, creator/initial-administrator relationship; settings, approval policies, theme and terminology config remain future slices |
 | `access` | Wyatt's own roles, grants and authority scopes (self, team, org unit), resolved into the request context |
 | `workflow` | Requests, routing, assignees, decisions: the approval gate |
 | `integrations` | Partners, data-sharing permissions, exchanges/transfers, webhooks (experimental; redesign pending) |
@@ -115,7 +115,8 @@ There are no cross-module database joins or foreign keys. Modules refer to each 
 |---|---|---|
 | `workforce` | **Person** and **Engagement**, worker profile, org units, positions, effective-dated changes and corrections, classification, work authorization evidence, work arrangements (global mobility) | `workforce-records`, `global-workforce` |
 | `recruiting` | Requisitions, candidates, selection, offers | `recruiting` |
-| `lifecycle` | Joiner and leaver processes: onboarding and offboarding plans, tasks, orientation; reacts to engagement and separation events | `onboarding`, offboarding scenarios across folders |
+| `onboarding` | U.S. contractor onboarding preparation and contracting-business identity; separate from workspace identity and worker-classification decisions | `onboarding/contractor.feature` |
+| `lifecycle` | General worker joiner/leaver plans, tasks, orientation and reactions to workforce events | `onboarding/employee.feature`, `onboarding/admin.feature`, offboarding scenarios across folders |
 | `agreements` | Agreement templates, agreements, signatures, amendments, renewals | `contracts` |
 | `time` | Schedules, time records, absence and leave | `time-and-attendance` |
 | `pay` | Compensation, pay runs, deductions applied, wage statements, tax documents | `pay-and-benefits` |
@@ -130,6 +131,12 @@ There are no cross-module database joins or foreign keys. Modules refer to each 
 | `analytics` | Read models only, never writes to other modules | `people-analytics` |
 
 **Deferred until needed:** `commerce` (`product-sales-customer-delivery`), `ledger` (accounting postings).
+
+Implemented vertical slices (not full module coverage): `@wyatt/procurement` captures business-need requests and unauthorized commitments, and lets an authorized buyer record a supplier's supplied business identity and contact details as a proposed (not purchasing-approved) supplier; `@wyatt/finance` captures employee expense claims with opaque receipt references, preserves an employee-supplied explanation when a receipt is unavailable without deciding evidence sufficiency, leaves claims pending without creating a review request when no organization workflow policy is configured, and with an explicitly configured policy lets an authorized reviewer read claim details and evidence while workflow owns the decision; finance records approved/rejected status and all decision reasons through the outbox, and the claimant can review the original amount, currency, transaction date, and decision history without inferred conversion; `@wyatt/timekeeping` records employee-entered worked shifts, publishes administrator-supplied reviewed schedules, lets employees review their own published shifts, and supports append-only employee-requested corrections with authorized-approver review, approval, and reasoned decline; `@wyatt/talent` records worker-reported learning completions and objectives, preserves exact worker responses beside disputed statements, reports worker-described access barriers, records administrator-supplied factual corrections with before/after history, creates individual manager-supplied learning assignments whose purpose and due date are visible through the worker's own query, and completes manager reviews linked to an existing worker objective and exact worker comments with dated feedback, supplied evidence/outcome, and agreed next steps. These operations do not add manager hierarchy rules, validate learning-resource catalogs/content, group assignments or aggregate completion/access status, infer objective outcomes, apply performance ratings or talent-record approval decisions, assess accessibility/legal compliance, decide accommodations or factual accuracy, create support workflows, verify qualifications, handle schedule conflicts, send reminders/notifications, process payments/payroll, upload documents, or implement the rest of their catalogue rows.
+
+For an existing submitted time record, employees can request replacement start and end times and unpaid break minutes with a reason. The request remains pending and the original shift stays unchanged. An authorized approver can review the request and make a separate append-only decision: approval exposes the approved replacement values, while decline requires a reviewer reason visible in the employee's history. Both decisions preserve the submitted shift, and self-approval or self-decline is forbidden. Neither decision updates payroll inputs. An authorized administrator can separately record a manual missing-clock-out note against a published shift, preserving the worker, shift, explanation, and chosen correction/review next action without changing the schedule or starting a correction. Automatic punch detection and payroll handling remain out of scope.
+
+Finance flags a new claim as a possible duplicate only when the same employee has a prior claim with the exact transaction date, currency, and amount; it remains pending review and is never auto-rejected. A distinct authorized reviewer can return a pending claim with a required reason; the employee’s own claim view exposes the returned status and append-only submission/return history. After return, the employee can correct purpose and receipt evidence only; amount, transaction date, and currency remain unchanged, the original submission and return reason stay in history, and the corrected claim returns to pending review. For claims covered by an explicitly configured organization workflow policy, an authorized reviewer can read claim details and evidence, then approve or reject through workflow; finance appends the final status and every decision reason to claim history, which the claimant can review. No default approval chain is created. These flows do not reimburse claims, issue payments, create accounting entries, or alter submitted expense evidence.
 
 Some spec folders don't map one-to-one to a module. In those cases scenarios are assigned to modules individually: `identity-workplace-technology`, `pay-and-benefits`, `finance-and-spend`.
 
@@ -211,6 +218,7 @@ wyatt/
 | Approval gate: subject-owned state, workflow requests/decisions | [ADR 0007](docs/adr/0007-approval-gate.md) |
 | Database roles, forced RLS and background work/retries | [ADR 0008](docs/adr/0008-database-roles-background-work.md) |
 | Append-only corrections and bitemporal materialized records | [ADR 0009](docs/adr/0009-bitemporal-records.md) |
+| RLS-scoped minimal workspace bootstrap; creator becomes initial administrator | [ADR 0012](docs/adr/0012-rls-scoped-organization-bootstrap.md); [DEC-0010](docs/decisions/DEC-0010-minimal-general-workspace-creation.md) |
 | **Deferred:** worker-host/job-runner product choice | architecture §11 (open questions) |
 
 ---
@@ -225,18 +233,106 @@ pnpm dev                                 # http://localhost:3000
 
 **Styling.** vanilla-extract theme rendering and components live in `packages/ui`; pure organization theme schema, validation and contrast functions live in `packages/platform/theme-core`. Import UI features through `@wyatt/ui` and styles/assets through declared package exports. `apps/web/src/app/layout.tsx` loads the layer and base styles, then injects the active organization's compiled stylesheet. The Next.js config is in `apps/web/next.config.ts`.
 
-**Tests and behavior specs.** `pnpm check` runs web lint/typecheck/build, package tests, dependency-boundary checks and `pnpm api:check`. The Playwright BDD harness has `service` and `ui` projects: `service` discovers domain scenarios without a browser/web server and skips unimplemented steps; `ui` runs top-level app-shell scenarios in the browser. Gherkin in `e2e/features/` remains the behavior contract. Checkpoint runs fail generation if the requested prefix contains an unimplemented step.
+**Tests and behavior specs.** `pnpm check` runs web lint/typecheck/build, package tests, dependency-boundary checks and `pnpm api:check`. The Playwright BDD harness has `service` and `ui` projects: `service` discovers domain scenarios without a browser/web server and skips unimplemented steps; `ui` runs top-level app-shell scenarios in the browser. Gherkin in `e2e/features/` remains the behavior contract. Checkpoint runs fail generation if the requested prefix contains an unimplemented step. Recruiting offer delivery in local E2E runs also requires `WYATT_WEB_URL` (the public web origin, e.g. `http://localhost:3000`), `MAILPIT_API_URL`, `WYATT_EMAIL_SMTP_URL`, and `WYATT_EMAIL_FROM`; `WYATT_WEB_URL` is separate from `BETTER_AUTH_URL`.
 
 ```bash
 pnpm exec playwright install chromium                         # once per machine
-pnpm test:e2e                                                  # generate and run both projects
+docker compose up -d postgres mailpit
+DATABASE_URL=postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt \
+DATABASE_OWNER_URL=postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt \
+DATABASE_AUTH_URL=postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyatt \
+pnpm db:migrate
+DATABASE_OWNER_URL=postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt \
+DATABASE_APP_URL=postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt \
+DATABASE_URL=postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt \
+WORKER_DATABASE_URL=postgres://wyatt_worker:wyatt_worker_local@localhost:5432/wyatt \
+DATABASE_AUTH_URL=postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyatt \
+pnpm -r --if-present test
+DATABASE_OWNER_URL=postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt \
+DATABASE_APP_URL=postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt \
+DATABASE_URL=postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt \
+WORKER_DATABASE_URL=postgres://wyatt_worker:wyatt_worker_local@localhost:5432/wyatt \
+DATABASE_AUTH_URL=postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyatt \
+BETTER_AUTH_URL=http://auth.localtest.me:3101 \
+WYATT_ORGANIZATION_BASE_DOMAIN=localtest.me \
+BETTER_AUTH_SECRET=wyatt-local-development-secret-for-auth-testing-32chars \
+WYATT_AUTH_DEV_PROVIDER=true \
+pnpm check
+pnpm test:e2e                                                  # currently blocked by missing BDD steps
 pnpm test:e2e:app                                               # top-level UI features
-pnpm bddgen && pnpm exec playwright test --project=service     # domain specifications
-pnpm check                                                     # lint, types, boundaries, tests, build, API contract
-docker compose up -d postgres
-DATABASE_URL=postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt pnpm db:migrate
-DATABASE_OWNER_URL=postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt DATABASE_APP_URL=postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt pnpm --filter @wyatt/db test
-WORKER_DATABASE_URL=postgres://wyatt_worker:wyatt_worker_local@localhost:5432/wyatt DATABASE_URL=postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt pnpm --filter @wyatt/worker test
+pnpm exec bddgen test --tags @id-workforce-001                  # single accepted workforce scenario
+pnpm exec bddgen test --tags @id-onboarding-001                 # single accepted contractor-identity scenario
+pnpm exec bddgen test --tags @id-auth-009                        # single accepted provider-link scenario
+pnpm exec bddgen test --tags @id-auth-016                        # matching verified-email account-link scenario
+pnpm exec bddgen test --tags @id-auth-012                        # create an account with an unlinked social identity
+pnpm exec bddgen test --tags @id-auth-013                        # choose organization create or join path
+DATABASE_APP_URL=postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt pnpm exec playwright test --project=service --grep "Confirm the contracting business before contractor onboarding proceeds" --retries=0
+CI= DATABASE_AUTH_URL=postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyatt BETTER_AUTH_URL=http://localhost:3101 WYATT_ORGANIZATION_BASE_DOMAIN=localhost BETTER_AUTH_SECRET="$(openssl rand -base64 32)" WYATT_AUTH_DEV_PROVIDER=true PORT=3101 pnpm exec playwright test --project=ui --grep "Explicitly link a provider identity when verified emails do not match" --retries=0
+CI= DATABASE_AUTH_URL=postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyatt BETTER_AUTH_URL=http://localhost:3101 WYATT_ORGANIZATION_BASE_DOMAIN=localhost BETTER_AUTH_SECRET="$(openssl rand -base64 32)" WYATT_AUTH_DEV_PROVIDER=true PORT=3101 pnpm exec playwright test --project=ui --grep @id-auth-016 --retries=0
+CI= DATABASE_AUTH_URL=postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyatt BETTER_AUTH_URL=http://localhost:3101 WYATT_ORGANIZATION_BASE_DOMAIN=localhost BETTER_AUTH_SECRET="$(openssl rand -base64 32)" WYATT_AUTH_DEV_PROVIDER=true PORT=3101 pnpm exec playwright test --project=ui --grep @id-auth-012 --retries=0
+CI= DATABASE_AUTH_URL=postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyatt BETTER_AUTH_URL=http://localhost:3101 WYATT_ORGANIZATION_BASE_DOMAIN=localhost BETTER_AUTH_SECRET="$(openssl rand -base64 32)" WYATT_AUTH_DEV_PROVIDER=true PORT=3101 pnpm exec playwright test --project=ui --grep @id-auth-013 --retries=0
+# AUTH-014 tenant-host flow: use localtest.me as described below.
+```
+
+**AUTH-014 local browser setup:** `.localhost` does not share the Better Auth session cookie across generated subdomains in Chromium. Use `localtest.me` (resolves to loopback) for the tenant-host flow.
+
+```bash
+# Terminal 1; leave the web server running.
+DATABASE_AUTH_URL=postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyatt \
+DATABASE_APP_URL=postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt \
+DATABASE_OWNER_URL=postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt \
+BETTER_AUTH_URL=http://auth.localtest.me:3101 \
+WYATT_ORGANIZATION_BASE_DOMAIN=localtest.me \
+BETTER_AUTH_SECRET=wyatt-local-development-secret-for-auth-testing-32chars \
+WYATT_EMAIL_SMTP_URL=smtp://127.0.0.1:1025 \
+WYATT_EMAIL_FROM='Wyatt <no-reply@wyatt.test>' \
+WYATT_AUTH_DEV_PROVIDER=true PORT=3101 pnpm dev
+```
+
+```bash
+# Terminal 2; BASE_URL disables Playwright's managed webServer.
+BASE_URL=http://auth.localtest.me:3101 PORT=3101 CI= \
+DATABASE_AUTH_URL=postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyatt \
+DATABASE_APP_URL=postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt \
+DATABASE_OWNER_URL=postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt \
+BETTER_AUTH_URL=http://auth.localtest.me:3101 \
+WYATT_ORGANIZATION_BASE_DOMAIN=localtest.me \
+BETTER_AUTH_SECRET=wyatt-local-development-secret-for-auth-testing-32chars \
+WYATT_AUTH_DEV_PROVIDER=true pnpm exec bddgen test --tags @id-auth-014
+BASE_URL=http://auth.localtest.me:3101 PORT=3101 CI= \
+DATABASE_AUTH_URL=postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyatt \
+DATABASE_APP_URL=postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt \
+DATABASE_OWNER_URL=postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt \
+BETTER_AUTH_URL=http://auth.localtest.me:3101 \
+WYATT_ORGANIZATION_BASE_DOMAIN=localtest.me \
+BETTER_AUTH_SECRET=wyatt-local-development-secret-for-auth-testing-32chars \
+WYATT_AUTH_DEV_PROVIDER=true pnpm exec playwright test --project=ui --grep @id-auth-014 --retries=0
+```
+
+Local authentication requires `DATABASE_AUTH_URL`, `BETTER_AUTH_URL`, `WYATT_ORGANIZATION_BASE_DOMAIN`, and a `BETTER_AUTH_SECRET` of at least 32 characters. The configured base domain must match the auth URL host or one of its subdomains; auth cookies and trusted origins cover generated workspace subdomains. Contact-email verification additionally requires `WYATT_EMAIL_SMTP_URL` and `WYATT_EMAIL_FROM`; local Docker Compose runs Mailpit on SMTP port 1025 and its UI/API at `http://localhost:8025`, so messages stay local. Set `WYATT_AUTH_DEV_PROVIDER=true` only for local development and tests; the adapter rejects this provider in production. The development provider uses the real Better Auth OAuth callback and the dedicated `wyatt_auth` PostgreSQL role, but does not validate live GitHub or Discord credentials.
+
+**AUTH-017 contact-email verification:** start the server with the SMTP variables above, then run the acceptance scenario with Mailpit's API URL:
+
+```bash
+BASE_URL=http://auth.localtest.me:3101 PORT=3101 CI= \
+DATABASE_AUTH_URL=postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyatt \
+DATABASE_APP_URL=postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt \
+DATABASE_OWNER_URL=postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt \
+BETTER_AUTH_URL=http://auth.localtest.me:3101 \
+WYATT_ORGANIZATION_BASE_DOMAIN=localtest.me \
+BETTER_AUTH_SECRET=wyatt-local-development-secret-for-auth-testing-32chars \
+WYATT_AUTH_DEV_PROVIDER=true MAILPIT_API_URL=http://localhost:8025 \
+pnpm exec bddgen test --tags @id-auth-017
+
+BASE_URL=http://auth.localtest.me:3101 PORT=3101 CI= \
+DATABASE_AUTH_URL=postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyatt \
+DATABASE_APP_URL=postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt \
+DATABASE_OWNER_URL=postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt \
+BETTER_AUTH_URL=http://auth.localtest.me:3101 \
+WYATT_ORGANIZATION_BASE_DOMAIN=localtest.me \
+BETTER_AUTH_SECRET=wyatt-local-development-secret-for-auth-testing-32chars \
+WYATT_AUTH_DEV_PROVIDER=true MAILPIT_API_URL=http://localhost:8025 \
+pnpm exec playwright test --project=ui --grep @id-auth-017 --retries=0
 ```
 ```
 

@@ -1,0 +1,79 @@
+import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
+
+export interface SubmitExpenseClaimInput {
+  readonly amount: number;
+  readonly transactionDate: string;
+  readonly currency: string;
+  readonly purpose: string;
+  readonly receiptReference?: string;
+  readonly missingReceiptExplanation?: string;
+}
+
+export interface ExpenseClaim extends SubmitExpenseClaimInput {
+  readonly id: string;
+  readonly organizationId: OrganizationId;
+  readonly employeePrincipalId: PrincipalId;
+  readonly possibleDuplicate: boolean;
+  readonly reviewStatus: ExpenseClaimReviewStatus;
+  readonly submittedAt: Date;
+}
+
+export interface DecideExpenseClaimWorkflowInput {
+  readonly claimId: string;
+  readonly outcome: 'approved' | 'rejected';
+  readonly reasons: readonly string[];
+}
+
+export const FINANCE_EXPENSE_CLAIM_REVIEW_ACTION = 'finance.expense_claim.review';
+
+export type ExpenseClaimEventType = 'submitted' | 'returned' | 'corrected' | 'approved' | 'rejected';
+export type ExpenseClaimReviewStatus = 'pending_review' | 'returned' | 'approved' | 'rejected';
+
+export interface GetOwnExpenseClaimInput {
+  readonly claimId: string;
+}
+
+export interface ReturnExpenseClaimInput {
+  readonly claimId: string;
+  readonly reason: string;
+}
+export interface CorrectReturnedExpenseClaimInput {
+  readonly claimId: string;
+  readonly purpose: string;
+  readonly receiptReference?: string;
+  readonly missingReceiptExplanation?: string;
+}
+
+export interface ExpenseClaimHistoryEntry {
+  readonly eventType: ExpenseClaimEventType;
+  readonly amount: number;
+  readonly transactionDate: string;
+  readonly currency: string;
+  readonly purpose: string;
+  readonly receiptReference?: string;
+  readonly missingReceiptExplanation?: string;
+  readonly possibleDuplicate: boolean;
+  readonly reviewStatus: ExpenseClaimReviewStatus;
+  readonly reason?: string;
+  readonly reasons?: readonly string[];
+  readonly recordedAt: Date;
+}
+
+export interface OwnExpenseClaimDetails {
+  readonly id: string;
+  readonly amount: number;
+  readonly currency: string;
+  readonly transactionDate: string;
+  readonly conversionBasis: null;
+  readonly purpose: string;
+  readonly receiptReference?: string;
+  readonly missingReceiptExplanation?: string;
+  readonly possibleDuplicate: boolean;
+  readonly reviewStatus: ExpenseClaimReviewStatus;
+  readonly decisionHistory: readonly ExpenseClaimHistoryEntry[];
+}
+
+export interface ExpenseClaimDetails extends OwnExpenseClaimDetails {
+  readonly employeePrincipalId: PrincipalId;
+}
+

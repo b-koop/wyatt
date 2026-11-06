@@ -10,7 +10,7 @@ module.exports = {
     { name: 'ui-imports-theme-core-only', severity: 'error', from: { path: '^packages/ui/' }, to: { path: '^packages/platform/', pathNot: '^packages/platform/theme-core/' } },
     { name: 'auth-port-only-kernel', severity: 'error', from: { path: '^packages/platform/auth/' }, to: { path: '^packages/', pathNot: '^packages/platform/kernel/' } },
     { name: 'auth-provider-dependencies', severity: 'error', from: { path: '^packages/platform/auth-providers/' }, to: { path: '^packages/', pathNot: '^packages/platform/(auth|kernel)/' } },
-    { name: 'better-auth-adapter-only', severity: 'error', from: { path: '^(apps|packages)/', pathNot: '^packages/platform/auth-adapter-better-auth/' }, to: { path: 'better-auth' } },
+    { name: 'better-auth-adapter-only', severity: 'error', from: { path: '^(apps|packages)/', pathNot: '^packages/platform/auth-adapter-better-auth/' }, to: { path: '^(?:better-auth(?:/|$)|@better-auth/)' } },
     { name: 'server-only-web-server-only', severity: 'error', from: { path: '^(apps|packages)/', pathNot: '^apps/web/src/server/' }, to: { path: 'server-only' } },
   ],
   options: { doNotFollow: { path: 'node_modules' }, tsConfig: { fileName: 'tsconfig.json' } },

@@ -1,0 +1,128 @@
+import type { DatabaseTransaction } from '@wyatt/db';
+import { getOwnWorkedShiftCorrection } from './application/get-own-worked-shift-correction.ts';
+import { getPendingWorkedShiftCorrection } from './application/get-pending-worked-shift-correction.ts';
+import { approveWorkedShiftCorrection } from './application/approve-worked-shift-correction.ts';
+import { declineWorkedShiftCorrection } from './application/decline-worked-shift-correction.ts';
+import { getOwnSchedule } from './application/get-own-schedule.ts';
+import { publishSchedule } from './application/publish-schedule.ts';
+import { recordWorkedShift } from './application/record-worked-shift.ts';
+import { requestWorkedShiftCorrection } from './application/request-worked-shift-correction.ts';
+import { documentTimeRecordException } from './application/document-time-record-exception.ts';
+import { PostgresWorkedShiftCorrectionRepository } from './infrastructure/postgres-worked-shift-correction-repository.ts';
+import { PostgresWorkedShiftRepository } from './infrastructure/postgres-worked-shift-repository.ts';
+import { PostgresPublishedScheduleRepository } from './infrastructure/postgres-published-schedule-repository.ts';
+import { PostgresTimeRecordExceptionRepository } from './infrastructure/postgres-time-record-exception-repository.ts';
+
+export type {
+  AssignedShift,
+  GetOwnWorkedShiftCorrectionInput,
+  ApproveWorkedShiftCorrectionInput,
+  DeclineWorkedShiftCorrectionInput,
+  GetPendingWorkedShiftCorrectionInput,
+  OwnSchedule,
+  OwnWorkedShiftCorrection,
+  ProposedWorkedShift,
+  PublishScheduleInput,
+  PublishShiftInput,
+  PublishedSchedule,
+  RecordWorkedShiftInput,
+  RequestWorkedShiftCorrectionInput,
+  ReviewOwnScheduleInput,
+  WorkedShift,
+  WorkedShiftCorrectionEventType,
+  WorkedShiftCorrectionHistoryEntry,
+  WorkedShiftCorrectionStatus,
+  WorkedShiftSnapshot,
+  DocumentTimeRecordExceptionInput,
+  TimeRecordExceptionIssue,
+  TimeRecordExceptionNextAction,
+  TimeRecordExceptionNote,
+} from './contracts.js';
+
+export function createTimekeepingModule() {
+  return {
+    operations: {
+      recordWorkedShift: async (
+        context: Parameters<typeof recordWorkedShift>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => recordWorkedShift(
+        context,
+        input,
+        new PostgresWorkedShiftRepository(uow.transaction as DatabaseTransaction),
+      ),
+      getOwnSchedule: async (
+        context: Parameters<typeof getOwnSchedule>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => getOwnSchedule(
+        context,
+        input,
+        new PostgresPublishedScheduleRepository(uow.transaction as DatabaseTransaction),
+      ),
+      publishSchedule: async (
+        context: Parameters<typeof publishSchedule>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => publishSchedule(
+        context,
+        input,
+        new PostgresPublishedScheduleRepository(uow.transaction as DatabaseTransaction),
+      ),
+      requestWorkedShiftCorrection: async (
+        context: Parameters<typeof requestWorkedShiftCorrection>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => requestWorkedShiftCorrection(
+        context,
+        input,
+        new PostgresWorkedShiftCorrectionRepository(uow.transaction as DatabaseTransaction),
+      ),
+      getOwnWorkedShiftCorrection: async (
+        context: Parameters<typeof getOwnWorkedShiftCorrection>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => getOwnWorkedShiftCorrection(
+        context,
+        input,
+        new PostgresWorkedShiftCorrectionRepository(uow.transaction as DatabaseTransaction),
+      ),
+      getPendingWorkedShiftCorrection: async (
+        context: Parameters<typeof getPendingWorkedShiftCorrection>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => getPendingWorkedShiftCorrection(
+        context,
+        input,
+        new PostgresWorkedShiftCorrectionRepository(uow.transaction as DatabaseTransaction),
+      ),
+      approveWorkedShiftCorrection: async (
+        context: Parameters<typeof approveWorkedShiftCorrection>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => approveWorkedShiftCorrection(
+        context,
+        input,
+        new PostgresWorkedShiftCorrectionRepository(uow.transaction as DatabaseTransaction),
+      ),
+      declineWorkedShiftCorrection: async (
+        context: Parameters<typeof declineWorkedShiftCorrection>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => declineWorkedShiftCorrection(
+        context,
+        input,
+        new PostgresWorkedShiftCorrectionRepository(uow.transaction as DatabaseTransaction),
+      ),
+      documentTimeRecordException: async (
+        context: Parameters<typeof documentTimeRecordException>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => documentTimeRecordException(
+        context,
+        input,
+        new PostgresTimeRecordExceptionRepository(uow.transaction as DatabaseTransaction),
+      ),
+    },
+  } as const;
+}

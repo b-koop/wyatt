@@ -1,7 +1,7 @@
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool, type PoolClient } from 'pg';
 import type { ExecutionContext } from '@wyatt/kernel';
-import * as schema from './schema.js';
+import * as schema from './schema.ts';
 
 type PlatformSchema = typeof schema;
 export type DatabaseTransaction = NodePgDatabase<PlatformSchema>;

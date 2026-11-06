@@ -1,44 +1,492 @@
-import type { ExecutionContext, Result } from '@wyatt/kernel';
-import { withOrganization, type Database } from '@wyatt/db';
+import { randomUUID } from 'node:crypto';
+import type { ExecutionContext, OrganizationId, Principal, Result } from '@wyatt/kernel';
+import { CONTRACTOR_MEMBERSHIP_GRANT_PERMISSION, createAccessModule } from '@wyatt/access';
+import type { ContractorMembership, RecordContractorMembershipFromInvitationInput } from '@wyatt/access/contracts';
+import { withOrganization, type Database, type DatabaseTransaction } from '@wyatt/db';
+import { createOrganizationModule } from '@wyatt/organization';
+import type { ConfigureContractorInvitationExpiryInput, ContractorInvitationExpiry, CreateWorkspaceInput, Workspace } from '@wyatt/organization/contracts';
+import { createOnboardingModule } from '@wyatt/onboarding';
+import type { ContractorOnboardingPreparation, ContractingBusinessIdentity, IssueContractorInvitationInput, ContractorInvitation, ContractorInvitationRedemption, RecordContractingBusinessIdentityInput, WorkspaceAdministratorReader, ContractorInvitationExpiryReader, WorkspaceProfileReader, EmployeeI9ReviewStatus, GetEmployeeI9ReviewInput, RecordEmployeeI9ReviewInput, RecordEmployeeI9ReviewOutput, ContractorOnboarding, StartContractorOnboardingInput } from '@wyatt/onboarding';
+import { createRecruitingModule, RECRUITING_RECORD_PURGE_PERMISSION, RECRUITING_RETENTION_PURGE_JOB_NAME } from '@wyatt/recruiting';
+import type { AccommodationAssignment, AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, ApprovedRequisitionInput, AssessmentDecision, AssessmentDecisionInput, CandidateApplication, CandidateOffer, CreateOfferTermsInput, GetOfferResponseStatusInput, OfferResponseStatus, OfferTerms, PublicationInput, PublishedVacancy, RecordSelectionDecisionInput, Requisition, RespondToOfferInput, ReviewCandidateOfferInput, SelectionDecision, SendOfferInput, ShortlistDecision, ShortlistDecisionInput, SubmitCandidateApplicationInput, RecruitingLegalHold, RecruitingRecordPurgeResult, RecruitingRecordType } from '@wyatt/recruiting';
+import { createApprovalRequestForSubject, createWorkflowModule, getApprovalGate } from '@wyatt/workflow';
+import type { ApprovalGateInput, ApprovalGateResult, ApprovalRequestSummary, ApprovalGroup, ApprovalPolicy, ConfigureApprovalGroupInput, ConfigureApprovalPolicyInput, DecideApprovalRequestInput, PolicyApprovalAssignment, RequestApprovalInput } from '@wyatt/workflow';
+import { createProcurementModule } from '@wyatt/procurement';
+import type {
+  BusinessNeedRequest,
+  ProposedSupplier,
+  ProposeSupplierInput,
+  SubmitBusinessNeedRequestInput,
+} from '@wyatt/procurement';
+import { createFinanceModule } from '@wyatt/finance';
+import type {
+  CorrectReturnedExpenseClaimInput,
+  ExpenseClaim,
+  DecideExpenseClaimWorkflowInput,
+  ExpenseClaimDetails,
+  GetOwnExpenseClaimInput,
+  OwnExpenseClaimDetails,
+  ReturnExpenseClaimInput,
+  SubmitExpenseClaimInput,
+} from '@wyatt/finance';
+import { createTimekeepingModule } from '@wyatt/timekeeping';
+import type {
+  ApproveWorkedShiftCorrectionInput,
+  DeclineWorkedShiftCorrectionInput,
+  DocumentTimeRecordExceptionInput,
+  GetOwnWorkedShiftCorrectionInput,
+  GetPendingWorkedShiftCorrectionInput,
+  OwnSchedule,
+  OwnWorkedShiftCorrection,
+  PublishScheduleInput,
+  PublishedSchedule,
+  RecordWorkedShiftInput,
+  RequestWorkedShiftCorrectionInput,
+  ReviewOwnScheduleInput,
+  TimeRecordExceptionNote,
+  WorkedShift,
+} from '@wyatt/timekeeping';
+import { createTalentModule } from '@wyatt/talent';
+import type {
+  LearningAccessBarrierReport,
+  LearningCompletion,
+  PerformanceObjective,
+  PerformanceRecordCorrection,
+  PerformanceReviewResponse,
+  RecordOwnLearningCompletionInput,
+  RecordOwnPerformanceObjectiveInput,
+  RecordOwnPerformanceReviewResponseInput,
+  RecordPerformanceRecordCorrectionInput,
+  ReportOwnLearningAccessBarrierInput,
+} from '@wyatt/talent';
+import { APPLY_WORKFLOW_PROFILE_CORRECTION_PERMISSION, createWorkforceModule } from '@wyatt/workforce';
+import type {
+  ApplyWorkflowEmployeeProfileCorrectionDecisionInput,
+  CreateEmployeeProfileInput,
+  EmployeeProfile,
+  DecideEmployeeProfileCorrectionRequestInput,
+  EmployeeProfileCorrectionDecision,
+  EmployeeProfileCorrectionRequestOutcome,
+  EmployeeProfileCorrectionRequestReview,
+  EmployeeProfileCorrectionRequestSubmission,
+  EmployeeProfileAccountLink,
+  EmployeeSelfProfile,
+  EmployeeProfileStatusChange,
+  EmployeeProfileStatusChangeInput,
+  LinkEmployeeProfileAccountInput,
+  SubmitEmployeeProfileCorrectionRequestInput,
+} from '@wyatt/workforce';
 
+import { sql } from 'drizzle-orm';
 export interface UnitOfWork {
   readonly transaction: unknown;
   readonly context: ExecutionContext;
-  readonly approvalGate: (input: unknown) => Promise<unknown>;
+  readonly approvalGate?: (input: unknown) => Promise<unknown>;
+  readonly workflowApprovalRequest?: (input: ApprovalGateInput) => Promise<void>;
   readonly outbox: (event: unknown) => Promise<void>;
 }
+
 export type Operation = (ctx: ExecutionContext, input: unknown, uow: UnitOfWork) => Promise<Result<unknown>>;
-export interface ModuleDefinition { readonly operations: Readonly<Record<string, Operation>> }
+
+export interface ModuleDefinition {
+  readonly operations: Readonly<Record<string, Operation>>;
+  readonly bootstrapOperations?: Readonly<Record<string, Operation>>;
+}
+
 export interface WyattAdapters {
   readonly database: Database;
   readonly modules?: Readonly<Record<string, ModuleDefinition>>;
-  readonly approvalGate: (transaction: unknown, ctx: ExecutionContext, input: unknown) => Promise<unknown>;
-  readonly outbox: (transaction: unknown, ctx: ExecutionContext, event: unknown) => Promise<void>;
+  readonly approvalGate?: (transaction: unknown, ctx: ExecutionContext, input: ApprovalGateInput) => Promise<ApprovalGateResult>;
+  readonly workflowApprovalRequest?: (transaction: unknown, ctx: ExecutionContext, input: ApprovalGateInput) => Promise<void>;
+  readonly outbox?: (transaction: unknown, ctx: ExecutionContext, event: unknown) => Promise<void>;
 }
-type PublicOperation = (ctx: ExecutionContext, input: unknown) => Promise<Result<unknown>>;
-export type Wyatt = Readonly<Record<string, Readonly<Record<string, PublicOperation>>>>;
+
+type PublicOperation<T = unknown, I = unknown> = (ctx: ExecutionContext, input: I) => Promise<Result<T>>;
+type PublicBootstrapOperation<T = unknown, I = unknown> = (principal: Principal, input: I) => Promise<Result<T>>;
+type OperationRegistry = Readonly<Record<string, Readonly<Record<string, PublicOperation>>>>;
+type BootstrapRegistry = Readonly<Record<string, Readonly<Record<string, PublicBootstrapOperation>>>>;
+
+export interface Wyatt {
+  readonly modules: OperationRegistry;
+  readonly bootstrap: BootstrapRegistry;
+}
+
+export interface WyattApplication extends Wyatt {
+  readonly modules: Wyatt['modules'] & {
+    readonly organization: Readonly<{
+      getWorkspace: PublicOperation<Workspace>;
+      configureContractorInvitationExpiry: PublicOperation<ContractorInvitationExpiry, ConfigureContractorInvitationExpiryInput>;
+      getContractorInvitationExpiry: PublicOperation<ContractorInvitationExpiry>;
+    }>;
+    readonly onboarding: Readonly<{
+      prepareContractorOnboarding: PublicOperation<ContractorOnboardingPreparation, Record<string, never>>;
+      issueContractorInvitation: PublicOperation<ContractorInvitation, IssueContractorInvitationInput>;
+      resendContractorInvitation: PublicOperation<ContractorInvitation, { readonly invitationId: string }>;
+      redeemContractorInvitation: PublicOperation<ContractorInvitationRedemption, { readonly token: string }>;
+      startContractorOnboarding: PublicOperation<ContractorOnboarding, StartContractorOnboardingInput>;
+      getFormI9Review: PublicOperation<EmployeeI9ReviewStatus, GetEmployeeI9ReviewInput>;
+    }>;
+    readonly access: Readonly<{
+      getContractorMembership: PublicOperation<ContractorMembership>;
+    }>;
+    readonly recruiting: Readonly<{
+      openApprovedRequisition: PublicOperation<Requisition, ApprovedRequisitionInput>;
+      getRequisition: PublicOperation<Requisition, { readonly requisitionId: string }>;
+      publishVacancy: PublicOperation<PublishedVacancy, PublicationInput>;
+      getPublishedVacancy: PublicOperation<PublishedVacancy, { readonly vacancyId: string }>;
+      recordShortlistDecision: PublicOperation<ShortlistDecision, ShortlistDecisionInput>;
+      recordAssessmentOutcome: PublicOperation<AssessmentDecision, AssessmentDecisionInput>;
+      assignAccommodationCoordinator: PublicOperation<AccommodationAssignment, AccommodationAssignmentInput>;
+      submitAccommodationRequest: PublicOperation<AccommodationRequest, AccommodationRequestInput>;
+      getAccommodationRequest: PublicOperation<AccommodationRequest, { readonly requestId: string }>;
+      submitCandidateApplication: PublicOperation<CandidateApplication, SubmitCandidateApplicationInput>;
+      recordSelectionDecision: PublicOperation<SelectionDecision, RecordSelectionDecisionInput>;
+      createOfferTerms: PublicOperation<OfferTerms, CreateOfferTermsInput>;
+      sendOffer: PublicOperation<OfferResponseStatus, SendOfferInput>;
+      reviewCandidateOffer: PublicOperation<CandidateOffer, ReviewCandidateOfferInput>;
+      respondToOffer: PublicOperation<OfferResponseStatus, RespondToOfferInput>;
+      getOfferResponseStatus: PublicOperation<OfferResponseStatus, GetOfferResponseStatusInput>;
+      createLegalHold: PublicOperation<RecruitingLegalHold, {
+        readonly claimId: string;
+        readonly recordType: RecruitingRecordType;
+        readonly recordId: string;
+      }>;
+      releaseLegalHold: PublicOperation<RecruitingLegalHold, { readonly holdId: string }>;
+    }>;
+    readonly workflow: Readonly<{
+      configureApprovalGroup: PublicOperation<ApprovalGroup, ConfigureApprovalGroupInput>;
+      configureApprovalPolicy: PublicOperation<ApprovalPolicy, ConfigureApprovalPolicyInput>;
+      requestApproval: PublicOperation<readonly PolicyApprovalAssignment[], RequestApprovalInput>;
+      listApprovalRequestsForSubject: PublicOperation<readonly ApprovalRequestSummary[], RequestApprovalInput>;
+      decideApprovalRequest: PublicOperation<PolicyApprovalAssignment, DecideApprovalRequestInput>;
+    }>;
+    readonly workforce: Readonly<{
+      createEmployeeProfile: PublicOperation<EmployeeProfile, CreateEmployeeProfileInput>;
+      linkEmployeeProfileAccount: PublicOperation<EmployeeProfileAccountLink, LinkEmployeeProfileAccountInput>;
+      getOwnEmployeeProfile: PublicOperation<EmployeeSelfProfile>;
+      submitEmployeeProfileCorrectionRequest: PublicOperation<
+        EmployeeProfileCorrectionRequestSubmission,
+        SubmitEmployeeProfileCorrectionRequestInput
+      >;
+      listPendingEmployeeProfileCorrectionRequests: PublicOperation<
+        readonly EmployeeProfileCorrectionRequestReview[],
+        { readonly profileId: string }
+      >;
+      decideEmployeeProfileCorrectionRequest: PublicOperation<
+        EmployeeProfileCorrectionDecision,
+        DecideEmployeeProfileCorrectionRequestInput
+      >;
+      getOwnEmployeeProfileCorrectionRequest: PublicOperation<
+        EmployeeProfileCorrectionRequestOutcome,
+        { readonly requestId: string }
+      >;
+      recordEmployeeProfileStatusChange: PublicOperation<
+        EmployeeProfileStatusChange,
+        EmployeeProfileStatusChangeInput
+      >;
+      listEmployeeProfileStatusHistory: PublicOperation<
+        readonly EmployeeProfileStatusChange[],
+        { readonly profileId: string }
+      >;
+    }>;
+    readonly procurement: Readonly<{
+      submitBusinessNeedRequest: PublicOperation<BusinessNeedRequest, SubmitBusinessNeedRequestInput>;
+      proposeSupplier: PublicOperation<ProposedSupplier, ProposeSupplierInput>;
+    }>;
+    readonly finance: Readonly<{
+      submitExpenseClaim: PublicOperation<ExpenseClaim, SubmitExpenseClaimInput>;
+      getOwnExpenseClaim: PublicOperation<OwnExpenseClaimDetails, GetOwnExpenseClaimInput>;
+      getExpenseClaimForReview: PublicOperation<ExpenseClaimDetails, GetOwnExpenseClaimInput>;
+      returnExpenseClaim: PublicOperation<ExpenseClaim, ReturnExpenseClaimInput>;
+      correctReturnedExpenseClaim: PublicOperation<ExpenseClaim, CorrectReturnedExpenseClaimInput>;
+    }>;
+    readonly timekeeping: Readonly<{
+      recordWorkedShift: PublicOperation<WorkedShift, RecordWorkedShiftInput>;
+      getOwnSchedule: PublicOperation<OwnSchedule, ReviewOwnScheduleInput>;
+      publishSchedule: PublicOperation<PublishedSchedule, PublishScheduleInput>;
+      requestWorkedShiftCorrection: PublicOperation<
+        OwnWorkedShiftCorrection,
+        RequestWorkedShiftCorrectionInput
+      >;
+      getOwnWorkedShiftCorrection: PublicOperation<
+        OwnWorkedShiftCorrection,
+        GetOwnWorkedShiftCorrectionInput
+      >;
+      getPendingWorkedShiftCorrection: PublicOperation<
+        OwnWorkedShiftCorrection,
+        GetPendingWorkedShiftCorrectionInput
+      >;
+      approveWorkedShiftCorrection: PublicOperation<
+        OwnWorkedShiftCorrection,
+        ApproveWorkedShiftCorrectionInput
+      >;
+      declineWorkedShiftCorrection: PublicOperation<
+        OwnWorkedShiftCorrection,
+        DeclineWorkedShiftCorrectionInput
+      >;
+      documentTimeRecordException: PublicOperation<
+        TimeRecordExceptionNote,
+        DocumentTimeRecordExceptionInput
+      >;
+    }>;
+    readonly talent: Readonly<{
+      recordOwnLearningCompletion: PublicOperation<LearningCompletion, RecordOwnLearningCompletionInput>;
+      recordOwnPerformanceObjective: PublicOperation<PerformanceObjective, RecordOwnPerformanceObjectiveInput>;
+      recordOwnPerformanceReviewResponse: PublicOperation<
+        PerformanceReviewResponse,
+        RecordOwnPerformanceReviewResponseInput
+      >;
+      reportOwnLearningAccessBarrier: PublicOperation<
+        LearningAccessBarrierReport,
+        ReportOwnLearningAccessBarrierInput
+      >;
+      recordPerformanceRecordCorrection: PublicOperation<
+        PerformanceRecordCorrection,
+        RecordPerformanceRecordCorrectionInput
+      >;
+    }>;
+  };
+  readonly bootstrap: Wyatt['bootstrap'] & {
+    readonly organization: Readonly<{
+      createWorkspace: PublicBootstrapOperation<Workspace, CreateWorkspaceInput>;
+    }>;
+  };
+}
+
+export interface WyattApplicationAdapters extends WyattAdapters {
+  readonly organizationBaseDomain: string;
+  readonly workspaceProfiles?: WorkspaceProfileReader;
+}
+
+export function createWyattApplication(adapters: WyattApplicationAdapters): WyattApplication {
+  if (adapters.modules?.organization) {
+    throw new Error('organization is registered by createWyattApplication');
+  }
+  if (adapters.modules?.onboarding) {
+    throw new Error('onboarding is registered by createWyattApplication');
+  }
+  if (adapters.modules?.procurement) {
+    throw new Error('procurement is registered by createWyattApplication');
+  }
+  if (adapters.modules?.finance) {
+    throw new Error('finance is registered by createWyattApplication');
+  }
+  if (adapters.modules?.recruiting) {
+    throw new Error('recruiting is registered by createWyattApplication');
+  }
+  if (adapters.modules?.timekeeping) {
+    throw new Error('timekeeping is registered by createWyattApplication');
+  }
+  if (adapters.modules?.access) {
+    throw new Error('access is registered by createWyattApplication');
+  }
+  if (adapters.modules?.workforce) {
+    throw new Error('workforce is registered by createWyattApplication');
+  }
+  if (adapters.modules?.talent) {
+    throw new Error('talent is registered by createWyattApplication');
+  }
+  if (adapters.modules?.workflow) {
+    throw new Error('workflow is registered by createWyattApplication');
+  }
+  const { organizationBaseDomain, workspaceProfiles, ...wyattAdapters } = adapters;
+  const organization = createOrganizationModule({ baseDomain: organizationBaseDomain });
+  const access = createAccessModule();
+  const recruiting = createRecruitingModule();
+  const workflow = createWorkflowModule();
+  const workforce = createWorkforceModule();
+  const procurement = createProcurementModule();
+  const finance = createFinanceModule();
+  const timekeeping = createTimekeepingModule();
+  const talent = createTalentModule();
+  const workspaceAdministrator: WorkspaceAdministratorReader = {
+    isInitialAdministrator: async (context, transaction) => {
+      const result = await organization.operations.getWorkspace(context, {}, { context, transaction: transaction as DatabaseTransaction });
+      return result.ok && (result.value as Workspace).isInitialAdministrator;
+    },
+  };
+  const invitationExpiry: ContractorInvitationExpiryReader = {
+    getConfiguredExpiryDays: async (context, transaction) => {
+      const result = await organization.operations.getContractorInvitationExpiry(context, {}, { context, transaction: transaction as DatabaseTransaction });
+      if (result.ok) return (result.value as ContractorInvitationExpiry).expiryDays;
+      if (result.error.code === 'not_found') return undefined;
+      throw new Error(`Could not read contractor invitation expiry: ${result.error.code}`);
+    },
+  };
+  return createWyatt({
+    ...wyattAdapters,
+    approvalGate: wyattAdapters.approvalGate ?? ((transaction, context, input) => getApprovalGate(transaction, context, input)),
+    workflowApprovalRequest: wyattAdapters.workflowApprovalRequest ?? (async (transaction, context, input) => {
+      const result = await createApprovalRequestForSubject(transaction, context, input);
+      if (!result.ok) throw new Error(`Could not create workflow approval request: ${result.error.code}`);
+    }),
+    modules: {
+      ...adapters.modules,
+      organization,
+      onboarding: createOnboardingModule({ workspaceAdministrator, invitationExpiry, workspaceProfiles }),
+      access,
+      recruiting,
+      procurement,
+      finance,
+      timekeeping,
+      talent,
+      workforce,
+      workflow,
+    },
+  }) as WyattApplication;
+}
+
+export { CONTRACTOR_MEMBERSHIP_GRANT_PERMISSION };
+export { RECRUITING_RECORD_PURGE_PERMISSION, RECRUITING_RETENTION_PURGE_JOB_NAME };
+
+export function purgeRecruitingRecordFromRetentionWorker(
+  context: ExecutionContext,
+  input: { readonly recordType: RecruitingRecordType; readonly recordId: string; readonly jobId: string },
+  transaction: unknown,
+): Promise<Result<RecruitingRecordPurgeResult>> {
+  const workerContext: ExecutionContext = {
+    ...context,
+    principal: { ...context.principal, permissions: [RECRUITING_RECORD_PURGE_PERMISSION] },
+  };
+  return createRecruitingModule().operations.purgeRecruitingRecord(workerContext, input, { transaction }) as Promise<Result<RecruitingRecordPurgeResult>>;
+}
+
+export function recordContractorMembershipFromInvitation(
+  context: ExecutionContext,
+  input: RecordContractorMembershipFromInvitationInput,
+  transaction: unknown,
+): Promise<Result<ContractorMembership>> {
+  return createAccessModule().operations.recordContractorMembershipFromInvitation(context, input, { transaction });
+}
+export function applyWorkflowApprovalDecisionToWorkforce(
+  context: ExecutionContext,
+  input: ApplyWorkflowEmployeeProfileCorrectionDecisionInput,
+  transaction: unknown,
+): Promise<Result<unknown>> {
+  const workerContext: ExecutionContext = {
+    ...context,
+    principal: {
+      ...context.principal,
+      permissions: [APPLY_WORKFLOW_PROFILE_CORRECTION_PERMISSION],
+    },
+  };
+  return createWorkforceModule().operations.applyWorkflowEmployeeProfileCorrectionDecision(
+    workerContext,
+    input,
+    { transaction, context: workerContext },
+  );
+}
+export function applyWorkflowApprovalDecisionToFinance(
+  context: ExecutionContext,
+  input: DecideExpenseClaimWorkflowInput,
+  transaction: unknown,
+): Promise<Result<unknown>> {
+  const workerContext: ExecutionContext = {
+    ...context,
+    principal: { ...context.principal, permissions: ['finance.expense.workflow.decide'] },
+  };
+  return createFinanceModule().operations.decideExpenseClaimWorkflow(workerContext, input, { transaction });
+}
+
 
 export function createWyatt(adapters: WyattAdapters): Wyatt {
-  if (!adapters?.database || !adapters.approvalGate || !adapters.outbox) throw new Error('createWyatt requires database, approvalGate, and outbox adapters');
+  if (!adapters?.database) throw new Error('createWyatt requires a database adapter');
+
   const registered: Record<string, Record<string, PublicOperation>> = {};
+  const bootstrapRegistered: Record<string, Record<string, PublicBootstrapOperation>> = {};
+
   for (const [moduleName, module] of Object.entries(adapters.modules ?? {})) {
     const operations: Record<string, PublicOperation> = {};
     for (const [operationName, operation] of Object.entries(module.operations)) {
-      operations[operationName] = (ctx, input) => withOrganization(adapters.database, ctx, (transaction) => operation(ctx, input, {
-        transaction,
-        context: ctx,
-        approvalGate: (request) => adapters.approvalGate(transaction, ctx, request),
-        outbox: (event) => adapters.outbox(transaction, ctx, event),
-      }));
+      operations[operationName] = (context, input) =>
+        withOrganization(adapters.database, context, (transaction) =>
+          operation(context, input, createUnitOfWork(adapters, transaction, context)),
+        );
     }
     registered[moduleName] = operations;
+
+    const bootstrapOperations: Record<string, PublicBootstrapOperation> = {};
+    for (const [operationName, operation] of Object.entries(module.bootstrapOperations ?? {})) {
+      bootstrapOperations[operationName] = (principal, input) => {
+        const context: ExecutionContext = {
+          organizationId: randomUUID() as OrganizationId,
+          principal,
+          now: new Date(),
+        };
+        return withOrganization(adapters.database, context, (transaction) =>
+          operation(context, input, createUnitOfWork(adapters, transaction, context)),
+        );
+      };
+    }
+    if (Object.keys(bootstrapOperations).length > 0) bootstrapRegistered[moduleName] = bootstrapOperations;
   }
-  return new Proxy(registered, {
-    get(modules, moduleName: string) {
-      if (typeof moduleName !== 'string' || !(moduleName in modules)) throw new Error(`Module is not registered: ${String(moduleName)}`);
+
+  return {
+    modules: registryProxy(registered, 'module'),
+    bootstrap: registryProxy(bootstrapRegistered, 'bootstrap'),
+  };
+}
+
+async function persistOutboxEvent(transaction: unknown, context: ExecutionContext, event: unknown): Promise<void> {
+  if (!isOutboxEvent(event)) throw new TypeError('Domain event must include a valid id, aggregate, type, time, and payload');
+  const payload = JSON.stringify(event.payload);
+  await (transaction as DatabaseTransaction).execute(sql`
+    INSERT INTO platform.outbox (organization_id, id, aggregate_id, event_id, event_type, payload, occurred_at)
+    VALUES (
+      ${context.organizationId}::uuid,
+      ${event.id}::uuid,
+      ${event.aggregateId}::uuid,
+      ${event.id}::uuid,
+      ${event.type},
+      ${payload}::jsonb,
+      ${event.occurredAt}
+    )
+  `);
+}
+
+function isOutboxEvent(value: unknown): value is {
+  readonly id: string;
+  readonly aggregateId: string;
+  readonly type: string;
+  readonly occurredAt: Date;
+  readonly payload: unknown;
+} {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const event = value as Record<string, unknown>;
+  return typeof event.id === 'string'
+    && typeof event.aggregateId === 'string'
+    && typeof event.type === 'string'
+    && event.occurredAt instanceof Date
+    && Number.isFinite(event.occurredAt.getTime())
+    && typeof event.payload === 'object'
+    && event.payload !== null
+    && !Array.isArray(event.payload);
+}
+function createUnitOfWork(adapters: WyattAdapters, transaction: unknown, context: ExecutionContext): UnitOfWork {
+  return {
+    transaction,
+    context,
+    ...(adapters.approvalGate
+      ? { approvalGate: (input: unknown) => adapters.approvalGate!(transaction, context, input as ApprovalGateInput) }
+      : {}),
+    outbox: (event: unknown) => (adapters.outbox ?? persistOutboxEvent)(transaction, context, event),
+    ...(adapters.workflowApprovalRequest
+      ? { workflowApprovalRequest: (input: ApprovalGateInput) => adapters.workflowApprovalRequest!(transaction, context, input) }
+      : {}),
+  };
+}
+
+function registryProxy<T extends Record<string, Record<string, unknown>>>(registry: T, kind: 'module' | 'bootstrap'): T {
+  return new Proxy(registry, {
+    get(modules, moduleName: string | symbol) {
+      if (typeof moduleName !== 'string' || !(moduleName in modules)) {
+        throw new Error(`${kind === 'module' ? 'Module' : 'Bootstrap module'} is not registered: ${String(moduleName)}`);
+      }
       return new Proxy(modules[moduleName]!, {
-        get(operations, operationName: string) {
-          if (typeof operationName !== 'string' || !(operationName in operations)) throw new Error(`Operation is not registered: ${moduleName}.${String(operationName)}`);
+        get(operations, operationName: string | symbol) {
+          if (typeof operationName !== 'string' || !(operationName in operations)) {
+            throw new Error(`${kind === 'module' ? 'Operation' : 'Bootstrap operation'} is not registered: ${moduleName}.${String(operationName)}`);
+          }
           return operations[operationName];
         },
       });

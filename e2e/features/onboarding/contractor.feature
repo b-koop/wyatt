@@ -6,18 +6,77 @@ Feature: Contractor onboarding
 
   Rule: Contractor onboarding steps depend on the agreed engagement or applicable jurisdiction.
 
-    @actor_contractor @process_workforce_record @operation_create @condition_country_specific @jurisdiction_us @coverage_unknown
-    Scenario: Start United States contractor onboarding
-      # Flow stub only. This does not decide classification or establish a universal required-field list.
-      Given an organization has approved a contractor engagement in the United States
+    @id-onboarding-001 @mvp @accepted @category-core @worker_contractor @jurisdiction_us
+    Scenario: Confirm the contracting business before contractor onboarding proceeds
+      Given a U.S. business has created a Wyatt workspace
+      And the organization is pre-approved to sign up U.S. contractors
+      When an authorized organization administrator prepares contractor onboarding
+      Then Wyatt asks the administrator to confirm the contracting business's legal name and address
+      And Wyatt lets the administrator use the workspace name as the legal name when it is correct
+      And Wyatt does not require an EIN, formation documents, or payment details unless an enabled service requires them
+      And Wyatt explains why any additional sensitive information is needed
+
+    @id-onboarding-005 @accepted @category-core @actor_people_ops @process_access @operation_update
+    Scenario: Configure contractor invitation expiry for an organization
+      Given a Wyatt organization has no contractor invitation expiry configured
+      And an authorized organization administrator manages its invitation policy
+      When the administrator configures invitation links to expire after 30 calendar days
+      Then Wyatt stores a 30-calendar-day expiry for contractor invitations
+
+
+    @id-onboarding-006 @accepted @category-core @actor_people_ops @process_access @operation_update
+    Scenario: Record the confirmed contracting business identity
+      # Records administrator-supplied values only; this does not verify legal formation or the address externally.
+      Given a Wyatt organization has no contracting business identity on record
+      And an authorized organization administrator is available to confirm business details
+      When the administrator confirms the legal business name "Pine & Alder Studio" and address "17 Example Way, Denver, CO 80202"
+      Then Wyatt records that name and address as the organization's contracting business identity
+
+    @id-onboarding-003 @mvp @accepted @category-core @actor_people_ops @actor_contractor @process_access @operation_invite @jurisdiction_us
+    Scenario: Issue an expiring invitation to a named contractor
+      Given an organization is pre-approved to sign up U.S. contractors
+      And its contracting business identity is recorded by its initial administrator
+      And its contractor invitation expiry is configured to 30 calendar days
+      When an authorized administrator invites "Riley Morgan" at "riley.morgan@example.test"
+      Then Wyatt emails the contractor a link for "Pine & Alder Studio" that expires 30 calendar days after issue
+      And Wyatt records the contractor's invitation as pending
+
+    @id-onboarding-007 @mvp @accepted @category-core @actor_people_ops @operation_invite
+    Scenario: Reject a second pending invitation for the same contractor email
+      Given an organization is pre-approved to sign up U.S. contractors
+      And its contracting business identity is recorded by its initial administrator
+      And its contractor invitation expiry is configured to 30 calendar days
+      And a pending contractor invitation exists for "Riley Morgan" at "riley.morgan@example.test"
+      When an authorized administrator invites "Riley Morgan" at "RILEY.MORGAN@example.test"
+      Then Wyatt rejects the duplicate pending invitation
+      And Wyatt leaves the original invitation pending
+      And Wyatt does not queue a second invitation email
+
+    @id-onboarding-008 @mvp @accepted @category-core @actor_people_ops @operation_invite
+    Scenario: Resend a pending contractor invitation with a new one-time link
+      Given an organization is pre-approved to sign up U.S. contractors
+      And its contracting business identity is recorded by its initial administrator
+      And its contractor invitation expiry is configured to 30 calendar days
+      And a pending contractor invitation exists for "Riley Morgan" at "riley.morgan@example.test"
+      When an authorized administrator resends the pending invitation
+      Then Wyatt sends a new invitation link for the existing pending invitation
+      And Wyatt invalidates the previously sent invitation link
+      And Wyatt preserves the pending invitation's original expiry
+
+    @id-onboarding-002 @mvp @draft @needs-human-validation @category-core @actor_contractor @process_workforce_record @operation_create @condition_country_specific @jurisdiction_us @coverage_unknown
+    Scenario: Start U.S. contractor onboarding with configured service tasks
+      Given U.S. contractor sign-up preapproval is in place
+      And the contracting business identity has been confirmed
+      And no additional sensitive information is configured for onboarding preparation
+      And the contractor can access the onboarding entry point
       And the engagement's work state and start date are recorded
+      And the service configuration includes the task "Share project access preferences" for the "Organization administrator" to "Coordinate project access before work begins" with initial status "not_started"
       When the contractor starts onboarding
       Then Wyatt creates a pending contractor onboarding record
-      And Wyatt shows the applicable engagement, tax, and reporting tasks with their owner and status
+      And Wyatt displays only the service-configured onboarding tasks with each task's purpose, responsible owner, and initial status
       And Wyatt explains why each sensitive field or document is requested
       And the organization retains responsibility for the worker-classification decision
-      # Research: request Form W-9 only when needed for payer information reporting; determine state-specific fields and deadlines before automating.
-      # Sources: https://www.irs.gov/forms-pubs/about-form-w-9 ; https://www.irs.gov/businesses/small-businesses-self-employed/employee-common-law-employee ; https://ocsp.acf.hhs.gov/irg/irgpdf.pdf?addrClassType=EMP&addrType=NHR&geoType=OGP&groupCode=EMP
+
 
     @actor_people_ops @process_agreement @operation_create @coverage_suggested
     Scenario: Prepare an agreement for a contractor engagement
@@ -35,9 +94,10 @@ Feature: Contractor onboarding
       Then the outstanding signature or next responsible party is identifiable
       # Research: verify when an agreement becomes effective; whether work may begin before completion.
 
-    @actor_contractor @process_workforce_record @condition_country_specific @coverage_unknown
+    @actor_contractor @process_workforce_record @condition_country_specific @coverage_unknown @out-of-scope
     Scenario: Provide requested contractor or business details
       # Legal source: federal tax classification depends on the actual relationship, not a contract label. [IRS worker classification](https://www.irs.gov/businesses/small-businesses-self-employed/independent-contractor-self-employed-or-employee)
+      # Out of scope for now: deciding worker classification, defining a universal required-field list, or automating jurisdiction-specific requirements.
       Given the engagement process requests personal or business information
       When the contractor submits the requested details
       Then the responsible administrator can identify any missing information

@@ -1,0 +1,32 @@
+import { readFileSync } from 'node:fs';
+
+export const onboardingMigrations = [
+  {
+    version: '0001-contracting-business-identities',
+    sql: readFileSync(new URL('../migrations/0001-contracting-business-identities.sql', import.meta.url), 'utf8'),
+  },
+  {
+    version: '0002-contractor-invitations',
+    sql: readFileSync(new URL('../migrations/0002-contractor-invitations.sql', import.meta.url), 'utf8'),
+  },
+  {
+    version: '0003-contractor-invitation-token-rotation',
+    sql: readFileSync(new URL('../migrations/0003-contractor-invitation-token-rotation.sql', import.meta.url), 'utf8'),
+  },
+  {
+    version: '0004-contractor-invitation-redemption',
+    sql: readFileSync(new URL('../migrations/0004-contractor-invitation-redemption.sql', import.meta.url), 'utf8'),
+  },
+  {
+    version: '0005-employee-i9-reviews',
+    sql: readFileSync(new URL('../migrations/0005-employee-i9-reviews.sql', import.meta.url), 'utf8'),
+  },
+  {
+    version: '0006-contractor-onboardings',
+    sql: readFileSync(new URL('../migrations/0006-contractor-onboardings.sql', import.meta.url), 'utf8'),
+  },
+  {
+    version: '0007-contractor-onboarding-record-identifiers',
+    sql: readFileSync(new URL('../migrations/0007-contractor-onboarding-record-identifiers.sql', import.meta.url), 'utf8'),
+  },
+] as const;

@@ -4,7 +4,7 @@ Status: proposed
 Authority: human
 Decision owner: human
 Recorded: 2026-10-23
-Affected: [AUTH-LOGIN](../../e2e/features/authentication/README.md), [AUTH-001–AUTH-019](../../e2e/features/login.feature), [ADR 0010](../adr/0010-authentication-oauth.md)
+Affected: [AUTH-LOGIN](../../e2e/features/authentication/README.md), [AUTH-001–AUTH-021](../../e2e/features/login.feature), [ADR 0010](../adr/0010-authentication-oauth.md)
 Supersedes: none
 Superseded by: [DEC-0002](DEC-0002-social-sign-up.md) (account eligibility only); [DEC-0003](DEC-0003-organization-onboarding-paths.md) (organization paths only); [DEC-0004](DEC-0004-verified-email-account-linking.md) (account linking only)
 

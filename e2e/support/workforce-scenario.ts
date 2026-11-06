@@ -1,0 +1,941 @@
+import { randomUUID } from 'node:crypto';
+import { createDatabase, processClaimedWork, withOrganization, type ClaimedWork, type Database } from '@wyatt/db';
+import { migrate, migrateModule } from '@wyatt/db/migrate';
+import { createWyattApplication, type Wyatt } from '@wyatt/service';
+import type { ExecutionContext, Result } from '@wyatt/kernel';
+import { workflowMigrations } from '@wyatt/workflow/migrations';
+import { workforceMigrations } from '@wyatt/workforce/migrations';
+import { organizationMigrations } from '@wyatt/organization/migrations';
+import { handlers } from '../../apps/worker/src/handlers.js';
+
+const CREATE_STRUCTURE_PERMISSION = 'workforce.organization_structure.create';
+const CREATE_EMPLOYEE_PROFILE_PERMISSION = 'workforce.employee_profile.create';
+
+const LINK_EMPLOYEE_PROFILE_ACCOUNT_PERMISSION = 'workforce.employee_profile.account_link';
+const CREATE_CONTRACTOR_PROFILE_PERMISSION = 'workforce.contractor_profile.create';
+const REVIEW_CONTRACTOR_CLASSIFICATION_PERMISSION = 'workforce.contractor_classification.review';
+const UPDATE_EMPLOYEE_ASSIGNMENT_PERMISSION = 'workforce.employee_profile.assignment.update';
+const READ_EMPLOYEE_ASSIGNMENT_HISTORY_PERMISSION = 'workforce.employee_profile.assignment_history.read';
+const CORRECT_EMPLOYEE_PROFILE_PERMISSION = 'workforce.employee_profile.correct';
+const READ_EMPLOYEE_PROFILE_CORRECTION_HISTORY_PERMISSION = 'workforce.employee_profile.correction_history.read';
+const REVIEW_EMPLOYEE_RECORD_RETENTION_PERMISSION = 'workforce.employee_record.retention_review';
+const SUBMIT_EMPLOYEE_PROFILE_CONFLICT_PERMISSION = 'workforce.employee_profile.conflict.submit';
+const READ_EMPLOYEE_PROFILE_CONFLICT_PERMISSION = 'workforce.employee_profile.conflict.read';
+const SCHEDULE_FUTURE_EMPLOYEE_ASSIGNMENT_PERMISSION = 'workforce.employee_profile.future_assignment.schedule';
+const READ_FUTURE_EMPLOYEE_ASSIGNMENTS_PERMISSION = 'workforce.employee_profile.future_assignment.read';
+const RECORD_EMPLOYEE_STATUS_CHANGE_PERMISSION = 'workforce.employee_profile.status.update';
+const READ_EMPLOYEE_STATUS_HISTORY_PERMISSION = 'workforce.employee_profile.status_history.read';
+export class WorkforceScenario {
+  readonly organizationUnitName = 'People Operations';
+  readonly positionName = 'People Operations Lead';
+  readonly organizationUnitOwner = 'Morgan Lee';
+  readonly positionOwner = 'Riley Chen';
+  readonly employeeProfileDetails = {
+    personId: randomUUID(),
+    role: 'People Operations Manager',
+    managerId: randomUUID(),
+    workLocation: 'Toronto, Ontario',
+    engagementCategory: 'employee',
+    occupation: 'Human Resources Specialist',
+    jobTitle: 'Workforce Operations Lead',
+  };
+  readonly contractorProfileDetails = {
+    personId: randomUUID(),
+    workDetails: 'Deliver payroll migration',
+    occupation: 'Payroll systems consultant',
+  };
+  readonly assignmentChange = {
+    managerId: randomUUID(),
+    workLocation: 'Vancouver, British Columbia',
+  };
+  readonly futureAssignmentChange = {
+    effectiveDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    managerId: randomUUID(),
+    workLocation: 'Vancouver, British Columbia',
+  };
+  readonly correctionDetails = {
+    decisionDate: '2026-02-15',
+    correctedProfile: {
+      personId: randomUUID(),
+      role: this.employeeProfileDetails.role,
+      managerId: this.employeeProfileDetails.managerId,
+      workLocation: 'Calgary, Alberta',
+      engagementCategory: this.employeeProfileDetails.engagementCategory,
+      occupation: 'Human Resources Consultant',
+      jobTitle: this.employeeProfileDetails.jobTitle,
+    },
+  };
+  readonly employeeCorrectionRequestDetails = {
+    field: 'occupation' as const,
+    proposedValue: 'Human Resources Consultant',
+  };
+  readonly conflictingDetails = {
+    existingValues: {
+      managerId: this.employeeProfileDetails.managerId,
+      workLocation: this.employeeProfileDetails.workLocation,
+    },
+    existingSource: 'Approved organization record',
+    proposedValues: {
+      managerId: randomUUID(),
+      workLocation: 'Vancouver, British Columbia',
+    },
+    proposedSource: 'Worker-submitted change',
+  };
+  private ownerDatabase?: Database;
+  private database?: Database;
+  private wyatt?: Wyatt;
+  private context?: ExecutionContext;
+  private commandResult?: Result<unknown>;
+  private contractorProfileCommandResult?: Result<unknown>;
+  private contractorProfileValue?: { readonly id: string };
+  private employeeProfileValue?: { readonly id: string };
+  private targetEmployeePrincipalId?: ExecutionContext['principal']['id'];
+  private employeeAccountLinkCommandResult?: Result<unknown>;
+  private employeeOwnProfileCommandResult?: Result<unknown>;
+  private employeeRecordOwnerContext?: ExecutionContext;
+  private ownProfileCorrectionRequestCommandResult?: Result<unknown>;
+  private employeeCorrectionDecisionCommandResult?: Result<unknown>;
+  private employeeCorrectionOutcomeCommandResult?: Result<unknown>;
+  private restrictedEmployeeProfileCommandResult?: Result<unknown>;
+  private assignmentUpdateCommandResult?: Result<unknown>;
+  readonly retentionReviewInput = {
+    reviewDate: '2026-01-01',
+    retentionBasis: 'Organization policy HR-7, supplied by the records owner',
+    reviewOutcome: 'Retain; this review does not authorize deletion',
+  };
+  private retentionReviewCommandResult?: Result<unknown>;
+  private correctionCommandResult?: Result<unknown>;
+  private profileConflictId?: string;
+  private conflictingDetailsCommandResult?: Result<unknown>;
+  private duplicateProfileCreationAttempt?: Result<unknown>;
+  readonly workerStatusChange = {
+    status: 'ended' as const,
+    effectiveDate: '2026-02-01',
+  };
+  private workerStatusChangeCommandResult?: Result<unknown>;
+
+  async confirmOrganizationDetails(): Promise<void> {
+    const ownerUrl = process.env.DATABASE_OWNER_URL;
+    const appUrl = process.env.DATABASE_APP_URL;
+    if (!ownerUrl || !appUrl) throw new Error('DATABASE_OWNER_URL and DATABASE_APP_URL are required for workforce service scenarios');
+    await migrate(ownerUrl);
+    await migrateModule(ownerUrl, 'organization', organizationMigrations);
+    await migrateModule(ownerUrl, 'workforce', workforceMigrations);
+    await migrateModule(ownerUrl, 'workflow', workflowMigrations);
+    this.ownerDatabase = createDatabase(ownerUrl);
+    this.database = createDatabase(appUrl);
+    this.wyatt = createWyattApplication({
+      database: this.database,
+      organizationBaseDomain: 'localtest.me',
+    });
+    const creator = {
+      id: randomUUID() as ExecutionContext['principal']['id'],
+      kind: 'user' as const,
+      permissions: ['organization.create'],
+    };
+    const workspace = await this.wyatt.bootstrap.organization.createWorkspace(creator, {
+      name: 'Workforce service scenario',
+      primaryOperatingJurisdiction: 'United States',
+    });
+    if (!workspace.ok) throw new Error('Given step must create the workforce organization');
+    this.context = {
+      organizationId: workspace.value.id,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: [CREATE_STRUCTURE_PERMISSION],
+      },
+      now: new Date(),
+    };
+  }
+  async confirmEmployeeEngagementDetails(): Promise<void> {
+    await this.confirmOrganizationDetails();
+    const context = this.context;
+    if (!context) throw new Error('Given step must initialize the workforce scenario first');
+    this.context = {
+      ...context,
+      principal: {
+        ...context.principal,
+        permissions: [...context.principal.permissions, CREATE_EMPLOYEE_PROFILE_PERMISSION],
+      },
+    };
+  }
+  async prepareVerifiedCorrection(): Promise<void> {
+    await this.confirmEmployeeEngagementDetails();
+    await this.createEmployeeProfile();
+    const context = this.context;
+    if (!context || !this.employeeProfileValue) throw new Error('Given step must create the employee profile first');
+    this.context = {
+      ...context,
+      principal: {
+        ...context.principal,
+        permissions: [...context.principal.permissions, CORRECT_EMPLOYEE_PROFILE_PERMISSION],
+      },
+    };
+  }
+
+  async recordVerifiedCorrection(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.employeeProfileValue) {
+      throw new Error('Given step must create the employee profile first');
+    }
+    this.correctionCommandResult = await this.wyatt.modules.workforce.correctEmployeeProfile(this.context, {
+      profileId: this.employeeProfileValue.id,
+      decisionDate: this.correctionDetails.decisionDate,
+      correctedProfile: this.correctionDetails.correctedProfile,
+    });
+  }
+
+  async employeeProfileCorrectionHistory(): Promise<Result<unknown>> {
+    if (!this.wyatt || !this.context || !this.employeeProfileValue) {
+      throw new Error('Given step must create the employee profile first');
+    }
+    const reviewerContext: ExecutionContext = {
+      ...this.context,
+      principal: {
+        ...this.context.principal,
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: [READ_EMPLOYEE_PROFILE_CORRECTION_HISTORY_PERMISSION],
+      },
+    };
+    return this.wyatt.modules.workforce.listEmployeeProfileCorrectionHistory(reviewerContext, {
+      profileId: this.employeeProfileValue.id,
+    });
+  }
+
+  get correctionResult(): Result<unknown> | undefined {
+    return this.correctionCommandResult;
+  }
+  async prepareRetentionReview(): Promise<void> {
+    await this.confirmEmployeeEngagementDetails();
+    await this.createEmployeeProfile();
+    const context = this.context;
+    if (!context || !this.employeeProfileValue) throw new Error('Given step must create the employee profile first');
+    this.context = {
+      ...context,
+      principal: {
+        ...context.principal,
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: [REVIEW_EMPLOYEE_RECORD_RETENTION_PERMISSION],
+      },
+    };
+  }
+
+  async recordRetentionReview(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.employeeProfileValue) {
+      throw new Error('Given step must create the employee profile first');
+    }
+    this.retentionReviewCommandResult = await this.wyatt.modules.workforce.reviewEmployeeRecordRetention(this.context, {
+      profileId: this.employeeProfileValue.id,
+      ...this.retentionReviewInput,
+    });
+    this.commandResult = this.retentionReviewCommandResult;
+  }
+
+  get retentionReviewResult(): Result<unknown> | undefined {
+    return this.retentionReviewCommandResult;
+  }
+
+  get retentionBasis(): string {
+    return this.retentionReviewInput.retentionBasis;
+  }
+
+  get retentionOutcome(): string {
+    return this.retentionReviewInput.reviewOutcome;
+  }
+  async prepareConflictingDetails(): Promise<void> {
+    await this.confirmEmployeeEngagementDetails();
+    await this.createEmployeeProfile();
+    const context = this.context;
+    const profile = this.employeeProfileValue;
+    if (!this.wyatt || !context || !profile) throw new Error('Given step must create the employee profile first');
+    const submissionContext: ExecutionContext = {
+      ...context,
+      principal: {
+        ...context.principal,
+        permissions: [SUBMIT_EMPLOYEE_PROFILE_CONFLICT_PERMISSION],
+      },
+    };
+    const result = await this.wyatt.modules.workforce.submitEmployeeProfileConflict(submissionContext, {
+      profileId: profile.id,
+      ...this.conflictingDetails,
+    });
+    if (!result.ok || typeof result.value !== 'object' || result.value === null || !('id' in result.value)) {
+      throw new Error('Given step must create the proposed conflicting details first');
+    }
+    this.profileConflictId = result.value.id as string;
+    this.commandResult = result;
+  }
+
+  async reviewConflictingDetails(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.profileConflictId) {
+      throw new Error('Given step must create the proposed conflicting details first');
+    }
+    const reviewerContext: ExecutionContext = {
+      ...this.context,
+      principal: {
+        ...this.context.principal,
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: [READ_EMPLOYEE_PROFILE_CONFLICT_PERMISSION],
+      },
+    };
+    this.conflictingDetailsCommandResult = await this.wyatt.modules.workforce.getEmployeeProfileConflict(reviewerContext, {
+      conflictId: this.profileConflictId,
+    });
+    this.commandResult = this.conflictingDetailsCommandResult;
+  }
+
+  get conflictingDetailsResult(): Result<unknown> | undefined {
+    return this.conflictingDetailsCommandResult;
+  }
+  async prepareFutureAssignmentChange(): Promise<void> {
+    await this.confirmEmployeeEngagementDetails();
+    await this.createEmployeeProfile();
+    const context = this.context;
+    if (!context || !this.employeeProfileValue) throw new Error('Given step must create the employee profile first');
+    this.context = {
+      ...context,
+      principal: {
+        ...context.principal,
+        permissions: [SCHEDULE_FUTURE_EMPLOYEE_ASSIGNMENT_PERMISSION],
+      },
+    };
+  }
+
+  async recordFutureAssignmentChange(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.employeeProfileValue) {
+      throw new Error('Given step must create the employee profile first');
+    }
+    this.futureAssignmentScheduleResult = await this.wyatt.modules.workforce.scheduleFutureEmployeeAssignment(this.context, {
+      profileId: this.employeeProfileValue.id,
+      ...this.futureAssignmentChange,
+    });
+    this.commandResult = this.futureAssignmentScheduleResult;
+  }
+
+  async scheduledEmployeeAssignments(): Promise<Result<unknown>> {
+    if (!this.wyatt || !this.context || !this.employeeProfileValue) {
+      throw new Error('Given step must create the employee profile first');
+    }
+    const reviewerContext: ExecutionContext = {
+      ...this.context,
+      principal: {
+        ...this.context.principal,
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: [READ_FUTURE_EMPLOYEE_ASSIGNMENTS_PERMISSION],
+      },
+    };
+    return this.wyatt.modules.workforce.listFutureEmployeeAssignments(reviewerContext, {
+      profileId: this.employeeProfileValue.id,
+    });
+  }
+  async prepareAssignmentChange(): Promise<void> {
+    await this.confirmEmployeeEngagementDetails();
+    await this.createEmployeeProfile();
+    const context = this.context;
+    if (!context || !this.employeeProfileValue) throw new Error('Given step must create the employee profile first');
+    this.context = {
+      ...context,
+      principal: {
+        ...context.principal,
+        permissions: [...context.principal.permissions, UPDATE_EMPLOYEE_ASSIGNMENT_PERMISSION],
+      },
+    };
+  }
+
+  async recordApprovedAssignmentChange(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.employeeProfileValue) {
+      throw new Error('Given step must create the employee profile first');
+    }
+    this.assignmentUpdateCommandResult = await this.wyatt.modules.workforce.updateEmployeeProfileAssignment(this.context, {
+      profileId: this.employeeProfileValue.id,
+      managerId: this.assignmentChange.managerId,
+      workLocation: this.assignmentChange.workLocation,
+    });
+  }
+
+  async currentEmployeeProfile(asOf?: Date): Promise<Result<unknown>> {
+    if (!this.wyatt || !this.context || !this.employeeProfileValue) {
+      throw new Error('Given step must create the employee profile first');
+    }
+    const readerContext: ExecutionContext = {
+      ...this.context,
+      now: asOf ?? this.context.now,
+      principal: {
+        ...this.context.principal,
+        permissions: ['workforce.employee_profile.read'],
+      },
+    };
+    return this.wyatt.modules.workforce.getEmployeeProfile(readerContext, {
+      profileId: this.employeeProfileValue.id,
+    });
+  }
+
+  async priorEmployeeAssignments(): Promise<Result<unknown>> {
+    if (!this.wyatt || !this.context || !this.employeeProfileValue) {
+      throw new Error('Given step must create the employee profile first');
+    }
+    const reviewerContext: ExecutionContext = {
+      ...this.context,
+      principal: {
+        ...this.context.principal,
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: [READ_EMPLOYEE_ASSIGNMENT_HISTORY_PERMISSION],
+      },
+    };
+    return this.wyatt.modules.workforce.listEmployeeProfileAssignmentHistory(
+      reviewerContext,
+      { profileId: this.employeeProfileValue.id },
+    );
+  }
+
+  get assignmentUpdateResult(): Result<unknown> | undefined {
+    return this.assignmentUpdateCommandResult;
+  }
+  async prepareRestrictedEmployeeProfile(): Promise<void> {
+    await this.confirmEmployeeEngagementDetails();
+    await this.createEmployeeProfile();
+  }
+
+  async requestRestrictedEmployeeProfile(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.employeeProfileValue) {
+      throw new Error('Given step must create the restricted workforce profile first');
+    }
+    const restrictedContext: ExecutionContext = {
+      ...this.context,
+      principal: {
+        ...this.context.principal,
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: [],
+      },
+    };
+    this.restrictedEmployeeProfileCommandResult = await this.wyatt.modules.workforce.getEmployeeProfile(
+      restrictedContext,
+      { profileId: this.employeeProfileValue.id },
+    );
+  }
+
+  get restrictedEmployeeProfileResult(): Result<unknown> | undefined {
+    return this.restrictedEmployeeProfileCommandResult;
+  }
+  async confirmContractorEngagementDetails(): Promise<void> {
+    await this.confirmOrganizationDetails();
+    const context = this.context;
+    if (!context) throw new Error('Given step must initialize the workforce scenario first');
+    this.context = {
+      ...context,
+      principal: {
+        ...context.principal,
+        permissions: [...context.principal.permissions, CREATE_CONTRACTOR_PROFILE_PERMISSION],
+      },
+    };
+  }
+
+  async createContractorProfile(): Promise<void> {
+    if (!this.wyatt || !this.context) throw new Error('Given step must initialize the workforce scenario first');
+    this.contractorProfileCommandResult = await this.wyatt.modules.workforce.createContractorProfile(this.context, this.contractorProfileDetails);
+    this.commandResult = this.contractorProfileCommandResult;
+    if (this.contractorProfileCommandResult.ok && typeof this.contractorProfileCommandResult.value === 'object' && this.contractorProfileCommandResult.value !== null && 'id' in this.contractorProfileCommandResult.value) {
+      this.contractorProfileValue = this.contractorProfileCommandResult.value as { readonly id: string };
+    }
+  }
+
+  async pendingClassificationReviews(): Promise<Result<unknown>> {
+    if (!this.wyatt || !this.context) throw new Error('Given step must initialize the workforce scenario first');
+    const reviewerContext: ExecutionContext = {
+      ...this.context,
+      principal: {
+        ...this.context.principal,
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: [REVIEW_CONTRACTOR_CLASSIFICATION_PERMISSION],
+      },
+    };
+    return this.wyatt.modules.workforce.listPendingContractorClassificationReviews(reviewerContext, {});
+  }
+
+  get contractorProfileResult(): Result<unknown> | undefined {
+    return this.contractorProfileCommandResult;
+  }
+
+  get contractorProfileId(): string | undefined {
+    return this.contractorProfileValue?.id;
+  }
+
+  async createEmployeeProfile(): Promise<void> {
+    if (!this.wyatt || !this.context) throw new Error('Given step must initialize the workforce scenario first');
+    this.commandResult = await this.wyatt.modules.workforce.createEmployeeProfile(this.context, this.employeeProfileDetails);
+    if (this.commandResult.ok && typeof this.commandResult.value === 'object' && this.commandResult.value !== null && 'id' in this.commandResult.value) {
+      this.employeeProfileValue = this.commandResult.value as { readonly id: string };
+    }
+  }
+  async prepareEmployeeAccountLink(): Promise<void> {
+    await this.confirmEmployeeEngagementDetails();
+    await this.createEmployeeProfile();
+    const context = this.context;
+    if (!context || !this.employeeProfileValue || !this.commandResult?.ok) {
+      throw new Error('Given step must create the employee profile before linking an account');
+    }
+    this.targetEmployeePrincipalId = randomUUID() as ExecutionContext['principal']['id'];
+    this.context = {
+      ...context,
+      principal: {
+        ...context.principal,
+        permissions: [...context.principal.permissions, LINK_EMPLOYEE_PROFILE_ACCOUNT_PERMISSION],
+      },
+    };
+  }
+
+  confirmEmployeeAccountIsUnlinked(): void {
+    if (!this.targetEmployeePrincipalId || !this.employeeProfileValue) {
+      throw new Error('Given step must create an unlinked account and employee profile first');
+    }
+  }
+
+  async linkEmployeeAccountToProfile(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.employeeProfileValue || !this.targetEmployeePrincipalId) {
+      throw new Error('Given steps must establish the employee profile and target account first');
+    }
+    this.employeeAccountLinkCommandResult = await this.wyatt.modules.workforce.linkEmployeeProfileAccount(this.context, {
+      employeeProfileId: this.employeeProfileValue.id,
+      employeePrincipalId: this.targetEmployeePrincipalId,
+    });
+  }
+
+  get employeeAccountLinkResult(): Result<unknown> | undefined {
+    return this.employeeAccountLinkCommandResult;
+  }
+
+  get employeeAccountPrincipalId(): string | undefined {
+    return this.targetEmployeePrincipalId;
+  }
+
+  get accountLinkAdministratorPrincipalId(): string | undefined {
+    return this.context?.principal.id;
+  }
+
+  get accountLinkCreatedAt(): Date | undefined {
+    return this.context?.now;
+  }
+
+  get employeeProfileId(): string | undefined {
+    return this.employeeProfileValue?.id;
+  }
+  async prepareOwnEmployeeProfile(): Promise<void> {
+    await this.prepareEmployeeAccountLink();
+    const administratorContext = this.context;
+    if (!administratorContext || !this.targetEmployeePrincipalId) {
+      throw new Error('Given step must create and link the employee profile first');
+    }
+    this.employeeRecordOwnerContext = administratorContext;
+    await this.linkEmployeeAccountToProfile();
+    if (!this.employeeAccountLinkCommandResult?.ok) {
+      throw new Error('Given step must link the employee account before self-profile review');
+    }
+    this.context = {
+      ...administratorContext,
+      principal: {
+        id: this.targetEmployeePrincipalId,
+        kind: 'user',
+        permissions: [],
+      },
+    };
+  }
+
+  async reviewOwnEmployeeProfile(): Promise<void> {
+    if (!this.wyatt || !this.context) throw new Error('Given step must link the employee account before profile review');
+    this.employeeOwnProfileCommandResult = await this.wyatt.modules.workforce.getOwnEmployeeProfile(this.context, {});
+  }
+
+  get employeeOwnProfileResult(): Result<unknown> | undefined {
+    return this.employeeOwnProfileCommandResult;
+  }
+
+  async prepareOwnProfileCorrectionRequest(): Promise<void> {
+    await this.prepareOwnEmployeeProfile();
+  }
+
+  async submitOwnProfileCorrectionRequest(): Promise<void> {
+    if (!this.wyatt || !this.context) {
+      throw new Error('Given step must link the employee account before submitting a correction request');
+    }
+    this.ownProfileCorrectionRequestCommandResult = await this.wyatt.modules.workforce.submitEmployeeProfileCorrectionRequest(
+      this.context,
+      this.employeeCorrectionRequestDetails,
+    );
+  }
+
+  async pendingOwnProfileCorrectionRequestsForRecordOwner(): Promise<Result<unknown>> {
+    if (!this.wyatt || !this.employeeRecordOwnerContext || !this.employeeProfileValue) {
+      throw new Error('Given step must create an employee profile and record-owner context first');
+    }
+    const reviewerContext: ExecutionContext = {
+      ...this.employeeRecordOwnerContext,
+      principal: {
+        ...this.employeeRecordOwnerContext.principal,
+        permissions: [
+          ...this.employeeRecordOwnerContext.principal.permissions,
+          CORRECT_EMPLOYEE_PROFILE_PERMISSION,
+        ],
+      },
+    };
+    return this.wyatt.modules.workforce.listPendingEmployeeProfileCorrectionRequests(reviewerContext, {
+      profileId: this.employeeProfileValue.id,
+    });
+  }
+
+  get ownProfileCorrectionRequestResult(): Result<unknown> | undefined {
+    return this.ownProfileCorrectionRequestCommandResult;
+  }
+  async approveOwnProfileCorrectionRequest(reason: string): Promise<void> {
+    await this.decideOwnProfileCorrectionRequest('corrected', reason);
+  }
+
+  async declineOwnProfileCorrectionRequest(reason: string): Promise<void> {
+    await this.decideOwnProfileCorrectionRequest('declined', reason);
+  }
+
+  private async decideOwnProfileCorrectionRequest(
+    outcome: 'corrected' | 'declined',
+    reason: string,
+  ): Promise<void> {
+    if (!this.wyatt || !this.context || !this.employeeRecordOwnerContext) {
+      throw new Error('Given step must submit a correction request before record-owner review');
+    }
+    const submission = this.ownProfileCorrectionRequestCommandResult;
+    if (!submission?.ok) throw new Error('Expected a submitted employee correction request');
+    const requestId = (submission.value as { readonly requestId: string }).requestId;
+    const reviewerContext: ExecutionContext = {
+      ...this.employeeRecordOwnerContext,
+      principal: {
+        ...this.employeeRecordOwnerContext.principal,
+        permissions: [
+          ...this.employeeRecordOwnerContext.principal.permissions,
+          CORRECT_EMPLOYEE_PROFILE_PERMISSION,
+        ],
+      },
+    };
+    this.employeeCorrectionDecisionCommandResult = await this.wyatt.modules.workforce.decideEmployeeProfileCorrectionRequest(
+      reviewerContext,
+      { requestId, outcome, reason },
+    );
+    if (!this.employeeCorrectionDecisionCommandResult.ok) {
+      throw new Error(`Expected the record owner to decide the employee correction request, received ${this.employeeCorrectionDecisionCommandResult.error.code}`);
+    }
+    this.employeeCorrectionOutcomeCommandResult = await this.wyatt.modules.workforce.getOwnEmployeeProfileCorrectionRequest(
+      this.context,
+      { requestId },
+    );
+  }
+
+  get employeeCorrectionDecisionResult(): Result<unknown> | undefined {
+    return this.employeeCorrectionDecisionCommandResult;
+  }
+
+  get employeeCorrectionOutcomeResult(): Result<unknown> | undefined {
+    return this.employeeCorrectionOutcomeCommandResult;
+  }
+
+  async preparePossibleDuplicateProfile(): Promise<void> {
+    await this.confirmEmployeeEngagementDetails();
+    await this.createEmployeeProfile();
+  }
+
+  async attemptDuplicateEmployeeProfileCreation(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.employeeProfileValue) {
+      throw new Error('Given step must create the existing employee profile first');
+    }
+    this.duplicateProfileCreationAttempt = await this.wyatt.modules.workforce.createEmployeeProfile(
+      this.context,
+      this.employeeProfileDetails,
+    );
+  }
+
+  get duplicateProfileCreationResult(): Result<unknown> | undefined {
+    return this.duplicateProfileCreationAttempt;
+  }
+
+  get organizationId(): string | undefined {
+    return this.context?.organizationId;
+  }
+
+
+  async recordOrganizationUnitWithPosition(): Promise<void> {
+    if (!this.wyatt || !this.context) throw new Error('Given step must initialize the workforce scenario first');
+    this.commandResult = await this.wyatt.modules.workforce.establishOrganizationStructure(this.context, {
+      organizationUnit: { name: this.organizationUnitName, updateOwnerName: this.organizationUnitOwner },
+      position: { name: this.positionName, updateOwnerName: this.positionOwner },
+    });
+  }
+
+  async organizationStructure(): Promise<Result<unknown>> {
+    if (!this.wyatt || !this.context) throw new Error('Given step must initialize the workforce scenario first');
+    return this.wyatt.modules.workforce.listOrganizationStructure(this.context, {});
+  }
+
+  get result(): Result<unknown> | undefined {
+    return this.commandResult;
+  }
+
+  async prepareApprovedWorkerStatusChange(): Promise<void> {
+    await this.confirmEmployeeEngagementDetails();
+    await this.createEmployeeProfile();
+    const context = this.context;
+    if (!context || !this.employeeProfileValue || !this.commandResult?.ok) {
+      throw new Error('Given step must create the active employee profile first');
+    }
+    this.context = {
+      ...context,
+      principal: {
+        ...context.principal,
+        permissions: [...context.principal.permissions, RECORD_EMPLOYEE_STATUS_CHANGE_PERMISSION],
+      },
+    };
+  }
+
+  async recordApprovedWorkerStatusChange(): Promise<void> {
+    if (!this.wyatt || !this.context || !this.employeeProfileValue) {
+      throw new Error('Given step must create the active employee profile first');
+    }
+    this.workerStatusChangeCommandResult = await this.wyatt.modules.workforce.recordEmployeeProfileStatusChange(
+      this.context,
+      {
+        profileId: this.employeeProfileValue.id,
+        status: this.workerStatusChange.status,
+        effectiveDate: this.workerStatusChange.effectiveDate,
+      },
+    );
+    this.commandResult = this.workerStatusChangeCommandResult;
+  }
+
+  async workerStatusHistory(): Promise<Result<unknown>> {
+    if (!this.wyatt || !this.context || !this.employeeProfileValue) {
+      throw new Error('Given step must create the employee profile first');
+    }
+    const reviewerContext: ExecutionContext = {
+      ...this.context,
+      principal: {
+        ...this.context.principal,
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: [READ_EMPLOYEE_STATUS_HISTORY_PERMISSION],
+      },
+    };
+    return this.wyatt.modules.workforce.listEmployeeProfileStatusHistory(reviewerContext, {
+      profileId: this.employeeProfileValue.id,
+    });
+  }
+
+  get workerStatusChangeResult(): Result<unknown> | undefined {
+    return this.workerStatusChangeCommandResult;
+  }
+  async close(): Promise<void> {
+    const ownerDatabase = this.ownerDatabase;
+    const database = this.database;
+    if (!ownerDatabase && !database) return;
+    try {
+      const context = this.context;
+      if (ownerDatabase && context) {
+        await withOrganization(ownerDatabase, context, async (_transaction, client) => {
+          await client.query('DELETE FROM platform.inbox WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM platform.outbox WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workflow.approval_policy_requests WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workflow.approval_policies WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workflow.approval_groups WHERE organization_id=$1', [context.organizationId]);
+          const statusHistoryTable = await client.query<{ readonly exists: boolean }>(
+            "SELECT to_regclass('workforce.employee_profile_status_history') IS NOT NULL AS exists",
+          );
+          if (statusHistoryTable.rows[0]?.exists) {
+            await client.query('DELETE FROM workforce.employee_profile_status_history WHERE organization_id=$1', [context.organizationId]);
+          }
+          await client.query('DELETE FROM workforce.contractor_classification_reviews WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.contractor_profiles WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_profile_corrections WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_assignment_history WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_retention_reviews WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_profile_conflicts WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.future_employee_assignments WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_profile_account_links WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_profile_correction_requests WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_profiles WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.positions WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.organization_units WHERE organization_id=$1', [context.organizationId]);
+        });
+        await ownerDatabase.pool.query('DELETE FROM organization.workspaces WHERE organization_id=$1', [context.organizationId]);
+      }
+    } finally {
+      await Promise.all([ownerDatabase?.close(), database?.close()]);
+    }
+  }
+  readonly correctionApprovers = {
+    first: randomUUID() as ExecutionContext['principal']['id'],
+    remaining: randomUUID() as ExecutionContext['principal']['id'],
+  };
+  private correctionRequestId?: string;
+  private correctionApprovalRequestIds: Record<string, string> = {};
+  private correctionApprovalResult?: Result<unknown>;
+  private correctionFinalityAttemptResult?: Result<unknown>;
+
+  async prepareNestedApprovalCorrection(): Promise<void> {
+    await this.prepareOwnProfileCorrectionRequest();
+    const ownerContext = this.employeeRecordOwnerContext;
+    if (!this.wyatt || !ownerContext) throw new Error('Given step must establish the employee profile first');
+    const workflow = this.wyatt.modules.workflow as unknown as Record<string, (context: ExecutionContext, input: unknown) => Promise<Result<unknown>>>;
+    const policyContext: ExecutionContext = {
+      ...ownerContext,
+      principal: {
+        ...ownerContext.principal,
+        permissions: [...ownerContext.principal.permissions, 'organization.approval-policy.manage'],
+      },
+    };
+    const groupResult = await workflow.configureApprovalGroup(policyContext, {
+      name: 'People Operations reviewers',
+      approverPrincipalIds: [this.correctionApprovers.first, this.correctionApprovers.remaining],
+    });
+    if (!groupResult.ok || typeof groupResult.value !== 'object' || groupResult.value === null || !('id' in groupResult.value) || typeof groupResult.value.id !== 'string') {
+      throw new Error('Expected the People Operations approver group to be configured');
+    }
+    const groupId = groupResult.value.id;
+    const policyResult = await workflow.configureApprovalPolicy(policyContext, {
+      action: 'workforce.employee_profile.correction',
+      expression: { allOf: [{ groupId, mode: 'oneOf' }] },
+    });
+    if (!policyResult.ok) throw new Error('Expected the nested approval policy to be configured');
+  }
+
+  async submitNestedApprovalCorrection(): Promise<void> {
+    await this.submitOwnProfileCorrectionRequest();
+    const submission = this.ownProfileCorrectionRequestCommandResult;
+    if (!submission?.ok || typeof submission.value !== 'object' || submission.value === null || !('requestId' in submission.value) || typeof submission.value.requestId !== 'string') {
+      throw new Error('Expected the employee correction request to be submitted');
+    }
+    this.correctionRequestId = submission.value.requestId;
+    const ownerContext = this.employeeRecordOwnerContext;
+    if (!this.wyatt || !ownerContext) throw new Error('Given step must establish the employee profile first');
+    const approverContext: ExecutionContext = {
+      ...ownerContext,
+      principal: {
+        id: this.correctionApprovers.first,
+        kind: 'user',
+        permissions: ['workflow.approval.decide'],
+      },
+    };
+    const workflow = this.wyatt.modules.workflow as unknown as Record<string, (context: ExecutionContext, input: unknown) => Promise<Result<unknown>>>;
+    const approvalRequests = await workflow.listApprovalRequestsForSubject(approverContext, {
+      action: 'workforce.employee_profile.correction',
+      subjectId: this.correctionRequestId,
+    });
+    if (!approvalRequests.ok || !Array.isArray(approvalRequests.value)) {
+      throw new Error('Expected workflow approval requests for the submitted correction');
+    }
+    for (const request of approvalRequests.value) {
+      if (typeof request !== 'object' || request === null || !('id' in request) || typeof request.id !== 'string' || !('approverPrincipalId' in request) || typeof request.approverPrincipalId !== 'string') {
+        throw new Error('Expected workflow approval requests to identify their approvers');
+      }
+      this.correctionApprovalRequestIds[request.approverPrincipalId] = request.id;
+    }
+  }
+
+  async decideCorrectionAsApprover(principalId: string, decision: 'approved' | 'rejected', reason: string): Promise<void> {
+    if (!this.wyatt || !this.employeeRecordOwnerContext || !this.correctionRequestId) {
+      throw new Error('Given step must submit the correction request before an approver decides');
+    }
+    const approverContext: ExecutionContext = {
+      ...this.employeeRecordOwnerContext,
+      principal: {
+        id: principalId as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['workflow.approval.decide'],
+      },
+    };
+    const approvalRequestId = this.correctionApprovalRequestIds[principalId];
+    if (!approvalRequestId) throw new Error('Expected a workflow approval request for this approver');
+    this.correctionApprovalResult = await this.wyatt.modules.workflow.decideApprovalRequest(approverContext, {
+      requestId: approvalRequestId,
+      decision,
+      reason,
+    });
+    await this.processWorkflowDecisionEvent();
+  }
+  private async processWorkflowDecisionEvent(): Promise<void> {
+    const ownerDatabase = this.ownerDatabase;
+    const database = this.database;
+    const context = this.employeeRecordOwnerContext;
+    const subjectId = this.correctionRequestId;
+    if (!ownerDatabase || !database || !context || !subjectId) {
+      throw new Error('Given step must initialize and submit the employee correction first');
+    }
+    const event = await withOrganization(ownerDatabase, context, async (_transaction, client) => {
+      const result = await client.query<{
+        readonly id: string;
+        readonly eventId: string;
+        readonly name: string;
+        readonly payload: unknown;
+        readonly attempts: number;
+      }>(
+        `SELECT id, event_id AS "eventId", event_type AS name, payload, attempts
+         FROM platform.outbox
+         WHERE organization_id=$1 AND aggregate_id=$2 AND event_type='workflow.RequestDecided' AND completed_at IS NULL
+         ORDER BY occurred_at, id LIMIT 1`,
+        [context.organizationId, subjectId],
+      );
+      return result.rows[0];
+    });
+    if (!event) return;
+    const work: ClaimedWork = {
+      kind: 'outbox',
+      organizationId: context.organizationId,
+      ...event,
+    };
+    const handler = handlers[work.name];
+    if (!handler) throw new Error(`No worker handler is registered for ${work.name}`);
+    const workerContext: ExecutionContext = {
+      organizationId: context.organizationId,
+      principal: {
+        id: 'worker' as ExecutionContext['principal']['id'],
+        kind: 'client',
+        permissions: [],
+      },
+      now: new Date(),
+    };
+    await processClaimedWork(database, work, (transaction, client) =>
+      handler(work, workerContext, transaction, client),
+    );
+  }
+
+  async tryRemainingApproverDecision(): Promise<void> {
+    if (!this.wyatt || !this.employeeRecordOwnerContext || !this.correctionRequestId) {
+      throw new Error('Given step must submit the correction request before an approver decides');
+    }
+    const approverContext: ExecutionContext = {
+      ...this.employeeRecordOwnerContext,
+      principal: {
+        id: this.correctionApprovers.remaining,
+        kind: 'user',
+        permissions: ['workflow.approval.decide'],
+      },
+    };
+    const approvalRequestId = this.correctionApprovalRequestIds[this.correctionApprovers.remaining];
+    if (!approvalRequestId) throw new Error('Expected a workflow approval request for the remaining approver');
+    this.correctionFinalityAttemptResult = await this.wyatt.modules.workflow.decideApprovalRequest(approverContext, {
+      requestId: approvalRequestId,
+      decision: 'approved',
+      reason: 'A late decision must not change the completed correction.',
+    });
+  }
+
+  async employeeCorrectionApprovalStatus(): Promise<Result<unknown>> {
+    if (!this.wyatt || !this.context || !this.correctionRequestId) {
+      throw new Error('Given step must submit the correction request before checking its status');
+    }
+    return this.wyatt.modules.workforce.getOwnEmployeeProfileCorrectionRequest(this.context, {
+      requestId: this.correctionRequestId,
+    });
+  }
+
+  get correctionApprovalDecisionResult(): Result<unknown> | undefined {
+    return this.correctionApprovalResult;
+  }
+
+  get correctionFinalityAttempt(): Result<unknown> | undefined {
+    return this.correctionFinalityAttemptResult;
+  }
+
+}
