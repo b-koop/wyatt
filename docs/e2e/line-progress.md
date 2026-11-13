@@ -6,7 +6,7 @@ Update this ledger as each individual Gherkin line is completed. A line is compl
 
 Source: [administrator.feature](../../e2e/features/workforce-records/administrator.feature#L7)
 
-Current evidence: latest Playwright HTML report contains zero tests and reports that `config.webServer` failed to start. The saved Next development log points to an invalid Vanilla Extract selector in `products.css.ts`; commit `554f84ae` fixes that selector, but no fresh E2E report verifies the fix. A separate focused service attempt stopped at its first Given because `DATABASE_OWNER_URL` and `DATABASE_APP_URL` were missing. See [the run report](e2e-run-2026-11-13.md).
+Current evidence: the refreshed Playwright HTML report still contains zero tests and records `config.webServer` exiting with code 1. After commit `554f84ae` fixed the invalid Vanilla Extract selector, the updated Next log showed successful compilation and `/login` requests with no recurrence of that selector error; however, Playwright captured no scenario results, and the reason for the later process exit is unresolved. A separate focused service attempt stopped at its first Given because `DATABASE_OWNER_URL` and `DATABASE_APP_URL` were missing. See [the run report](e2e-run-2026-11-13.md).
 
 | Gherkin line | Step definition | Status | Evidence / next action |
 |---|---|---|---|
