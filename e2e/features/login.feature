@@ -222,7 +222,7 @@ Feature: Sign in to Wyatt
     When I choose the local development test account
     Then I am signed in as Wyatt's local development test account
 
-  @id-auth-025 @accepted @category-core @auth @dev-only
+  @auth-ui-only @id-auth-025 @accepted @category-core @auth @dev-only
   Scenario: Sign in as the small-business account during development
     Given I am signed out using local development authentication
     And development OAuth is enabled for this Wyatt deployment
@@ -230,3 +230,17 @@ Feature: Sign in to Wyatt
     Then I see an option to use the small-business administrator test account
     When I choose the small-business administrator test account
     Then I am signed in as the small-business administrator test account
+
+  @auth-ui-only @id-auth-026 @accepted @category-core @auth @dev-only
+  Scenario: Sign in as the contractor account during development
+    Given I am signed out using local development authentication
+    And development OAuth is enabled for this Wyatt deployment
+    When I visit the Wyatt login page
+    Then I see an option to use the contractor test account
+    When I choose the contractor test account
+    Then I am signed in as the contractor test account
+
+  @id-auth-027 @accepted @category-core @auth @dev-only
+  Scenario: Reject local OAuth requests when development authentication is disabled
+    When I submit forged requests to the local OAuth endpoints
+    Then each local OAuth endpoint responds with not found

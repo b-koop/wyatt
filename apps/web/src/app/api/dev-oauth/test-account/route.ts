@@ -1,4 +1,5 @@
 import {
+  CONTRACTOR_TEST_ACCOUNT_PERSONA_ID,
   LOCAL_DEVELOPMENT_TEST_ACCOUNT_PERSONA_ID,
   SMALL_BUSINESS_TEST_ACCOUNT_PERSONA_ID,
 } from "@/server/dev-oauth-test-account";
@@ -23,8 +24,10 @@ export async function POST(request: Request): Promise<Response> {
   } catch {
     // An empty body selects the original generic local test account.
   }
-  const personaId = account === "small-business-admin"
-    ? SMALL_BUSINESS_TEST_ACCOUNT_PERSONA_ID
+  const personaId = account === "contractor"
+    ? CONTRACTOR_TEST_ACCOUNT_PERSONA_ID
+    : account === "small-business-admin"
+      ? SMALL_BUSINESS_TEST_ACCOUNT_PERSONA_ID
     : account === undefined || account === "local"
       ? LOCAL_DEVELOPMENT_TEST_ACCOUNT_PERSONA_ID
       : undefined;
