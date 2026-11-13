@@ -1,4 +1,4 @@
-import { style } from "@vanilla-extract/css";
+import { globalStyle, style } from "@vanilla-extract/css";
 import { vars } from "@wyatt/ui/theme/theme.contract.css";
 
 const focus = {
@@ -228,7 +228,7 @@ export const sectionTitle = style({ maxWidth: "18ch", margin: `${vars.space[3]} 
 export const sectionLede = style({ maxWidth: "52ch", margin: `${vars.space[4]} 0 0`, color: vars.color.text.secondary, fontSize: vars.font.size.lg, lineHeight: vars.font.lineHeight.relaxed });
 
 export const areaGrid = style({ listStyle: "none", display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 0, margin: `${vars.space[8]} 0 0`, padding: 0, borderTop: `1px solid ${vars.color.border.subtle}`, borderBottom: `1px solid ${vars.color.border.subtle}`, "@media": { "(max-width: 760px)": { gridTemplateColumns: "1fr" } } });
-export const areaCard = style({ minHeight: "14rem", padding: `${vars.space[6]} ${vars.space[5]}`, borderRight: `1px solid ${vars.color.border.subtle}`, "&:last-child": { borderRight: "none" }, "@media": { "(max-width: 760px)": { minHeight: "unset", display: "grid", gridTemplateColumns: "3.5rem minmax(0, 1fr)", columnGap: vars.space[4], borderRight: "none", borderBottom: `1px solid ${vars.color.border.subtle}`, paddingInline: vars.space[2], "&:last-child": { borderBottom: "none" } } } });
+export const areaCard = style({ minHeight: "14rem", padding: `${vars.space[6]} ${vars.space[5]}`, borderRight: `1px solid ${vars.color.border.subtle}`, selectors: { "&:last-child": { borderRight: "none" } }, "@media": { "(max-width: 760px)": { minHeight: "unset", display: "grid", gridTemplateColumns: "3.5rem minmax(0, 1fr)", columnGap: vars.space[4], borderRight: "none", borderBottom: `1px solid ${vars.color.border.subtle}`, paddingInline: vars.space[2], selectors: { "&:last-child": { borderBottom: "none" } } } } });
 export const areaCardTop = style({ display: "flex", alignItems: "center", justifyContent: "space-between", "@media": { "(max-width: 760px)": { gridColumn: 1, gridRow: "1 / span 2", alignItems: "flex-start", paddingTop: "0.25rem" } } });
 export const areaNumber = style({ color: vars.color.accent.text, fontFamily: vars.font.family.numeric, fontSize: vars.font.size.sm, letterSpacing: "0.08em" });
 export const areaTitle = style({ margin: `${vars.space[8]} 0 0`, fontSize: "clamp(1.4rem, 2vw, 1.8rem)", fontWeight: vars.font.weight.semibold, letterSpacing: "-0.04em", "@media": { "(max-width: 760px)": { marginTop: 0, gridColumn: 2 } } });
@@ -267,7 +267,9 @@ export const comparisonNote = style({ maxWidth: "90ch", margin: `${vars.space[5]
 
 export const wyattPricing = style({ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", alignItems: "center", gap: vars.space[6], marginTop: vars.space[10], padding: `${vars.space[6]} ${vars.space[8]}`, border: `1px solid ${vars.color.accent.subtle}`, borderRadius: vars.radius.xl, background: vars.color.surface.sunken, "@media": { "(max-width: 680px)": { gridTemplateColumns: "1fr", gap: vars.space[3], padding: vars.space[5] } } });
 export const pricingBadge = style({ width: "fit-content", padding: `${vars.space[2]} ${vars.space[3]}`, borderRadius: vars.radius.pill, background: vars.color.accent.subtle, color: vars.color.accent.text, fontSize: vars.font.size.xs, fontWeight: vars.font.weight.bold });
-export const wyattPricingCopy = style({ "& h3": { margin: 0, fontSize: vars.font.size.lg }, "& p": { maxWidth: "66ch", margin: `${vars.space[2]} 0 0`, color: vars.color.text.secondary, fontSize: vars.font.size.sm, lineHeight: vars.font.lineHeight.relaxed } });
+export const wyattPricingCopy = style({});
+globalStyle(`${wyattPricingCopy} h3`, { margin: 0, fontSize: vars.font.size.lg });
+globalStyle(`${wyattPricingCopy} p`, { maxWidth: "66ch", margin: `${vars.space[2]} 0 0`, color: vars.color.text.secondary, fontSize: vars.font.size.sm, lineHeight: vars.font.lineHeight.relaxed });
 export const toConfirm = style({ color: vars.color.text.muted, fontSize: vars.font.size.sm, whiteSpace: "nowrap", "@media": { "(max-width: 680px)": { justifySelf: "start" } } });
 
 export const finalCta = style({ display: "flex", alignItems: "center", justifyContent: "space-between", gap: vars.space[8], marginBottom: vars.space[16], padding: "clamp(2rem, 5vw, 4rem)", border: `1px solid ${vars.color.border.subtle}`, borderRadius: "1.5rem", background: vars.color.surface.raised, color: vars.color.text.primary, "@media": { "(max-width: 760px)": { alignItems: "flex-start", flexDirection: "column", gap: vars.space[6] } } });
