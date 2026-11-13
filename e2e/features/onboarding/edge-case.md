@@ -64,4 +64,14 @@ These references do not establish platform features, product availability, defau
 - Use authenticated role-based walkthroughs for behavior that public documentation does not establish.
 - Keep unresolved behavior as a question until verified; do not infer a legal duty or universal workflow.
 
+## Onboarding decision dispositions (2026-11-06)
+
+The recommendations and concrete decision owners needed for each unaccepted onboarding scenario are centralized in [blocked-item-options.md](../blocked-item-options.md#onboarding-scenarios-options-and-decisions-reviewed-2026-11-06). Keep all the feature scenarios as candidates unless tagged accepted; `@out-of-scope` contractor details remains retained and visible. Notebooks and vendor sources are research, not legal authority or proof of Wyatt feature entitlement.
+
+Critical jurisdiction boundaries: U.S. Form I-9 is a covered-employment process with defined employee/employer sections, timing, and document-choice safeguards; it is not a general identity checklist. UK right-to-work checks are prescribed for covered UK employment and should not be generalized. OSHA HazCom training only supports training in the specified hazardous-chemical circumstances, not all orientation. UK ICO material is conditional and does not yield a global correction SLA or retention duration. Current feature comments state these qualifications; no material overstatement found.
+
+Vendor evidence quality: NotebookLM's official Deel guide source `5d65f8a3-dde4-4ec1-843a-f30217bb6eda` covers Deel EOR employee onboarding and its own listed task/start process only. The Rippling comparison source `8b910fa8-9d65-47a6-9fcd-a9e360b2b26a` is marketing/comparison, not detailed workflow proof. No feature entitlement or Wyatt requirement inferred; see the legal notes for query limitations and source URLs. No official source addition was needed.
+
+Any future execution must use local Wyatt code/storage and deterministic local-only adapters. No live auth/OAuth provider, government, payroll, email vendor, or other third-party service calls are in E2E scope.
+
 See [the general classification map](../hr-erp/classification-map.md) plus [tag system](../hr-erp/tags.md).

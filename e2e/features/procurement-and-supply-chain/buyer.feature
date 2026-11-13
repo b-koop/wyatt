@@ -18,14 +18,15 @@ Feature: Supplier sourcing; management
     When the buyer records the evaluation against the published criteria
     Then the evaluation shows each response, its evidence; the resulting recommendation
 
-  # OECD guidance describes risk-based due diligence, including responses to adverse impacts; it is not a universal supplier-approval law.
+  # OECD guidance describes risk-based due diligence, not a universal supplier-approval law.
   # Source: https://www.oecd.org/en/topics/sub-issues/due-diligence-guidance-for-responsible-business-conduct.html
   # Source: https://www.oecd.org/en/data/tools/due-diligence-policy-mapping.html
   @actor_buyer @operation_verify @process_compliance @evidence_domain_reference @coverage_partial
   Scenario: Escalate a supplier risk finding
-    Given a supplier review identifies a credible labor-risk allegation in its supply chain
-    When the buyer records the finding for due-diligence review
-    Then the finding, supporting evidence, the planned assessment or response are visible to the responsible reviewer
+    Given a supplier review identifies an unverified labor-risk allegation in its supply chain
+    When the buyer records the allegation for due-diligence review
+    Then the finding is identified as unverified with its supporting evidence
+    And the planned assessment or response is visible to the responsible reviewer
 
   # CIPS includes supplier performance management; exact rules for corrective action, exit remain organization-specific.
   # Source: https://www.cips.org/intelligence-hub/procurement/procurement-supply-cycle
@@ -35,12 +36,13 @@ Feature: Supplier sourcing; management
     When the buyer records the supplier failure
     Then the affected order, operational impact, supplier response, the unresolved recovery decision are visible
 
-  # Product, policy research must establish supplier criteria, evidence expiry, remediation deadlines, suspension authority.
+  # The review identifies expiry; any purchasing restriction follows the organization's approved policy.
   @actor_buyer @operation_verify @evidence_domain_reference @coverage_unknown
   Scenario: Review expired supplier evidence
-    Given a supplier's required insurance evidence has expired
+    Given a supplier's insurance evidence required by purchasing policy has expired
     When the buyer reviews the supplier record
-    Then the record identifies expired evidence; purchasing restriction decision remains unresolved until policy is known
+    Then the record identifies the expired evidence
+    And an authorized reviewer owns the policy-based purchasing restriction decision
 
   # The cited process framework does not define invoice-match rules; this is a candidate control requiring organizational evidence.
   # Source: https://www.cips.org/intelligence-hub/procurement/procurement-supply-cycle

@@ -1,55 +1,852 @@
-schema_version: 1
-recorded_at: 2026-11-04
-canonical_root: .feature-tdd
-scope: selected real-auth browser scenarios
-inputs:
-  - path: e2e/features/login.feature
-    sha256: dbd63a42d602e599ce41aa62e74dd2bbb25f39c7bc886ba62ecd8beb761cccea
-    role: behavior source; AUTH-014 and AUTH-017 tagged @auth-integration
-  - path: playwright.config.ts
-    sha256: 66864244856cd085bf0dfbcbcea7798b2a5ed654755053c273fba587abbab1bd
-    role: UI and auth-integration Playwright selectors
-  - path: package.json
-    sha256: b19ea7625cb609584c17e30941c8e9e5930375a727dc0fbdf9b23b2e6ec483bc
-    role: test:e2e:auth command and preserved existing test scripts
-  - path: README.md
-    sha256: 3d3efaccba2825c908cb51eb749e9f346feb04805684c0efb4376aa5decbf47b
-    role: local runtime prerequisites and commands
-  - path: e2e/support/auth-scenario.ts
-    sha256: d680bd49f2752c34ceee7228faa823b4647028b30262c750479694c7a7162e4e
-    role: local OAuth persona, real session, workspace setup and cleanup
-  - path: e2e/steps/ui/auth-organization-onboarding.steps.ts
-    sha256: 7deb120e5c7725ce04e50c208c17ddbb4379879f48f18c2808a989fd162dc6f7
-    role: browser steps for onboarding and email verification
-  - path: e2e/steps/ui/auth-account-linking.steps.ts
-    sha256: f531c3593b0508e1f88813d540ddaba830f2f0d4b920493f3710acd82e818e91
-    role: browser steps for account/auth flows
-  - path: docs/adr/0006-testing-strategy.md
-    sha256: d0409e53acfb0aaac4f32cf541c7839554a9c9112023d16e2af5f087e9d8b7a6
-    role: test strata and BDD responsibility boundaries
-  - path: docs/adr/0010-authentication-oauth.md
-    sha256: b0feff2ef271fa724691690eaca42ec761ba9b1c30ee1750b63e645d190ce11f
-    role: local provider safety and real Better Auth callback contract
-  - path: compose.yaml
-    sha256: f47de19ae4cb679dd3e0816d66cf8ff4d48865a7e598c74fadf91467db52f4ee
-    role: local PostgreSQL and Mailpit dependencies
-scenarios:
-  - id: AUTH-014
-    stable_name: Become the first administrator of a new organization
-    feature_path: e2e/features/login.feature
-    tags: [auth-integration, id-auth-014, accepted, category-core, auth]
-    test_path: .features-gen/auth-integration/e2e/features/login.feature.spec.js
-  - id: AUTH-017
-    stable_name: Verify a contact email before creating an organization
-    feature_path: e2e/features/login.feature
-    tags: [auth-integration, id-auth-017, accepted, category-core, auth]
-    test_path: .features-gen/auth-integration/e2e/features/login.feature.spec.js
-selector_adapter:
-  generator: pnpm exec bddgen test --tags @auth-integration
-  runner: pnpm exec playwright test --project=auth-integration
-  package_command: pnpm test:e2e:auth
-  default_ui_excludes: feature-level @auth-integration-deferred except scenarios tagged @auth-ui-only
-unresolved_inputs:
-  - Runtime success is not established; selected real-auth tests timed out before provider authorization.
-  - Current worktree has unrelated syntax/parse errors in e2e/support/recruiting-scenario.ts and service/workflow files; their relationship to the auth loop is not established.
-  - External live-provider compatibility is explicitly out of scope.
+{
+  "schema_version": 1,
+  "canonical_root": ".feature-tdd/",
+  "scope": "entire source feature backlog; planning/inventory only",
+  "parser_evidence": {
+    "tool": "installed @cucumber/gherkin 39.1.0 AST parser; source parse; generated output cross-check",
+    "source_files": 58,
+    "source_ast_scenarios_including_superseded": 359,
+    "expanded_entries_including_superseded": 362,
+    "superseded_entries": 4,
+    "active_source_scenarios_examples": 358,
+    "outline_example_rows_expanded": 5,
+    "last_generated_test_counts_before_feature_refinement": {
+      "service": 335,
+      "ui": 5,
+      "auth-integration_duplicate_selectors": 2,
+      "generated_test_occurrences": 342
+    },
+    "last_active_set_difference_vs_generated_before_feature_refinement": {
+      "service": 0,
+      "ui": 0,
+      "auth-integration": 0,
+      "unselected_active_login_scenarios": 16
+    },
+    "command_evidence": "Historical command evidence: `pnpm exec bddgen test` completed before the 2026-11-06 feature refinement with no output/errors; its last generated outputs contained service 335, UI 5 (three app-shell + AUTH-001/AUTH-024), and auth-integration 2 (AUTH-014/AUTH-017). No generation command ran after the feature changes; generated counts and titles require refresh. Source AST/text inventory remains 359 Scenario nodes; two outlines expand from 2 nodes to 5 example rows, for 362 identities including 4 superseded and 358 active. Sixteen active login scenarios remain unselected by the last generated projects; no config changed.",
+    "key_reconciliation": {
+      "source_active_keys": 358,
+      "execution_order_keys": 358,
+      "ledger_active_keys": 358,
+      "source_to_order_difference": [
+        "e2e/features/login.feature::Complete the organization creation form",
+        "e2e/features/login.feature::Reject a person who has neither a provisioned account nor an invitation",
+        "e2e/features/login.feature::Reject an identity that does not meet account eligibility rules",
+        "e2e/features/login.feature::Sign in by redeeming a valid invitation"
+      ],
+      "order_to_ledger_difference": [],
+      "ledger_to_order_difference": [],
+      "method": "AST scenario paths/titles/example identities; superseded source rows retained in ledger/group and excluded only from active execution order.",
+      "caveat": "Generated-suite matching was checked against freshly generated project files by exact test totals, not reconstructed into scenario-key sets for every project.",
+      "source_all_keys": 362,
+      "ordered_active_keys": 358,
+      "order_to_source_difference": [],
+      "omitted_only_because_superseded": [
+        "e2e/features/login.feature::Complete the organization creation form",
+        "e2e/features/login.feature::Reject a person who has neither a provisioned account nor an invitation",
+        "e2e/features/login.feature::Reject an identity that does not meet account eligibility rules",
+        "e2e/features/login.feature::Sign in by redeeming a valid invitation"
+      ],
+      "unselected_active_login_ids": ["@id-auth-002", "@id-auth-003", "@id-auth-004", "@id-auth-005", "@id-auth-006", "@id-auth-007", "@id-auth-009", "@id-auth-012", "@id-auth-013", "@id-auth-015", "@id-auth-016", "@id-auth-018", "@id-auth-020", "@id-auth-021", "@id-auth-022", "@id-auth-023"],
+      "exact_superseded_omission_check": true
+    }
+  },
+  "files": [
+    {
+      "path": "e2e/features/app-shell.feature",
+      "sha256": "41eb4a277b82286c425c3f692be1150e06aad7fa865d8c41822bd849ed5c57df",
+      "feature_title": "App shell",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/benefits-and-retirement/employee.feature",
+      "sha256": "abcfc4d907fad24cd05357f5576936ad763e158e3f103474d99f6083d1904aa2",
+      "feature_title": "Review or change benefit or retirement elections",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/benefits-and-retirement/payroll.feature",
+      "sha256": "57346c71631939915edd357c7cbd0d34d147272a19b7a666f489b2e13839e236",
+      "feature_title": "Coordinate benefit deductions or retirement contributions with payroll",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/benefits-and-retirement/people-ops.feature",
+      "sha256": "fc75181deb587aa46558381e83ca07c9ebffcebf9c31887d2edcb959a9d40afc",
+      "feature_title": "Administer benefit eligibility; manage enrollment",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/contracts/admin.feature",
+      "sha256": "f8ddcec67b78822be29e2dbd5c7c3edfef5759fe69231ee83a378870b898395c",
+      "feature_title": "Administer contracts",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/contracts/contractor.feature",
+      "sha256": "e3b19d49ddde80d96f93d51f107309dbea97034e9943dafa989c59a4d84c9b7a",
+      "feature_title": "Contractor agreements",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/contracts/employee.feature",
+      "sha256": "0fdfb7fecdbbaaa26f7ef124d4cf76bc27a9cf38afe0396f0da5664371c3f2ba",
+      "feature_title": "Employee contracts",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/employee-service-relations/employee.feature",
+      "sha256": "40c34319033578deecb22966bb12661e6ffbf6296bd94c84d8db862755f21f0d",
+      "feature_title": "Ask for workplace service; raise a workplace concern",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/employee-service-relations/manager.feature",
+      "sha256": "cb354f324b3b37bc2ced316b9f484727fbdafb0fda748c3050f863641420e9c5",
+      "feature_title": "Respond to a workplace concern as a manager",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/employee-service-relations/people-operations.feature",
+      "sha256": "13161079da2d78f0c4c070a6ecd129c9ace80783909f9968e2c30c02005899ee",
+      "feature_title": "Assess; resolve workplace relations cases",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/finance-and-spend/admin.feature",
+      "sha256": "8c84014fb398ff32ca2f722909154023db6c55436b9512685e102a18d918f6c4",
+      "feature_title": "Finance review, payment, accounting, plus reporting",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/finance-and-spend/contractor.feature",
+      "sha256": "a82a1750dea771dc187d6e653e27119192a41d4a2ef7448edd8f4484a15a1d89",
+      "feature_title": "Contractor invoice submission, payment status",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/finance-and-spend/employee.feature",
+      "sha256": "527052b80331c56f516791910e15cc904af54d7e5bce2e5a1e7689d7fb3dade7",
+      "feature_title": "Employee expenses plus reimbursements",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/global-workforce/people-ops.feature",
+      "sha256": "189e838ff43fa140ef5c838af0c0ca8dd10b53d2b24585c249d5c0447179666c",
+      "feature_title": "Scope a cross-border work arrangement",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/global-workforce/worker.feature",
+      "sha256": "0f0c8a8a71fed475460a58d3c13ab0dc5da9e76ac7e38035080109bccb2a1d59",
+      "feature_title": "Request a change to work location",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/identity-workplace-technology/administrator.feature",
+      "sha256": "63db2bb2c22eda78b36623fe2d8864ee0796fdcd22f4beec9162072dd5ea0a21",
+      "feature_title": "Administer identity plus workplace technology",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/identity-workplace-technology/contractor.feature",
+      "sha256": "d39d5f6f68d2d104c54a088a450e95a7ac339f241b01ab1e48a672b4c626c6c1",
+      "feature_title": "Contractor identity plus workplace technology",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/identity-workplace-technology/employee.feature",
+      "sha256": "6f7e3403218df7761655cc7debca3d548376ca0998d221cc15f4313cb88043e0",
+      "feature_title": "Employee identity plus workplace technology",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/login.feature",
+      "sha256": "dbd63a42d602e599ce41aa62e74dd2bbb25f39c7bc886ba62ecd8beb761cccea",
+      "feature_title": "Sign in to Wyatt",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/onboarding/admin.feature",
+      "sha256": "82a044861dfc8ea8c12b5129b8b75b311676bba44b2b4afb947e3453371d29ea",
+      "feature_title": "Admin onboarding",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/onboarding/contractor.feature",
+      "sha256": "e0f793c09064b30478f808e06c67486c1a260a6d244edfd381935446784cc097",
+      "feature_title": "Contractor onboarding",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/onboarding/employee.feature",
+      "sha256": "3e9889dbb8027db8af3f85fd4439636c8fe12d577bed569b454ac7c41c1f7aa0",
+      "feature_title": "Employee onboarding",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/organizations/organization-creation.feature",
+      "sha256": "d81f3b7bb068afef9c275ca426b3b8052503002543ac944f85583730b2cbecd2",
+      "feature_title": "Create an organization workspace",
+      "source_location": 1
+    },
+    {
+      "path": "e2e/features/pay-and-benefits/admin.feature",
+      "sha256": "c7e8432c5d17726892cd926dd56f5cb35897ac739f5f40e48c7662c9d46f6258",
+      "feature_title": "Administer payroll, compensation, tax reporting",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/pay-and-benefits/contractor.feature",
+      "sha256": "54385db996d16374f6135a1191db51df6631bf6bd8a8a5519f4879c7012bc981",
+      "feature_title": "Contractor compensation, tax reporting",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/pay-and-benefits/employee.feature",
+      "sha256": "552a531372ec4e92c348fd3ed538ce9eabb95ccdedfacb6086494a794cc3c4e2",
+      "feature_title": "Employee pay records; tax records",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/people-analytics/analyst.feature",
+      "sha256": "a5db95d4d51d121d1d63ef4c27497072db2dd1c6a3556b5192bf9277e604bffe",
+      "feature_title": "Prepare workforce reports for authorized use",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/people-analytics/manager.feature",
+      "sha256": "683aee60d1cd9e6126118067e39e750cd603e354e6d861a2cf67570f6bece5dc",
+      "feature_title": "Use workforce reports responsibly",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/people-analytics/people-ops.feature",
+      "sha256": "602a95f4816d5c8f9bcc25a8534705170ecc09d11fb35f6f5935d31f8adb5edc",
+      "feature_title": "Govern workforce report access, data quality",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/performance-talent-learning/administrator.feature",
+      "sha256": "b09ef6e8a486f0cdd91ed3075073c55f8b5356aab8d02fc2111f799b522670dc",
+      "feature_title": "Administrator talent records",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/performance-talent-learning/manager.feature",
+      "sha256": "eb7ec1155a86c8add9af2691515d91f98076471fe323a48be87d3f80a95200a3",
+      "feature_title": "Manager performance; talent planning",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/performance-talent-learning/worker.feature",
+      "sha256": "085b350351823a85a1e48b0e87c889cadaa3aaff1159536f7b75c6f5e09a2d67",
+      "feature_title": "Worker performance; development",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/procurement-and-supply-chain/approver.feature",
+      "sha256": "d34b8627481c5a1fdfc128a5b1488fa127f5d882c30c6e8a2b4c44e40184a095",
+      "feature_title": "Approve purchasing commitments",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/procurement-and-supply-chain/buyer.feature",
+      "sha256": "8be8b14dcf79d568bad24257ca4cd172d609429ce673ea1e4510958cd44cca47",
+      "feature_title": "Supplier sourcing; management",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/procurement-and-supply-chain/receiver.feature",
+      "sha256": "ce44e717c2acc30e2af3be4d59359ee443848d209f83b2d4746aa52563c04a0c",
+      "feature_title": "Receive goods; update stock",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/procurement-and-supply-chain/requester.feature",
+      "sha256": "df62f6bb6719b4fbc963b50625f8a5c2e86e3fa80d99df036284f00f66dd6f71",
+      "feature_title": "Request goods or services",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/procurement-and-supply-chain/supplier.feature",
+      "sha256": "45e27f4ba8a81308498987505783f99f77d5129e2588a43145819335613753fc",
+      "feature_title": "Respond to purchase orders",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/product-sales-customer-delivery/billing.feature",
+      "sha256": "7038fda22acd31e48c734e866f8836a1cbf42d983a731311687124f7e9d55ac1",
+      "feature_title": "Hand off completed orders for billing",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/product-sales-customer-delivery/customer-support.feature",
+      "sha256": "865e84a811dc120949f03fae8434985c1b852f481e5a1976ee57d10bab5813d6",
+      "feature_title": "Resolve customer support requests",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/product-sales-customer-delivery/customer.feature",
+      "sha256": "0c9dec130c4527a153d34d882b9d3e7fd58bca1be752f3e616a8665f48a3d373",
+      "feature_title": "Review an order; request customer support",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/product-sales-customer-delivery/delivery-operations.feature",
+      "sha256": "03a7bf1932b7b65ba4169cdd7e94f0a1c05c05eb6c5cd47524fca3f9ecf61c2c",
+      "feature_title": "Fulfill customer orders or services",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/product-sales-customer-delivery/product-portfolio.feature",
+      "sha256": "9de56cfab51367c9169c1375a78fe8419524d145cc0ef4e3c85c9b44c39ad4b5",
+      "feature_title": "Manage product or service offerings",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/product-sales-customer-delivery/sales.feature",
+      "sha256": "6a1117fa6eafe587e6bc1a565f1ba8bf64c0e8fcf69e6039a1ba68459938ba68",
+      "feature_title": "Manage sales, customer orders",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/projects-assets-operations/operations-assets.feature",
+      "sha256": "e9e3e6f89005e715be05667d48c37dbfc640a42b1fc8814d517255c773d21833",
+      "feature_title": "Coordinate project assets, operations",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/projects-assets-operations/project-lead.feature",
+      "sha256": "48268cbd1e66068ad56a127dfd117a89f6b9fde67c136b11212e37a8f3ae35a3",
+      "feature_title": "Plan, govern project work",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/projects-assets-operations/project-team.feature",
+      "sha256": "ec30f83324d098a5a585ee388adaeeab435103eeadd32659afa511197c55cfff",
+      "feature_title": "Coordinate project work, capacity",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/recruiting/candidate.feature",
+      "sha256": "a3ff52f4d5fb73f8e140e1b344b8f405ec089071c731d75ed8d768d03ae2745d",
+      "feature_title": "Candidate application selection",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/recruiting/hiring-manager.feature",
+      "sha256": "2f6ba4adfdc58b3cda09271d727f9b24d8b9a058e3918360c85145fd6b47b273",
+      "feature_title": "Hiring manager participation",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/recruiting/recruiter.feature",
+      "sha256": "7c5e173ea9896fbb92d45d291fa53a41718baf0db9f6274d07e024f5ecc54895",
+      "feature_title": "Recruiter-led hiring workflow",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/time-and-attendance/admin.feature",
+      "sha256": "294dc3359c3ecf626999d960d21b6a777803d19aeecf17503ba78c8b8e928aa5",
+      "feature_title": "Administrator scheduling, attendance, pay preparation",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/time-and-attendance/contractor.feature",
+      "sha256": "fa8b9b93a3dcdec81537b4d56b57bc877fc90cee4926aa0d8134067fc4fa6b04",
+      "feature_title": "Contractor schedules, recorded time",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/time-and-attendance/employee.feature",
+      "sha256": "4456b17a996e9edd074dd0fee0f070bdfdcf015928ee1a1c96b003a8cc726f24",
+      "feature_title": "Employee schedules, time, time away",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/workflow-and-integrations/approver.feature",
+      "sha256": "84d8bc4edee43a09a59bcc6a02eea3816b4dd19175ad4a4be89ef652e7cd3cbe",
+      "feature_title": "Approve employee profile corrections",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/workflow-and-integrations/integration-admin.feature",
+      "sha256": "063553306821e77b168137424ac1d2e7698475159b84814be6d198c786b174b5",
+      "feature_title": "Exchange authorized business records",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/workflow-and-integrations/requester.feature",
+      "sha256": "726ded54b67cee6d0fc0b67397dc5ca608bc383b4822ff5b8090422c55b33827",
+      "feature_title": "Request cross-team work, then track it",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/workforce-records/administrator.feature",
+      "sha256": "61a898c349ffb603887eddc24eafb3e15fdc45e93bf506fd13116f536a90746b",
+      "feature_title": "Maintain organization records for the workforce",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/workforce-records/contractor.feature",
+      "sha256": "9b623ac7084a2ac9167d0f3720fae2349b88f18ab4c42eb0c1b264329361fa41",
+      "feature_title": "Contractor workforce records",
+      "source_location": 2
+    },
+    {
+      "path": "e2e/features/workforce-records/employee.feature",
+      "sha256": "329585e36792762a8177bb0073c91cd53dc8452d2a68f587e2b872d77cf82bb7",
+      "feature_title": "Employee workforce records",
+      "source_location": 2
+    }
+  ],
+  "tags": {
+    "catalog_counts": {
+      "@accepted": 82,
+      "@actor_approver": 17,
+      "@actor_buyer": 7,
+      "@actor_candidate": 8,
+      "@actor_contractor": 31,
+      "@actor_customer": 12,
+      "@actor_employee": 2,
+      "@actor_it_admin": 18,
+      "@actor_manager": 24,
+      "@actor_payroll": 10,
+      "@actor_people_ops": 97,
+      "@actor_production_ops": 4,
+      "@actor_recruiter": 10,
+      "@actor_requester": 2,
+      "@actor_reviewer": 1,
+      "@actor_sales": 7,
+      "@actor_supplier": 3,
+      "@actor_system": 1,
+      "@actor_warehouse": 7,
+      "@actor_worker": 71,
+      "@app_shell": 3,
+      "@auth": 24,
+      "@category-core": 36,
+      "@condition_country_specific": 19,
+      "@condition_effective_date": 11,
+      "@condition_permission_limited": 13,
+      "@condition_required": 4,
+      "@coverage_complete": 2,
+      "@coverage_confirmed": 3,
+      "@coverage_partial": 105,
+      "@coverage_suggested": 192,
+      "@coverage_unknown": 20,
+      "@dev-only": 1,
+      "@draft": 6,
+      "@evidence_domain_reference": 110,
+      "@evidence_government_guidance": 34,
+      "@evidence_regulation": 31,
+      "@evidence_standard": 46,
+      "@evidence_unknown": 5,
+      "@id-auth-001": 1,
+      "@id-auth-002": 1,
+      "@id-auth-003": 1,
+      "@id-auth-004": 1,
+      "@id-auth-005": 1,
+      "@id-auth-006": 1,
+      "@id-auth-007": 1,
+      "@id-auth-008": 1,
+      "@id-auth-009": 1,
+      "@id-auth-010": 1,
+      "@id-auth-011": 1,
+      "@id-auth-012": 1,
+      "@id-auth-013": 1,
+      "@id-auth-014": 1,
+      "@id-auth-015": 1,
+      "@id-auth-016": 1,
+      "@id-auth-017": 1,
+      "@id-auth-018": 1,
+      "@id-auth-019": 1,
+      "@id-auth-020": 1,
+      "@id-auth-021": 1,
+      "@id-auth-022": 1,
+      "@id-auth-023": 1,
+      "@id-auth-024": 1,
+      "@id-finance-001": 1,
+      "@id-finance-002": 1,
+      "@id-finance-003": 1,
+      "@id-finance-004": 1,
+      "@id-finance-005": 1,
+      "@id-finance-006": 1,
+      "@id-onboarding-001": 1,
+      "@id-onboarding-002": 1,
+      "@id-onboarding-003": 1,
+      "@id-onboarding-004": 1,
+      "@id-onboarding-005": 1,
+      "@id-onboarding-006": 1,
+      "@id-onboarding-007": 1,
+      "@id-onboarding-008": 1,
+      "@id-org-001": 1,
+      "@id-org-002": 1,
+      "@id-org-003": 1,
+      "@id-org-004": 1,
+      "@id-org-005": 1,
+      "@id-procurement-001": 1,
+      "@id-procurement-002": 1,
+      "@id-procurement-003": 1,
+      "@id-procurement-004": 1,
+      "@id-recruiting-001": 1,
+      "@id-recruiting-002": 1,
+      "@id-recruiting-003": 1,
+      "@id-recruiting-004": 1,
+      "@id-recruiting-005": 1,
+      "@id-recruiting-006": 1,
+      "@id-recruiting-007": 1,
+      "@id-recruiting-008": 1,
+      "@id-recruiting-009": 1,
+      "@id-recruiting-010": 1,
+      "@id-talent-001": 1,
+      "@id-talent-002": 1,
+      "@id-talent-003": 1,
+      "@id-talent-004": 1,
+      "@id-talent-005": 1,
+      "@id-talent-006": 1,
+      "@id-talent-007": 1,
+      "@id-timekeeping-001": 1,
+      "@id-timekeeping-002": 1,
+      "@id-timekeeping-003": 1,
+      "@id-timekeeping-004": 1,
+      "@id-timekeeping-005": 1,
+      "@id-timekeeping-006": 1,
+      "@id-timekeeping-007": 1,
+      "@id-timekeeping-008": 1,
+      "@id-timekeeping-009": 1,
+      "@id-timekeeping-010": 3,
+      "@id-workforce-001": 1,
+      "@id-workforce-002": 1,
+      "@id-workforce-003": 1,
+      "@id-workforce-004": 1,
+      "@id-workforce-005": 1,
+      "@id-workforce-006": 1,
+      "@id-workforce-007": 1,
+      "@id-workforce-008": 1,
+      "@id-workforce-009": 1,
+      "@id-workforce-010": 1,
+      "@id-workforce-011": 1,
+      "@id-workforce-012": 1,
+      "@id-workforce-013": 1,
+      "@id-workforce-014": 1,
+      "@id-workforce-015": 1,
+      "@id-workforce-016": 1,
+      "@important": 59,
+      "@jurisdiction_gb": 12,
+      "@jurisdiction_unknown": 50,
+      "@jurisdiction_us": 41,
+      "@lifecycle_active_work": 174,
+      "@lifecycle_change": 27,
+      "@lifecycle_offboarding": 7,
+      "@lifecycle_onboarding": 64,
+      "@lifecycle_recruitment": 40,
+      "@mvp": 16,
+      "@needs-human-validation": 6,
+      "@operation_amend": 12,
+      "@operation_approve": 15,
+      "@operation_assign": 13,
+      "@operation_cancel": 2,
+      "@operation_complete": 9,
+      "@operation_create": 45,
+      "@operation_deduct": 1,
+      "@operation_export": 5,
+      "@operation_file": 1,
+      "@operation_fulfill": 1,
+      "@operation_invite": 3,
+      "@operation_invoice": 5,
+      "@operation_notify": 13,
+      "@operation_pay": 3,
+      "@operation_provision": 1,
+      "@operation_receive": 12,
+      "@operation_reconcile": 21,
+      "@operation_reject": 9,
+      "@operation_review": 82,
+      "@operation_sign": 6,
+      "@operation_terminate": 6,
+      "@operation_track": 3,
+      "@operation_transfer": 3,
+      "@operation_update": 46,
+      "@operation_verify": 3,
+      "@operation_withdraw": 1,
+      "@organization": 5,
+      "@out-of-scope": 1,
+      "@outcome_blocked": 7,
+      "@outcome_cancelled": 2,
+      "@outcome_denied": 1,
+      "@outcome_pending": 4,
+      "@outcome_rejected": 2,
+      "@platform_erp": 48,
+      "@platform_generic": 109,
+      "@platform_hris": 14,
+      "@platform_payroll": 1,
+      "@platform_workforce": 60,
+      "@process_access": 28,
+      "@process_agreement": 24,
+      "@process_analytics": 14,
+      "@process_approval": 19,
+      "@process_benefits": 17,
+      "@process_communication": 6,
+      "@process_compliance": 3,
+      "@process_documents": 9,
+      "@process_employee_relations": 20,
+      "@process_equipment": 12,
+      "@process_finance": 24,
+      "@process_holiday": 1,
+      "@process_inventory": 5,
+      "@process_leave": 3,
+      "@process_order_management": 8,
+      "@process_payroll": 13,
+      "@process_performance": 6,
+      "@process_procurement": 16,
+      "@process_projects": 11,
+      "@process_recruitment": 22,
+      "@process_retirement": 3,
+      "@process_sales": 4,
+      "@process_supply_chain": 12,
+      "@process_tax_document": 5,
+      "@process_time_zone": 1,
+      "@process_timekeeping": 17,
+      "@process_training": 6,
+      "@process_work_authorization": 8,
+      "@process_workflow": 17,
+      "@process_workforce_planning": 5,
+      "@process_workforce_record": 27,
+      "@superseded": 4,
+      "@ui": 24,
+      "@worker_contractor": 45,
+      "@worker_employee": 130,
+      "@worker_unknown": 64
+    },
+    "semantics": "tags inventoried as source facets only; @important, @mvp, @coverage_*, generic evidence/source tags and missing lifecycle tags do not establish acceptance",
+    "identity_policy": "preserve existing @id tags; title/path/example keys for all untagged rows; allocate stable IDs only after behavior acceptance for runnable queue; no IDs/lifecycle tags assigned here"
+  },
+  "selector_adapter": {
+    "config": "playwright.config.ts",
+    "service": "e2e/features/*/**/*.feature; tags `not @superseded`; missingSteps fail-on-gen only checkpoint, default skip-scenario; not runtime proof",
+    "ui": "e2e/features/*.feature; tags `not @superseded`",
+    "auth-integration": "duplicate selectors for auth path; not extra source scenarios"
+  },
+  "unresolved_inputs": [
+    "Previously existing .feature-tdd root disappeared from workspace before authoring; reconstructed v1 root with known records recovered from Main; other historical artifact content unavailable.",
+    "Current .features-gen output identity mapping not individually read by this reconstruction; exact aggregate parse/run counts cross-checked against installed generation report from approved context.",
+    "All adjacent legal/process evidence and ADR linkage require domain-by-domain reconciliation; no legal/vendor claim asserted authoritative.",
+    "Source files and hashes describe current worktree at inventory parse time."
+  ],
+  "source_file_hash_policy": "sha256 exact UTF-8 bytes at parse time; regenerate before spec gate if any source changes",
+  "step_coverage_scan": {
+    "method": "exact literal text search over all 29 e2e/steps and e2e/support TypeScript files; per-row/per-step results in ledger",
+    "counts": {
+      "placeholder_only": 265,
+      "concrete_only": 66,
+      "mixed_partial_or_unresolved": 30
+    },
+    "limitations": [
+      "literal matching is not equivalent to Playwright-BDD expression binding",
+      "concrete definitions do not establish behavior or pass status",
+      "needs-implementation placeholders throw and are not executable coverage"
+    ]
+  },
+  "reviewed_reference_files": [
+    {
+      "path": ".tmp/plan.md",
+      "sha256": "1285d384193c0a147b848c56037b5bbe0daa9902be8bbec0cd1411695b32caa0"
+    },
+    {
+      "path": "e2e/features/README.md",
+      "sha256": "a307b5eb49a38a464f3e065b6a294369cd4bc96ec92a92fbd291fb427e81bfa1"
+    },
+    {
+      "path": "e2e/features/authentication/README.md",
+      "sha256": "7078578e9a153e51b41ad3498d92a1c888f1c957abd0a6d90b8f7dd8a0e4247c"
+    },
+    {
+      "path": "e2e/features/organizations/README.md",
+      "sha256": "621ba3fb8563face0d34ffea426f8b7b50f9c631f861b9fec48a32be0869e96d"
+    },
+    {
+      "path": "e2e/features/hr-erp/tags.md",
+      "sha256": "afb8eebae92276f699ceaad51e9172da959df76ff4deaa7439e47e289bb55f53"
+    },
+    {
+      "path": "e2e/features/hr-erp/source-register.md",
+      "sha256": "ef04bc212ac1288c2a2b5af2375df6fc03ccb30f4c89be713ff336b444a145b4"
+    },
+    {
+      "path": "e2e/features/hr-erp/classification-map.md",
+      "sha256": "89b32f3f32db49adad79060e615944a3a50fda840f88f56113515d9225277b12"
+    },
+    {
+      "path": "e2e/features/hr-erp/edge-case.md",
+      "sha256": "43178affa3354f7005bf4a4b1eaa7fa25f48acc04a08552cbbbf18c32c25afd2"
+    },
+    {
+      "path": "docs/architecture.md",
+      "sha256": "00b214fba24fe3e1b0e74b82207e2ff913f07ac08207ecdb5d1173ab2e96d63f"
+    },
+    {
+      "path": "playwright.config.ts",
+      "sha256": "85831643406952792fdfb456cafc81aa4360625e03ba14632e19ef5e74baee31"
+    },
+    {
+      "path": "docs/adr/0001-modular-monolith-pnpm-workspaces.md",
+      "sha256": "32d6edc730e41d7af2f2e923ba07325022104769dc9cd05c601131ee74870ef2"
+    },
+    {
+      "path": "docs/adr/0002-separate-business-logic-from-ui.md",
+      "sha256": "58e8512ec67fa7164ec648e29430425592eb4e74121ca4f35d924cd514dd460d"
+    },
+    {
+      "path": "docs/adr/0003-postgres-drizzle-organization.md",
+      "sha256": "0676a80d2b490d37925467062aa8c7b2cdb3f34a4f020fad10e5c19b441df341"
+    },
+    {
+      "path": "docs/adr/0004-module-communication.md",
+      "sha256": "7cba4157cd8ef9ffac748763d9117e73a78ef8108e65f954806655e3f0885877"
+    },
+    {
+      "path": "docs/adr/0005-api-surface.md",
+      "sha256": "044e8fd4682b309cd0bf602ed21665a824685a1c3f76bfc53a1123f7204ed2bc"
+    },
+    {
+      "path": "docs/adr/0006-testing-strategy.md",
+      "sha256": "d0409e53acfb0aaac4f32cf541c7839554a9c9112023d16e2af5f087e9d8b7a6"
+    },
+    {
+      "path": "docs/adr/0007-approval-gate.md",
+      "sha256": "efd1e9a4e6648a852dbeb75a377e3c71073fe7dc7f1f4ba9c83187d04f286013"
+    },
+    {
+      "path": "docs/adr/0008-database-roles-background-work.md",
+      "sha256": "4993467fe002c43a872f597b3efa9ee7331b2200ea99a3379c31ac545bead52e"
+    },
+    {
+      "path": "docs/adr/0009-bitemporal-records.md",
+      "sha256": "da0b32a373122ae92c14ded6daa6581ef435e6b6736e7cb7b6e1573cd1859c40"
+    },
+    {
+      "path": "docs/adr/0010-authentication-oauth.md",
+      "sha256": "b0feff2ef271fa724691690eaca42ec761ba9b1c30ee1750b63e645d190ce11f"
+    },
+    {
+      "path": "docs/adr/0011-auth-persistence-boundary.md",
+      "sha256": "0189a18a56a24da1ee23e568f88527c664ba11b8492b9678fa38954b9d05f6ff"
+    },
+    {
+      "path": "docs/adr/0012-rls-scoped-organization-bootstrap.md",
+      "sha256": "94026b7bd5824ae13745bf22ae52dda33c464bab023f7e8a8e2e2685eefa932e"
+    },
+    {
+      "path": "docs/decisions/DEC-0001-login-route-github-discord.md",
+      "sha256": "41b7f53f71d57458975d2a7be19a0f7acf8ae38d056da38dba667081060cf0e9"
+    },
+    {
+      "path": "docs/decisions/DEC-0002-social-sign-up.md",
+      "sha256": "3ef547ff7236595d787c1471a62a4b5ff3a3bb41e04e9587968e70ba0d8636a5"
+    },
+    {
+      "path": "docs/decisions/DEC-0003-organization-onboarding-paths.md",
+      "sha256": "ad42493136b957ffa79b685a18e6be5df01217a850bfe1c5b403d4b97df65a40"
+    },
+    {
+      "path": "docs/decisions/DEC-0004-verified-email-account-linking.md",
+      "sha256": "b63ab41026f37f5ed684c5b8c6deb7091f98cc68644648e4e108df9bfb429a6e"
+    },
+    {
+      "path": "docs/decisions/DEC-0005-verified-contact-email-for-organization-membership.md",
+      "sha256": "a81c5664753b930132b3cdf6b868ceae9adba4065f41915a3f058e90198ab00c"
+    },
+    {
+      "path": "docs/decisions/DEC-0006-workspace-and-contractor-identity.md",
+      "sha256": "e43f80391b5401f75da958211fc6efe71a6c7556db35f838846bc9fec7037a22"
+    },
+    {
+      "path": "docs/decisions/DEC-0007-pre-approved-contractor-sign-up.md",
+      "sha256": "2df8e9d4bf70dfc5d94126e9830138abcfa03e1862bf582a7c720bc0da889ef6"
+    },
+    {
+      "path": "docs/decisions/DEC-0008-verified-provider-email-as-contact-email.md",
+      "sha256": "18c11576f0d27438845edf212573aeb7347c6299a637aaf2923ee93a7821ce89"
+    },
+    {
+      "path": "docs/decisions/DEC-0009-contractor-invitation-email-match.md",
+      "sha256": "b13a7030b258d8bec15d67a24d8bfdb8f6e2992ebd056832b703d10d1b1f4744"
+    },
+    {
+      "path": "docs/decisions/DEC-0010-minimal-general-workspace-creation.md",
+      "sha256": "a594cedf8faf5bd439c08407aaf298e38967323b4266bebb0d76fcba8640c7d3"
+    },
+    {
+      "path": "docs/decisions/DEC-0010-safe-persisted-workspace-bootstrap.md",
+      "sha256": "bc5f3a02cdcb445551ab8cd603c346867a8d6c036ebebae303459aa330a90c4e"
+    },
+    {
+      "path": "docs/decisions/index.md",
+      "sha256": "2b5edffd1ee4fff170c42e94ecf98d70b70238fbe8247598525fb5882cf766db"
+    }
+  ],
+  "known_reference_discrepancies": [
+    "Architecture §8 says both BDD projects fail generation on missing steps; current playwright.config.ts uses service default `skip-scenario` and fail-on-gen only checkpoint, UI project has no missingSteps override. Active placeholders therefore are not passing coverage.",
+    "e2e/features/README.md describes login missing steps and organization type-specific fields as draft; .tmp/plan.md records later accepted Auth outcomes and DEC-0010 minimal form. Reconcile by exact decision revision, not by README alone.",
+    "docs/decisions contains two files labeled DEC-0010 (`DEC-0010-safe-persisted-workspace-bootstrap.md` and `DEC-0010-minimal-general-workspace-creation.md`); keep distinct exact paths and verify intended numbering/authority.",
+    "The auth README says 22 login scenarios, while current parser and generated output count inventory includes superseded scenarios and project selection; identity must be reconciled from exact files, not README count."
+  ],
+  "research_sources": {
+    "notebook_id": "74eb7392-60df-4a35-9690-a611deb1d23a",
+    "notebook_quality_summary": "Predominantly secondary vendor comparisons/reviews and generated analysis; research leads, not authority. Verify original source metadata, URLs, current page content, exact excerpts and relevance before citing.",
+    "sources": [
+      {
+        "id": "5d65f8a3-dde4-4ec1-843a-f30217bb6eda",
+        "vendor": "Deel",
+        "label": "Official onboarding guide",
+        "type": "official vendor documentation reference",
+        "quality": "primary vendor evidence for product workflow only; not legal authority or proof of Wyatt capability",
+        "retrieval": "not confirmed in this inventory"
+      },
+      {
+        "id": "2fde270e-a6fe-4670-bae5-b532b3061140",
+        "vendor": "Rippling",
+        "type": "text-derived source extract",
+        "quality": "extract, not raw linked primary-source capture; not legal authority",
+        "url": "not confirmed in this inventory",
+        "retrieval": "not confirmed in this inventory"
+      },
+      {
+        "id": "f31d3f2c-0a2f-492c-b574-e6dcef2d254e",
+        "vendor": "Rippling",
+        "label": "onboarding checklist text-derived vendor-page summary",
+        "type": "text-derived extract, not raw linked primary-source capture",
+        "url": "https://www.rippling.com/resources/onboarding-checklist",
+        "retrieval_date": "2026-11-04",
+        "quality": "vendor content summary; verify against current official page before use; not legal authority"
+      }
+    ]
+  },
+  "inventory_classification_counts": {
+    "remaining": 222,
+    "existing-needs-reverification": 80,
+    "superseded": 4,
+    "historically-out-of-scope": 22,
+    "blocked-decision": 34
+  },
+  "step_coverage_counts_by_population": {
+    "active": {
+      "mixed/partial or unresolved; exact text scan requires AST/binding review": 20,
+      "concrete-only": 41,
+      "placeholder-only": 234,
+      "not revalidated after 2026-11-06 Gherkin refinement": 63
+    },
+    "superseded": {
+      "mixed/partial or unresolved; exact text scan requires AST/binding review": 4
+    }
+  },
+  "owner_mapping_counts": {
+    "rows_by_owner_kind": {
+      "UI/auth flow owner": 26,
+      "Planned catalogue owner": 134,
+      "Actual package owner": 189,
+      "Planned catalogue owners": 12
+    },
+    "generic_unresolved_owner_rows": 0,
+    "owner_evidence": "README.md module catalogue; docs/architecture.md; packages/modules inventory; packages/service/src/index.ts; see each ledger row."
+  }
+}

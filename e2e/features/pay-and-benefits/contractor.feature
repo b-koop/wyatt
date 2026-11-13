@@ -28,7 +28,7 @@ Feature: Contractor compensation, tax reporting
 
     @actor_people_ops @process_tax_document @jurisdiction_us @evidence_government_guidance @coverage_partial
     Scenario: Determine U.S. contractor information reporting for tax year 2025
-      # Sources: https://www.irs.gov/businesses/small-businesses-self-employed/independent-contractor-self-employed-or-employee ; https://www.irs.gov/businesses/small-businesses-self-employed/reporting-payments-to-independent-contractors
+      # Sources: 2025 Forms 1099-MISC/1099-NEC instructions https://www.irs.gov/pub/irs-prior/i1099mec--2025.pdf ; https://www.irs.gov/businesses/small-businesses-self-employed/independent-contractor-self-employed-or-employee
       Given a payer made payments to a worker in the United States during tax year 2025
       When the payer determines federal information reporting
       Then the payer considers the actual working relationship plus current tax-year instructions; neither a contract label nor an account type alone determines worker status or form

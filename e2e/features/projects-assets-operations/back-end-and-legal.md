@@ -30,3 +30,9 @@ Standards cited here are voluntary guidance unless adopted by law, contract, or 
 - Establish whether acceptance requires a named customer, internal sponsor, independent reviewer, evidence package, or time-bound response.
 - Confirm how capacity availability is represented plus which data may be visible to project leads.
 - Product behavior plus package entitlements remain outside this neutral research scope.
+
+## Selected project-asset default and source limits (2026-11-06)
+
+The updated scenario assigns an asset only for a requested period after an authorized operations owner confirms availability and suitability. It records custodian, intended use, return/review date, current assignment, and prevents overlapping assignments; it does not transfer ownership or create a procurement commitment. ISO 55000 provides voluntary asset-management guidance unless adopted by law, contract, or policy; it does not require this specific data model.
+
+NotebookLM project query `e426ba2d-faa3-4ca9-a0b9-93d3222be020` against notebook `74eb7392-60df-4a35-9690-a611deb1d23a` returned no official primary product evidence for project governance, capacity, asset custody/assignment, or deliverable acceptance. Generated Rippling/Deel analyses and comparisons do not establish those workflows. The behavior is a Wyatt working default, not a vendor capability claim.

@@ -1,40 +1,694 @@
-schema_version: 1
-scenario_groups:
-  - group_id: auth-real-organization-creation
-    primary_scenarios: [AUTH-014]
-    purpose: Prove a signed-up person completes the organization-creation journey and receives first-administrator access through the real browser/auth/session/database path.
-    responsibility_boundary: Browser-visible onboarding, real Better Auth callback/session, and organization creation; no live external identity provider.
-    shared_fixtures_and_contracts:
-      - AuthScenario local development OAuth persona, session inspection, workspace setup, cleanup
-      - auth organization-onboarding browser steps
-      - DATABASE_AUTH_URL, DATABASE_APP_URL, DATABASE_OWNER_URL
-      - auth.localtest.me host for shared cookies across generated workspace subdomains
-    risks:
-      - Callback or trusted-origin failure can leave the person on login rather than reaching account settings.
-      - PostgreSQL records require scenario cleanup and role-separated URLs.
-      - This scenario does not validate live GitHub/Discord.
-    dependencies: []
-    citations:
-      - e2e/features/login.feature:110-122
-      - e2e/support/auth-scenario.ts:212-235
-      - e2e/steps/ui/auth-organization-onboarding.steps.ts
-      - docs/adr/0010-authentication-oauth.md:59-78
-  - group_id: auth-real-contact-email-verification
-    primary_scenarios: [AUTH-017]
-    purpose: Prove a signed-up person must verify a contact email before creating an organization and can continue after verification.
-    responsibility_boundary: Browser-visible verification journey, real Better Auth email verification/session and PostgreSQL; local OAuth/Mailpit replace external identity/email.
-    shared_fixtures_and_contracts:
-      - AuthScenario local development OAuth persona and cleanup
-      - auth organization-onboarding browser steps
-      - Mailpit SMTP on 127.0.0.1:1025 and API at localhost:8025
-      - DATABASE_AUTH_URL, DATABASE_APP_URL, DATABASE_OWNER_URL
-    risks:
-      - Missing SMTP or Mailpit configuration blocks delivery/inspection.
-      - The fake inbox must be isolated enough that a verification message is not confused with another scenario.
-      - No live third-party email delivery is tested.
-    dependencies: []
-    citations:
-      - e2e/features/login.feature:124-133
-      - e2e/steps/ui/auth-organization-onboarding.steps.ts:110-113
-      - README.md:278-345
-      - docs/adr/0010-authentication-oauth.md:59-78
+{
+  "schema_version": 1,
+  "groups": [
+    {
+      "id": "top-level",
+      "purpose": "Backlog scenarios sourced from top-level; one primary group per source scenario/example.",
+      "responsibility_boundary": "UI/auth presentation; service domains do not depend on browser sign-in",
+      "scenario_keys": [
+        "e2e/features/app-shell.feature::Every domain area is listed",
+        "e2e/features/app-shell.feature::Buttons use the organization's accent colour",
+        "e2e/features/app-shell.feature::Dark scheme follows the system preference",
+        "e2e/features/login.feature::See and choose configured sign-in providers on Wyatt's login page",
+        "e2e/features/login.feature::Authenticate with a configured provider without sharing my password",
+        "e2e/features/login.feature::Return from a successful provider sign-in",
+        "e2e/features/login.feature::Provider sign-in is declined or cancelled",
+        "e2e/features/login.feature::Provider sign-in cannot be completed",
+        "e2e/features/login.feature::A provider is not configured",
+        "e2e/features/login.feature::Reject a signed-in identity for another organization",
+        "e2e/features/login.feature::Reject an identity that does not meet account eligibility rules",
+        "e2e/features/login.feature::Explicitly link a provider identity when verified emails do not match",
+        "e2e/features/login.feature::Reject a person who has neither a provisioned account nor an invitation",
+        "e2e/features/login.feature::Sign in by redeeming a valid invitation",
+        "e2e/features/login.feature::Create a Wyatt account with a social provider",
+        "e2e/features/login.feature::Choose whether to create or join an organization",
+        "e2e/features/login.feature::Become the first administrator of a new organization",
+        "e2e/features/login.feature::Verify a contact email before creating an organization",
+        "e2e/features/login.feature::Join an existing organization with a valid invitation",
+        "e2e/features/login.feature::Enter contractor onboarding when my verified provider email matches the invitation",
+        "e2e/features/login.feature::Verify the invited email when my provider supplies no verified email",
+        "e2e/features/login.feature::Keep organization access blocked when my verified email does not match the contractor invitation",
+        "e2e/features/login.feature::Verify a contact email before joining an organization",
+        "e2e/features/login.feature::Complete the organization creation form",
+        "e2e/features/login.feature::Automatically link a provider identity with a matching verified email",
+        "e2e/features/login.feature::Sign in with Wyatt's local test account during development",
+        "e2e/features/login.feature::Show a retry message when sign-up cannot be started"
+      ],
+      "fixtures_contracts": "Reuse current e2e/support fixtures and actual module public contracts; exact mapping is a refinement task.",
+      "risks": [
+        "legal/vendor applicability not established",
+        "step coverage may be generated throwing placeholder",
+        "owner/dependency needs scenario-level confirmation"
+      ],
+      "citations": [
+        "source feature path recorded per ledger row",
+        ".tmp/plan.md acceptance and decisions to map per scenario"
+      ]
+    },
+    {
+      "id": "organizations",
+      "purpose": "Backlog scenarios sourced from organizations; one primary group per source scenario/example.",
+      "responsibility_boundary": "organization",
+      "scenario_keys": [
+        "e2e/features/organizations/organization-creation.feature::Create a general workspace for a business without classifying its legal form",
+        "e2e/features/organizations/organization-creation.feature::Create a general workspace for a nonprofit without classifying its tax status",
+        "e2e/features/organizations/organization-creation.feature::Create a general workspace for public-sector activity without procurement classification",
+        "e2e/features/organizations/organization-creation.feature::Create a general workspace without an organization-type classification",
+        "e2e/features/organizations/organization-creation.feature::Collect legal or tax details only for a configured service requirement"
+      ],
+      "fixtures_contracts": "Reuse current e2e/support fixtures and actual module public contracts; exact mapping is a refinement task.",
+      "risks": [
+        "ORG-001–ORG-005 remain draft/unaccepted; A (no persistent type field) is recommended, B (required creation wizard) conflicts with DEC-0010, and C is an optional non-legal settings descriptor; user choice is pending",
+        "No launch jurisdiction or enabled service is selected; legal evidence has limited U.S. applicability only",
+        "No official Rippling/Deel employer workspace-creation/type/host/admin evidence found",
+        "DEC-0010 safe persisted workspace bootstrap least-privilege DB mechanism/security review remains a hard implementation blocker",
+        "step coverage may be generated throwing placeholder"
+      ],
+      "citations": [
+        "e2e/features/organizations/README.md",
+        "e2e/features/blocked-item-options.md#organization-type-workspace-setup-org-001-to-org-005",
+        "docs/decisions/DEC-0010-minimal-general-workspace-creation.md",
+        "docs/decisions/DEC-0010-safe-persisted-workspace-bootstrap.md"
+      ]
+    },
+    {
+      "id": "workforce-records",
+      "purpose": "Backlog scenarios sourced from workforce-records; one primary group per source scenario/example.",
+      "responsibility_boundary": "workforce",
+      "scenario_keys": [
+        "e2e/features/workforce-records/administrator.feature::Establish an organization structure with a position",
+        "e2e/features/workforce-records/administrator.feature::Create an employee profile from approved engagement details",
+        "e2e/features/workforce-records/administrator.feature::Record a contractor without deciding legal status from title alone",
+        "e2e/features/workforce-records/administrator.feature::Flag a possible duplicate profile",
+        "e2e/features/workforce-records/administrator.feature::Resolve conflicting workforce details",
+        "e2e/features/workforce-records/administrator.feature::Record a change with a future effective date",
+        "e2e/features/workforce-records/administrator.feature::Correct an inaccurate worker record while preserving review evidence",
+        "e2e/features/workforce-records/administrator.feature::Deny access beyond an administrator's assigned responsibility",
+        "e2e/features/workforce-records/administrator.feature::Review a record approaching its retention limit",
+        "e2e/features/workforce-records/administrator.feature::Update a worker's reporting line with a work location",
+        "e2e/features/workforce-records/administrator.feature::Record an approved worker status change",
+        "e2e/features/workforce-records/administrator.feature::Correct a change entered after its effective date",
+        "e2e/features/workforce-records/administrator.feature::Link a Wyatt account to an employee profile",
+        "e2e/features/workforce-records/contractor.feature::Review contractor profile details",
+        "e2e/features/workforce-records/contractor.feature::Request correction of inaccurate contractor information",
+        "e2e/features/workforce-records/contractor.feature::Avoid access to another contractor's profile",
+        "e2e/features/workforce-records/employee.feature::Review the employee's own profile",
+        "e2e/features/workforce-records/employee.feature::Ask to correct an inaccurate profile detail",
+        "e2e/features/workforce-records/employee.feature::Receive the outcome of a correction request",
+        "e2e/features/workforce-records/employee.feature::Receive a declined correction request",
+        "e2e/features/workforce-records/employee.feature::Request information that is not visible in the profile"
+      ],
+      "fixtures_contracts": "Reuse current e2e/support fixtures and actual module public contracts; exact mapping is a refinement task.",
+      "risks": [
+        "legal/vendor applicability not established",
+        "step coverage may be generated throwing placeholder",
+        "owner/dependency needs scenario-level confirmation"
+      ],
+      "citations": [
+        "source feature path recorded per ledger row",
+        ".tmp/plan.md acceptance and decisions to map per scenario"
+      ]
+    },
+    {
+      "id": "workflow-and-integrations",
+      "purpose": "Backlog scenarios sourced from workflow-and-integrations; one primary group per source scenario/example.",
+      "responsibility_boundary": "workflow",
+      "scenario_keys": [
+        "e2e/features/workflow-and-integrations/approver.feature::A correction is applied when one member of a nested approval policy approves",
+        "e2e/features/workflow-and-integrations/approver.feature::A correction remains unchanged when every approver in a one-of group rejects",
+        "e2e/features/workflow-and-integrations/approver.feature::Do not disclose restricted request information",
+        "e2e/features/workflow-and-integrations/approver.feature::Return a request that lacks decision-critical information",
+        "e2e/features/workflow-and-integrations/integration-admin.feature::Transfer an approved record under an active permission",
+        "e2e/features/workflow-and-integrations/integration-admin.feature::Investigate a transfer without acknowledgement",
+        "e2e/features/workflow-and-integrations/integration-admin.feature::Resolve a duplicate or late transfer without silently duplicating work",
+        "e2e/features/workflow-and-integrations/integration-admin.feature::Correct a mismatch in field format or business meaning",
+        "e2e/features/workflow-and-integrations/integration-admin.feature::Stop a transfer after permission is revoked",
+        "e2e/features/workflow-and-integrations/integration-admin.feature::Recover a partially completed exchange",
+        "e2e/features/workflow-and-integrations/integration-admin.feature::Review a failed transfer in the exception queue",
+        "e2e/features/workflow-and-integrations/integration-admin.feature::Retry only after confirming the prior outcome",
+        "e2e/features/workflow-and-integrations/integration-admin.feature::Identify unresolved exchanges during routine monitoring",
+        "e2e/features/workflow-and-integrations/requester.feature::Submit a request with the information needed for a decision",
+        "e2e/features/workflow-and-integrations/requester.feature::Track a request awaiting a decision",
+        "e2e/features/workflow-and-integrations/requester.feature::See a privacy-safe explanation when access is limited"
+      ],
+      "fixtures_contracts": "Reuse current e2e/support fixtures and actual module public contracts; exact mapping is a refinement task.",
+      "risks": [
+        "legal/vendor applicability not established",
+        "step coverage may be generated throwing placeholder",
+        "owner/dependency needs scenario-level confirmation"
+      ],
+      "citations": [
+        "source feature path recorded per ledger row",
+        ".tmp/plan.md acceptance and decisions to map per scenario"
+      ]
+    },
+    {
+      "id": "onboarding",
+      "purpose": "Backlog scenarios sourced from onboarding; one primary group per source scenario/example.",
+      "responsibility_boundary": "onboarding",
+      "scenario_keys": [
+        "e2e/features/onboarding/admin.feature::Prepare onboarding for an employee",
+        "e2e/features/onboarding/admin.feature::Track the employer's United States Form I-9 review deadline",
+        "e2e/features/onboarding/admin.feature::Update onboarding after an approved start-date change",
+        "e2e/features/onboarding/admin.feature::Arrange approved access or equipment for a new employee",
+        "e2e/features/onboarding/admin.feature::Assign role-relevant orientation",
+        "e2e/features/onboarding/admin.feature::Refuse an unauthorized onboarding change",
+        "e2e/features/onboarding/admin.feature::Route an engagement agreement for required approval",
+        "e2e/features/onboarding/admin.feature::Review onboarding progress",
+        "e2e/features/onboarding/admin.feature::Remind a worker about outstanding tasks",
+        "e2e/features/onboarding/admin.feature::Provide an authorized onboarding status report",
+        "e2e/features/onboarding/admin.feature::Configure a start-date onboarding reminder",
+        "e2e/features/onboarding/admin.feature::Narrow an onboarding trigger to relevant changes",
+        "e2e/features/onboarding/admin.feature::Recover when workflow ownership or access changes",
+        "e2e/features/onboarding/contractor.feature::Confirm the contracting business before contractor onboarding proceeds",
+        "e2e/features/onboarding/contractor.feature::Configure contractor invitation expiry for an organization",
+        "e2e/features/onboarding/contractor.feature::Record the confirmed contracting business identity",
+        "e2e/features/onboarding/contractor.feature::Issue an expiring invitation to a named contractor",
+        "e2e/features/onboarding/contractor.feature::Reject a second pending invitation for the same contractor email",
+        "e2e/features/onboarding/contractor.feature::Resend a pending contractor invitation with a new one-time link",
+        "e2e/features/onboarding/contractor.feature::Start U.S. contractor onboarding with configured service tasks",
+        "e2e/features/onboarding/contractor.feature::Prepare an agreement for a contractor engagement",
+        "e2e/features/onboarding/contractor.feature::Review the agreement status",
+        "e2e/features/onboarding/contractor.feature::Provide requested contractor or business details",
+        "e2e/features/onboarding/contractor.feature::Submit requested engagement evidence",
+        "e2e/features/onboarding/contractor.feature::Resolve missing commercial terms before work submission",
+        "e2e/features/onboarding/contractor.feature::Report a changed engagement start date",
+        "e2e/features/onboarding/contractor.feature::Confirm access or equipment needed for the engagement",
+        "e2e/features/onboarding/contractor.feature::Ask why requested personal or business data is needed",
+        "e2e/features/onboarding/contractor.feature::Correct engagement evidence after reviewer feedback",
+        "e2e/features/onboarding/contractor.feature::Review contractor access at engagement end",
+        "e2e/features/onboarding/employee.feature::Complete assigned onboarding tasks",
+        "e2e/features/onboarding/employee.feature::Provide requested identity or work-eligibility evidence",
+        "e2e/features/onboarding/employee.feature::Sign an employment agreement",
+        "e2e/features/onboarding/employee.feature::Submit payment information",
+        "e2e/features/onboarding/employee.feature::Change payment information",
+        "e2e/features/onboarding/employee.feature::Review available benefit enrollment steps",
+        "e2e/features/onboarding/employee.feature::Receive role-relevant induction information",
+        "e2e/features/onboarding/employee.feature::Complete the employee section of a United States work-authorization form",
+        "e2e/features/onboarding/employee.feature::Receive start instructions or assigned equipment",
+        "e2e/features/onboarding/employee.feature::Complete required hazard training at assignment",
+        "e2e/features/onboarding/employee.feature::Report a changed start date",
+        "e2e/features/onboarding/employee.feature::Correct onboarding information that was submitted incorrectly",
+        "e2e/features/onboarding/employee.feature::Resolve an onboarding task that cannot be completed"
+      ],
+      "fixtures_contracts": "Reuse current e2e/support fixtures and actual module public contracts; exact mapping is a refinement task.",
+      "risks": [
+        "legal/vendor applicability not established",
+        "step coverage may be generated throwing placeholder",
+        "owner/dependency needs scenario-level confirmation"
+      ],
+      "citations": [
+        "source feature path recorded per ledger row",
+        ".tmp/plan.md acceptance and decisions to map per scenario"
+      ]
+    },
+    {
+      "id": "recruiting",
+      "purpose": "Backlog scenarios sourced from recruiting; one primary group per source scenario/example.",
+      "responsibility_boundary": "recruiting",
+      "scenario_keys": [
+        "e2e/features/recruiting/candidate.feature::Submit a complete application",
+        "e2e/features/recruiting/candidate.feature::Correct an application before its stated deadline",
+        "e2e/features/recruiting/candidate.feature::Request an accommodation for a selection step",
+        "e2e/features/recruiting/candidate.feature::Answer a job-function question without a pre-offer medical inquiry",
+        "e2e/features/recruiting/candidate.feature::Review a report before an adverse hiring decision",
+        "e2e/features/recruiting/candidate.feature::Withdraw from consideration",
+        "e2e/features/recruiting/candidate.feature::Receive an unsuccessful outcome",
+        "e2e/features/recruiting/candidate.feature::Attempt to apply after a vacancy closes",
+        "e2e/features/recruiting/hiring-manager.feature::Request recruitment for a defined workforce need",
+        "e2e/features/recruiting/hiring-manager.feature::Review candidates against agreed criteria",
+        "e2e/features/recruiting/hiring-manager.feature::Record an evidence-based final recommendation",
+        "e2e/features/recruiting/hiring-manager.feature::Receive only recruitment information needed for the hiring handoff",
+        "e2e/features/recruiting/recruiter.feature::Open an approved requisition",
+        "e2e/features/recruiting/recruiter.feature::Publish a vacancy with defined criteria",
+        "e2e/features/recruiting/recruiter.feature::Apply the same job-related criteria to each application",
+        "e2e/features/recruiting/recruiter.feature::Keep an accommodation request separate from selection scoring",
+        "e2e/features/recruiting/recruiter.feature::Record an assessment decision with evidence",
+        "e2e/features/recruiting/recruiter.feature::Pause a report-based rejection for pre-adverse notice",
+        "e2e/features/recruiting/recruiter.feature::Send an offer after selection approval",
+        "e2e/features/recruiting/recruiter.feature::Close unsuccessful applications with a recorded decision",
+        "e2e/features/recruiting/recruiter.feature::Preserve records when a relevant claim is pending",
+        "e2e/features/recruiting/recruiter.feature::Prevent publication without required approval"
+      ],
+      "fixtures_contracts": "Reuse current e2e/support fixtures and actual module public contracts; exact mapping is a refinement task.",
+      "risks": [
+        "legal/vendor applicability not established",
+        "step coverage may be generated throwing placeholder",
+        "owner/dependency needs scenario-level confirmation"
+      ],
+      "citations": [
+        "source feature path recorded per ledger row",
+        ".tmp/plan.md acceptance and decisions to map per scenario"
+      ]
+    },
+    {
+      "id": "contracts",
+      "purpose": "Backlog scenarios sourced from contracts; one primary group per source scenario/example.",
+      "responsibility_boundary": "unresolved (no actual contracts module)",
+      "scenario_keys": [
+        "e2e/features/contracts/admin.feature::Review an employee agreement's progress",
+        "e2e/features/contracts/admin.feature::Check whether an approval policy applies",
+        "e2e/features/contracts/admin.feature::Review a proposed employee agreement correction",
+        "e2e/features/contracts/admin.feature::Review an agreement before renewal",
+        "e2e/features/contracts/admin.feature::Record a proposed agreement termination",
+        "e2e/features/contracts/admin.feature::Limit agreement access to an authorized administrator",
+        "e2e/features/contracts/admin.feature::Review an agreement subject to a retention limit",
+        "e2e/features/contracts/contractor.feature::Prepare a contractor agreement for review",
+        "e2e/features/contracts/contractor.feature::Review proposed contractor terms",
+        "e2e/features/contracts/contractor.feature::Propose a change to contractor terms",
+        "e2e/features/contracts/contractor.feature::Review conflicting contractor amendments",
+        "e2e/features/contracts/contractor.feature::Review a proposed contractor renewal",
+        "e2e/features/contracts/contractor.feature::Review notice ending a contractor engagement",
+        "e2e/features/contracts/employee.feature::Prepare an employee agreement for review",
+        "e2e/features/contracts/employee.feature::Review an employee agreement before signing",
+        "e2e/features/contracts/employee.feature::Correct an employee agreement after a location change",
+        "e2e/features/contracts/employee.feature::Send the approved version to the named employee",
+        "e2e/features/contracts/employee.feature::Complete an employee agreement signature",
+        "e2e/features/contracts/employee.feature::Decline an employee agreement",
+        "e2e/features/contracts/employee.feature::Report a failed electronic signature",
+        "e2e/features/contracts/employee.feature::Identify an expired offer",
+        "e2e/features/contracts/employee.feature::Review a proposed employee amendment",
+        "e2e/features/contracts/employee.feature::Check the written statement duty for an employee in Great Britain"
+      ],
+      "fixtures_contracts": "Reuse current e2e/support fixtures and actual module public contracts; exact mapping is a refinement task.",
+      "risks": [
+        "legal/vendor applicability not established",
+        "step coverage may be generated throwing placeholder",
+        "owner/dependency needs scenario-level confirmation"
+      ],
+      "citations": [
+        "source feature path recorded per ledger row",
+        ".tmp/plan.md acceptance and decisions to map per scenario"
+      ]
+    },
+    {
+      "id": "time-and-attendance",
+      "purpose": "Backlog scenarios sourced from time-and-attendance; one primary group per source scenario/example.",
+      "responsibility_boundary": "timekeeping",
+      "scenario_keys": [
+        "e2e/features/time-and-attendance/admin.feature::Publish an approved schedule",
+        "e2e/features/time-and-attendance/admin.feature::Review conflicting schedule assignments",
+        "e2e/features/time-and-attendance/admin.feature::Approve a submitted time record",
+        "e2e/features/time-and-attendance/admin.feature::Review a pending time correction",
+        "e2e/features/time-and-attendance/admin.feature::Approve a pending time correction",
+        "e2e/features/time-and-attendance/admin.feature::Decline a pending time correction",
+        "e2e/features/time-and-attendance/admin.feature::Decline an incorrect time record",
+        "e2e/features/time-and-attendance/admin.feature::Route work when the assigned approver is unavailable",
+        "e2e/features/time-and-attendance/admin.feature::Document a missing clock-out issue with a correction action",
+        "e2e/features/time-and-attendance/admin.feature::Document a manually identified duplicate-punch pair for review",
+        "e2e/features/time-and-attendance/admin.feature::Document a time-record exception note without changing source records::Examples[1] row 1: exception=late submitted hours, action=correction",
+        "e2e/features/time-and-attendance/admin.feature::Document a time-record exception note without changing source records::Examples[1] row 2: exception=shift differs from schedule, action=review",
+        "e2e/features/time-and-attendance/admin.feature::Document a time-record exception note without changing source records::Examples[1] row 3: exception=missing time record, action=correction",
+        "e2e/features/time-and-attendance/admin.feature::Decide a leave request",
+        "e2e/features/time-and-attendance/admin.feature::Reconcile approved time before payroll",
+        "e2e/features/time-and-attendance/contractor.feature::Review agreed work schedule",
+        "e2e/features/time-and-attendance/contractor.feature::Submit time against an agreed engagement",
+        "e2e/features/time-and-attendance/contractor.feature::Correct a submitted time record",
+        "e2e/features/time-and-attendance/employee.feature::Review a published schedule",
+        "e2e/features/time-and-attendance/employee.feature::Record a worked shift",
+        "e2e/features/time-and-attendance/employee.feature::Request a correction to an existing time record",
+        "e2e/features/time-and-attendance/employee.feature::Request time away",
+        "e2e/features/time-and-attendance/employee.feature::Review a denied time-away request",
+        "e2e/features/time-and-attendance/employee.feature::Check dates marked as public holidays",
+        "e2e/features/time-and-attendance/employee.feature::Review a shift near a time-zone change"
+      ],
+      "fixtures_contracts": "Reuse current e2e/support fixtures and actual module public contracts; exact mapping is a refinement task.",
+      "risks": [
+        "legal/vendor applicability not established",
+        "step coverage may be generated throwing placeholder",
+        "owner/dependency needs scenario-level confirmation"
+      ],
+      "citations": [
+        "source feature path recorded per ledger row",
+        ".tmp/plan.md acceptance and decisions to map per scenario"
+      ]
+    },
+    {
+      "id": "finance-and-spend",
+      "purpose": "Backlog scenarios sourced from finance-and-spend; one primary group per source scenario/example.",
+      "responsibility_boundary": "finance",
+      "scenario_keys": [
+        "e2e/features/finance-and-spend/admin.feature::Review an expense claim before deciding::Examples[1] row 1: decision=approves, status=approved, reason=The expense is within the approved budget.",
+        "e2e/features/finance-and-spend/admin.feature::Review an expense claim before deciding::Examples[1] row 2: decision=rejects, status=rejected, reason=The receipt does not support this expense.",
+        "e2e/features/finance-and-spend/admin.feature::Prevent a claimant from approving their own expense claim",
+        "e2e/features/finance-and-spend/admin.feature::Review a rejected reimbursement payment",
+        "e2e/features/finance-and-spend/admin.feature::Review an approved supplier invoice before posting it",
+        "e2e/features/finance-and-spend/admin.feature::Reconcile a payment with accounting records",
+        "e2e/features/finance-and-spend/admin.feature::Correct a posted accounting entry",
+        "e2e/features/finance-and-spend/admin.feature::Prepare a financial report",
+        "e2e/features/finance-and-spend/admin.feature::Record work asset acquisition alongside custody",
+        "e2e/features/finance-and-spend/contractor.feature::Submit an invoice for contracted work",
+        "e2e/features/finance-and-spend/contractor.feature::Respond to an invoice returned for correction",
+        "e2e/features/finance-and-spend/contractor.feature::Check a rejected invoice payment",
+        "e2e/features/finance-and-spend/employee.feature::Submit an expense with evidence",
+        "e2e/features/finance-and-spend/employee.feature::Submit an expense when evidence is missing",
+        "e2e/features/finance-and-spend/employee.feature::Identify a possible duplicate claim",
+        "e2e/features/finance-and-spend/employee.feature::Review claim currency alongside transaction date",
+        "e2e/features/finance-and-spend/employee.feature::Return an expense claim with a reason",
+        "e2e/features/finance-and-spend/employee.feature::Correct a returned expense claim"
+      ],
+      "fixtures_contracts": "Reuse current e2e/support fixtures and actual module public contracts; exact mapping is a refinement task.",
+      "risks": [
+        "legal/vendor applicability not established",
+        "step coverage may be generated throwing placeholder",
+        "owner/dependency needs scenario-level confirmation"
+      ],
+      "citations": [
+        "source feature path recorded per ledger row",
+        ".tmp/plan.md acceptance and decisions to map per scenario"
+      ]
+    },
+    {
+      "id": "procurement-and-supply-chain",
+      "purpose": "Backlog scenarios sourced from procurement-and-supply-chain; one primary group per source scenario/example.",
+      "responsibility_boundary": "procurement",
+      "scenario_keys": [
+        "e2e/features/procurement-and-supply-chain/approver.feature::Approve a complete purchase request",
+        "e2e/features/procurement-and-supply-chain/approver.feature::Route a purchase request beyond the approver's authority",
+        "e2e/features/procurement-and-supply-chain/approver.feature::Return a request with insufficient evidence",
+        "e2e/features/procurement-and-supply-chain/buyer.feature::Record a proposed supplier for qualification",
+        "e2e/features/procurement-and-supply-chain/buyer.feature::Compare supplier responses against a stated requirement",
+        "e2e/features/procurement-and-supply-chain/buyer.feature::Escalate a supplier risk finding",
+        "e2e/features/procurement-and-supply-chain/buyer.feature::Record supplier failure against an agreed delivery",
+        "e2e/features/procurement-and-supply-chain/buyer.feature::Review expired supplier evidence",
+        "e2e/features/procurement-and-supply-chain/buyer.feature::Refer a mismatched supplier invoice for review",
+        "e2e/features/procurement-and-supply-chain/receiver.feature::Record a complete delivery",
+        "e2e/features/procurement-and-supply-chain/receiver.feature::Stop an unsafe delivery unloading condition",
+        "e2e/features/procurement-and-supply-chain/receiver.feature::Record a partial delivery",
+        "e2e/features/procurement-and-supply-chain/receiver.feature::Record damaged goods separately from accepted stock",
+        "e2e/features/procurement-and-supply-chain/receiver.feature::Report a stock count discrepancy",
+        "e2e/features/procurement-and-supply-chain/requester.feature::Submit a request for a defined business need",
+        "e2e/features/procurement-and-supply-chain/requester.feature::Identify a request that bypasses purchasing controls",
+        "e2e/features/procurement-and-supply-chain/requester.feature::Request an item without a required business detail",
+        "e2e/features/procurement-and-supply-chain/supplier.feature::Confirm an order with its delivery date",
+        "e2e/features/procurement-and-supply-chain/supplier.feature::Notify the buyer of a late delivery",
+        "e2e/features/procurement-and-supply-chain/supplier.feature::Submit an invoice for delivered goods"
+      ],
+      "fixtures_contracts": "Reuse current e2e/support fixtures and actual module public contracts; exact mapping is a refinement task.",
+      "risks": [
+        "legal/vendor applicability not established",
+        "step coverage may be generated throwing placeholder",
+        "owner/dependency needs scenario-level confirmation"
+      ],
+      "citations": [
+        "source feature path recorded per ledger row",
+        ".tmp/plan.md acceptance and decisions to map per scenario"
+      ]
+    },
+    {
+      "id": "pay-and-benefits",
+      "purpose": "Backlog scenarios sourced from pay-and-benefits; one primary group per source scenario/example.",
+      "responsibility_boundary": "finance (actual owner requires scenario review)",
+      "scenario_keys": [
+        "e2e/features/pay-and-benefits/admin.feature::Review payroll inputs before calculation",
+        "e2e/features/pay-and-benefits/admin.feature::Approve reviewed payroll results",
+        "e2e/features/pay-and-benefits/admin.feature::Track a payroll payment that has not completed",
+        "e2e/features/pay-and-benefits/admin.feature::Review U.S. wage records for tax reporting in tax year 2025",
+        "e2e/features/pay-and-benefits/admin.feature::Correct a filed U.S. wage statement",
+        "e2e/features/pay-and-benefits/contractor.feature::Submit an invoice for contracted work",
+        "e2e/features/pay-and-benefits/contractor.feature::Approve a reviewed contractor invoice",
+        "e2e/features/pay-and-benefits/contractor.feature::Resolve a disputed contractor invoice",
+        "e2e/features/pay-and-benefits/contractor.feature::Determine U.S. contractor information reporting for tax year 2025",
+        "e2e/features/pay-and-benefits/employee.feature::Review a pay statement",
+        "e2e/features/pay-and-benefits/employee.feature::Receive a U.S. wage statement for tax year 2025",
+        "e2e/features/pay-and-benefits/employee.feature::Report an apparent wage statement error"
+      ],
+      "fixtures_contracts": "Reuse current e2e/support fixtures and actual module public contracts; exact mapping is a refinement task.",
+      "risks": [
+        "legal/vendor applicability not established",
+        "step coverage may be generated throwing placeholder",
+        "owner/dependency needs scenario-level confirmation"
+      ],
+      "citations": [
+        "source feature path recorded per ledger row",
+        ".tmp/plan.md acceptance and decisions to map per scenario"
+      ]
+    },
+    {
+      "id": "benefits-and-retirement",
+      "purpose": "Backlog scenarios sourced from benefits-and-retirement; one primary group per source scenario/example.",
+      "responsibility_boundary": "unresolved (no actual module)",
+      "scenario_keys": [
+        "e2e/features/benefits-and-retirement/employee.feature::Review choices during an enrollment period",
+        "e2e/features/benefits-and-retirement/employee.feature::Submit a timely valid election",
+        "e2e/features/benefits-and-retirement/employee.feature::Submit an election after the deadline",
+        "e2e/features/benefits-and-retirement/employee.feature::Report a qualifying life event",
+        "e2e/features/benefits-and-retirement/employee.feature::Provide dependent eligibility evidence",
+        "e2e/features/benefits-and-retirement/employee.feature::Correct an incomplete or invalid election",
+        "e2e/features/benefits-and-retirement/employee.feature::Change a U.S. retirement salary deferral",
+        "e2e/features/benefits-and-retirement/employee.feature::Access only personal benefit information",
+        "e2e/features/benefits-and-retirement/payroll.feature::Apply an approved benefit deduction instruction",
+        "e2e/features/benefits-and-retirement/payroll.feature::Deposit U.S. retirement salary deferrals",
+        "e2e/features/benefits-and-retirement/payroll.feature::Resolve a missing or mismatched retirement contribution",
+        "e2e/features/benefits-and-retirement/payroll.feature::Hold an instruction with an invalid effective date",
+        "e2e/features/benefits-and-retirement/people-ops.feature::Review eligibility for a benefit event",
+        "e2e/features/benefits-and-retirement/people-ops.feature::Notify an employee of a benefit election deadline",
+        "e2e/features/benefits-and-retirement/people-ops.feature::Review dependent evidence",
+        "e2e/features/benefits-and-retirement/people-ops.feature::Correct a disputed election record",
+        "e2e/features/benefits-and-retirement/people-ops.feature::Reconcile benefit deduction instructions with payroll",
+        "e2e/features/benefits-and-retirement/people-ops.feature::Reject an unauthorized change to plan terms",
+        "e2e/features/benefits-and-retirement/people-ops.feature::Review U.S. health plan coverage after employment ends",
+        "e2e/features/benefits-and-retirement/people-ops.feature::Restrict access to sensitive benefit evidence"
+      ],
+      "fixtures_contracts": "Reuse current e2e/support fixtures and actual module public contracts; exact mapping is a refinement task.",
+      "risks": [
+        "legal/vendor applicability not established",
+        "step coverage may be generated throwing placeholder",
+        "owner/dependency needs scenario-level confirmation"
+      ],
+      "citations": [
+        "source feature path recorded per ledger row",
+        ".tmp/plan.md acceptance and decisions to map per scenario"
+      ]
+    },
+    {
+      "id": "global-workforce",
+      "purpose": "Backlog scenarios sourced from global-workforce; one primary group per source scenario/example.",
+      "responsibility_boundary": "workforce (arrangement/classification owner requires review)",
+      "scenario_keys": [
+        "e2e/features/global-workforce/people-ops.feature::Route a proposed new-country work arrangement for local review",
+        "e2e/features/global-workforce/people-ops.feature::Pause an arrangement while the legal employer or engagement model is unknown",
+        "e2e/features/global-workforce/people-ops.feature::Reassess a work-location change before its effective date",
+        "e2e/features/global-workforce/people-ops.feature::Recover when a local review handoff receives no response",
+        "e2e/features/global-workforce/worker.feature::Request permission to work temporarily from another country",
+        "e2e/features/global-workforce/worker.feature::Correct the dates or location in a pending mobility request",
+        "e2e/features/global-workforce/worker.feature::Ask for help when a mobility request has no status"
+      ],
+      "fixtures_contracts": "Reuse current e2e/support fixtures and actual module public contracts; exact mapping is a refinement task.",
+      "risks": [
+        "legal/vendor applicability not established",
+        "step coverage may be generated throwing placeholder",
+        "owner/dependency needs scenario-level confirmation"
+      ],
+      "citations": [
+        "source feature path recorded per ledger row",
+        ".tmp/plan.md acceptance and decisions to map per scenario"
+      ]
+    },
+    {
+      "id": "performance-talent-learning",
+      "purpose": "Backlog scenarios sourced from performance-talent-learning; one primary group per source scenario/example.",
+      "responsibility_boundary": "talent",
+      "scenario_keys": [
+        "e2e/features/performance-talent-learning/administrator.feature::Correct a disputed factual record",
+        "e2e/features/performance-talent-learning/administrator.feature::Track required learning",
+        "e2e/features/performance-talent-learning/administrator.feature::Maintain qualification evidence",
+        "e2e/features/performance-talent-learning/administrator.feature::Review succession coverage",
+        "e2e/features/performance-talent-learning/manager.feature::Review performance with worker context",
+        "e2e/features/performance-talent-learning/manager.feature::Adjust expectations after a manager change",
+        "e2e/features/performance-talent-learning/manager.feature::Address a missed objective deadline",
+        "e2e/features/performance-talent-learning/manager.feature::Assign development learning",
+        "e2e/features/performance-talent-learning/worker.feature::Agree an objective",
+        "e2e/features/performance-talent-learning/worker.feature::Add a response to a review",
+        "e2e/features/performance-talent-learning/worker.feature::Report inaccessible assigned learning",
+        "e2e/features/performance-talent-learning/worker.feature::Record learning completion"
+      ],
+      "fixtures_contracts": "Reuse current e2e/support fixtures and actual module public contracts; exact mapping is a refinement task.",
+      "risks": [
+        "legal/vendor applicability not established",
+        "step coverage may be generated throwing placeholder",
+        "owner/dependency needs scenario-level confirmation"
+      ],
+      "citations": [
+        "source feature path recorded per ledger row",
+        ".tmp/plan.md acceptance and decisions to map per scenario"
+      ]
+    },
+    {
+      "id": "employee-service-relations",
+      "purpose": "Backlog scenarios sourced from employee-service-relations; one primary group per source scenario/example.",
+      "responsibility_boundary": "unresolved (no actual module)",
+      "scenario_keys": [
+        "e2e/features/employee-service-relations/employee.feature::Ask a routine workplace policy question",
+        "e2e/features/employee-service-relations/employee.feature::Raise a concern outside the manager's chain",
+        "e2e/features/employee-service-relations/employee.feature::Submit a grievance with the information available",
+        "e2e/features/employee-service-relations/employee.feature::Add evidence after raising a concern",
+        "e2e/features/employee-service-relations/employee.feature::Report possible retaliation after raising a concern",
+        "e2e/features/employee-service-relations/employee.feature::Ask to bring a companion to a grievance meeting",
+        "e2e/features/employee-service-relations/employee.feature::Request an accessible way to report",
+        "e2e/features/employee-service-relations/manager.feature::Route a concern about another manager",
+        "e2e/features/employee-service-relations/manager.feature::Escalate an urgent safety concern",
+        "e2e/features/employee-service-relations/manager.feature::Set a realistic expectation about confidentiality",
+        "e2e/features/employee-service-relations/people-operations.feature::Resolve a routine workplace policy question",
+        "e2e/features/employee-service-relations/people-operations.feature::Acknowledge a received concern",
+        "e2e/features/employee-service-relations/people-operations.feature::Reassign a case after a conflict is disclosed",
+        "e2e/features/employee-service-relations/people-operations.feature::Continue assessment when evidence is incomplete",
+        "e2e/features/employee-service-relations/people-operations.feature::Escalate a concern that indicates immediate risk",
+        "e2e/features/employee-service-relations/people-operations.feature::Explain a delay in a complex investigation",
+        "e2e/features/employee-service-relations/people-operations.feature::Communicate a grievance outcome without exposing another person's private sanction",
+        "e2e/features/employee-service-relations/people-operations.feature::Assign an appeal to an uninvolved decision maker",
+        "e2e/features/employee-service-relations/people-operations.feature::Preserve records after a relevant charge is filed",
+        "e2e/features/employee-service-relations/people-operations.feature::Deny an unauthorized request to view case evidence"
+      ],
+      "fixtures_contracts": "Reuse current e2e/support fixtures and actual module public contracts; exact mapping is a refinement task.",
+      "risks": [
+        "legal/vendor applicability not established",
+        "step coverage may be generated throwing placeholder",
+        "owner/dependency needs scenario-level confirmation"
+      ],
+      "citations": [
+        "source feature path recorded per ledger row",
+        ".tmp/plan.md acceptance and decisions to map per scenario"
+      ]
+    },
+    {
+      "id": "projects-assets-operations",
+      "purpose": "Backlog scenarios sourced from projects-assets-operations; one primary group per source scenario/example.",
+      "responsibility_boundary": "unresolved (no actual module)",
+      "scenario_keys": [
+        "e2e/features/projects-assets-operations/operations-assets.feature::Assign an available project asset",
+        "e2e/features/projects-assets-operations/operations-assets.feature::Keep an unavailable asset from being assigned",
+        "e2e/features/projects-assets-operations/operations-assets.feature::Request an asset that the organization does not hold",
+        "e2e/features/projects-assets-operations/operations-assets.feature::Record an asset handoff between project custodians",
+        "e2e/features/projects-assets-operations/operations-assets.feature::Record incomplete acceptance without closing the deliverable",
+        "e2e/features/projects-assets-operations/project-lead.feature::Approve a project plan with a defined scope",
+        "e2e/features/projects-assets-operations/project-lead.feature::Route a proposed scope change for impact review",
+        "e2e/features/projects-assets-operations/project-lead.feature::Escalate a risk beyond the project lead's authority",
+        "e2e/features/projects-assets-operations/project-lead.feature::Decide a budget exception before further commitment",
+        "e2e/features/projects-assets-operations/project-lead.feature::Review a milestone that has passed its target date",
+        "e2e/features/projects-assets-operations/project-lead.feature::Close a project after accepted deliverables with recorded handoffs",
+        "e2e/features/projects-assets-operations/project-team.feature::Assign work within a confirmed capacity window",
+        "e2e/features/projects-assets-operations/project-team.feature::Resolve a resource conflict before confirming an assignment",
+        "e2e/features/projects-assets-operations/project-team.feature::Reforecast work after a delivery delay",
+        "e2e/features/projects-assets-operations/project-team.feature::Request specialist capacity that is not available internally"
+      ],
+      "fixtures_contracts": "Reuse current e2e/support fixtures and actual module public contracts; exact mapping is a refinement task.",
+      "risks": [
+        "legal/vendor applicability not established",
+        "step coverage may be generated throwing placeholder",
+        "owner/dependency needs scenario-level confirmation"
+      ],
+      "citations": [
+        "source feature path recorded per ledger row",
+        ".tmp/plan.md acceptance and decisions to map per scenario"
+      ]
+    },
+    {
+      "id": "identity-workplace-technology",
+      "purpose": "Backlog scenarios sourced from identity-workplace-technology; one primary group per source scenario/example.",
+      "responsibility_boundary": "access (provisioning owner requires review)",
+      "scenario_keys": [
+        "e2e/features/identity-workplace-technology/administrator.feature::Provision approved access for a joiner",
+        "e2e/features/identity-workplace-technology/administrator.feature::Resolve failed provisioning",
+        "e2e/features/identity-workplace-technology/administrator.feature::Reconcile access after a mover event",
+        "e2e/features/identity-workplace-technology/administrator.feature::Remove access when a worker leaves",
+        "e2e/features/identity-workplace-technology/administrator.feature::Review access that conflicts with a worker's current role",
+        "e2e/features/identity-workplace-technology/administrator.feature::Respond when a person leaves a shared-account group",
+        "e2e/features/identity-workplace-technology/administrator.feature::Assess a lost workplace device",
+        "e2e/features/identity-workplace-technology/administrator.feature::Record equipment returned at separation",
+        "e2e/features/identity-workplace-technology/administrator.feature::Review software access at separation",
+        "e2e/features/identity-workplace-technology/contractor.feature::Request access for an approved engagement",
+        "e2e/features/identity-workplace-technology/contractor.feature::Confirm receipt of assigned equipment",
+        "e2e/features/identity-workplace-technology/contractor.feature::Review access after an engagement change",
+        "e2e/features/identity-workplace-technology/contractor.feature::Report lost assigned equipment",
+        "e2e/features/identity-workplace-technology/contractor.feature::End contractor access at the agreed end of engagement",
+        "e2e/features/identity-workplace-technology/contractor.feature::Return equipment at engagement end",
+        "e2e/features/identity-workplace-technology/employee.feature::Request least-privilege access for a new role",
+        "e2e/features/identity-workplace-technology/employee.feature::Confirm custody of assigned equipment",
+        "e2e/features/identity-workplace-technology/employee.feature::Request access after a role or location change",
+        "e2e/features/identity-workplace-technology/employee.feature::Report lost equipment",
+        "e2e/features/identity-workplace-technology/employee.feature::Challenge access that blocks assigned work",
+        "e2e/features/identity-workplace-technology/employee.feature::Return equipment when work ends"
+      ],
+      "fixtures_contracts": "Reuse current e2e/support fixtures and actual module public contracts; exact mapping is a refinement task.",
+      "risks": [
+        "legal/vendor applicability not established",
+        "step coverage may be generated throwing placeholder",
+        "owner/dependency needs scenario-level confirmation"
+      ],
+      "citations": [
+        "source feature path recorded per ledger row",
+        ".tmp/plan.md acceptance and decisions to map per scenario"
+      ]
+    },
+    {
+      "id": "people-analytics",
+      "purpose": "Backlog scenarios sourced from people-analytics; one primary group per source scenario/example.",
+      "responsibility_boundary": "unresolved (no actual module)",
+      "scenario_keys": [
+        "e2e/features/people-analytics/analyst.feature::Select only measures needed for a stated reporting purpose",
+        "e2e/features/people-analytics/analyst.feature::Restrict a small-group result before sharing",
+        "e2e/features/people-analytics/analyst.feature::Correct an inaccurate workforce measure",
+        "e2e/features/people-analytics/analyst.feature::Resolve a disputed metric definition before release",
+        "e2e/features/people-analytics/analyst.feature::Review a report export for disclosure risk",
+        "e2e/features/people-analytics/analyst.feature::Deny an export when report access is not authorized",
+        "e2e/features/people-analytics/analyst.feature::Avoid treating an aggregate trend as an individual employment decision",
+        "e2e/features/people-analytics/manager.feature::Use an authorized report for team planning",
+        "e2e/features/people-analytics/manager.feature::Receive a protected result for a small team",
+        "e2e/features/people-analytics/manager.feature::Request review before using a report to make a consequential decision",
+        "e2e/features/people-analytics/people-ops.feature::Give report access only for an authorized work purpose",
+        "e2e/features/people-analytics/people-ops.feature::Route a disputed source record for correction",
+        "e2e/features/people-analytics/people-ops.feature::Apply a documented retention rule to analytics data",
+        "e2e/features/people-analytics/people-ops.feature::Review a proposed solely automated workforce decision"
+      ],
+      "fixtures_contracts": "Reuse current e2e/support fixtures and actual module public contracts; exact mapping is a refinement task.",
+      "risks": [
+        "legal/vendor applicability not established",
+        "step coverage may be generated throwing placeholder",
+        "owner/dependency needs scenario-level confirmation"
+      ],
+      "citations": [
+        "source feature path recorded per ledger row",
+        ".tmp/plan.md acceptance and decisions to map per scenario"
+      ]
+    },
+    {
+      "id": "product-sales-customer-delivery",
+      "purpose": "Backlog scenarios sourced from product-sales-customer-delivery; one primary group per source scenario/example.",
+      "responsibility_boundary": "unresolved (no actual module)",
+      "scenario_keys": [
+        "e2e/features/product-sales-customer-delivery/billing.feature::Hand off a completed delivery for billing review",
+        "e2e/features/product-sales-customer-delivery/billing.feature::Raise a billing dispute",
+        "e2e/features/product-sales-customer-delivery/billing.feature::Notify a U.S. credit-card issuer about a qualifying billing error",
+        "e2e/features/product-sales-customer-delivery/customer-support.feature::Submit a support request about a delivery",
+        "e2e/features/product-sales-customer-delivery/customer-support.feature::Escalate an unresolved support request",
+        "e2e/features/product-sales-customer-delivery/customer-support.feature::Correct an inaccessible support form error",
+        "e2e/features/product-sales-customer-delivery/customer-support.feature::Close a resolved customer request",
+        "e2e/features/product-sales-customer-delivery/customer.feature::Review an accepted order",
+        "e2e/features/product-sales-customer-delivery/customer.feature::Request an order change",
+        "e2e/features/product-sales-customer-delivery/customer.feature::Submit a customer request through an accessible channel",
+        "e2e/features/product-sales-customer-delivery/customer.feature::Cancel a U.S. merchandise order after shipment delay notice",
+        "e2e/features/product-sales-customer-delivery/delivery-operations.feature::Start fulfillment for a confirmed order",
+        "e2e/features/product-sales-customer-delivery/delivery-operations.feature::Report an unavailable supply or delivery capacity",
+        "e2e/features/product-sales-customer-delivery/delivery-operations.feature::Report a failed delivery attempt",
+        "e2e/features/product-sales-customer-delivery/delivery-operations.feature::Apply an approved order change to fulfillment",
+        "e2e/features/product-sales-customer-delivery/product-portfolio.feature::Review customer feedback before changing an offering",
+        "e2e/features/product-sales-customer-delivery/product-portfolio.feature::Record an offering change before it is sold",
+        "e2e/features/product-sales-customer-delivery/sales.feature::Confirm an order with available supply",
+        "e2e/features/product-sales-customer-delivery/sales.feature::Request a change to an accepted order",
+        "e2e/features/product-sales-customer-delivery/sales.feature::Decline an order when supply or capacity is unavailable",
+        "e2e/features/product-sales-customer-delivery/sales.feature::Offer a choice when a U.S. merchandise shipment will be delayed"
+      ],
+      "fixtures_contracts": "Reuse current e2e/support fixtures and actual module public contracts; exact mapping is a refinement task.",
+      "risks": [
+        "legal/vendor applicability not established",
+        "step coverage may be generated throwing placeholder",
+        "owner/dependency needs scenario-level confirmation"
+      ],
+      "citations": [
+        "source feature path recorded per ledger row",
+        ".tmp/plan.md acceptance and decisions to map per scenario"
+      ]
+    }
+  ]
+}

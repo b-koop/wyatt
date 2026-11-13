@@ -21,3 +21,11 @@ These notes describe generic operational needs plus sourced boundaries. They do 
 ## Research gaps
 
 Research should confirm jurisdictional retention periods, access, correction rights, appeal routes, worker-type scope, accessibility duties for assigned learning, plus qualification verification. Also identify succession-data rules. Product evidence would be needed to claim specific system behavior.
+
+## Selected working defaults and vendor research limits (2026-11-06)
+
+The selected feature behavior is limited to local records: learning assignment/completion/access-blocked states are distinct; uploaded qualification evidence stays unverified until an authorized reviewer records a basis; succession readiness is tentative, restricted, and distinct from appointment; manager changes preserve dated authorship; missed deadlines do not automatically set a performance rating. The source scenarios and options are in `../blocked-item-options.md#remaining-blocked-decision-items-selected-working-defaults-2026-11-06`.
+
+NotebookLM query `f7720163-8a2e-4f73-ace4-ced4d59e42fa` against notebook `74eb7392-60df-4a35-9690-a611deb1d23a` found no official primary product documentation for Rippling/Deel performance reviews, learning assignment/accessibility, qualification verification, or succession planning. Its generated answer incorrectly attributed qualification-verification claims to Deel's onboarding guide; direct source scope does not establish that. Exclude the generated answer, third-party comparisons, and marketing claims as product proof. No vendor integration or external learning/credential check is specified.
+
+The legal notes above remain jurisdiction-bounded: U.S. reasonable-accommodation/performance and EEOC recordkeeping rules apply only within coverage; UK data-protection guidance applies within UK GDPR scope; CIPD is professional practice guidance. No universal review score, deadline, learning accessibility process, qualification validity rule, succession access matrix, or retention period is selected. Keep organizational role policy and applicable legal protections explicit.

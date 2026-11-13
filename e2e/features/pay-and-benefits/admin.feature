@@ -29,7 +29,7 @@ Feature: Administer payroll, compensation, tax reporting
 
     @worker_employee @process_tax_document @operation_file @jurisdiction_us @evidence_government_guidance @coverage_partial
     Scenario: Review U.S. wage records for tax reporting in tax year 2025
-      # Sources: https://www.irs.gov/instructions/iw2w3 ; https://www.irs.gov/businesses/small-businesses-self-employed/outsourcing-payroll-duties
+      # Sources: 2025 IRS Forms W-2/W-3/W-2c instructions https://www.irs.gov/pub/irs-prior/iw2w3--2025.pdf ; https://www.irs.gov/businesses/small-businesses-self-employed/outsourcing-payroll-duties
       Given an employer has U.S. payroll reporting duties for tax year 2025
       When an authorized administrator reviews the reporting records
       Then the employer applies the relevant current-year IRS instructions
@@ -37,7 +37,7 @@ Feature: Administer payroll, compensation, tax reporting
 
     @worker_employee @process_tax_document @operation_amend @jurisdiction_us @evidence_government_guidance @coverage_partial
     Scenario: Correct a filed U.S. wage statement
-      # Tax-year instructions: https://www.irs.gov/instructions/iw2w3
+      # Tax-year 2025 instructions: https://www.irs.gov/pub/irs-prior/iw2w3--2025.pdf
       Given the responsible filer confirms an error on a filed Form W-2
       When the filer processes a correction
       Then the correction follows applicable Form W-2c instructions

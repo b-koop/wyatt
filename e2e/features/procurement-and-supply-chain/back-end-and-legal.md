@@ -37,3 +37,13 @@ See the [capability map](../hr-erp/classification-map.md), [tag system](../hr-er
  - Determine invoice tolerances, tax treatment, credit-note handling, duplicate detection, payment approval, accounting handoff.
  - Define receipt acceptance, partial-delivery closure, return-to-supplier, inventory adjustment, stock-loss investigation rules.
  - Identify product evidence for supplier access, sourcing events, approvals, order communication, invoice matching, payment status before claiming software behavior.
+
+## Selected working defaults and product-evidence limits (2026-11-06)
+
+Feature refinement now selects bounded local workflow behavior: approval means order-preparation authority, not a supplier commitment; an approver outside delegated limits routes the request to an authorized approver; missing evidence returns for clarification; supplier risk findings remain unverified pending review; mismatches, receipts, partial/damaged quantities, counts, supplier dates, and invoice submissions remain separate evidence states. The scenario-by-scenario options and conditions are in `../blocked-item-options.md#remaining-blocked-decision-items-selected-working-defaults-2026-11-06`.
+
+No general legal rule establishes a universal purchasing authority matrix, supplier award method, evidence-expiry restriction, three-way-match tolerance, invoice/payment approval, stock adjustment, or backorder outcome. Keep authority, required documents, match tolerances, accounting rules, remedies, and retention configured by applicable policy, contract, jurisdiction, and entity reporting framework. OSHA controls are U.S.-scoped; apply site procedures and relevant local law.
+
+NotebookLM query `45979220-bca3-4240-89ed-97ccfc2eba05` against existing notebook `74eb7392-60df-4a35-9690-a611deb1d23a` found no official Deel supplier-procurement, receiving, or inventory documentation. The cited sources included onboarding/comparison/generated content; they are not procurement behavior proof. Rippling's official public procurement page, read 2026-11-06, markets intake, approvals, purchase orders, invoice matching, and payment, but explicitly says it is optimized for indirect spend and not inventory, raw materials, or physical-goods procurement. The dated NLM excerpt `fa82ab30-836d-45dd-b9da-bdddbb6bb2d4` records this vendor-marketing scope and limitation. Do not generalize it to Wyatt or claim independent product verification.
+
+The source-ID-constrained follow-up query `c59c1aef-4297-4723-a180-cda95a504969` returned `sources_used: []`, no citations, and unsupported extra marketing claims; exclude its answer. The imported excerpt is directly checked against Rippling's public page and cited as marketing only.

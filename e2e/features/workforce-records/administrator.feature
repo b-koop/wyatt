@@ -93,15 +93,15 @@ Feature: Maintain organization records for the workforce
     When an authorized administrator records the status change
     Then the record shows the stated status alongside its effective date; authorized reviewers can still access the prior status.
 
-  # Late-change handling is a generic workflow proposal; GDPR Articles 5, 16 support accuracy alongside rectification in scope, not effective-date processing.
-  # Responsible downstream processes depend on jurisdiction, as well as organization policy.
+  # Selected working default: authorize a past-effective correction, preserve both dates, and route downstream effects for review.
   # https://www.apqc.org/resource-library/resource-listing/apqc-process-classification-framework-pcf-cross-industry-pdf-13
   # https://eur-lex.europa.eu/eli/reg/2016/679/oj
   @actor_people_ops @process_workforce_record @operation_update @condition_effective_date @evidence_unknown @coverage_suggested
   Scenario: Correct a change entered after its effective date
     Given an approved worker change was entered after its effective date
-    When an authorized administrator records the late change
-    Then the record shows the decision date alongside the effective date; it identifies any affected downstream work for review.
+    When an authorized reviewer records the correction with its decision date and effective date
+    Then the record shows both dates
+    And it identifies affected downstream work for review without automatically replaying it
 
   # Explicit administrator mapping preserves the existing account/profile identity boundary; no email matching is used.
   @id-workforce-011 @accepted @actor_people_ops @process_access @operation_assign @condition_permission_limited @coverage_partial

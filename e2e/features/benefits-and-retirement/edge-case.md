@@ -25,3 +25,10 @@ These cases are prompts for product discovery. Do not treat them as universal pl
 - Identify jurisdiction-specific privacy, retention, continuation coverage, plus notice duties before drafting local legal scenarios.
 - Determine accessibility, language, alternate-submission needs for enrollment notices or deadline recovery.
 - Confirm whether administrator discretion changes fiduciary status or requires a separate escalation path.
+
+
+## Evidence status
+
+Row-level options and product candidate recommendations for all 19 scenarios are recorded in [blocked-item-options.md](../blocked-item-options.md#benefits-and-retirement-scenarios-reviewed-2026-11-06). DOL EBSA's HIPAA portability FAQ describes conditional group-health special enrollment rights after enumerated events (generally 30 days; 60 days for specified Medicaid/CHIP cases) and event-dependent effective dates; it is not a general annual enrollment rule. Verify current statute, governing plan and state insurance law. DOL retirement guidance requires participant deferrals to be deposited as soon as reasonably segregable; seven-business-day safe harbor is limited to plans with fewer than 100 participants. IRS contribution limits vary by plan type and tax year. Official references accessed 2026-11-06: https://www.dol.gov/sites/dolgov/files/EBSA/about-ebsa/our-activities/resource-center/faqs/hipaa-consumer-faqs.pdf ; https://www.dol.gov/node/63375 ; https://www.irs.gov/Retirement-Plans/Plan-Participant-Employee/Retirement-Topics-401k-and-Profit-Sharing-Plan-Contribution-Limits .
+
+Deel official help documentation confirms product-specific enrollment choices, dependent handling, employer review, and payroll-data workflow only for named Deel service/plan configurations; it is not neutral legal authority or evidence of Wyatt behavior. Rippling public Help Center search was sign-in gated; detailed current operational behavior was not confirmed. NotebookLM's generated answer lacked useful citations and URL ingestion failed, so no benefits-specific sources were added. This is not legal advice or acceptance.

@@ -1,16 +1,16 @@
 @lifecycle_active_work @worker_unknown @platform_erp
 Feature: Coordinate project assets, operations
 
-  # Asset management plus project guidance do not establish specific system workflows.
+  # ISO 55000 is voluntary guidance unless adopted by applicable policy, contract, or law.
   @actor_production_ops @process_equipment @operation_assign @evidence_standard @coverage_suggested
   @important
   Scenario: Assign an available project asset
-    Given an asset is recorded as available
-    And the asset is suitable for a project task
-    When the operations owner assigns the asset to that task
-    Then the project team can see the asset, custodian, intended use
+    Given an asset is recorded as available and suitable for a project task during a requested date range
+    When the authorized operations owner assigns the asset to that task and date range
+    Then the project team can see the asset, custodian, and intended use
     And the team can see the planned return or review date
-    And the asset record shows its project assignment
+    And the asset record shows the current project assignment
+    And the assignment does not overlap another assignment for the same period
     # https://www.iso.org/standard/83053.html
 
   @actor_production_ops @process_equipment @operation_review @evidence_standard @coverage_partial

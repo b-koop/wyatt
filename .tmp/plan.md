@@ -40,7 +40,7 @@ The phases below are a dependency roadmap, **not batch implementation units**. P
 
 ### Parent-owned scenario ledger
 
-Maintain one row per independently observable behavior. Keep the ledger in this plan or the selected execution record; do not create a second planner unless a complete, validated `.feature-tdd/` artifact set is explicitly requested.
+This plan remains the historical acceptance and execution record. The canonical current full-backlog inventory, scenario groups, queue, traceability, and evidence ledger are maintained in `.feature-tdd/`; reconcile this history against that root rather than creating another scenario ledger.
 
 | Field | Required content |
 |---|---|

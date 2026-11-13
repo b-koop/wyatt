@@ -9,23 +9,26 @@ Feature: Administrator talent records
     When an authorized administrator records a correction
     Then the current record reflects the correction. It preserves an understandable record of the change
 
-  # Candidate workflow; no cited source establishes assignment-status tracking. See the learning accessibility research gap in `back-end-and-legal.md`.
+  # Selected working defaults: local assignment tracking is not LMS integration. An inaccessible assignment is not completion.
   @actor_people_ops @process_training @operation_assign @evidence_domain_reference @coverage_suggested
   Scenario: Track required learning
-    Given required learning has been assigned to a worker group
+    Given required learning has been assigned to a worker group with a due date
     When an administrator reviews assignment status
-    Then the administrator can distinguish completed assignments, pending assignments, plus assignments with blocked access
+    Then the administrator can distinguish completed assignments, pending assignments, and assignments with blocked access
+    And an assignment with blocked access is not reported as completed
 
-  # Candidate workflow; qualification verification, plus validity rules remain a research gap in `backend-legal.md`.
+  # Selected working default: worker-provided evidence remains unverified until an authorized reviewer records a basis.
   @actor_people_ops @process_compliance @operation_update @evidence_domain_reference @coverage_suggested
   Scenario: Maintain qualification evidence
     Given a worker has supplied evidence of a job-related qualification
-    When an authorized administrator records the qualification, including its validity dates
-    Then the worker's qualification record shows its source; its current status is also shown
+    When an authorized administrator records the evidence and its reported validity dates
+    Then the record identifies the evidence source and dates
+    And the qualification remains unverified until an authorized reviewer records the verification basis
 
-  # Candidate workflow; succession-data rules, plus use remain a research gap in `backend-legal.md`.
+  # Selected working default: keep readiness tentative, distinguish it from appointment, and restrict access.
   @actor_people_ops @process_workforce_planning @operation_review @evidence_domain_reference @coverage_suggested
   Scenario: Review succession coverage
     Given an organization has identified critical roles for continuity planning
     When an authorized administrator reviews succession records
     Then the administrator can distinguish recorded readiness assessments from confirmed appointments
+    And succession records are visible only to authorized reviewers

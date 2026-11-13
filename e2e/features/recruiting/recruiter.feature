@@ -36,7 +36,7 @@ Feature: Recruiter-led hiring workflow
     When a recruiter records the assessment outcome
     Then the decision record shows the criteria, evidence, outcome, along with any required reviewer
 
-  # US FCRA trigger includes reliance in whole or in part; workflow safeguards and open policy choices:
+  # For covered U.S. consumer-report decisions: keep the workflow pending until applicable notice/response/review steps are complete; do not hard-code a global wait.
   # ./rejection-and-adverse-action-notes.md#flows-for-id-recruiting-006
   # https://www.ftc.gov/business-guidance/resources/background-checks-what-employers-need-know
   @id-recruiting-006 @accepted @actor_recruiter @operation_notify @evidence_regulation @coverage_partial @jurisdiction_us

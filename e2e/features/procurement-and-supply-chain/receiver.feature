@@ -8,8 +8,10 @@ Feature: Receive goods; update stock
   @important
   Scenario: Record a complete delivery
     Given purchase order PO-104 specifies 12 safety glasses
+    And the receiver is authorized to update local stock under the inventory policy
     When the receiver records delivery of all 12 glasses in acceptable condition
-    Then the receipt is linked to PO-104; recorded stock quantity increases by 12
+    Then the receipt is linked to PO-104 and recorded stock quantity increases by 12
+    And receipt does not imply invoice approval or payment
 
   # OSHA guidance is U.S.-specific; use local occupational safety requirements, site procedures elsewhere.
   # Source: https://www.osha.gov/warehousing/hazards-solutions

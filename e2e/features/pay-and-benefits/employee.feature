@@ -15,7 +15,7 @@ Feature: Employee pay records; tax records
 
     @actor_worker @process_tax_document @jurisdiction_us @evidence_government_guidance @coverage_partial
     Scenario: Receive a U.S. wage statement for tax year 2025
-      # Tax-year instructions: https://www.irs.gov/instructions/iw2w3
+      # Tax-year 2025 instructions: https://www.irs.gov/pub/irs-prior/iw2w3--2025.pdf
       Given a person is an employee for U.S. federal tax reporting for tax year 2025
       When the employer furnishes the applicable wage statement
       Then the person receives Form W-2 under the applicable IRS instructions
@@ -23,7 +23,7 @@ Feature: Employee pay records; tax records
 
     @actor_worker @process_tax_document @operation_amend @jurisdiction_us @evidence_government_guidance @coverage_suggested
     Scenario: Report an apparent wage statement error
-      # Source: https://www.irs.gov/instructions/iw2w3
+      # 2025 Form W-2c instructions: https://www.irs.gov/pub/irs-prior/iw2w3--2025.pdf
       Given an employee finds a possible error on a filed U.S. Form W-2
       When the employee contacts the employer or payer
       Then the responsible filer reviews whether correction is required

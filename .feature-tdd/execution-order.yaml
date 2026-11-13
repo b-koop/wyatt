@@ -1,31 +1,2917 @@
-schema_version: 1
-ordering:
-  nodes:
-    - id: AUTH-014
-      selector: pnpm exec playwright test --project=auth-integration --grep @id-auth-014 --retries=0
-    - id: AUTH-017
-      selector: pnpm exec playwright test --project=auth-integration --grep @id-auth-017 --retries=0
-  edges: []
-  edge_assessment:
-    explicit_edges: []
-    inferred_edges: []
-    rationale: Each browser scenario receives its own AuthScenario fixture and random persona ID; neither scenario consumes another scenario's created identity or workspace. Playwright is fullyParallel. No ordering dependency is inferred.
-    confirmation_owner: planner
-    confirmation_evidence:
-      - e2e/support/auth-scenario.ts:9-13
-      - playwright.config.ts:13-16
-      - observed generated suite selected both scenarios independently
-  cycle_check:
-    result: acyclic
-    method: two-node graph with no edges
-  suite_selector:
-    generator: pnpm exec bddgen test --tags @auth-integration
-    runner: pnpm exec playwright test --project=auth-integration
-    package_script: pnpm test:e2e:auth
-    selected_scenarios: [AUTH-014, AUTH-017]
-  runtime_dependencies:
-    - real Wyatt web application using auth.localtest.me host
-    - PostgreSQL auth, app, and owner role URLs plus current migrations
-    - WYATT_AUTH_DEV_PROVIDER=true in development/test only
-    - SMTP and Mailpit API for AUTH-017
-  test_status: blocked; both tests timed out in the current worktree, so ordering is planned but runtime success is not confirmed
+{
+  "schema_version": 1,
+  "status": "specification gate open; queue is inventory ordering only, not runnable authorization",
+  "priority_domains": [
+    "top-level",
+    "organizations",
+    "workforce-records",
+    "workflow-and-integrations",
+    "onboarding",
+    "recruiting",
+    "contracts",
+    "time-and-attendance",
+    "finance-and-spend",
+    "procurement-and-supply-chain",
+    "pay-and-benefits",
+    "benefits-and-retirement",
+    "global-workforce",
+    "performance-talent-learning",
+    "employee-service-relations",
+    "projects-assets-operations",
+    "identity-workplace-technology",
+    "people-analytics",
+    "product-sales-customer-delivery"
+  ],
+  "rows": [
+    {
+      "key": "e2e/features/app-shell.feature::Every domain area is listed",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/app-shell.feature::Buttons use the organization's accent colour",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/app-shell.feature::Dark scheme follows the system preference",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/benefits-and-retirement/employee.feature::Review choices during an enrollment period",
+      "domain": "benefits-and-retirement",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/benefits-and-retirement/employee.feature::Submit a timely valid election",
+      "domain": "benefits-and-retirement",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/benefits-and-retirement/employee.feature::Submit an election after the deadline",
+      "domain": "benefits-and-retirement",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/benefits-and-retirement/employee.feature::Report a qualifying life event",
+      "domain": "benefits-and-retirement",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/benefits-and-retirement/employee.feature::Provide dependent eligibility evidence",
+      "domain": "benefits-and-retirement",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/benefits-and-retirement/employee.feature::Correct an incomplete or invalid election",
+      "domain": "benefits-and-retirement",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/benefits-and-retirement/employee.feature::Change a U.S. retirement salary deferral",
+      "domain": "benefits-and-retirement",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/benefits-and-retirement/employee.feature::Access only personal benefit information",
+      "domain": "benefits-and-retirement",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/benefits-and-retirement/payroll.feature::Apply an approved benefit deduction instruction",
+      "domain": "benefits-and-retirement",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/benefits-and-retirement/payroll.feature::Deposit U.S. retirement salary deferrals",
+      "domain": "benefits-and-retirement",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/benefits-and-retirement/payroll.feature::Resolve a missing or mismatched retirement contribution",
+      "domain": "benefits-and-retirement",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/benefits-and-retirement/payroll.feature::Hold an instruction with an invalid effective date",
+      "domain": "benefits-and-retirement",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/benefits-and-retirement/people-ops.feature::Review eligibility for a benefit event",
+      "domain": "benefits-and-retirement",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/benefits-and-retirement/people-ops.feature::Notify an employee of a benefit election deadline",
+      "domain": "benefits-and-retirement",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/benefits-and-retirement/people-ops.feature::Review dependent evidence",
+      "domain": "benefits-and-retirement",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/benefits-and-retirement/people-ops.feature::Correct a disputed election record",
+      "domain": "benefits-and-retirement",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/benefits-and-retirement/people-ops.feature::Reconcile benefit deduction instructions with payroll",
+      "domain": "benefits-and-retirement",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/benefits-and-retirement/people-ops.feature::Reject an unauthorized change to plan terms",
+      "domain": "benefits-and-retirement",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/benefits-and-retirement/people-ops.feature::Review U.S. health plan coverage after employment ends",
+      "domain": "benefits-and-retirement",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/benefits-and-retirement/people-ops.feature::Restrict access to sensitive benefit evidence",
+      "domain": "benefits-and-retirement",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/admin.feature::Review an employee agreement's progress",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/admin.feature::Check whether an approval policy applies",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/admin.feature::Review a proposed employee agreement correction",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/admin.feature::Review an agreement before renewal",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/admin.feature::Record a proposed agreement termination",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/admin.feature::Limit agreement access to an authorized administrator",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/admin.feature::Review an agreement subject to a retention limit",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/contractor.feature::Prepare a contractor agreement for review",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/contractor.feature::Review proposed contractor terms",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/contractor.feature::Propose a change to contractor terms",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/contractor.feature::Review conflicting contractor amendments",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/contractor.feature::Review a proposed contractor renewal",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/contractor.feature::Review notice ending a contractor engagement",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/employee.feature::Prepare an employee agreement for review",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/employee.feature::Review an employee agreement before signing",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/employee.feature::Correct an employee agreement after a location change",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/employee.feature::Send the approved version to the named employee",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/employee.feature::Complete an employee agreement signature",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/employee.feature::Decline an employee agreement",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/employee.feature::Report a failed electronic signature",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/employee.feature::Identify an expired offer",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/employee.feature::Review a proposed employee amendment",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/contracts/employee.feature::Check the written statement duty for an employee in Great Britain",
+      "domain": "contracts",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/employee-service-relations/employee.feature::Ask a routine workplace policy question",
+      "domain": "employee-service-relations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/employee-service-relations/employee.feature::Raise a concern outside the manager's chain",
+      "domain": "employee-service-relations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/employee-service-relations/employee.feature::Submit a grievance with the information available",
+      "domain": "employee-service-relations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/employee-service-relations/employee.feature::Add evidence after raising a concern",
+      "domain": "employee-service-relations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/employee-service-relations/employee.feature::Report possible retaliation after raising a concern",
+      "domain": "employee-service-relations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/employee-service-relations/employee.feature::Ask to bring a companion to a grievance meeting",
+      "domain": "employee-service-relations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/employee-service-relations/employee.feature::Request an accessible way to report",
+      "domain": "employee-service-relations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/employee-service-relations/manager.feature::Route a concern about another manager",
+      "domain": "employee-service-relations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/employee-service-relations/manager.feature::Escalate an urgent safety concern",
+      "domain": "employee-service-relations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/employee-service-relations/manager.feature::Set a realistic expectation about confidentiality",
+      "domain": "employee-service-relations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/employee-service-relations/people-operations.feature::Resolve a routine workplace policy question",
+      "domain": "employee-service-relations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/employee-service-relations/people-operations.feature::Acknowledge a received concern",
+      "domain": "employee-service-relations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/employee-service-relations/people-operations.feature::Reassign a case after a conflict is disclosed",
+      "domain": "employee-service-relations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/employee-service-relations/people-operations.feature::Continue assessment when evidence is incomplete",
+      "domain": "employee-service-relations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/employee-service-relations/people-operations.feature::Escalate a concern that indicates immediate risk",
+      "domain": "employee-service-relations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/employee-service-relations/people-operations.feature::Explain a delay in a complex investigation",
+      "domain": "employee-service-relations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/employee-service-relations/people-operations.feature::Communicate a grievance outcome without exposing another person's private sanction",
+      "domain": "employee-service-relations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/employee-service-relations/people-operations.feature::Assign an appeal to an uninvolved decision maker",
+      "domain": "employee-service-relations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/employee-service-relations/people-operations.feature::Preserve records after a relevant charge is filed",
+      "domain": "employee-service-relations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/employee-service-relations/people-operations.feature::Deny an unauthorized request to view case evidence",
+      "domain": "employee-service-relations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/finance-and-spend/admin.feature::Review an expense claim before deciding::Examples[1] row 1: decision=approves, status=approved, reason=The expense is within the approved budget.",
+      "domain": "finance-and-spend",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/finance-and-spend/admin.feature::Review an expense claim before deciding::Examples[1] row 2: decision=rejects, status=rejected, reason=The receipt does not support this expense.",
+      "domain": "finance-and-spend",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/finance-and-spend/admin.feature::Prevent a claimant from approving their own expense claim",
+      "domain": "finance-and-spend",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/finance-and-spend/admin.feature::Review a rejected reimbursement payment",
+      "domain": "finance-and-spend",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/finance-and-spend/admin.feature::Review an approved supplier invoice before posting it",
+      "domain": "finance-and-spend",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/finance-and-spend/admin.feature::Reconcile a payment with accounting records",
+      "domain": "finance-and-spend",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/finance-and-spend/admin.feature::Correct a posted accounting entry",
+      "domain": "finance-and-spend",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/finance-and-spend/admin.feature::Prepare a financial report",
+      "domain": "finance-and-spend",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/finance-and-spend/admin.feature::Record work asset acquisition alongside custody",
+      "domain": "finance-and-spend",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/finance-and-spend/contractor.feature::Submit an invoice for contracted work",
+      "domain": "finance-and-spend",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/finance-and-spend/contractor.feature::Respond to an invoice returned for correction",
+      "domain": "finance-and-spend",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/finance-and-spend/contractor.feature::Check a rejected invoice payment",
+      "domain": "finance-and-spend",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/finance-and-spend/employee.feature::Submit an expense with evidence",
+      "domain": "finance-and-spend",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/finance-and-spend/employee.feature::Submit an expense when evidence is missing",
+      "domain": "finance-and-spend",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/finance-and-spend/employee.feature::Identify a possible duplicate claim",
+      "domain": "finance-and-spend",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/finance-and-spend/employee.feature::Review claim currency alongside transaction date",
+      "domain": "finance-and-spend",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/finance-and-spend/employee.feature::Return an expense claim with a reason",
+      "domain": "finance-and-spend",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/finance-and-spend/employee.feature::Correct a returned expense claim",
+      "domain": "finance-and-spend",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/global-workforce/people-ops.feature::Route a proposed new-country work arrangement for local review",
+      "domain": "global-workforce",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/global-workforce/people-ops.feature::Pause an arrangement while the legal employer or engagement model is unknown",
+      "domain": "global-workforce",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/global-workforce/people-ops.feature::Reassess a work-location change before its effective date",
+      "domain": "global-workforce",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/global-workforce/people-ops.feature::Recover when a local review handoff receives no response",
+      "domain": "global-workforce",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/global-workforce/worker.feature::Request permission to work temporarily from another country",
+      "domain": "global-workforce",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/global-workforce/worker.feature::Correct the dates or location in a pending mobility request",
+      "domain": "global-workforce",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/global-workforce/worker.feature::Ask for help when a mobility request has no status",
+      "domain": "global-workforce",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/identity-workplace-technology/administrator.feature::Provision approved access for a joiner",
+      "domain": "identity-workplace-technology",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/identity-workplace-technology/administrator.feature::Resolve failed provisioning",
+      "domain": "identity-workplace-technology",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/identity-workplace-technology/administrator.feature::Reconcile access after a mover event",
+      "domain": "identity-workplace-technology",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/identity-workplace-technology/administrator.feature::Remove access when a worker leaves",
+      "domain": "identity-workplace-technology",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/identity-workplace-technology/administrator.feature::Review access that conflicts with a worker's current role",
+      "domain": "identity-workplace-technology",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/identity-workplace-technology/administrator.feature::Respond when a person leaves a shared-account group",
+      "domain": "identity-workplace-technology",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/identity-workplace-technology/administrator.feature::Assess a lost workplace device",
+      "domain": "identity-workplace-technology",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/identity-workplace-technology/administrator.feature::Record equipment returned at separation",
+      "domain": "identity-workplace-technology",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/identity-workplace-technology/administrator.feature::Review software access at separation",
+      "domain": "identity-workplace-technology",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/identity-workplace-technology/contractor.feature::Request access for an approved engagement",
+      "domain": "identity-workplace-technology",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/identity-workplace-technology/contractor.feature::Confirm receipt of assigned equipment",
+      "domain": "identity-workplace-technology",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/identity-workplace-technology/contractor.feature::Review access after an engagement change",
+      "domain": "identity-workplace-technology",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/identity-workplace-technology/contractor.feature::Report lost assigned equipment",
+      "domain": "identity-workplace-technology",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/identity-workplace-technology/contractor.feature::End contractor access at the agreed end of engagement",
+      "domain": "identity-workplace-technology",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/identity-workplace-technology/contractor.feature::Return equipment at engagement end",
+      "domain": "identity-workplace-technology",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/identity-workplace-technology/employee.feature::Request least-privilege access for a new role",
+      "domain": "identity-workplace-technology",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/identity-workplace-technology/employee.feature::Confirm custody of assigned equipment",
+      "domain": "identity-workplace-technology",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/identity-workplace-technology/employee.feature::Request access after a role or location change",
+      "domain": "identity-workplace-technology",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/identity-workplace-technology/employee.feature::Report lost equipment",
+      "domain": "identity-workplace-technology",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/identity-workplace-technology/employee.feature::Challenge access that blocks assigned work",
+      "domain": "identity-workplace-technology",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/identity-workplace-technology/employee.feature::Return equipment when work ends",
+      "domain": "identity-workplace-technology",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/login.feature::See and choose configured sign-in providers on Wyatt's login page",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/login.feature::Authenticate with a configured provider without sharing my password",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/login.feature::Return from a successful provider sign-in",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/login.feature::Provider sign-in is declined or cancelled",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/login.feature::Provider sign-in cannot be completed",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/login.feature::A provider is not configured",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/login.feature::Reject a signed-in identity for another organization",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/login.feature::Explicitly link a provider identity when verified emails do not match",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/login.feature::Create a Wyatt account with a social provider",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/login.feature::Choose whether to create or join an organization",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/login.feature::Become the first administrator of a new organization",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/login.feature::Verify a contact email before creating an organization",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/login.feature::Join an existing organization with a valid invitation",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/login.feature::Enter contractor onboarding when my verified provider email matches the invitation",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/login.feature::Verify the invited email when my provider supplies no verified email",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/login.feature::Keep organization access blocked when my verified email does not match the contractor invitation",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/login.feature::Verify a contact email before joining an organization",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/login.feature::Automatically link a provider identity with a matching verified email",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/login.feature::Sign in with Wyatt's local test account during development",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/login.feature::Show a retry message when sign-up cannot be started",
+      "domain": "top-level",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "ui + @id-auth-024 in full generated test title",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/onboarding/admin.feature::Prepare onboarding for an employee",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/admin.feature::Track the employer's United States Form I-9 review deadline",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/onboarding/admin.feature::Update onboarding after an approved start-date change",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/admin.feature::Arrange approved access or equipment for a new employee",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/admin.feature::Assign role-relevant orientation",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/admin.feature::Refuse an unauthorized onboarding change",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/admin.feature::Route an engagement agreement for required approval",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/admin.feature::Review onboarding progress",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/admin.feature::Remind a worker about outstanding tasks",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/admin.feature::Provide an authorized onboarding status report",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/admin.feature::Configure a start-date onboarding reminder",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/admin.feature::Narrow an onboarding trigger to relevant changes",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/admin.feature::Recover when workflow ownership or access changes",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/contractor.feature::Confirm the contracting business before contractor onboarding proceeds",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/onboarding/contractor.feature::Configure contractor invitation expiry for an organization",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/onboarding/contractor.feature::Record the confirmed contracting business identity",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/onboarding/contractor.feature::Issue an expiring invitation to a named contractor",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/onboarding/contractor.feature::Reject a second pending invitation for the same contractor email",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/onboarding/contractor.feature::Resend a pending contractor invitation with a new one-time link",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/onboarding/contractor.feature::Start U.S. contractor onboarding with configured service tasks",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/contractor.feature::Prepare an agreement for a contractor engagement",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/contractor.feature::Review the agreement status",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/contractor.feature::Provide requested contractor or business details",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/onboarding/contractor.feature::Submit requested engagement evidence",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/contractor.feature::Resolve missing commercial terms before work submission",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/contractor.feature::Report a changed engagement start date",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/contractor.feature::Confirm access or equipment needed for the engagement",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/contractor.feature::Ask why requested personal or business data is needed",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/contractor.feature::Correct engagement evidence after reviewer feedback",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/contractor.feature::Review contractor access at engagement end",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/employee.feature::Complete assigned onboarding tasks",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/employee.feature::Provide requested identity or work-eligibility evidence",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/employee.feature::Sign an employment agreement",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/employee.feature::Submit payment information",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/employee.feature::Change payment information",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/employee.feature::Review available benefit enrollment steps",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/employee.feature::Receive role-relevant induction information",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/employee.feature::Complete the employee section of a United States work-authorization form",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/employee.feature::Receive start instructions or assigned equipment",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/employee.feature::Complete required hazard training at assignment",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/employee.feature::Report a changed start date",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/employee.feature::Correct onboarding information that was submitted incorrectly",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/onboarding/employee.feature::Resolve an onboarding task that cannot be completed",
+      "domain": "onboarding",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/organizations/organization-creation.feature::Create a general workspace for a business without classifying its legal form",
+      "domain": "organizations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/organizations/organization-creation.feature::Create a general workspace for a nonprofit without classifying its tax status",
+      "domain": "organizations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/organizations/organization-creation.feature::Create a general workspace for public-sector activity without procurement classification",
+      "domain": "organizations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/organizations/organization-creation.feature::Create a general workspace without an organization-type classification",
+      "domain": "organizations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/organizations/organization-creation.feature::Collect legal or tax details only for a configured service requirement",
+      "domain": "organizations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/pay-and-benefits/admin.feature::Review payroll inputs before calculation",
+      "domain": "pay-and-benefits",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/pay-and-benefits/admin.feature::Approve reviewed payroll results",
+      "domain": "pay-and-benefits",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/pay-and-benefits/admin.feature::Track a payroll payment that has not completed",
+      "domain": "pay-and-benefits",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/pay-and-benefits/admin.feature::Review U.S. wage records for tax reporting in tax year 2025",
+      "domain": "pay-and-benefits",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/pay-and-benefits/admin.feature::Correct a filed U.S. wage statement",
+      "domain": "pay-and-benefits",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/pay-and-benefits/contractor.feature::Submit an invoice for contracted work",
+      "domain": "pay-and-benefits",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/pay-and-benefits/contractor.feature::Approve a reviewed contractor invoice",
+      "domain": "pay-and-benefits",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/pay-and-benefits/contractor.feature::Resolve a disputed contractor invoice",
+      "domain": "pay-and-benefits",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/pay-and-benefits/contractor.feature::Determine U.S. contractor information reporting for tax year 2025",
+      "domain": "pay-and-benefits",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/pay-and-benefits/employee.feature::Review a pay statement",
+      "domain": "pay-and-benefits",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/pay-and-benefits/employee.feature::Receive a U.S. wage statement for tax year 2025",
+      "domain": "pay-and-benefits",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/pay-and-benefits/employee.feature::Report an apparent wage statement error",
+      "domain": "pay-and-benefits",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/people-analytics/analyst.feature::Select only measures needed for a stated reporting purpose",
+      "domain": "people-analytics",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/people-analytics/analyst.feature::Restrict a small-group result before sharing",
+      "domain": "people-analytics",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/people-analytics/analyst.feature::Correct an inaccurate workforce measure",
+      "domain": "people-analytics",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/people-analytics/analyst.feature::Resolve a disputed metric definition before release",
+      "domain": "people-analytics",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/people-analytics/analyst.feature::Review a report export for disclosure risk",
+      "domain": "people-analytics",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/people-analytics/analyst.feature::Deny an export when report access is not authorized",
+      "domain": "people-analytics",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/people-analytics/analyst.feature::Avoid treating an aggregate trend as an individual employment decision",
+      "domain": "people-analytics",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/people-analytics/manager.feature::Use an authorized report for team planning",
+      "domain": "people-analytics",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/people-analytics/manager.feature::Receive a protected result for a small team",
+      "domain": "people-analytics",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/people-analytics/manager.feature::Request review before using a report to make a consequential decision",
+      "domain": "people-analytics",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/people-analytics/people-ops.feature::Give report access only for an authorized work purpose",
+      "domain": "people-analytics",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/people-analytics/people-ops.feature::Route a disputed source record for correction",
+      "domain": "people-analytics",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/people-analytics/people-ops.feature::Apply a documented retention rule to analytics data",
+      "domain": "people-analytics",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/people-analytics/people-ops.feature::Review a proposed solely automated workforce decision",
+      "domain": "people-analytics",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/performance-talent-learning/administrator.feature::Correct a disputed factual record",
+      "domain": "performance-talent-learning",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/performance-talent-learning/administrator.feature::Track required learning",
+      "domain": "performance-talent-learning",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/performance-talent-learning/administrator.feature::Maintain qualification evidence",
+      "domain": "performance-talent-learning",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/performance-talent-learning/administrator.feature::Review succession coverage",
+      "domain": "performance-talent-learning",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/performance-talent-learning/manager.feature::Review performance with worker context",
+      "domain": "performance-talent-learning",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/performance-talent-learning/manager.feature::Adjust expectations after a manager change",
+      "domain": "performance-talent-learning",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/performance-talent-learning/manager.feature::Address a missed objective deadline",
+      "domain": "performance-talent-learning",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/performance-talent-learning/manager.feature::Assign development learning",
+      "domain": "performance-talent-learning",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/performance-talent-learning/worker.feature::Agree an objective",
+      "domain": "performance-talent-learning",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/performance-talent-learning/worker.feature::Add a response to a review",
+      "domain": "performance-talent-learning",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/performance-talent-learning/worker.feature::Report inaccessible assigned learning",
+      "domain": "performance-talent-learning",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/performance-talent-learning/worker.feature::Record learning completion",
+      "domain": "performance-talent-learning",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/procurement-and-supply-chain/approver.feature::Approve a complete purchase request",
+      "domain": "procurement-and-supply-chain",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/procurement-and-supply-chain/approver.feature::Route a purchase request beyond the approver's authority",
+      "domain": "procurement-and-supply-chain",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/procurement-and-supply-chain/approver.feature::Return a request with insufficient evidence",
+      "domain": "procurement-and-supply-chain",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/procurement-and-supply-chain/buyer.feature::Record a proposed supplier for qualification",
+      "domain": "procurement-and-supply-chain",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/procurement-and-supply-chain/buyer.feature::Compare supplier responses against a stated requirement",
+      "domain": "procurement-and-supply-chain",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/procurement-and-supply-chain/buyer.feature::Escalate a supplier risk finding",
+      "domain": "procurement-and-supply-chain",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/procurement-and-supply-chain/buyer.feature::Record supplier failure against an agreed delivery",
+      "domain": "procurement-and-supply-chain",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/procurement-and-supply-chain/buyer.feature::Review expired supplier evidence",
+      "domain": "procurement-and-supply-chain",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/procurement-and-supply-chain/buyer.feature::Refer a mismatched supplier invoice for review",
+      "domain": "procurement-and-supply-chain",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/procurement-and-supply-chain/receiver.feature::Record a complete delivery",
+      "domain": "procurement-and-supply-chain",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/procurement-and-supply-chain/receiver.feature::Stop an unsafe delivery unloading condition",
+      "domain": "procurement-and-supply-chain",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/procurement-and-supply-chain/receiver.feature::Record a partial delivery",
+      "domain": "procurement-and-supply-chain",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/procurement-and-supply-chain/receiver.feature::Record damaged goods separately from accepted stock",
+      "domain": "procurement-and-supply-chain",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/procurement-and-supply-chain/receiver.feature::Report a stock count discrepancy",
+      "domain": "procurement-and-supply-chain",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/procurement-and-supply-chain/requester.feature::Submit a request for a defined business need",
+      "domain": "procurement-and-supply-chain",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/procurement-and-supply-chain/requester.feature::Identify a request that bypasses purchasing controls",
+      "domain": "procurement-and-supply-chain",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/procurement-and-supply-chain/requester.feature::Request an item without a required business detail",
+      "domain": "procurement-and-supply-chain",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/procurement-and-supply-chain/supplier.feature::Confirm an order with its delivery date",
+      "domain": "procurement-and-supply-chain",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/procurement-and-supply-chain/supplier.feature::Notify the buyer of a late delivery",
+      "domain": "procurement-and-supply-chain",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/procurement-and-supply-chain/supplier.feature::Submit an invoice for delivered goods",
+      "domain": "procurement-and-supply-chain",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/product-sales-customer-delivery/billing.feature::Hand off a completed delivery for billing review",
+      "domain": "product-sales-customer-delivery",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/product-sales-customer-delivery/billing.feature::Raise a billing dispute",
+      "domain": "product-sales-customer-delivery",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/product-sales-customer-delivery/billing.feature::Notify a U.S. credit-card issuer about a qualifying billing error",
+      "domain": "product-sales-customer-delivery",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/product-sales-customer-delivery/customer-support.feature::Submit a support request about a delivery",
+      "domain": "product-sales-customer-delivery",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/product-sales-customer-delivery/customer-support.feature::Escalate an unresolved support request",
+      "domain": "product-sales-customer-delivery",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/product-sales-customer-delivery/customer-support.feature::Correct an inaccessible support form error",
+      "domain": "product-sales-customer-delivery",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/product-sales-customer-delivery/customer-support.feature::Close a resolved customer request",
+      "domain": "product-sales-customer-delivery",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/product-sales-customer-delivery/customer.feature::Review an accepted order",
+      "domain": "product-sales-customer-delivery",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/product-sales-customer-delivery/customer.feature::Request an order change",
+      "domain": "product-sales-customer-delivery",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/product-sales-customer-delivery/customer.feature::Submit a customer request through an accessible channel",
+      "domain": "product-sales-customer-delivery",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/product-sales-customer-delivery/customer.feature::Cancel a U.S. merchandise order after shipment delay notice",
+      "domain": "product-sales-customer-delivery",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/product-sales-customer-delivery/delivery-operations.feature::Start fulfillment for a confirmed order",
+      "domain": "product-sales-customer-delivery",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/product-sales-customer-delivery/delivery-operations.feature::Report an unavailable supply or delivery capacity",
+      "domain": "product-sales-customer-delivery",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/product-sales-customer-delivery/delivery-operations.feature::Report a failed delivery attempt",
+      "domain": "product-sales-customer-delivery",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/product-sales-customer-delivery/delivery-operations.feature::Apply an approved order change to fulfillment",
+      "domain": "product-sales-customer-delivery",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/product-sales-customer-delivery/product-portfolio.feature::Review customer feedback before changing an offering",
+      "domain": "product-sales-customer-delivery",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/product-sales-customer-delivery/product-portfolio.feature::Record an offering change before it is sold",
+      "domain": "product-sales-customer-delivery",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/product-sales-customer-delivery/sales.feature::Confirm an order with available supply",
+      "domain": "product-sales-customer-delivery",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/product-sales-customer-delivery/sales.feature::Request a change to an accepted order",
+      "domain": "product-sales-customer-delivery",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/product-sales-customer-delivery/sales.feature::Decline an order when supply or capacity is unavailable",
+      "domain": "product-sales-customer-delivery",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/product-sales-customer-delivery/sales.feature::Offer a choice when a U.S. merchandise shipment will be delayed",
+      "domain": "product-sales-customer-delivery",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "historically-out-of-scope"
+    },
+    {
+      "key": "e2e/features/projects-assets-operations/operations-assets.feature::Assign an available project asset",
+      "domain": "projects-assets-operations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/projects-assets-operations/operations-assets.feature::Keep an unavailable asset from being assigned",
+      "domain": "projects-assets-operations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/projects-assets-operations/operations-assets.feature::Request an asset that the organization does not hold",
+      "domain": "projects-assets-operations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/projects-assets-operations/operations-assets.feature::Record an asset handoff between project custodians",
+      "domain": "projects-assets-operations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/projects-assets-operations/operations-assets.feature::Record incomplete acceptance without closing the deliverable",
+      "domain": "projects-assets-operations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/projects-assets-operations/project-lead.feature::Approve a project plan with a defined scope",
+      "domain": "projects-assets-operations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/projects-assets-operations/project-lead.feature::Route a proposed scope change for impact review",
+      "domain": "projects-assets-operations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/projects-assets-operations/project-lead.feature::Escalate a risk beyond the project lead's authority",
+      "domain": "projects-assets-operations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/projects-assets-operations/project-lead.feature::Decide a budget exception before further commitment",
+      "domain": "projects-assets-operations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/projects-assets-operations/project-lead.feature::Review a milestone that has passed its target date",
+      "domain": "projects-assets-operations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/projects-assets-operations/project-lead.feature::Close a project after accepted deliverables with recorded handoffs",
+      "domain": "projects-assets-operations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/projects-assets-operations/project-team.feature::Assign work within a confirmed capacity window",
+      "domain": "projects-assets-operations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/projects-assets-operations/project-team.feature::Resolve a resource conflict before confirming an assignment",
+      "domain": "projects-assets-operations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/projects-assets-operations/project-team.feature::Reforecast work after a delivery delay",
+      "domain": "projects-assets-operations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/projects-assets-operations/project-team.feature::Request specialist capacity that is not available internally",
+      "domain": "projects-assets-operations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/recruiting/candidate.feature::Submit a complete application",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/recruiting/candidate.feature::Correct an application before its stated deadline",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/recruiting/candidate.feature::Request an accommodation for a selection step",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/recruiting/candidate.feature::Answer a job-function question without a pre-offer medical inquiry",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/recruiting/candidate.feature::Review a report before an adverse hiring decision",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/recruiting/candidate.feature::Withdraw from consideration",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/recruiting/candidate.feature::Receive an unsuccessful outcome",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/recruiting/candidate.feature::Attempt to apply after a vacancy closes",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/recruiting/hiring-manager.feature::Request recruitment for a defined workforce need",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/recruiting/hiring-manager.feature::Review candidates against agreed criteria",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/recruiting/hiring-manager.feature::Record an evidence-based final recommendation",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/recruiting/hiring-manager.feature::Receive only recruitment information needed for the hiring handoff",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/recruiting/recruiter.feature::Open an approved requisition",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/recruiting/recruiter.feature::Publish a vacancy with defined criteria",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/recruiting/recruiter.feature::Apply the same job-related criteria to each application",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/recruiting/recruiter.feature::Keep an accommodation request separate from selection scoring",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/recruiting/recruiter.feature::Record an assessment decision with evidence",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/recruiting/recruiter.feature::Pause a report-based rejection for pre-adverse notice",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/recruiting/recruiter.feature::Send an offer after selection approval",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/recruiting/recruiter.feature::Close unsuccessful applications with a recorded decision",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/recruiting/recruiter.feature::Preserve records when a relevant claim is pending",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/recruiting/recruiter.feature::Prevent publication without required approval",
+      "domain": "recruiting",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/admin.feature::Publish an approved schedule",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/admin.feature::Review conflicting schedule assignments",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/admin.feature::Approve a submitted time record",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/admin.feature::Review a pending time correction",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/admin.feature::Approve a pending time correction",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/admin.feature::Decline a pending time correction",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/admin.feature::Decline an incorrect time record",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/admin.feature::Route work when the assigned approver is unavailable",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/admin.feature::Document a missing clock-out issue with a correction action",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/admin.feature::Document a manually identified duplicate-punch pair for review",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/admin.feature::Document a time-record exception note without changing source records::Examples[1] row 1: exception=late submitted hours, action=correction",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/admin.feature::Document a time-record exception note without changing source records::Examples[1] row 2: exception=shift differs from schedule, action=review",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/admin.feature::Document a time-record exception note without changing source records::Examples[1] row 3: exception=missing time record, action=correction",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/admin.feature::Decide a leave request",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/admin.feature::Reconcile approved time before payroll",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/contractor.feature::Review agreed work schedule",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/contractor.feature::Submit time against an agreed engagement",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/contractor.feature::Correct a submitted time record",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/employee.feature::Review a published schedule",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/employee.feature::Record a worked shift",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/employee.feature::Request a correction to an existing time record",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/employee.feature::Request time away",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/employee.feature::Review a denied time-away request",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/employee.feature::Check dates marked as public holidays",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/time-and-attendance/employee.feature::Review a shift near a time-zone change",
+      "domain": "time-and-attendance",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/workflow-and-integrations/approver.feature::A correction is applied when one member of a nested approval policy approves",
+      "domain": "workflow-and-integrations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/workflow-and-integrations/approver.feature::A correction remains unchanged when every approver in a one-of group rejects",
+      "domain": "workflow-and-integrations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/workflow-and-integrations/approver.feature::Do not disclose restricted request information",
+      "domain": "workflow-and-integrations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/workflow-and-integrations/approver.feature::Return a request that lacks decision-critical information",
+      "domain": "workflow-and-integrations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/workflow-and-integrations/integration-admin.feature::Transfer an approved record under an active permission",
+      "domain": "workflow-and-integrations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/workflow-and-integrations/integration-admin.feature::Investigate a transfer without acknowledgement",
+      "domain": "workflow-and-integrations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/workflow-and-integrations/integration-admin.feature::Resolve a duplicate or late transfer without silently duplicating work",
+      "domain": "workflow-and-integrations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/workflow-and-integrations/integration-admin.feature::Correct a mismatch in field format or business meaning",
+      "domain": "workflow-and-integrations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/workflow-and-integrations/integration-admin.feature::Stop a transfer after permission is revoked",
+      "domain": "workflow-and-integrations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/workflow-and-integrations/integration-admin.feature::Recover a partially completed exchange",
+      "domain": "workflow-and-integrations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/workflow-and-integrations/integration-admin.feature::Review a failed transfer in the exception queue",
+      "domain": "workflow-and-integrations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/workflow-and-integrations/integration-admin.feature::Retry only after confirming the prior outcome",
+      "domain": "workflow-and-integrations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/workflow-and-integrations/integration-admin.feature::Identify unresolved exchanges during routine monitoring",
+      "domain": "workflow-and-integrations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/workflow-and-integrations/requester.feature::Submit a request with the information needed for a decision",
+      "domain": "workflow-and-integrations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/workflow-and-integrations/requester.feature::Track a request awaiting a decision",
+      "domain": "workflow-and-integrations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/workflow-and-integrations/requester.feature::See a privacy-safe explanation when access is limited",
+      "domain": "workflow-and-integrations",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "remaining"
+    },
+    {
+      "key": "e2e/features/workforce-records/administrator.feature::Establish an organization structure with a position",
+      "domain": "workforce-records",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/workforce-records/administrator.feature::Create an employee profile from approved engagement details",
+      "domain": "workforce-records",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/workforce-records/administrator.feature::Record a contractor without deciding legal status from title alone",
+      "domain": "workforce-records",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/workforce-records/administrator.feature::Flag a possible duplicate profile",
+      "domain": "workforce-records",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/workforce-records/administrator.feature::Resolve conflicting workforce details",
+      "domain": "workforce-records",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/workforce-records/administrator.feature::Record a change with a future effective date",
+      "domain": "workforce-records",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/workforce-records/administrator.feature::Correct an inaccurate worker record while preserving review evidence",
+      "domain": "workforce-records",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/workforce-records/administrator.feature::Deny access beyond an administrator's assigned responsibility",
+      "domain": "workforce-records",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/workforce-records/administrator.feature::Review a record approaching its retention limit",
+      "domain": "workforce-records",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/workforce-records/administrator.feature::Update a worker's reporting line with a work location",
+      "domain": "workforce-records",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/workforce-records/administrator.feature::Record an approved worker status change",
+      "domain": "workforce-records",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/workforce-records/administrator.feature::Correct a change entered after its effective date",
+      "domain": "workforce-records",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/workforce-records/administrator.feature::Link a Wyatt account to an employee profile",
+      "domain": "workforce-records",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/workforce-records/contractor.feature::Review contractor profile details",
+      "domain": "workforce-records",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/workforce-records/contractor.feature::Request correction of inaccurate contractor information",
+      "domain": "workforce-records",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/workforce-records/contractor.feature::Avoid access to another contractor's profile",
+      "domain": "workforce-records",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    },
+    {
+      "key": "e2e/features/workforce-records/employee.feature::Review the employee's own profile",
+      "domain": "workforce-records",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/workforce-records/employee.feature::Ask to correct an inaccurate profile detail",
+      "domain": "workforce-records",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/workforce-records/employee.feature::Receive the outcome of a correction request",
+      "domain": "workforce-records",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/workforce-records/employee.feature::Receive a declined correction request",
+      "domain": "workforce-records",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "existing-needs-reverification"
+    },
+    {
+      "key": "e2e/features/workforce-records/employee.feature::Request information that is not visible in the profile",
+      "domain": "workforce-records",
+      "order": "feature path lexicographic, source scenario/example order within priority domain",
+      "dependencies": [],
+      "selector": "service + exact source title/example; stable tag allocation pending acceptance",
+      "lifecycle": "blocked-decision"
+    }
+  ],
+  "dag_validation": {
+    "cycle_result": "no asserted dependency edges; cycle-free trivially; dependency research unresolved",
+    "active_inventory_keys": 358,
+    "ordered_keys": 358,
+    "ledger_active_keys": 358,
+    "source_to_order_difference": [
+      "e2e/features/login.feature::Complete the organization creation form",
+      "e2e/features/login.feature::Reject a person who has neither a provisioned account nor an invitation",
+      "e2e/features/login.feature::Reject an identity that does not meet account eligibility rules",
+      "e2e/features/login.feature::Sign in by redeeming a valid invitation"
+    ],
+    "order_to_ledger_difference": [],
+    "ledger_to_order_difference": [],
+    "runnable_queue_authorized": false,
+    "reason": "ordering is full inventory for specification processing; stable IDs and execution eligibility wait for gate",
+    "source_identity_rows_in_ledger": 362,
+    "ordered_active_rows": 358,
+    "order_to_source_difference": [],
+    "omitted_only_because_superseded": [
+      "e2e/features/login.feature::Complete the organization creation form",
+      "e2e/features/login.feature::Reject a person who has neither a provisioned account nor an invitation",
+      "e2e/features/login.feature::Reject an identity that does not meet account eligibility rules",
+      "e2e/features/login.feature::Sign in by redeeming a valid invitation"
+    ],
+    "asserted_superseded_exact_match": true
+  }
+}

@@ -1,37 +1,46 @@
 # Organization creation and setup flows
 
-Wyatt organization creation provisions a product workspace (organization). It does not form a company with a state, confer nonprofit status, or determine employment classification. The current proposal is captured in [organization-creation.feature](organization-creation.feature) and remains draft until the first launch states and supported services are confirmed.
+Wyatt workspace creation provisions a product workspace; it does not form a legal entity, confer tax-exempt status, register for procurement, or determine worker classification. The accepted baseline is [DEC-0010: Create a minimal general workspace](../../../docs/decisions/DEC-0010-minimal-general-workspace-creation.md): after verified contact email, ask only for workspace name and primary operating jurisdiction; generate a stable Wyatt host and make the creator the initial administrator. Organization type, legal entity details, tax identifiers, formation documents, and other type-specific data are not prerequisites. This accepted baseline is distinct from the still-open, draft type-specific scenarios in [organization-creation.feature](organization-creation.feature). Their draft status is not a scope exclusion.
 
-## Proposed form flow
+The feature scenario's assertion that an administrator relationship and workspace can be committed through the full user-facing flow does not resolve the database security design. [DEC-0010 safe persisted workspace bootstrap](../../../docs/decisions/DEC-0010-safe-persisted-workspace-bootstrap.md) leaves the least-privilege pre-organization database mechanism pending design and security review. Do not implement an RLS exception, privileged runtime role, bypass, `SECURITY DEFINER` operation, or other unapproved database privilege. User-facing membership atomicity/recovery and generated-host identity normalization also remain open as recorded by that decision and ADR 0012. This is a hard implementation blocker, not a reason to weaken workspace isolation.
 
-After social signup and verified contact email, the person chooses **Create an organization**. The shared form asks for:
+## Selected organization-workspace behavior
 
-| Field | Requirement | Purpose |
+The five ORG scenarios (`ORG-001`–`ORG-005`) now use the selected default A: do not store an organization-type label. ORG-001–004 describe a general workspace for different business contexts without collecting type-specific fields. ORG-005 permits service-specific collection only after an enabled service has an approved jurisdiction-specific requirement. They remain `@draft @needs-human-validation`; this refinement records the requested working scenario but does not override DEC-0010's narrower accepted scope or assert that every service is ready to collect such data. The Gherkin has been updated to match this default. Detailed evidence and alternatives are in [blocked-item-options.md](../blocked-item-options.md#organization-type-workspace-setup-org-001-to-org-005).
+
+### Evidence and limits
+
+- **Legal applicability (retrieved 2026-11-06):** No launch jurisdiction or enabled service has been selected, so there is no jurisdiction-specific universal rule for collecting business structure, nonprofit organizational form/status, public-agency details, or an “other” description at Wyatt workspace creation. The U.S. Small Business Administration explains that business registration depends on location and structure ([choose a structure](https://www.sba.gov/business-guide/launch-your-business/choose-business-structure); [register a business](https://www.sba.gov/business-guide/launch-your-business/register-your-business)). IRS tax-exemption application routes depend on the requested federal classification ([IRS application paths](https://www.irs.gov/charities-non-profits/applying-for-tax-exempt-status)); this does not make IRS evidence a generic workspace prerequisite. For U.S. federal contracting, SBA describes SAM registration/UEI needs for entities pursuing federal bids; this is not a requirement for every public-sector organization or every Wyatt workspace ([SBA contracting requirements](https://www.sba.gov/counseling/get-started/)). These sources do not establish requirements outside their stated U.S. scope or any Wyatt field requirement.
+- **Professional/process guidance:** DEC-0010 is the controlling product decision: generic creation uses the minimal fields and defers details until an enabled service needs them. DEC-0003 supports create/join after social signup. No independent professional standard located here establishes a type-specific workspace wizard. Keep legal entity formation, tax status, procurement, and worker setup as distinct processes; validate service-specific collection with the relevant jurisdiction and counsel before enabling it.
+- **Vendor evidence (retrieved 2026-11-06):** NotebookLM notebook `74eb7392-60df-4a35-9690-a611deb1d23a` was queried and contains no official Rippling or Deel source establishing employer workspace-creation fields, organization-type selection, slug/host policy, or first-administrator bootstrap. Its official Deel source `5d65f8a3-dde4-4ec1-843a-f30217bb6eda` concerns employee onboarding, not employer workspace creation. Rippling comparison/marketing material is not primary evidence for these flows and is not a legal basis. **No competitor workflow is inferred.**
+
+### Selected product direction
+
+Select **A: no persistent organization-type field**. Preserve DEC-0010's accepted creation path exactly, then let each enabled service request only its own narrowly justified, applicable facts when needed, with purpose, jurisdiction/service context, restricted access, and clear self-reported-vs-verified status. No legal authority or official vendor source establishes the value or meaning of a stored type label. The tradeoff is that no reusable category is available across services; each service must explain its own questions and missing-data state.
+
+| Option | Product behavior | Tradeoff |
 | --- | --- | --- |
-| Organization name | Required | Name shown in Wyatt. Use a separate registered legal name only when contracts, invoices, or a jurisdiction-specific service needs it. |
-| Primary operating jurisdiction | Required; for the US, country and state/territory | Select applicable setup guidance. This does not replace work-location data for each worker or establish where the entity was legally formed. |
-| Organization type | Required | Selects one of the setup subflows below. |
-| Creator | From the signed-in Wyatt account | Becomes the initial organization administrator; reuse verified account contact information rather than asking for it again. |
+| **A — no persistent organization-type field (recommended)** | Generic workspace only; each enabled service collects its narrowly justified facts directly. | Best supported by DEC-0010 and avoids unsupported classification; no reusable label across services. |
+| **B — required type-specific wizard at creation** | Require type and category-specific questions before workspace creation. | Conflicts with accepted DEC-0010 and requires explicit reopening; risks implying legal meaning. |
+| **C — optional non-legal descriptor in settings** | Create the minimal workspace first; then allow an optional, expressly non-legal type description in settings. Services still request their own legal/tax facts only when needed. | Provides a user-maintained shorthand but adds a stored value with no demonstrated consumer or evidence and risks being mistaken for verified classification. |
 
-### For-profit business
+No additional A/B/C choice is pending. B is rejected because it contradicts accepted DEC-0010; optional descriptor C is deferred until a concrete user need exists. ORG-001–004 remain draft examples of the no-type general-workspace behavior, and ORG-005 remains conditional on an approved service/jurisdiction requirement. This selection does not approve a database security mechanism.
 
-Offer a self-reported legal structure when it helps tailor later setup: sole proprietorship, partnership, LLC, corporation, cooperative, or other. Keep it optional during workspace creation unless a specific enabled feature requires it. Keep legal structure distinct from tax classification (for example, an S corporation election). Don't ask for an EIN, state filing number, registered agent, formation papers, or business address just to make a Wyatt workspace. If collected later for payroll, tax, contracting, invoicing, or another feature, state the purpose and limit access appropriately. State formation rules and documents vary by structure and state; Wyatt's workspace flow must not imply that it has registered the business. The SBA lists the typical structures and explains that requirements vary by state and structure: [SBA business structure and launch guidance](https://www.sba.gov/counseling/launch-your-business/).
+## Scenario-specific applicability
 
-### Nonprofit organization
+| Scenario | Legal applicability | Process guidance | Vendor evidence | Selected Wyatt behavior and remaining gate |
+| --- | --- | --- | --- | --- |
+| ORG-001 — business workspace | U.S. SBA structure/registration rules vary by location and structure; no generic workspace EIN/formation-document prerequisite follows. No launch state is validated. | Keep structure distinct from tax election/registration. | No official employer workspace-creation/type source found. | Create the minimal workspace without persisting business structure. A consuming service may request a justified, self-reported fact under its own approved rule. |
+| ORG-002 — nonprofit workspace | IRS application paths apply to specific federal tax-exempt classifications; they do not establish a generic workspace requirement or universal entity-form field. | Distinguish state formation from federal exemption. | No official employer workspace-creation/type source found. | Create the minimal workspace without nonprofit/tax-exempt classification or determination evidence. A consuming service must define any justified later request. |
+| ORG-003 — public-sector workspace | SBA federal-contracting requirements do not support universal identifiers for all agencies or workspace creation. | Request procurement facts only in a supported contracting workflow. | No official employer workspace-creation/type source found. | Create the minimal workspace without agency or procurement identifiers; a supported contracting service defines its own applicable facts. |
+| ORG-004 — other organization | No universal authority requires an “other” label at workspace creation; legal treatment depends on jurisdiction and facts. | Do not represent a user label as legal verification. | No official employer workspace-creation/type source found. | Create the minimal workspace without an organization-type descriptor. Optional descriptor C is deferred until a concrete product need is established. |
+| ORG-005 — service-triggered legal/tax details | No launch jurisdiction, service, or legal trigger is selected. U.S. IRS/SBA sources apply only to their relevant facts; IRS worker-classification guidance is not global. | Service owner justifies fields, purpose, access, evidence/correction, and retention; counsel validates applicable triggers. | Deel employee onboarding does not specify employer legal-data triggers; no official comparable source found. | Collect only the exact fields justified by an enabled service's approved jurisdiction-specific requirement, with authorized reviewer and correction path. Service configuration and legal validation remain prerequisites. |
 
-Use a separate nonprofit path. The workspace name and operating jurisdiction are shared fields. Organizational form (for example, corporation, association, or trust) and tax-exemption status (not applied, pending, recognized, or not applicable) may be collected when relevant, but should not block generic workspace creation. Explain that state nonprofit organization and federal tax-exempt status are distinct. A 501(c)(3) organization generally applies to the IRS using Form 1023 or 1023-EZ, with limited exceptions; other exempt classifications use different rules. Ask for EIN, determination letter, organizing documents, or exemption evidence only when a particular service genuinely needs it. [IRS nonprofit corporation tax obligations](https://www.irs.gov/charities-non-profits/federal-tax-obligations-of-nonprofit-corporations), [IRS tax-exempt application paths](https://www.irs.gov/charities-non-profits/applying-for-tax-exempt-status).
-
-### Public-sector organization
-
-Use the shared fields and optionally collect the agency/department name. Request procurement, contract, or vendor identifiers only when a contracting or billing workflow requires them. Do not ask for employee records during organization setup.
-
-### Other organization
-
-Use the shared fields and ask for a short organization-type description. Keep an escape path for groups that do not fit a for-profit, nonprofit, or public-sector label; don't force a legal entity classification.
+These scenarios remain included in the full backlog. They record the selected general-workspace default, not legal approval, launch-jurisdiction validation, service readiness, or the pending safe bootstrap implementation.
 
 ## Keep worker onboarding separate
 
-Contractor, employee, and other worker flows belong to workforce onboarding after the Wyatt organization exists. Worker type is not the organization type, and self-selection alone must not be treated as a legal determination. For US federal tax purposes, the IRS considers behavioral control, financial control, and the relationship of the parties; the substance of the relationship governs. [IRS common-law employee guidance](https://www.irs.gov/businesses/small-businesses-self-employed/employee-common-law-employee).
+Contractor, employee, and other worker flows belong to workforce onboarding after the Wyatt organization exists. Worker type is not organization type, and self-selection alone must not be treated as a legal determination. For US federal tax purposes, the IRS examines control and the relationship facts; the label does not govern. [IRS common-law employee guidance](https://www.irs.gov/businesses/small-businesses-self-employed/employee-common-law-employee).
 
 Examples of separate US workflows:
 
@@ -39,10 +48,10 @@ Examples of separate US workflows:
 - A U.S. payee may provide Form W-9 to a payer that needs a TIN for information reporting. That is a payer/tax workflow, not general signup. [IRS W-9 guidance](https://www.irs.gov/forms-pubs/about-form-w-9).
 - New-hire reporting fields, deadlines, and contractor-reporting rules vary by state. Resolve these against the customer's relevant state(s) before shipping reporting automation. [HHS state new-hire reporting reference](https://ocsp.acf.hhs.gov/irg/irgpdf.pdf?addrClassType=EMP&addrType=NHR&geoType=OGP&groupCode=EMP).
 
-## Open decisions before implementation
+## Remaining prerequisites before implementation
 
-- Choose launch states and the supported organization structures/services.
-- Decide whether business structure, nonprofit organizational form, tax-exemption status, and public agency details are collected at setup or deferred to optional service configuration.
-- Define required legal-name/address/registration fields per enabled billing, payroll, tax, and contracting capability.
-- Define worker onboarding separately for employees, U.S. contractors, and workers outside the initial supported jurisdiction, including retention and role-based access for tax and identity data.
-- Have counsel validate all jurisdiction-specific form triggers, notices, retention, and access before compliance workflows are implemented.
+- Choose launch jurisdictions and enabled organization-sensitive services; validate each legal trigger, field, notice, and retention period against current primary authority and counsel.
+- For each relevant service, specify required legal name/address/registration fields, purpose, authority, authorized roles, correction path, and retention.
+- Keep worker onboarding separately specified for employees, U.S. contractors, and workers outside initial supported jurisdictions.
+- Complete and security-review the concrete least-privilege persisted workspace bootstrap design before any implementation. Do not approve an RLS/privilege exception by implication.
+

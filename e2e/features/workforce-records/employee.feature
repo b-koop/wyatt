@@ -36,10 +36,13 @@ Feature: Employee workforce records
     And the employee's occupation remains "Human Resources Specialist"
     And the authorized record owner can see the declined decision and its reason.
 
-  # GDPR Articles 5, 15, 16; applicable law, purpose, plus access controls determine whether a worker can see a particular field.
+  # A rights request is separate from a normal permission change; timing follows configured jurisdiction-specific rules.
   # https://eur-lex.europa.eu/eli/reg/2016/679/oj
   @actor_worker @process_access @operation_review @jurisdiction_unknown @condition_permission_limited @evidence_regulation @coverage_partial
   Scenario: Request information that is not visible in the profile
     Given an employee cannot see a personal-data item they believe the organization holds
-    When the employee submits a request for access to that data
-    Then the request is routed under the applicable access process; the employee receives an outcome without exposing another person's data.
+    And the applicable rights-request process is configured for the relevant jurisdiction
+    When the employee submits an access request through that process
+    Then the request is routed to an authorized privacy or records owner for identity and scope review
+    And the employee can see that the request is awaiting an outcome
+    And the employee receives an outcome without exposing another person's data

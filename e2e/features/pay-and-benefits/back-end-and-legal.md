@@ -37,3 +37,31 @@ A useful audit trail records the pay period, source plus time of each input, com
 - What invoice dispute, payment recovery steps do contractor agreements require?
 
 Resolve product questions with current neutral documentation or an authorized role-based walkthrough. Check legal duties against current official sources, plus applicable agreements.
+
+## Current payroll and tax source review (2026-11-06)
+
+### U.S. law and tax-year scope
+
+- The scenario examples refer to **tax year 2025**. The IRS URL `https://www.irs.gov/instructions/iw2w3` now serves the **2026** Forms W-2/W-3 instructions. The feature comments now link the archived official **2025** instructions at `https://www.irs.gov/pub/irs-prior/iw2w3--2025.pdf`, which include W-2c/W-3c correction guidance. Recheck the instructions for the actual tax year being processed; the year-specific archive is not a current 2026 rule source.
+- For 2025 contractor information reporting, the year-specific source is the IRS `Instructions for Forms 1099-MISC and 1099-NEC (Rev. April 2025)`: `https://www.irs.gov/pub/irs-prior/i1099mec--2025.pdf`. IRS general guidance says Form 1099-NEC reporting depends on payment, payee, trade/business, and annual threshold facts; the feature does not encode a form threshold or conclude the form is required in every case. Worker classification for federal tax remains facts-based and distinct from other legal tests. Verify applicable filing/furnishing rules and exceptions for the actual year and facts.
+- IRS guidance on payroll outsourcing says an employer remains responsible for federal employment tax deposits/payments even when a provider performs payroll tasks; payment evidence should be independently monitored. This is a U.S. federal tax boundary, not a product-specific rule. [IRS: Outsourcing payroll duties](https://www.irs.gov/businesses/small-businesses-self-employed/outsourcing-payroll-duties), retrieved 2026-11-06.
+- DOL Fact Sheet 21 summarizes FLSA recordkeeping for covered employers and nonexempt workers; it is revised July 2008 and states it is informational, not an official legal position. Its payroll/computation retention periods are not a global schedule or a rule for every payroll record. Verify current regulation and coverage before applying. [DOL Fact Sheet 21](https://www.dol.gov/agencies/whd/fact-sheets/21-flsa-recordkeeping), retrieved 2026-11-06.
+
+### Current vendor evidence, not legal authority
+
+NotebookLM was used with existing notebook `74eb7392-60df-4a35-9690-a611deb1d23a`. A source-constrained payroll query returned `sources_used: []`, no citations/references; a separate research result contained a generated comparison built from secondary and marketing sources and was not imported or relied upon. Direct URL ingestion failed, so the notebook received four **dated text excerpts**, each independently checked against its linked source:
+
+- Deel Global Payroll guide, updated 2026-07-08, source `460efbed-11bb-4da2-aaa7-c18ecd6bc920`, official article: `https://help.letsdeel.com/hc/en-gb/articles/36275428547729-Running-Payroll-with-Deel`. For its configured Global Payroll service, it describes customer payroll reports/cutoffs, Deel processing and quality checks, outputs (including payslips/reports/payment file or execution depending on configuration), post-cutoff next-cycle/on-demand changes, and correction channels. No universal plan or country coverage was established.
+- Deel Payroll–US guide, updated 2026-08-07, source `dde895fb-578a-44e6-8f9a-b5a0d56a9913`, official article: `https://help.letsdeel.com/hc/en-gb/articles/18917662010129-How-to-process-a-payroll-for-Deel-Payroll-US`. It describes US-specific payroll adjustment, one/two-approver review, submission/rejection, and a funding-processing state. The five-business-day statement is vendor guidance, not a statutory deadline or guarantee.
+- Deel contractor invoice guide, updated 2026-04-28, source `c795f4fa-1e35-42ab-8f97-f052726de1e6`, official article: `https://help.letsdeel.com/hc/en-gb/articles/9266361465361-Guide-to-Contractor-Invoices-Adjustments`. It describes invoice and adjustment flows conditional on Deel contract model; some adjustments need client approval. The guide says Deel does not mediate invoice disputes. It does not establish a general legal invoice right or payment deadline.
+- Rippling Canadian-locale payroll marketing page, source `d2d11e58-162a-474b-9897-913ea5181bae`: `https://www.rippling.com/en-CA/products/payroll`. It markets pay-run comparison, delegated approvals/permissions, pay-stub and tax-document access, and data sync. No publication date, exact product plan, customer configuration, or independent observation was available; do not infer US behavior, legal rules, entitlement, or Wyatt requirements.
+
+The captured vendor pages support only the described vendor product/service behavior as published on their retrieval dates. They do not establish our supported payroll jurisdictions, whether Wyatt runs payroll or only records a handoff, authorized approvers, payroll calculation, transfer state, correction path, or customer entitlement.
+
+### Wyatt decisions before implementation
+
+- Choose whether Wyatt is a payroll system of record, a review/status workspace, or a connector to a named service; identify the initial jurisdiction, worker types, provider, plan, and responsible filer/payer.
+- Define the approved input set, correction authority/cutoff behavior, calculation evidence, approval stages, and separate payment states. Never present “approved” as “paid,” or a provider acknowledgement as bank settlement.
+- Decide whether Wyatt stores pay statements/tax forms or links to an authorized filer/provider; define worker access, electronic-consent state, correction owner, and retention basis by record type and jurisdiction.
+- Define contractor invoice acceptance, approval/dispute owner, hold/payment behavior, contract terms, and remedy. Deel's product flow is not a universal dispute process; do not promise adjudication or funds movement.
+- No legal or product scope permits external calls from E2E: use local Wyatt storage and deterministic adapters; never live payroll, banking, tax authority, or vendor APIs.
