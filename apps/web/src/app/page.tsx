@@ -128,7 +128,7 @@ function PublicHome() {
           </ul>
           <div className={homeStyles.customization} id="customization">
             <p className={homeStyles.customizationText}>Each workspace can reflect its organization with its own brand and terminology.</p>
-            <Link className={homeStyles.customizationLink} href="/tracking">Explore product areas</Link>
+            <Link className={homeStyles.customizationLink} href="/products">Explore product areas</Link>
           </div>
         </section>
       </main>
