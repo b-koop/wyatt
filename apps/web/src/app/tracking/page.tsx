@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { Button } from "@wyatt/ui";
@@ -30,6 +31,7 @@ export default async function TrackingPage() {
   const areas = await featureAreas();
   return (
     <main className={s.main}>
+      <Link className={s.publicHomeLink} href="/">Back to public home</Link>
       <header className={s.header}>
         <h1 className={s.title}>Wyatt</h1>
         <p className={s.lede}>{areas.length} domain areas specified. Pick one to start building.</p>

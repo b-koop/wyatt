@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { expect } from "@playwright/test";
-import { Given, Then } from "../../support/fixtures";
+import { Given, Then, When } from "../../support/fixtures";
 
 const specAreas = () =>
   readdirSync(path.join(process.cwd(), "e2e", "features"), { withFileTypes: true }).filter((d) => d.isDirectory()).length;
@@ -17,6 +17,62 @@ Given("I open the tracking page", async ({ appShell }) => {
 
 Given("my system prefers a dark colour scheme", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
+});
+
+When("I use small mobile viewports", async ({ page }) => {
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(page.locator("html")).toHaveJSProperty("scrollWidth", width);
+    await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Tracking" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Customization" })).toBeVisible();
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+});
+
+When("I follow the link to the public home", async ({ appShell }) => {
+  await appShell.publicHomeLink().click();
+});
+
+When("I follow the {string} account entry action", async ({ appShell }, name: string) => {
+  const link = name === "Sign in" ? appShell.signInLink() : appShell.createWorkspaceLink();
+  await link.click();
+});
+
+When("I follow the {string} product link", async ({ appShell }, name: string) => {
+  const link = name === "Tracking" ? appShell.trackingLink() : appShell.exploreProductAreasLink();
+  await link.click();
+});
+
+When("I follow the customization link", async ({ appShell }) => {
+  await appShell.customizationLink().click();
+});
+
+Then("I can reach every main navigation link with the keyboard", async ({ appShell, page }) => {
+  const navigationLinks = appShell.mainNavigationLinks();
+  await expect(navigationLinks).toHaveCount(3);
+  const homeLink = appShell.homeLink();
+  const homeBounds = await homeLink.boundingBox();
+  expect(homeBounds?.height).toBeGreaterThanOrEqual(44);
+  for (const name of ["Tracking", "Customization", "Sign in"]) {
+    const link = appShell.navigationLink(name);
+    await expect(link).toBeVisible();
+    const bounds = await link.boundingBox();
+    expect(bounds?.height).toBeGreaterThanOrEqual(44);
+  }
+
+  await page.keyboard.press("Tab");
+  await expect(homeLink).toBeFocused();
+  for (const name of ["Tracking", "Customization", "Sign in"]) {
+    await page.keyboard.press("Tab");
+    const link = appShell.navigationLink(name);
+    await expect(link).toBeFocused();
+    await expect(link).toHaveCSS("outline-style", "solid");
+  }
+});
+
+Then("I see the customization details in the viewport", async ({ page }) => {
+  await expect(page).toHaveURL(/#customization$/);
+  await expect(page.locator("#customization")).toBeInViewport();
 });
 
 Then("I see the {string} heading", async ({ appShell }, name: string) => {

@@ -19,10 +19,20 @@ export const navInner = style({
       minHeight: "4.5rem",
       gap: vars.space[4],
     },
+    "(max-width: 360px)": {
+      width: "calc(100% - 2rem)",
+      flexDirection: "column",
+      alignItems: "stretch",
+      gap: vars.space[2],
+      paddingBlock: vars.space[2],
+    },
   },
 });
 
 export const wordmark = style({
+  display: "inline-flex",
+  alignItems: "center",
+  minHeight: "2.75rem",
   color: vars.color.text.primary,
   fontSize: "1.75rem",
   fontWeight: vars.font.weight.bold,
@@ -37,11 +47,16 @@ export const navLinks = style({
   fontSize: vars.font.size.md,
   "@media": {
     "(max-width: 760px)": { gap: vars.space[4], fontSize: vars.font.size.sm },
-    "(max-width: 520px)": { gap: vars.space[3] },
+    "(max-width: 520px)": { gap: vars.space[2], fontSize: "0.8125rem" },
+    "(max-width: 360px)": { width: "100%", justifyContent: "space-between", gap: 0 },
   },
 });
 
 export const navLink = style({
+  display: "inline-flex",
+  alignItems: "center",
+  minHeight: "2.75rem",
+  whiteSpace: "nowrap",
   color: vars.color.text.primary,
   textDecoration: "none",
   selectors: {
@@ -50,17 +65,14 @@ export const navLink = style({
   },
 });
 
-export const navSecondaryLink = style({
-  "@media": {
-    "(max-width: 520px)": { display: "none" },
-  },
-});
-
 export const navSignIn = style({
   padding: `${vars.space[3]} ${vars.space[5]}`,
   border: `1px solid ${vars.color.border.default}`,
   borderRadius: vars.radius.md,
   fontWeight: vars.font.weight.semibold,
+  "@media": {
+    "(max-width: 520px)": { padding: `${vars.space[2]} ${vars.space[3]}` },
+  },
 });
 
 export const main = style({

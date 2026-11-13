@@ -74,8 +74,8 @@ function PublicHome() {
         <div className={homeStyles.navInner}>
           <Link className={homeStyles.wordmark} href="/" aria-label="Wyatt home">Wyatt</Link>
           <nav className={homeStyles.navLinks} aria-label="Main navigation">
-            <Link className={`${homeStyles.navLink} ${homeStyles.navSecondaryLink}`} href="/tracking">Tracking</Link>
-            <Link className={`${homeStyles.navLink} ${homeStyles.navSecondaryLink}`} href="#customization">Customization</Link>
+            <Link className={homeStyles.navLink} href="/tracking">Tracking</Link>
+            <Link className={homeStyles.navLink} href="#customization">Customization</Link>
             <Link className={`${homeStyles.navLink} ${homeStyles.navSignIn}`} href="/login">Sign in</Link>
           </nav>
         </div>

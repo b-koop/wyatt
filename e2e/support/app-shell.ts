@@ -24,6 +24,30 @@ export class AppShell {
     return this.page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Sign in" });
   }
 
+  homeLink() {
+    return this.page.getByRole("link", { name: "Wyatt home" });
+  }
+
+  publicHomeLink() {
+    return this.page.getByRole("link", { name: "Back to public home" });
+  }
+
+  customizationLink() {
+    return this.page.getByRole("link", { name: "Customization" });
+  }
+
+  exploreProductAreasLink() {
+    return this.page.getByRole("link", { name: "Explore product areas" });
+  }
+
+  mainNavigationLinks() {
+    return this.page.getByRole("navigation", { name: "Main navigation" }).getByRole("link");
+  }
+
+  navigationLink(name: string) {
+    return this.page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name });
+  }
+
   createWorkspaceLink() {
     return this.page.getByRole("link", { name: "Create a workspace" });
   }
