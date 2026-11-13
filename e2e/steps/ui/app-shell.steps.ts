@@ -11,6 +11,10 @@ Given("I open the home page", async ({ appShell }) => {
   await appShell.open("/");
 });
 
+Given("I open the tracking page", async ({ appShell }) => {
+  await appShell.open("/tracking");
+});
+
 Given("my system prefers a dark colour scheme", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
 });
@@ -39,4 +43,12 @@ Then("the page uses the dark scheme", async ({ page }) => {
 Then("the page background is the canvas colour", async ({ appShell, page }) => {
   const canvas = await appShell.token("--wy-color-surface-canvas");
   await expect(page.locator("body")).toHaveCSS("background-color", canvas);
+});
+
+Then("I see a link to sign in", async ({ appShell }) => {
+  await expect(appShell.signInLink()).toHaveAttribute("href", "/login");
+});
+
+Then("I see a link to tracking", async ({ appShell }) => {
+  await expect(appShell.trackingLink()).toHaveAttribute("href", "/tracking");
 });

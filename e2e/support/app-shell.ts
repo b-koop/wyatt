@@ -20,6 +20,14 @@ export class AppShell {
     return this.page.getByRole("button", { name });
   }
 
+  signInLink() {
+    return this.page.getByRole("link", { name: "Sign in" });
+  }
+
+  trackingLink() {
+    return this.page.getByRole("link", { name: "Tracking" });
+  }
+
   /** Resolved value of a --wy-* token on <html>, normalised to rgb() by the browser. */
   async token(name: `--wy-${string}`) {
     return this.page.evaluate((n) => {
