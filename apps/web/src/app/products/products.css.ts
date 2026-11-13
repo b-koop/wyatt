@@ -270,8 +270,8 @@ export const pricingBadge = style({ width: "fit-content", padding: `${vars.space
 export const wyattPricingCopy = style({ "& h3": { margin: 0, fontSize: vars.font.size.lg }, "& p": { maxWidth: "66ch", margin: `${vars.space[2]} 0 0`, color: vars.color.text.secondary, fontSize: vars.font.size.sm, lineHeight: vars.font.lineHeight.relaxed } });
 export const toConfirm = style({ color: vars.color.text.muted, fontSize: vars.font.size.sm, whiteSpace: "nowrap", "@media": { "(max-width: 680px)": { justifySelf: "start" } } });
 
-export const finalCta = style({ display: "flex", alignItems: "center", justifyContent: "space-between", gap: vars.space[8], marginBottom: vars.space[16], padding: "clamp(2rem, 5vw, 4rem)", borderRadius: "1.5rem", background: vars.color.surface.inverse, color: vars.color.text.inverse, "@media": { "(max-width: 760px)": { alignItems: "flex-start", flexDirection: "column", gap: vars.space[6] } } });
+export const finalCta = style({ display: "flex", alignItems: "center", justifyContent: "space-between", gap: vars.space[8], marginBottom: vars.space[16], padding: "clamp(2rem, 5vw, 4rem)", border: `1px solid ${vars.color.border.subtle}`, borderRadius: "1.5rem", background: vars.color.surface.raised, color: vars.color.text.primary, "@media": { "(max-width: 760px)": { alignItems: "flex-start", flexDirection: "column", gap: vars.space[6] } } });
 export const ctaTitle = style({ margin: `${vars.space[3]} 0 0`, fontSize: "clamp(2rem, 4vw, 3rem)", letterSpacing: "-0.05em" });
-export const ctaDescription = style({ maxWidth: "50ch", margin: `${vars.space[3]} 0 0`, color: vars.color.text.inverse, opacity: 0.82, lineHeight: vars.font.lineHeight.relaxed });
+export const ctaDescription = style({ maxWidth: "50ch", margin: `${vars.space[3]} 0 0`, color: vars.color.text.secondary, lineHeight: vars.font.lineHeight.relaxed });
 
 export const srOnly = style({ position: "absolute", width: "1px", height: "1px", padding: 0, margin: "-1px", overflow: "hidden", clip: "rect(0, 0, 0, 0)", whiteSpace: "nowrap", border: 0 });
