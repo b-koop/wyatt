@@ -221,3 +221,12 @@ Feature: Sign in to Wyatt
     Then I see an option to use the local development test account
     When I choose the local development test account
     Then I am signed in as Wyatt's local development test account
+
+  @id-auth-025 @accepted @category-core @auth @dev-only
+  Scenario: Sign in as the small-business account during development
+    Given I am signed out using local development authentication
+    And development OAuth is enabled for this Wyatt deployment
+    When I visit the Wyatt login page
+    Then I see an option to use the small-business administrator test account
+    When I choose the small-business administrator test account
+    Then I am signed in as the small-business administrator test account
