@@ -102,6 +102,7 @@ const competitors = [
 export default function ProductsPage() {
   return (
     <>
+      <a className={s.skipLink} href="#products-main">Skip to main content</a>
       <header className={s.navbar}>
         <div className={s.navInner}>
           <Link className={s.wordmark} href="/" aria-label="Wyatt home">Wyatt</Link>
@@ -114,7 +115,7 @@ export default function ProductsPage() {
         </div>
       </header>
 
-      <main className={s.main}>
+      <main className={s.main} id="products-main" tabIndex={-1}>
         <section className={s.hero} aria-labelledby="products-title">
           <div className={s.heroCopy}>
             <p className={s.eyebrow}><span className={s.eyebrowMark} /> Built for the way your organization moves</p>

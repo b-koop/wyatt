@@ -12,6 +12,22 @@ const focus = {
 
 export const navbar = style({ borderBottom: `1px solid ${vars.color.border.subtle}` });
 
+export const skipLink = style({
+  ...focus,
+  position: "absolute",
+  zIndex: vars.zIndex.overlay,
+  top: 0,
+  left: vars.space[4],
+  transform: "translateY(-150%)",
+  padding: `${vars.space[3]} ${vars.space[4]}`,
+  borderRadius: vars.radius.md,
+  background: vars.color.surface.inverse,
+  color: vars.color.text.inverse,
+  fontWeight: vars.font.weight.semibold,
+  textDecoration: "none",
+  selectors: { "&:focus-visible": { transform: "translateY(0.5rem)", outline: `3px solid ${vars.color.focus.ring}`, outlineOffset: "4px" } },
+});
+
 export const navInner = style({
   maxWidth: "80rem",
   width: "calc(100% - 3rem)",
@@ -83,6 +99,7 @@ export const main = style({
   maxWidth: "80rem",
   width: "calc(100% - 3rem)",
   margin: "0 auto",
+  selectors: { "&:focus": { outline: "none" } },
   "@media": { "(max-width: 520px)": { width: "calc(100% - 2rem)" } },
 });
 
@@ -237,16 +254,16 @@ export const fitDetail = style({ margin: "auto 0 0", paddingTop: vars.space[5], 
 export const costSection = style({ paddingBlock: `${vars.space[12]} ${vars.space[16]}`, borderTop: `1px solid ${vars.color.border.subtle}` });
 export const costIntro = style({ display: "flex", alignItems: "end", justifyContent: "space-between", gap: vars.space[8], "@media": { "(max-width: 760px)": { alignItems: "flex-start", flexDirection: "column", gap: vars.space[3] } } });
 export const competitorGrid = style({ display: "grid", gridTemplateColumns: "1fr", marginTop: vars.space[8], borderTop: `1px solid ${vars.color.border.subtle}` });
-export const competitorCard = style({ display: "grid", gridTemplateColumns: "minmax(11rem, 0.72fr) minmax(0, 1fr) minmax(0, 1fr)", columnGap: vars.space[6], alignItems: "start", padding: `${vars.space[5]} ${vars.space[3]}`, borderBottom: `1px solid ${vars.color.border.subtle}`, "@media": { "(max-width: 760px)": { gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.5fr)", columnGap: vars.space[4] }, "(max-width: 520px)": { gridTemplateColumns: "1fr", gap: vars.space[4], paddingInline: 0 } } });
+export const competitorCard = style({ display: "grid", gridTemplateColumns: "minmax(11rem, 0.72fr) minmax(0, 1fr) minmax(0, 1fr)", columnGap: vars.space[6], alignItems: "start", padding: `${vars.space[5]} ${vars.space[3]}`, borderBottom: `1px solid ${vars.color.border.subtle}`, "@media": { "(max-width: 760px)": { gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.5fr)", columnGap: vars.space[4] }, "(max-width: 600px)": { gridTemplateColumns: "1fr", gap: vars.space[4], paddingInline: 0 } } });
 export const competitorHeader = style({ minHeight: 0, padding: 0, background: "transparent" });
 export const competitorName = style({ margin: 0, fontSize: vars.font.size.xl, fontWeight: vars.font.weight.semibold, letterSpacing: "-0.03em" });
 export const competitorCategory = style({ margin: `${vars.space[2]} 0 0`, color: vars.color.text.muted, fontSize: vars.font.size.sm, lineHeight: vars.font.lineHeight.relaxed });
 export const competitorInfo = style({ display: "contents" });
 export const infoLabel = style({ margin: 0, color: vars.color.accent.text, fontSize: vars.font.size.xs, fontWeight: vars.font.weight.bold, letterSpacing: "0.09em", textTransform: "uppercase" });
 export const infoText = style({ margin: `${vars.space[2]} 0 0`, color: vars.color.text.secondary, fontSize: vars.font.size.sm, lineHeight: vars.font.lineHeight.relaxed });
-export const sourceLinks = style({ gridColumn: "2 / -1", display: "flex", flexWrap: "wrap", gap: vars.space[2], margin: `${vars.space[3]} 0 0`, padding: 0, color: vars.color.text.muted, fontSize: vars.font.size.xs, "@media": { "(max-width: 520px)": { gridColumn: 1, marginTop: 0 } } });
-export const sourceLink = style({ ...focus, color: vars.color.text.link, textUnderlineOffset: "0.18em", selectors: { "&:hover": { color: vars.color.text.linkHover } } });
-export const comparisonNote = style({ maxWidth: "90ch", margin: `${vars.space[5]} 0 0`, color: vars.color.text.muted, fontSize: vars.font.size.xs, lineHeight: vars.font.lineHeight.relaxed });
+export const sourceLinks = style({ gridColumn: "2 / -1", display: "flex", flexWrap: "wrap", gap: vars.space[2], margin: `${vars.space[3]} 0 0`, padding: 0, color: vars.color.text.muted, fontSize: vars.font.size.xs, "@media": { "(max-width: 600px)": { gridColumn: 1, marginTop: 0 } } });
+export const sourceLink = style({ ...focus, display: "inline-flex", alignItems: "center", minHeight: "2.75rem", color: vars.color.text.link, textUnderlineOffset: "0.18em", selectors: { "&:hover": { color: vars.color.text.linkHover } } });
+export const comparisonNote = style({ maxWidth: "90ch", margin: `${vars.space[5]} 0 0`, color: vars.color.text.muted, fontSize: vars.font.size.sm, lineHeight: vars.font.lineHeight.relaxed });
 
 export const wyattPricing = style({ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", alignItems: "center", gap: vars.space[6], marginTop: vars.space[10], padding: `${vars.space[6]} ${vars.space[8]}`, border: `1px solid ${vars.color.accent.subtle}`, borderRadius: vars.radius.xl, background: vars.color.surface.sunken, "@media": { "(max-width: 680px)": { gridTemplateColumns: "1fr", gap: vars.space[3], padding: vars.space[5] } } });
 export const pricingBadge = style({ width: "fit-content", padding: `${vars.space[2]} ${vars.space[3]}`, borderRadius: vars.radius.pill, background: vars.color.accent.subtle, color: vars.color.accent.text, fontSize: vars.font.size.xs, fontWeight: vars.font.weight.bold });
