@@ -29,7 +29,7 @@ export function LoginOptions({ providers, callbackURL, initialError, showInvitat
     }
   }
 
-  async function signInWithLocalTestAccount(account: "local" | "small-business-admin"): Promise<void> {
+  async function signInWithLocalTestAccount(account: "local" | "small-business-admin" | "contractor"): Promise<void> {
     setError(undefined);
     try {
       const response = await fetch("/api/dev-oauth/test-account", {
@@ -71,6 +71,7 @@ export function LoginOptions({ providers, callbackURL, initialError, showInvitat
               <li>
                 <Button onClick={() => signInWithLocalTestAccount("local")}>Use local test account</Button>
                 <Button onClick={() => signInWithLocalTestAccount("small-business-admin")}>Use small-business test account</Button>
+                <Button onClick={() => signInWithLocalTestAccount("contractor")}>Use contractor test account</Button>
               </li>
             )}
           </ul>
