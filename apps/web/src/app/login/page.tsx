@@ -8,7 +8,19 @@ import { LoginOptions } from "./login-options";
 import * as styles from "./login.css";
 
 interface LoginPageProps {
-  readonly searchParams: Promise<{ readonly error?: string | string[] }>;
+  readonly searchParams: Promise<{ readonly error?: string | string[]; readonly next?: string | string[] }>;
+}
+
+function internalCallbackPath(value: string | string[] | undefined): string | undefined {
+  const candidate = Array.isArray(value) ? value[0] : value;
+  if (!candidate?.startsWith("/") || candidate.startsWith("//") || candidate.includes("\\")) return undefined;
+  try {
+    const url = new URL(candidate, "https://wyatt.invalid");
+    if (url.origin !== "https://wyatt.invalid") return undefined;
+    return `${url.pathname}${url.search}`;
+  } catch {
+    return undefined;
+  }
 }
 
 export default function LoginPage({ searchParams }: LoginPageProps) {
@@ -31,12 +43,13 @@ async function ConfiguredLoginOptions({ searchParams }: LoginPageProps) {
   const session = workspaceId && hasInvitation
     ? await getAuthAdapter().auth.api.getSession({ headers: requestHeaders })
     : null;
-  let callbackURL = "/settings/connected-accounts";
+  const query = await searchParams;
+  let callbackURL = internalCallbackPath(query.next) ?? "/settings/connected-accounts";
   if (workspaceId) {
     const callbackPath = hasInvitation ? "/api/contractor-invitation/redeem" : "/";
     callbackURL = createWorkspaceRouteURL(workspaceId, baseDomain, callbackPath).toString();
   }
-  const error = (await searchParams).error;
+  const error = query.error;
   const errorCode = Array.isArray(error) ? error[0] : error;
   const showInvitationEmailPrompt = Boolean(
     session && hasInvitation && (!session.user.emailVerified || errorCode === "invitation-email-mismatch"),

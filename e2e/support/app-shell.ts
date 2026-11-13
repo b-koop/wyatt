@@ -21,7 +21,11 @@ export class AppShell {
   }
 
   signInLink() {
-    return this.page.getByRole("link", { name: "Sign in" });
+    return this.page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Sign in" });
+  }
+
+  createWorkspaceLink() {
+    return this.page.getByRole("link", { name: "Create a workspace" });
   }
 
   trackingLink() {

@@ -49,6 +49,10 @@ Then("I see a link to sign in", async ({ appShell }) => {
   await expect(appShell.signInLink()).toHaveAttribute("href", "/login");
 });
 
+Then("I see a link to create a workspace", async ({ appShell }) => {
+  await expect(appShell.createWorkspaceLink()).toHaveAttribute("href", "/login?next=%2Fonboarding%2Forganization");
+});
+
 Then("I see a link to tracking", async ({ appShell }) => {
   await expect(appShell.trackingLink()).toHaveAttribute("href", "/tracking");
 });

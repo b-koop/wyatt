@@ -1,10 +1,11 @@
 @app_shell
 Feature: App shell
-  The root route is the dashboard entry. Tracking lists each domain area and uses the active organization's theme.
+  The root route introduces Wyatt to public visitors. Tracking lists each domain area and uses the active organization's theme.
 
-  Scenario: Dashboard is the main app entry
+  Scenario: Public home introduces Wyatt and offers the main entry paths
     Given I open the home page
-    Then I see the "Dashboard" heading
+    Then I see the "A clearer home for people operations." heading
+    And I see a link to create a workspace
     And I see a link to sign in
     And I see a link to tracking
 
