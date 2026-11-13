@@ -114,6 +114,10 @@ Then("I can try signing up with GitHub again", async ({ page }) => {
 Given("development OAuth is enabled for this Wyatt deployment", async () => {
   expect(process.env.WYATT_AUTH_DEV_PROVIDER).toBe("true");
 });
+
+Given("I am signed out using local development authentication", async ({ page }) => {
+  await page.context().clearCookies();
+});
 Given("a sign-in provider is not configured for this Wyatt deployment", async () => {
   expect(process.env.WYATT_AUTH_DEV_PROVIDER).toBe("true");
 });
@@ -144,6 +148,20 @@ When("I choose the local development test account", async ({ page }) => {
 
 Then("I am signed in as Wyatt's local development test account", async ({ page }) => {
   await expect(page.getByText("Signed in as local-test-account@wyatt.test")).toBeVisible();
+});
+
+Then("I see an option to use the small-business administrator test account", async ({ page }) => {
+  await expect(page.getByRole("button", { name: "Use small-business test account" })).toBeVisible();
+});
+
+When("I choose the small-business administrator test account", async ({ page }) => {
+  const signedIn = page.waitForURL((url) => url.pathname === "/settings/connected-accounts");
+  await page.getByRole("button", { name: "Use small-business test account" }).click();
+  await signedIn;
+});
+
+Then("I am signed in as the small-business administrator test account", async ({ page }) => {
+  await expect(page.getByText("Signed in as small-business-admin@wyatt.test")).toBeVisible();
 });
 Then("I see the available sign-in providers", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Create a Wyatt account" })).toBeVisible();

@@ -29,12 +29,14 @@ export function LoginOptions({ providers, callbackURL, initialError, showInvitat
     }
   }
 
-  async function signInWithLocalTestAccount(): Promise<void> {
+  async function signInWithLocalTestAccount(account: "local" | "small-business-admin"): Promise<void> {
     setError(undefined);
     try {
       const response = await fetch("/api/dev-oauth/test-account", {
         method: "POST",
         credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ account }),
       });
       if (!response.ok) throw new Error("Local test-account sign-in is unavailable");
       await startSocialSignIn("development-github", callbackURL, "/login");
@@ -67,7 +69,8 @@ export function LoginOptions({ providers, callbackURL, initialError, showInvitat
             ))}
             {hasDevelopmentProvider && (
               <li>
-                <Button onClick={signInWithLocalTestAccount}>Use local test account</Button>
+                <Button onClick={() => signInWithLocalTestAccount("local")}>Use local test account</Button>
+                <Button onClick={() => signInWithLocalTestAccount("small-business-admin")}>Use small-business test account</Button>
               </li>
             )}
           </ul>

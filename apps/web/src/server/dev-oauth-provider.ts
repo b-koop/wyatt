@@ -1,5 +1,10 @@
 import "server-only";
-import { LOCAL_DEVELOPMENT_TEST_ACCOUNT_EMAIL, LOCAL_DEVELOPMENT_TEST_ACCOUNT_PERSONA_ID } from "./dev-oauth-test-account";
+import {
+  LOCAL_DEVELOPMENT_TEST_ACCOUNT_EMAIL,
+  LOCAL_DEVELOPMENT_TEST_ACCOUNT_PERSONA_ID,
+  SMALL_BUSINESS_TEST_ACCOUNT_EMAIL,
+  SMALL_BUSINESS_TEST_ACCOUNT_PERSONA_ID,
+} from "./dev-oauth-test-account";
 
 import { createHash, randomUUID } from "node:crypto";
 
@@ -138,14 +143,18 @@ export function developmentOAuthUserInfo(request: Request): Response {
 
   accessTokens.delete(token!);
   const localTestAccount = grant.personaId === LOCAL_DEVELOPMENT_TEST_ACCOUNT_PERSONA_ID;
-  const matchesExistingEmail = localTestAccount || grant.emailMode === "matching" || grant.client.providerId === "development-github";
+  const smallBusinessTestAccount = grant.personaId === SMALL_BUSINESS_TEST_ACCOUNT_PERSONA_ID;
+  const isLocalTestAccount = localTestAccount || smallBusinessTestAccount;
+  const matchesExistingEmail = isLocalTestAccount || grant.emailMode === "matching" || grant.client.providerId === "development-github";
   const email = localTestAccount
     ? LOCAL_DEVELOPMENT_TEST_ACCOUNT_EMAIL
+    : smallBusinessTestAccount
+      ? SMALL_BUSINESS_TEST_ACCOUNT_EMAIL
     : `${matchesExistingEmail ? "existing" : "external"}-${grant.personaId}@${matchesExistingEmail ? "wyatt.test" : grant.client.emailDomain}`;
   return Response.json({
     id: `${grant.client.providerId}:${grant.personaId}`,
     email,
-    name: localTestAccount ? "Local Wyatt Test Account" : matchesExistingEmail ? "Existing Wyatt account" : "Linked provider identity",
+    name: localTestAccount ? "Local Wyatt Test Account" : smallBusinessTestAccount ? "Small Business Administrator" : matchesExistingEmail ? "Existing Wyatt account" : "Linked provider identity",
     email_verified: grant.emailMode !== "unverified",
   });
 }
