@@ -63,6 +63,29 @@ Feature: Contractor onboarding
       And Wyatt invalidates the previously sent invitation link
       And Wyatt preserves the pending invitation's original expiry
 
+    @draft @gap-identified
+    Scenario Outline: Opening an unavailable link has no effect on the invitation
+      Given a contractor invitation was pending when its link was issued
+      And <condition>
+      When the contractor opens that link
+      Then Wyatt says the link is unavailable and directs the contractor to contact the original inviter
+      And the response reveals no contractor, inviter, organization, or invitation details
+      And no onboarding starts and no account or access is created
+      And opening that link does not change the invitation or consume any newer link
+
+      Examples:
+        | condition                                                             |
+        | the link is current and the invitation expiry has just arrived        |
+        | the link is current and the invitation expiry has passed              |
+        | a resend replaced the link and the original expiry has not arrived    |
+
+    @draft @gap-identified
+    Scenario: The replacement link is usable before the original deadline
+      Given an authorized administrator resent a pending contractor invitation
+      And its replacement link is unused and the original expiry has not arrived
+      When the intended contractor opens the replacement link
+      Then Wyatt allows the contractor to proceed to the invitation acceptance step
+
     @id-onboarding-002 @mvp @draft @needs-human-validation @category-core @actor_contractor @process_workforce_record @operation_create @condition_country_specific @jurisdiction_us @coverage_unknown
     Scenario: Start U.S. contractor onboarding with configured service tasks
       Given U.S. contractor sign-up preapproval is in place
