@@ -49,20 +49,17 @@ Feature: Administrator scheduling, attendance, pay preparation
 
   @draft @gap-identified
   Scenario Outline: Deny a decision on the approver's own correction
-    Given an employee has requested a correction to their own submitted time record
-    And the employee otherwise has authority to decide this correction
-    And another authorized approver can review the request
-    When the employee attempts to <decision> their correction
-    Then the employee sees that their decision was denied because they requested the correction
-    And the employee can still see the correction is pending review
-    And the correction remains pending for the other authorized approver
-    And the submitted shift remains unchanged
-    And no approval or decline appears in the correction history
+    Given an employee has requested a correction to their own submitted time record and would otherwise be authorized to decide it
+    And another authorized approver can review the correction
+    When the employee tries to <action>
+    Then the employee sees that the decision was denied because they requested the correction
+    And the employee still sees it as pending and the other approver can still review it
+    And the submitted shift is unchanged and the correction history shows no approval or decline
 
     Examples:
-      | decision                   |
-      | approve                    |
-      | decline with a reason      |
+      | action                                 |
+      | approve their correction               |
+      | decline their correction with a reason |
 
   # This generic correction proposal is not a legal requirement. [U.S. DOL Fact Sheet 21](https://www.dol.gov/agencies/whd/fact-sheets/21-flsa-recordkeeping)
   @actor_approver @process_approval @process_timekeeping @operation_reject @platform_generic @coverage_suggested
