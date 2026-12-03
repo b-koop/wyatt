@@ -24,15 +24,15 @@ Feature: App shell
       | Sign in            |
       | Create a workspace |
 
-  Scenario Outline: Product links open the tracking catalog
+  Scenario Outline: Product links open their destination pages
     Given I open the home page
     When I follow the "<entry>" product link
-    Then I see the "Wyatt" heading
+    Then I see the "<heading>" heading
 
     Examples:
-      | entry                 |
-      | Tracking              |
-      | Explore product areas |
+      | entry                 | heading                                     |
+      | Tracking              | Wyatt                                       |
+      | Explore product areas | Make the way you work your advantage.       |
 
   Scenario: Customization link scrolls to workspace customization details
     Given I open the home page

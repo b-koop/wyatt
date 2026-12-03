@@ -258,8 +258,8 @@ WYATT_ORGANIZATION_BASE_DOMAIN=localtest.me \
 BETTER_AUTH_SECRET=wyatt-local-development-secret-for-auth-testing-32chars \
 WYATT_AUTH_DEV_PROVIDER=true \
 pnpm check
-pnpm test:e2e                                                  # currently blocked by missing BDD steps
-pnpm test:e2e:app                                               # top-level UI features
+pnpm test:e2e                                                  # browser UI and service scenarios
+pnpm test:e2e:app                                               # browser UI with test accounts
 pnpm exec bddgen test --tags @id-workforce-001                  # single accepted workforce scenario
 pnpm exec bddgen test --tags @id-onboarding-001                 # single accepted contractor-identity scenario
 pnpm exec bddgen test --tags @id-auth-009                        # single accepted provider-link scenario
@@ -273,6 +273,10 @@ CI= DATABASE_AUTH_URL=postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyat
 CI= DATABASE_AUTH_URL=postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyatt BETTER_AUTH_URL=http://localhost:3101 WYATT_ORGANIZATION_BASE_DOMAIN=localhost BETTER_AUTH_SECRET="$(openssl rand -base64 32)" WYATT_AUTH_DEV_PROVIDER=true PORT=3101 pnpm exec playwright test --project=ui --grep @id-auth-013 --retries=0
 # AUTH-014 tenant-host flow: use localtest.me as described below.
 ```
+
+**Post-login UI testing**
+
+See the [test account guide](docs/test-accounts.md) for the five roles, manual sign-in, and browser test setup.
 
 **AUTH-014 local browser setup:** `.localhost` does not share the Better Auth session cookie across generated subdomains in Chromium. Use `localtest.me` (resolves to loopback) for the tenant-host flow.
 
@@ -305,8 +309,8 @@ pnpm test:e2e:auth
 ```
 
 Local authentication requires `DATABASE_AUTH_URL`, `BETTER_AUTH_URL`, `WYATT_ORGANIZATION_BASE_DOMAIN`, and a `BETTER_AUTH_SECRET` of at least 32 characters. The configured base domain must match the auth URL host or one of its subdomains; auth cookies and trusted origins cover generated workspace subdomains. Contact-email verification additionally requires `WYATT_EMAIL_SMTP_URL` and `WYATT_EMAIL_FROM`; local Docker Compose runs Mailpit on SMTP port 1025 and its UI/API at `http://localhost:8025`, so messages stay local. Set `WYATT_AUTH_DEV_PROVIDER=true` only for local development and tests; the adapter rejects this provider in production. The development provider uses the real Better Auth OAuth callback and the dedicated `wyatt_auth` PostgreSQL role, but does not validate live GitHub or Discord credentials.
-Run the selected real-auth browser journeys with `pnpm test:e2e:auth` after starting the web server and setting the environment above. The lane selects AUTH-014 and AUTH-017, uses real Better Auth callbacks, sessions, and PostgreSQL, and does not install `/api/auth/*` mocks. Local development OAuth replaces the external identity provider; Mailpit replaces external email delivery.
-To run both selected scenarios from a second terminal:
+Run the selected real-auth browser journeys with `pnpm test:e2e:auth` after starting the web server and setting the environment above. The lane selects AUTH-014, AUTH-017, AUTH-025, and AUTH-026, uses real Better Auth callbacks, sessions, and PostgreSQL, and does not install `/api/auth/*` mocks. Local development OAuth replaces the external identity provider; Mailpit replaces external email delivery.
+To run the selected scenarios from a second terminal:
 
 ```bash
 BASE_URL=http://auth.localtest.me:3101 PORT=3101 CI= \
