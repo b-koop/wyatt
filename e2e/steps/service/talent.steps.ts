@@ -149,3 +149,29 @@ Then('the administrator can distinguish completed assignments, pending assignmen
   expect(result?.ok && [...result.value].sort(byStatus)).toEqual([...talentScenario.expectedLearningStatuses].sort(byStatus));
   expect(talentScenario.unauthorizedLearningReview).toEqual({ ok: false, error: { code: 'forbidden' } });
 });
+
+Given('a worker has supplied evidence of a job-related qualification', async ({ talentScenario }) => {
+  await talentScenario.setUpQualificationAdministrator();
+});
+
+When('an authorized administrator records the qualification, including its validity dates', async ({ talentScenario }) => {
+  await talentScenario.recordQualificationEvidence();
+});
+
+Then("the worker's qualification record shows its source; its current status is also shown", async ({ talentScenario }) => {
+  for (const [date, status] of [
+    ['2026-02-05', 'upcoming'],
+    ['2026-02-06', 'current'],
+    ['2026-03-06', 'current'],
+    ['2026-03-07', 'expired'],
+  ] as const) {
+    await expect(talentScenario.readQualificationEvidence(date)).resolves.toMatchObject({
+      ok: true,
+      value: { ...talentScenario.qualificationEvidence, status },
+    });
+  }
+  await expect(talentScenario.readQualificationEvidence('2026-02-06', false)).resolves.toEqual({
+    ok: false,
+    error: { code: 'forbidden' },
+  });
+});

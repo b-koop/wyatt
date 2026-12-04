@@ -1,3 +1,6 @@
+import { getQualificationEvidence, recordQualificationEvidence } from './application/qualification-evidence.ts';
+import { PostgresQualificationEvidenceRepository } from './infrastructure/postgres-qualification-evidence-repository.ts';
+import type { ExecutionContext } from '@wyatt/kernel';
 import { reviewLearningAssignmentStatus } from './application/review-learning-assignment-status.ts';
 import { assignDevelopmentLearning } from './application/assign-development-learning.ts';
 import { getOwnDevelopmentLearningAssignments } from './application/get-own-development-learning-assignments.ts';
@@ -21,6 +24,9 @@ export type {
   CompletePerformanceReviewInput,
   LearningAccessBarrierReport,
   LearningAssignment,
+  QualificationEvidence,
+  QualificationEvidenceStatus,
+  RecordQualificationEvidenceInput,
   LearningAssignmentStatus,
   ReviewLearningAssignmentStatusInput,
   LearningCompletion,
@@ -41,6 +47,10 @@ export type {
 export function createTalentModule() {
   return {
     operations: {
+      recordQualificationEvidence: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        recordQualificationEvidence(context, input, new PostgresQualificationEvidenceRepository(uow.transaction as DatabaseTransaction)),
+      getQualificationEvidence: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getQualificationEvidence(context, input, new PostgresQualificationEvidenceRepository(uow.transaction as DatabaseTransaction)),
       reviewLearningAssignmentStatus: async (
         context: Parameters<typeof reviewLearningAssignmentStatus>[0],
         input: unknown,

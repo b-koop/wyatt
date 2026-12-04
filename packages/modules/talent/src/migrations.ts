@@ -30,4 +30,8 @@ export const talentMigrations = [
     version: '0007-talent-learning-assignments',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0007-talent-learning-assignments.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0008-talent-qualification-evidence',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0008-talent-qualification-evidence.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;

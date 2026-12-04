@@ -3656,24 +3656,6 @@ Then('any required human review, opportunity to express a view, contest route ar
   throw new Error("Needs implementation");
 });
 
-Given('a worker has supplied evidence of a job-related qualification', async ({}) => {
-  // Step: Given a worker has supplied evidence of a job-related qualification
-  // From: e2e/features/performance-talent-learning/administrator.feature:22:5
-  throw new Error("Needs implementation");
-});
-
-When('an authorized administrator records the qualification, including its validity dates', async ({}) => {
-  // Step: When an authorized administrator records the qualification, including its validity dates
-  // From: e2e/features/performance-talent-learning/administrator.feature:23:5
-  throw new Error("Needs implementation");
-});
-
-Then('the worker\'s qualification record shows its source; its current status is also shown', async ({}) => {
-  // Step: Then the worker's qualification record shows its source; its current status is also shown
-  // From: e2e/features/performance-talent-learning/administrator.feature:24:5
-  throw new Error("Needs implementation");
-});
-
 Given('an organization has identified critical roles for continuity planning', async ({}) => {
   // Step: Given an organization has identified critical roles for continuity planning
   // From: e2e/features/performance-talent-learning/administrator.feature:29:5

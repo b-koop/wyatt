@@ -129,3 +129,19 @@ export interface PerformanceReview extends CompletePerformanceReviewInput {
   readonly workerComments: readonly PerformanceReviewWorkerComment[];
   readonly recordedAt: Date;
 }
+
+export interface RecordQualificationEvidenceInput {
+  readonly workerPrincipalId: PrincipalId;
+  readonly qualification: string;
+  readonly sourceReference: string;
+  readonly validFrom: string;
+  readonly validUntil: string;
+}
+
+export interface QualificationEvidence extends RecordQualificationEvidenceInput {
+  readonly id: string;
+}
+
+export interface QualificationEvidenceStatus extends QualificationEvidence {
+  readonly status: 'upcoming' | 'current' | 'expired';
+}

@@ -116,6 +116,37 @@ export class TalentScenario {
     }, input);
   }
 
+  private qualificationEvidenceId?: string;
+  readonly qualificationEvidence = {
+    workerPrincipalId: randomUUID() as ExecutionContext['principal']['id'],
+    qualification: 'Equipment inspection training',
+    sourceReference: 'training-provider:certificate-42',
+    validFrom: '2026-02-06',
+    validUntil: '2026-03-06',
+  };
+
+  async setUpQualificationAdministrator(): Promise<void> {
+    await this.setUpPrincipal(['talent.qualification.evidence.record', 'talent.qualification.evidence.read']);
+  }
+
+  async recordQualificationEvidence(): Promise<void> {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Given steps must establish the qualification administrator');
+    const result = await wyatt.modules.talent.recordQualificationEvidence(context, this.qualificationEvidence);
+    if (!result.ok) throw new Error(`Qualification evidence was not recorded: ${result.error.code}`);
+    this.qualificationEvidenceId = result.value.id;
+  }
+
+  async readQualificationEvidence(onDate: string, authorized = true) {
+    const { wyatt, context, qualificationEvidenceId } = this;
+    if (!wyatt || !context || !qualificationEvidenceId) throw new Error('When step must record qualification evidence');
+    return wyatt.modules.talent.getQualificationEvidence({
+      ...context,
+      now: new Date(`${onDate}T00:00:00.000Z`),
+      principal: authorized ? context.principal : { ...context.principal, permissions: [] },
+    }, { id: qualificationEvidenceId });
+  }
+
   async setUpWorker(permission = 'talent.learning.completion.record.own'): Promise<void> {
     await this.setUpPrincipal(permission);
   }
