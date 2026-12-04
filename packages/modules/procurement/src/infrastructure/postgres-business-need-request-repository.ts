@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext, OrganizationId, PrincipalId } from '@wyatt/kernel';
-import type { BusinessNeedRequest, PurchaseRequestApproval, SubmitBusinessNeedRequestInput } from '../contracts.js';
+import type { BusinessNeedRequest, PurchaseRequestApproval, ReturnedPurchaseRequest, ReturnPurchaseRequestInput, SubmitBusinessNeedRequestInput } from '../contracts.js';
 import type { BusinessNeedRequestRepository } from '../application/ports.js';
 
 export class PostgresBusinessNeedRequestRepository implements BusinessNeedRequestRepository {
@@ -63,5 +63,27 @@ export class PostgresBusinessNeedRequestRepository implements BusinessNeedReques
       approvedByPrincipalId: String(row.approved_by_principal_id) as PrincipalId,
       approvedAt: row.approved_at instanceof Date ? row.approved_at : new Date(String(row.approved_at)),
     };
+  }
+
+  async returnForClarification(context: ExecutionContext, input: ReturnPurchaseRequestInput): Promise<ReturnedPurchaseRequest | undefined> {
+    const result = await this.transaction.execute<Readonly<ReturnedPurchaseRequest>>(sql`
+      UPDATE procurement.business_need_requests
+      SET status = 'returned', clarification_reason = ${input.clarificationReason},
+        returned_by_principal_id = ${context.principal.id}, returned_at = ${context.now}
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${input.requestId}::uuid
+        AND status = 'pending_review' AND requester_principal_id <> ${context.principal.id}
+      RETURNING id AS "requestId", status, clarification_reason AS "clarificationReason"
+    `);
+    return result.rows[0];
+  }
+
+  async getOwnReturn(context: ExecutionContext, requestId: string): Promise<ReturnedPurchaseRequest | undefined> {
+    const result = await this.transaction.execute<Readonly<ReturnedPurchaseRequest>>(sql`
+      SELECT id AS "requestId", status, clarification_reason AS "clarificationReason"
+      FROM procurement.business_need_requests
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${requestId}::uuid
+        AND status = 'returned' AND requester_principal_id = ${context.principal.id}
+    `);
+    return result.rows[0];
   }
 }

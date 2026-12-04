@@ -18,4 +18,8 @@ export const procurementMigrations = [
     version: '0004-procurement-request-approval',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0004-procurement-request-approval.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0005-procurement-request-clarification',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0005-procurement-request-clarification.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;

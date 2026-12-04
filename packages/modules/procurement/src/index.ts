@@ -1,3 +1,5 @@
+import { getOwnReturnedPurchaseRequest, returnPurchaseRequest } from './application/purchase-request-clarification.ts';
+import type { ExecutionContext } from '@wyatt/kernel';
 import { approvePurchaseRequest } from './application/approve-purchase-request.ts';
 import { proposeSupplier } from './application/propose-supplier.ts';
 import { PostgresSupplierProposalRepository } from './infrastructure/postgres-supplier-proposal-repository.ts';
@@ -8,6 +10,8 @@ import { PostgresBusinessNeedRequestRepository } from './infrastructure/postgres
 export type {
   BusinessNeedRequest,
   PurchaseRequestApproval,
+  ReturnedPurchaseRequest,
+  ReturnPurchaseRequestInput,
   ProposedSupplier,
   ProposeSupplierInput,
   SubmitBusinessNeedRequestInput,
@@ -16,6 +20,10 @@ export type {
 export function createProcurementModule() {
   return {
     operations: {
+      returnPurchaseRequest: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        returnPurchaseRequest(context, input, new PostgresBusinessNeedRequestRepository(uow.transaction as DatabaseTransaction)),
+      getOwnReturnedPurchaseRequest: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getOwnReturnedPurchaseRequest(context, input, new PostgresBusinessNeedRequestRepository(uow.transaction as DatabaseTransaction)),
       approvePurchaseRequest: async (
         context: Parameters<typeof approvePurchaseRequest>[0],
         input: unknown,

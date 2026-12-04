@@ -3729,24 +3729,6 @@ Then('the request remains unapproved; the reason is available to the requester',
   throw new Error("Needs implementation");
 });
 
-Given('a request for a safety-critical item does not identify the required specification', async ({}) => {
-  // Step: Given a request for a safety-critical item does not identify the required specification
-  // From: e2e/features/procurement-and-supply-chain/approver.feature:24:5
-  throw new Error("Needs implementation");
-});
-
-When('the approver returns the request for clarification', async ({}) => {
-  // Step: When the approver returns the request for clarification
-  // From: e2e/features/procurement-and-supply-chain/approver.feature:25:5
-  throw new Error("Needs implementation");
-});
-
-Then('the request is not approved; the missing specification is visible to the requester', async ({}) => {
-  // Step: Then the request is not approved; the missing specification is visible to the requester
-  // From: e2e/features/procurement-and-supply-chain/approver.feature:26:5
-  throw new Error("Needs implementation");
-});
-
 Given('two suppliers have responded to a request for quotation for the same stated requirement', async ({}) => {
   // Step: Given two suppliers have responded to a request for quotation for the same stated requirement
   // From: e2e/features/procurement-and-supply-chain/buyer.feature:17:5

@@ -70,7 +70,7 @@ export class ProcurementScenario {
   repeatedPurchaseApproval?: Result<unknown>;
   readonly estimatedCost = { amountMinor: 9600, currency: 'USD' };
 
-  async submitCompletePurchaseRequest(quantity: number): Promise<void> {
+  async submitCostedPurchaseRequest(quantity: number): Promise<void> {
     await this.setUpRequester();
     const { wyatt, context } = this;
     if (!wyatt || !context) throw new Error('Given steps must establish the requester');
@@ -135,6 +135,40 @@ export class ProcurementScenario {
 
   get expectedPurchaseApproval() {
     return { approvedByPrincipalId: this.purchaseApprover?.principal.id, approvedAt: this.purchaseApprover?.now };
+  }
+
+  readonly missingSpecification = 'Provide the required impact-protection rating for the safety glasses.';
+  purchaseReturn?: Result<unknown>;
+  requesterClarification?: Result<unknown>;
+  otherRequesterClarification?: Result<unknown>;
+  approvalAfterReturn?: Result<unknown>;
+
+  async returnPurchaseRequestForClarification(): Promise<void> {
+    const { wyatt, context, purchaseRequestId } = this;
+    if (!wyatt || !context || !purchaseRequestId) throw new Error('Given steps must establish the purchase request');
+    const reviewer = {
+      ...context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user' as const,
+        permissions: ['procurement.request.return', 'procurement.request.approve'],
+      },
+    };
+    const input = { requestId: purchaseRequestId };
+    this.purchaseReturn = await wyatt.modules.procurement.returnPurchaseRequest(reviewer, {
+      ...input,
+      clarificationReason: this.missingSpecification,
+    });
+    const requester = {
+      ...context,
+      principal: { ...context.principal, permissions: ['procurement.request.read.own'] },
+    };
+    this.requesterClarification = await wyatt.modules.procurement.getOwnReturnedPurchaseRequest(requester, input);
+    this.otherRequesterClarification = await wyatt.modules.procurement.getOwnReturnedPurchaseRequest({
+      ...requester,
+      principal: { ...requester.principal, id: reviewer.principal.id },
+    }, input);
+    this.approvalAfterReturn = await wyatt.modules.procurement.approvePurchaseRequest(reviewer, input);
   }
 
   async submitRequest(): Promise<void> {

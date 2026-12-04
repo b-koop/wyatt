@@ -43,3 +43,12 @@ export interface ProposedSupplier extends ProposeSupplierInput {
   readonly status: 'proposed';
   readonly proposedAt: Date;
 }
+
+export interface ReturnPurchaseRequestInput {
+  readonly requestId: string;
+  readonly clarificationReason: string;
+}
+
+export interface ReturnedPurchaseRequest extends ReturnPurchaseRequestInput {
+  readonly status: 'returned';
+}

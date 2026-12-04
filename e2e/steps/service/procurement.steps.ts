@@ -74,7 +74,7 @@ Then('the supplier is available for qualification review, not represented as app
 });
 
 Given('a request for {int} safety glasses includes a business reason, delivery location, estimated cost', async ({ procurementScenario }, quantity: number) => {
-  await procurementScenario.submitCompletePurchaseRequest(quantity);
+  await procurementScenario.submitCostedPurchaseRequest(quantity);
 });
 
 Given("the approver is authorized under the organization's purchasing policy", async ({ procurementScenario }) => {
@@ -100,4 +100,22 @@ Then('the request is recorded as approved for order preparation', async ({ procu
     amountMinor: String(procurementScenario.estimatedCost.amountMinor),
     currency: procurementScenario.estimatedCost.currency,
   });
+});
+
+Given('a request for a safety-critical item does not identify the required specification', async ({ procurementScenario }) => {
+  await procurementScenario.submitCostedPurchaseRequest(12);
+});
+
+When('the approver returns the request for clarification', async ({ procurementScenario }) => {
+  await procurementScenario.returnPurchaseRequestForClarification();
+});
+
+Then('the request is not approved; the missing specification is visible to the requester', async ({ procurementScenario }) => {
+  expect(procurementScenario.purchaseReturn).toMatchObject({
+    ok: true,
+    value: { status: 'returned', clarificationReason: procurementScenario.missingSpecification },
+  });
+  expect(procurementScenario.requesterClarification).toEqual(procurementScenario.purchaseReturn);
+  expect(procurementScenario.otherRequesterClarification).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(procurementScenario.approvalAfterReturn).toEqual({ ok: false, error: { code: 'conflict' } });
 });

@@ -15,6 +15,8 @@ import { createProcurementModule } from '@wyatt/procurement';
 import type {
   BusinessNeedRequest,
   PurchaseRequestApproval,
+  ReturnedPurchaseRequest,
+  ReturnPurchaseRequestInput,
   ProposedSupplier,
   ProposeSupplierInput,
   SubmitBusinessNeedRequestInput,
@@ -196,6 +198,8 @@ export interface WyattApplication extends Wyatt {
       >;
     }>;
     readonly procurement: Readonly<{
+      returnPurchaseRequest: PublicOperation<ReturnedPurchaseRequest, ReturnPurchaseRequestInput>;
+      getOwnReturnedPurchaseRequest: PublicOperation<ReturnedPurchaseRequest, { readonly requestId: string }>;
       approvePurchaseRequest: PublicOperation<PurchaseRequestApproval, { readonly requestId: string }>;
       submitBusinessNeedRequest: PublicOperation<BusinessNeedRequest, SubmitBusinessNeedRequestInput>;
       proposeSupplier: PublicOperation<ProposedSupplier, ProposeSupplierInput>;
