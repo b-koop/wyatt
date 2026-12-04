@@ -11,10 +11,14 @@ import { createWyattApplication, type WyattApplication } from '@wyatt/service';
 import { handlers } from '../../apps/worker/src/handlers.js';
 import { runWorker } from '../../apps/worker/src/main.js';
 
-const defaultDestinationEmail = 'riley.morgan@example.test';
+interface InvitationEmail {
+  readonly id: string;
+  readonly body: string;
+}
 
 export class ContractorInvitationScenario {
-  private destinationEmail = defaultDestinationEmail;
+  private readonly mailboxId = randomUUID();
+  private destinationEmail?: string;
   private invitedWorkspaceHost?: string;
   private unrelatedOrganizationId?: ExecutionContext['organizationId'];
   private unrelatedWorkspaceHost?: string;
@@ -26,8 +30,8 @@ export class ContractorInvitationScenario {
   private configuredExpiryDays?: number;
   private invitationResult?: Result<ContractorInvitation>;
   private invitationAttempts: Result<ContractorInvitation>[] = [];
-  private previousInvitationEmail?: { readonly body: string };
-  private resentInvitationEmail?: { readonly body: string };
+  private previousInvitationEmail?: InvitationEmail;
+  private resentInvitationEmail?: InvitationEmail;
   private expiryBeforeResend?: string;
   private membershipWorkerController?: AbortController;
   private membershipWorker?: Promise<void>;
@@ -65,7 +69,10 @@ export class ContractorInvitationScenario {
       principal: { ...creator, permissions: [] },
       now: new Date('2026-01-01T00:00:00.000Z'),
     };
-    await this.removeInvitationMessages();
+  }
+
+  isolateServiceRecipient(email: string): string {
+    return email.replace('@', `+${this.mailboxId}@`);
   }
 
   async createUnrelatedOrganization(): Promise<void> {
@@ -180,7 +187,7 @@ export class ContractorInvitationScenario {
     });
     this.invitationAttempts.push(this.invitationResult);
     if (!this.invitationResult.ok) return;
-    this.resentInvitationEmail = await this.runInvitationWorker(this.invitationResult.value.id);
+    this.resentInvitationEmail = await this.runInvitationWorker(this.invitationResult.value.id, this.previousInvitationEmail?.id);
   }
 
   get invitationLinkBodies(): readonly string[] {
@@ -281,6 +288,7 @@ export class ContractorInvitationScenario {
   async countInvitationEmails(): Promise<number> {
     const mailboxURL = process.env.MAILPIT_API_URL;
     if (!mailboxURL) throw new Error('MAILPIT_API_URL is required for contractor invitation scenarios');
+    if (!this.destinationEmail) throw new Error('Given steps must establish the invitation recipient');
     const searchURL = new URL('/api/v1/search', mailboxURL);
     searchURL.searchParams.set('query', `to:${this.destinationEmail}`);
     const response = await fetch(searchURL);
@@ -331,8 +339,9 @@ export class ContractorInvitationScenario {
     this.membershipWorker = undefined;
   }
 
-  private async runInvitationWorker(invitationId: string): Promise<{ readonly body: string } | undefined> {
+  private async runInvitationWorker(invitationId: string, previousMessageId?: string): Promise<InvitationEmail | undefined> {
     if (!this.database || !this.context) return undefined;
+    if (!this.destinationEmail) throw new Error('Given steps must establish the invitation recipient');
     const workerUrl = process.env.WORKER_DATABASE_URL;
     const appUrl = process.env.DATABASE_APP_URL;
     const mailboxURL = process.env.MAILPIT_API_URL;
@@ -343,24 +352,20 @@ export class ContractorInvitationScenario {
     const worker = runWorker(workerUrl, appUrl, handlers, controller.signal);
     let delivered = false;
     try {
-    const searchURL = new URL('/api/v1/search', mailboxURL);
-    searchURL.searchParams.set('query', `to:${this.destinationEmail}`);
-    const initialResponse = await fetch(searchURL);
-    if (!initialResponse.ok) throw new Error(`Mailpit could not search for contractor invitation email (${initialResponse.status})`);
-    const initialSearch = await initialResponse.json() as { messages?: readonly { ID?: string }[] };
-    const previousMessageIds = new Set(initialSearch.messages?.flatMap((message) => message.ID ? [message.ID] : []));
-    const deadline = Date.now() + 2_000;
-    while (Date.now() < deadline) {
-      const response = await fetch(searchURL);
-      if (!response.ok) throw new Error(`Mailpit could not search for contractor invitation email (${response.status})`);
-      const search = await response.json() as { messages?: readonly { ID?: string }[] };
-      const messageId = search.messages?.find((message) => message.ID && !previousMessageIds.has(message.ID))?.ID;
+      const searchURL = new URL('/api/v1/search', mailboxURL);
+      searchURL.searchParams.set('query', `to:${this.destinationEmail}`);
+      const deadline = Date.now() + 8_000;
+      while (Date.now() < deadline) {
+        const response = await fetch(searchURL);
+        if (!response.ok) throw new Error(`Mailpit could not search for contractor invitation email (${response.status})`);
+        const search = await response.json() as { messages?: readonly { ID?: string }[] };
+        const messageId = search.messages?.find((message) => message.ID && message.ID !== previousMessageId)?.ID;
         if (messageId) {
           const messageResponse = await fetch(new URL(`/api/v1/message/${encodeURIComponent(messageId)}`, mailboxURL));
           if (!messageResponse.ok) throw new Error(`Mailpit could not read contractor invitation email (${messageResponse.status})`);
           const message = await messageResponse.json() as { HTML?: string; Text?: string };
           delivered = true;
-          return { body: `${message.Text ?? ''}\n${message.HTML ?? ''}` };
+          return { id: messageId, body: `${message.Text ?? ''}\n${message.HTML ?? ''}` };
         }
         await new Promise<void>((resolve) => setTimeout(resolve, 100));
       }
@@ -388,7 +393,7 @@ export class ContractorInvitationScenario {
 
   private async removeInvitationMessages(): Promise<void> {
     const mailboxURL = process.env.MAILPIT_API_URL;
-    if (!mailboxURL) return;
+    if (!mailboxURL || !this.destinationEmail) return;
     const searchURL = new URL('/api/v1/search', mailboxURL);
     searchURL.searchParams.set('query', `to:${this.destinationEmail}`);
     const response = await fetch(searchURL, { method: 'DELETE' });

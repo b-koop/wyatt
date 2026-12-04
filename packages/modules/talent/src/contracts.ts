@@ -29,6 +29,16 @@ export interface LearningAssignment extends AssignDevelopmentLearningInput {
   readonly assignedAt: Date;
 }
 
+export interface ReviewLearningAssignmentStatusInput {
+  readonly learningReference: string;
+}
+
+export interface LearningAssignmentStatus {
+  readonly assignmentId: string;
+  readonly workerPrincipalId: PrincipalId;
+  readonly status: 'completed' | 'pending' | 'blocked';
+}
+
 export interface RecordOwnPerformanceObjectiveInput {
   readonly objective: string;
   readonly successMeasure: string;

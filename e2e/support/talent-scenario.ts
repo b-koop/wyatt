@@ -4,7 +4,7 @@ import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { talentMigrations } from '@wyatt/talent/migrations';
-import type { LearningCompletion, PerformanceObjective } from '@wyatt/talent';
+import type { LearningAssignmentStatus, LearningCompletion, PerformanceObjective } from '@wyatt/talent';
 import { createWyattApplication, type WyattApplication } from '@wyatt/service';
 
 export class TalentScenario {
@@ -57,6 +57,64 @@ export class TalentScenario {
     purpose: 'Practice clear, constructive feedback for regular team discussions.',
     dueDate: '2026-03-15',
   };
+
+  private readonly requiredLearningReference = 'required-safety-orientation';
+  expectedLearningStatuses: readonly LearningAssignmentStatus[] = [];
+  reviewedLearningStatuses?: Result<readonly LearningAssignmentStatus[]>;
+  unauthorizedLearningReview?: Result<readonly LearningAssignmentStatus[]>;
+
+  async setUpRequiredLearningGroup(): Promise<void> {
+    await this.setUpPrincipal(['talent.learning.assignment.create', 'talent.learning.assignment.review']);
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Given steps must establish the learning administrator');
+
+    const assignments = [];
+    for (const status of ['completed', 'pending', 'blocked'] as const) {
+      const workerPrincipalId = randomUUID() as ExecutionContext['principal']['id'];
+      const assignment = await wyatt.modules.talent.assignDevelopmentLearning(context, {
+        ...this.developmentLearningAssignment,
+        learningReference: this.requiredLearningReference,
+        workerPrincipalId,
+      });
+      if (!assignment.ok) throw new Error('Given steps must assign the required learning to each worker');
+      const worker = {
+        ...context,
+        principal: {
+          id: workerPrincipalId,
+          kind: 'user' as const,
+          permissions: ['talent.learning.completion.record.own', 'talent.learning.access_barrier.report.own'],
+        },
+        now: new Date('2026-02-07T00:00:00.000Z'),
+      };
+      if (status === 'blocked' || status === 'completed') {
+        const barrier = await wyatt.modules.talent.reportOwnLearningAccessBarrier(worker, {
+          ...this.learningAccessBarrier,
+          assignmentReference: assignment.value.id,
+        });
+        if (!barrier.ok) throw new Error('Given steps must record the access barrier');
+      }
+      if (status === 'completed' || status === 'pending') {
+        const completion = await wyatt.modules.talent.recordOwnLearningCompletion(worker, {
+          learningReference: this.requiredLearningReference,
+          completionDate: status === 'completed' ? '2026-02-07' : '2026-02-05',
+        });
+        if (!completion.ok) throw new Error('Given steps must record the learning completion');
+      }
+      assignments.push({ assignmentId: assignment.value.id, workerPrincipalId, status });
+    }
+    this.expectedLearningStatuses = assignments;
+  }
+
+  async reviewRequiredLearningGroup(): Promise<void> {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Given steps must establish the learning administrator');
+    const input = { learningReference: this.requiredLearningReference };
+    this.reviewedLearningStatuses = await wyatt.modules.talent.reviewLearningAssignmentStatus(context, input);
+    this.unauthorizedLearningReview = await wyatt.modules.talent.reviewLearningAssignmentStatus({
+      ...context,
+      principal: { ...context.principal, permissions: ['talent.learning.assignment.read.own'] },
+    }, input);
+  }
 
   async setUpWorker(permission = 'talent.learning.completion.record.own'): Promise<void> {
     await this.setUpPrincipal(permission);

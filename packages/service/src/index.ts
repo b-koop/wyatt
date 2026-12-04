@@ -49,6 +49,8 @@ import type {
 import { createTalentModule } from '@wyatt/talent';
 import type {
   LearningAccessBarrierReport,
+  LearningAssignmentStatus,
+  ReviewLearningAssignmentStatusInput,
   LearningCompletion,
   PerformanceObjective,
   PerformanceRecordCorrection,
@@ -230,6 +232,7 @@ export interface WyattApplication extends Wyatt {
       >;
     }>;
     readonly talent: Readonly<{
+      reviewLearningAssignmentStatus: PublicOperation<readonly LearningAssignmentStatus[], ReviewLearningAssignmentStatusInput>;
       recordOwnLearningCompletion: PublicOperation<LearningCompletion, RecordOwnLearningCompletionInput>;
       recordOwnPerformanceObjective: PublicOperation<PerformanceObjective, RecordOwnPerformanceObjectiveInput>;
       recordOwnPerformanceReviewResponse: PublicOperation<

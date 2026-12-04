@@ -248,16 +248,18 @@ When("every member of the one-of group rejects with their reasons", async ({ wor
 
 Then("the employee sees the correction declined with every rejection reason", async ({ workforceScenario }) => {
   expect(workforceScenario.correctionApprovalDecisionResult).toMatchObject({ ok: true });
-  expect(await workforceScenario.employeeCorrectionApprovalStatus()).toMatchObject({
+  const status = await workforceScenario.employeeCorrectionApprovalStatus();
+  expect(status).toMatchObject({
     ok: true,
     value: {
       status: "declined",
-      reasons: [
+      reasons: expect.arrayContaining([
         "The submitted record does not establish the occupation.",
         "The manager's record supports the existing occupation.",
-      ],
+      ]),
     },
   });
+  expect(status?.ok && status.value.reasons).toHaveLength(2);
 });
 Given("an approved contractor engagement identifies the responsible organization along with work details", async ({ workforceScenario }) => {
   await workforceScenario.confirmContractorEngagementDetails();

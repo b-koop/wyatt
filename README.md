@@ -305,8 +305,9 @@ pnpm test:e2e:auth
 ```
 
 Local authentication requires `DATABASE_AUTH_URL`, `BETTER_AUTH_URL`, `WYATT_ORGANIZATION_BASE_DOMAIN`, and a `BETTER_AUTH_SECRET` of at least 32 characters. The configured base domain must match the auth URL host or one of its subdomains; auth cookies and trusted origins cover generated workspace subdomains. Contact-email verification additionally requires `WYATT_EMAIL_SMTP_URL` and `WYATT_EMAIL_FROM`; local Docker Compose runs Mailpit on SMTP port 1025 and its UI/API at `http://localhost:8025`, so messages stay local. Set `WYATT_AUTH_DEV_PROVIDER=true` only for local development and tests; the adapter rejects this provider in production. The development provider uses the real Better Auth OAuth callback and the dedicated `wyatt_auth` PostgreSQL role, but does not validate live GitHub or Discord credentials.
-Run the selected real-auth browser journeys with `pnpm test:e2e:auth` after starting the web server and setting the environment above. The lane selects AUTH-014 and AUTH-017, uses real Better Auth callbacks, sessions, and PostgreSQL, and does not install `/api/auth/*` mocks. Local development OAuth replaces the external identity provider; Mailpit replaces external email delivery.
-To run both selected scenarios from a second terminal:
+Run the selected real-auth browser journeys with `pnpm test:e2e:auth` after starting the web server and setting the environment above. AUTH-012, AUTH-013, AUTH-014, and AUTH-017 create fresh development OAuth personas. AUTH-022 signs in with the reusable local test account. All five exercise real Better Auth callbacks, sessions, and PostgreSQL. AUTH-017 also uses Mailpit for contact-email verification.
+
+Run the selected scenarios from a second terminal.
 
 ```bash
 BASE_URL=http://auth.localtest.me:3101 PORT=3101 CI= \

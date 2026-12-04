@@ -4,7 +4,7 @@ This is the canonical repository root for planning and tracing accepted Gherkin 
 
 ## Scope
 
-In scope: AUTH-014 and AUTH-017 in `e2e/features/login.feature`, selected by `@auth-integration` and run in Playwright project `auth-integration` against the real Wyatt web/auth/database path with local development OAuth and Mailpit.
+In scope: AUTH-012, AUTH-013, AUTH-014, AUTH-017, and AUTH-022 in `e2e/features/login.feature`, selected by `@auth-integration` and run in Playwright project `auth-integration` against the real Wyatt web/auth/database path with local development OAuth and Mailpit.
 
 Non-goals: changing product authentication behavior; validating live GitHub/Discord or external email providers; treating `/api/auth/*`-mocked UI tests as auth integration evidence; broad completion of every deferred auth scenario.
 
@@ -16,6 +16,8 @@ Non-goals: changing product authentication behavior; validating live GitHub/Disc
 - `execution-ledger.yaml`: scenario status, attempts, blockers, and transition history.
 - `traceability.yaml`: bidirectional links from decisions/ADRs through scenarios and tests to implementation.
 - `feature-review.md`: obligations, evidence, findings, owner, and re-entry condition.
+
+- `runs/`: runtime evidence and reproduction commands.
 
 ## Resume rules
 

@@ -1,3 +1,4 @@
+import { reviewLearningAssignmentStatus } from './application/review-learning-assignment-status.ts';
 import { assignDevelopmentLearning } from './application/assign-development-learning.ts';
 import { getOwnDevelopmentLearningAssignments } from './application/get-own-development-learning-assignments.ts';
 import { PostgresLearningAssignmentRepository } from './infrastructure/postgres-learning-assignment-repository.ts';
@@ -20,6 +21,8 @@ export type {
   CompletePerformanceReviewInput,
   LearningAccessBarrierReport,
   LearningAssignment,
+  LearningAssignmentStatus,
+  ReviewLearningAssignmentStatusInput,
   LearningCompletion,
   PerformanceObjective,
   PerformanceRecordCorrection,
@@ -38,6 +41,15 @@ export type {
 export function createTalentModule() {
   return {
     operations: {
+      reviewLearningAssignmentStatus: async (
+        context: Parameters<typeof reviewLearningAssignmentStatus>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => reviewLearningAssignmentStatus(
+        context,
+        input,
+        new PostgresLearningAssignmentRepository(uow.transaction as DatabaseTransaction),
+      ),
       recordOwnLearningCompletion: async (
         context: Parameters<typeof recordOwnLearningCompletion>[0],
         input: unknown,

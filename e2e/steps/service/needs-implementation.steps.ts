@@ -3656,24 +3656,6 @@ Then('any required human review, opportunity to express a view, contest route ar
   throw new Error("Needs implementation");
 });
 
-Given('required learning has been assigned to a worker group', async ({}) => {
-  // Step: Given required learning has been assigned to a worker group
-  // From: e2e/features/performance-talent-learning/administrator.feature:15:5
-  throw new Error("Needs implementation");
-});
-
-When('an administrator reviews assignment status', async ({}) => {
-  // Step: When an administrator reviews assignment status
-  // From: e2e/features/performance-talent-learning/administrator.feature:16:5
-  throw new Error("Needs implementation");
-});
-
-Then('the administrator can distinguish completed assignments, pending assignments, plus assignments with blocked access', async ({}) => {
-  // Step: Then the administrator can distinguish completed assignments, pending assignments, plus assignments with blocked access
-  // From: e2e/features/performance-talent-learning/administrator.feature:17:5
-  throw new Error("Needs implementation");
-});
-
 Given('a worker has supplied evidence of a job-related qualification', async ({}) => {
   // Step: Given a worker has supplied evidence of a job-related qualification
   // From: e2e/features/performance-talent-learning/administrator.feature:22:5

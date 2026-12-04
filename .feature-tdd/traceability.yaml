@@ -1,7 +1,25 @@
 schema_version: 1
 requirements:
+  - id: AUTH-012
+    source: e2e/features/login.feature
+    feature: e2e/features/login.feature
+    scenario: Create a Wyatt account with a social provider
+    tag: '@auth-integration @id-auth-012'
+    responsibility: Real local OAuth and browser-visible account setup
+    test: pnpm exec playwright test --project=auth-integration --grep @id-auth-012 --retries=0
+    implementation: [e2e/support/auth-scenario.ts, e2e/steps/ui/auth-account-linking.steps.ts]
+    external_substitutes: Local development OAuth
+  - id: AUTH-013
+    source: e2e/features/login.feature
+    feature: e2e/features/login.feature
+    scenario: Choose whether to create or join an organization
+    tag: '@auth-integration @id-auth-013'
+    responsibility: Real local OAuth and browser-visible account setup
+    test: pnpm exec playwright test --project=auth-integration --grep @id-auth-013 --retries=0
+    implementation: [e2e/support/auth-scenario.ts, e2e/steps/ui/auth-organization-onboarding.steps.ts]
+    external_substitutes: Local development OAuth
   - id: AUTH-014
-    source: docs/adr/0010-authentication-oauth.md:59-78; requester-selected contract in .tmp/planning/contract-diff.md
+    source: e2e/features/login.feature:110-122; docs/adr/0012-rls-scoped-organization-bootstrap.md
     feature: e2e/features/login.feature
     scenario: Become the first administrator of a new organization
     tag: '@auth-integration @id-auth-014'
@@ -25,6 +43,18 @@ requirements:
       - e2e/steps/ui/auth-organization-onboarding.steps.ts
       - packages/platform/auth-adapter-better-auth/src/index.ts
     external_substitutes: local development OAuth identity and Mailpit email capture; no external email provider
+  - id: AUTH-022
+    source: e2e/features/login.feature:216-223
+    feature: e2e/features/login.feature
+    scenario: Sign in with Wyatt's local test account during development
+    tag: '@auth-integration @id-auth-022'
+    responsibility: Real login and verified session for the reusable development account
+    test: pnpm exec playwright test --project=auth-integration --grep @id-auth-022 --retries=0
+    implementation:
+      - apps/web/src/app/api/dev-oauth/test-account/route.ts
+      - apps/web/src/server/dev-oauth-test-account.ts
+      - e2e/steps/ui/auth-account-linking.steps.ts
+    external_substitutes: local development OAuth identity
 selector_contract:
   project: playwright.config.ts:auth-integration
   command: package.json:scripts.test:e2e:auth
@@ -32,11 +62,14 @@ selector_contract:
   default_mock_presentation_coverage: playwright.config.ts:ui; e2e/steps/ui/auth-account-linking.steps.ts:mockAuthenticationEndpoints
 reverse_links:
   docs/adr/0010-authentication-oauth.md: [AUTH-014, AUTH-017]
-  e2e/features/login.feature: [AUTH-014, AUTH-017]
-  playwright.config.ts: [AUTH-014, AUTH-017]
-  package.json: [AUTH-014, AUTH-017]
-  e2e/support/auth-scenario.ts: [AUTH-014, AUTH-017]
-  e2e/steps/ui/auth-organization-onboarding.steps.ts: [AUTH-014, AUTH-017]
-  packages/platform/auth-adapter-better-auth/src/index.ts: [AUTH-014, AUTH-017]
+  docs/adr/0012-rls-scoped-organization-bootstrap.md: [AUTH-014]
+  e2e/features/login.feature: [AUTH-012, AUTH-013, AUTH-014, AUTH-017, AUTH-022]
+  playwright.config.ts: [AUTH-012, AUTH-013, AUTH-014, AUTH-017, AUTH-022]
+  package.json: [AUTH-012, AUTH-013, AUTH-014, AUTH-017, AUTH-022]
+  e2e/support/auth-scenario.ts: [AUTH-012, AUTH-013, AUTH-014, AUTH-017, AUTH-022]
+  e2e/steps/ui/auth-organization-onboarding.steps.ts: [AUTH-012, AUTH-013, AUTH-014, AUTH-017, AUTH-022]
+  packages/platform/auth-adapter-better-auth/src/index.ts: [AUTH-012, AUTH-013, AUTH-014, AUTH-017, AUTH-022]
   apps/web/src/server/dev-oauth-provider.ts: [AUTH-014]
-  e2e/steps/ui/auth-account-linking.steps.ts: [presentation-only; not proof of AUTH-014 or AUTH-017]
+  e2e/steps/ui/auth-account-linking.steps.ts: [AUTH-012, AUTH-022]
+  apps/web/src/app/api/dev-oauth/test-account/route.ts: [AUTH-022]
+  apps/web/src/server/dev-oauth-test-account.ts: [AUTH-022]

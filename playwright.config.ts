@@ -63,6 +63,8 @@ export default defineConfig({
         missingSteps: checkpointFeature ? "fail-on-gen" : "skip-scenario",
         tags: "not @superseded",
       }),
+      // Service fixtures share the database work queue and run their own worker.
+      workers: 1,
       use: {},
     },
   ],

@@ -134,3 +134,18 @@ Then('the worker can see the learning purpose; the completion expectation is cle
     }],
   });
 });
+
+Given('required learning has been assigned to a worker group', async ({ talentScenario }) => {
+  await talentScenario.setUpRequiredLearningGroup();
+});
+
+When('an administrator reviews assignment status', async ({ talentScenario }) => {
+  await talentScenario.reviewRequiredLearningGroup();
+});
+
+Then('the administrator can distinguish completed assignments, pending assignments, plus assignments with blocked access', async ({ talentScenario }) => {
+  const byStatus = (left: { status: string }, right: { status: string }) => left.status.localeCompare(right.status);
+  const result = talentScenario.reviewedLearningStatuses;
+  expect(result?.ok && [...result.value].sort(byStatus)).toEqual([...talentScenario.expectedLearningStatuses].sort(byStatus));
+  expect(talentScenario.unauthorizedLearningReview).toEqual({ ok: false, error: { code: 'forbidden' } });
+});
