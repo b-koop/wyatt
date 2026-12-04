@@ -1,3 +1,4 @@
+import { configurePurchaseApprovalLimit, getOwnRejectedPurchaseRequest, rejectPurchaseOutsideAuthority } from './application/purchase-approval-authority.ts';
 import { getOwnReturnedPurchaseRequest, returnPurchaseRequest } from './application/purchase-request-clarification.ts';
 import type { ExecutionContext } from '@wyatt/kernel';
 import { approvePurchaseRequest } from './application/approve-purchase-request.ts';
@@ -10,6 +11,8 @@ import { PostgresBusinessNeedRequestRepository } from './infrastructure/postgres
 export type {
   BusinessNeedRequest,
   PurchaseRequestApproval,
+  ConfigurePurchaseApprovalLimitInput,
+  RejectedPurchaseRequest,
   ReturnedPurchaseRequest,
   ReturnPurchaseRequestInput,
   ProposedSupplier,
@@ -20,6 +23,12 @@ export type {
 export function createProcurementModule() {
   return {
     operations: {
+      configurePurchaseApprovalLimit: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        configurePurchaseApprovalLimit(context, input, new PostgresBusinessNeedRequestRepository(uow.transaction as DatabaseTransaction)),
+      rejectPurchaseOutsideAuthority: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        rejectPurchaseOutsideAuthority(context, input, new PostgresBusinessNeedRequestRepository(uow.transaction as DatabaseTransaction)),
+      getOwnRejectedPurchaseRequest: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getOwnRejectedPurchaseRequest(context, input, new PostgresBusinessNeedRequestRepository(uow.transaction as DatabaseTransaction)),
       returnPurchaseRequest: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         returnPurchaseRequest(context, input, new PostgresBusinessNeedRequestRepository(uow.transaction as DatabaseTransaction)),
       getOwnReturnedPurchaseRequest: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

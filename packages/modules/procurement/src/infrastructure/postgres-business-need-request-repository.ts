@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext, OrganizationId, PrincipalId } from '@wyatt/kernel';
-import type { BusinessNeedRequest, PurchaseRequestApproval, ReturnedPurchaseRequest, ReturnPurchaseRequestInput, SubmitBusinessNeedRequestInput } from '../contracts.js';
+import type { BusinessNeedRequest, ConfigurePurchaseApprovalLimitInput, PurchaseRequestApproval, RejectedPurchaseRequest, ReturnedPurchaseRequest, ReturnPurchaseRequestInput, SubmitBusinessNeedRequestInput } from '../contracts.js';
 import type { BusinessNeedRequestRepository } from '../application/ports.js';
 
 export class PostgresBusinessNeedRequestRepository implements BusinessNeedRequestRepository {
@@ -53,6 +53,20 @@ export class PostgresBusinessNeedRequestRepository implements BusinessNeedReques
       WHERE organization_id = ${context.organizationId}::uuid AND id = ${requestId}::uuid
         AND status = 'pending_review' AND commitment_status = 'none'
         AND requester_principal_id <> ${context.principal.id} AND estimated_cost_minor IS NOT NULL
+        AND (
+          NOT EXISTS (
+            SELECT 1 FROM procurement.purchase_approval_limits AS delegation
+            WHERE delegation.organization_id = business_need_requests.organization_id
+              AND delegation.approver_principal_id = ${context.principal.id}
+          )
+          OR EXISTS (
+            SELECT 1 FROM procurement.purchase_approval_limits AS delegation
+            WHERE delegation.organization_id = business_need_requests.organization_id
+              AND delegation.approver_principal_id = ${context.principal.id}
+              AND delegation.currency = business_need_requests.estimated_cost_currency
+              AND delegation.maximum_amount_minor >= business_need_requests.estimated_cost_minor
+          )
+        )
       RETURNING id, status, approved_by_principal_id, approved_at
     `);
     const row = result.rows[0];
@@ -83,6 +97,47 @@ export class PostgresBusinessNeedRequestRepository implements BusinessNeedReques
       FROM procurement.business_need_requests
       WHERE organization_id = ${context.organizationId}::uuid AND id = ${requestId}::uuid
         AND status = 'returned' AND requester_principal_id = ${context.principal.id}
+    `);
+    return result.rows[0];
+  }
+
+  async configureLimit(context: ExecutionContext, input: ConfigurePurchaseApprovalLimitInput): Promise<void> {
+    await this.transaction.execute(sql`
+      INSERT INTO procurement.purchase_approval_limits
+        (organization_id, approver_principal_id, currency, maximum_amount_minor, configured_by_principal_id, configured_at)
+      VALUES (${context.organizationId}::uuid, ${input.approverPrincipalId}, ${input.currency},
+        ${input.maximumAmountMinor}::bigint, ${context.principal.id}, ${context.now})
+      ON CONFLICT (organization_id, approver_principal_id, currency) DO UPDATE
+      SET maximum_amount_minor = excluded.maximum_amount_minor,
+        configured_by_principal_id = excluded.configured_by_principal_id, configured_at = excluded.configured_at
+    `);
+  }
+
+  async rejectOutsideAuthority(context: ExecutionContext, requestId: string): Promise<RejectedPurchaseRequest | undefined> {
+    const result = await this.transaction.execute<Readonly<RejectedPurchaseRequest>>(sql`
+      UPDATE procurement.business_need_requests AS request
+      SET status = 'rejected', rejection_reason = 'exceeds_delegated_authority',
+        rejected_by_principal_id = ${context.principal.id}, rejected_at = ${context.now}
+      WHERE request.organization_id = ${context.organizationId}::uuid AND request.id = ${requestId}::uuid
+        AND request.status = 'pending_review' AND request.requester_principal_id <> ${context.principal.id}
+        AND EXISTS (
+          SELECT 1 FROM procurement.purchase_approval_limits AS delegation
+          WHERE delegation.organization_id = request.organization_id
+            AND delegation.approver_principal_id = ${context.principal.id}
+            AND delegation.currency = request.estimated_cost_currency
+            AND delegation.maximum_amount_minor < request.estimated_cost_minor
+        )
+      RETURNING request.id AS "requestId", request.status, request.rejection_reason AS reason
+    `);
+    return result.rows[0];
+  }
+
+  async getOwnRejection(context: ExecutionContext, requestId: string): Promise<RejectedPurchaseRequest | undefined> {
+    const result = await this.transaction.execute<Readonly<RejectedPurchaseRequest>>(sql`
+      SELECT id AS "requestId", status, rejection_reason AS reason
+      FROM procurement.business_need_requests
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${requestId}::uuid
+        AND status = 'rejected' AND requester_principal_id = ${context.principal.id}
     `);
     return result.rows[0];
   }

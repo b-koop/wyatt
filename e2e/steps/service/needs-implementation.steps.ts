@@ -3711,24 +3711,6 @@ Then('the record distinguishes the missed deadline from any documented context o
 });
 
 
-Given('a purchase request exceeds the approver\'s delegated authority', async ({}) => {
-  // Step: Given a purchase request exceeds the approver's delegated authority
-  // From: e2e/features/procurement-and-supply-chain/approver.feature:18:5
-  throw new Error("Needs implementation");
-});
-
-When('the approver rejects the request', async ({}) => {
-  // Step: When the approver rejects the request
-  // From: e2e/features/procurement-and-supply-chain/approver.feature:19:5
-  throw new Error("Needs implementation");
-});
-
-Then('the request remains unapproved; the reason is available to the requester', async ({}) => {
-  // Step: Then the request remains unapproved; the reason is available to the requester
-  // From: e2e/features/procurement-and-supply-chain/approver.feature:20:5
-  throw new Error("Needs implementation");
-});
-
 Given('two suppliers have responded to a request for quotation for the same stated requirement', async ({}) => {
   // Step: Given two suppliers have responded to a request for quotation for the same stated requirement
   // From: e2e/features/procurement-and-supply-chain/buyer.feature:17:5

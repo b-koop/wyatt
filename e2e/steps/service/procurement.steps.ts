@@ -119,3 +119,23 @@ Then('the request is not approved; the missing specification is visible to the r
   expect(procurementScenario.otherRequesterClarification).toEqual({ ok: false, error: { code: 'not_found' } });
   expect(procurementScenario.approvalAfterReturn).toEqual({ ok: false, error: { code: 'conflict' } });
 });
+
+Given("a purchase request exceeds the approver's delegated authority", async ({ procurementScenario }) => {
+  await procurementScenario.setUpPurchaseOutsideAuthority();
+});
+
+When('the approver rejects the request', async ({ procurementScenario }) => {
+  await procurementScenario.rejectPurchaseOutsideAuthority();
+});
+
+Then('the request remains unapproved; the reason is available to the requester', async ({ procurementScenario }) => {
+  expect(procurementScenario.refusedAtLimitRejection).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(procurementScenario.atLimitApproval).toMatchObject({ ok: true, value: { status: 'approved' } });
+  expect(procurementScenario.refusedOverLimitApproval).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(procurementScenario.purchaseRejection).toMatchObject({
+    ok: true,
+    value: { status: 'rejected', reason: 'exceeds_delegated_authority' },
+  });
+  expect(procurementScenario.requesterRejection).toEqual(procurementScenario.purchaseRejection);
+  expect(procurementScenario.outsiderRejection).toEqual({ ok: false, error: { code: 'not_found' } });
+});

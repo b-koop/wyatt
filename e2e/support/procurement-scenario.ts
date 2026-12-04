@@ -171,6 +171,69 @@ export class ProcurementScenario {
     this.approvalAfterReturn = await wyatt.modules.procurement.approvePurchaseRequest(reviewer, input);
   }
 
+  private delegatedReviewer?: ExecutionContext;
+  purchaseRejection?: Result<unknown>;
+  requesterRejection?: Result<unknown>;
+  outsiderRejection?: Result<unknown>;
+  refusedOverLimitApproval?: Result<unknown>;
+  refusedAtLimitRejection?: Result<unknown>;
+  atLimitApproval?: Result<unknown>;
+
+  async setUpPurchaseOutsideAuthority(): Promise<void> {
+    await this.submitCostedPurchaseRequest(12);
+    const { context, wyatt } = this;
+    if (!context || !wyatt) throw new Error('Given steps must establish the purchase request');
+    this.delegatedReviewer = {
+      ...context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['procurement.request.approve', 'procurement.request.reject'],
+      },
+    };
+    const limit = await wyatt.modules.procurement.configurePurchaseApprovalLimit({
+      ...context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['procurement.approval_limit.configure'],
+      },
+    }, {
+      approverPrincipalId: this.delegatedReviewer.principal.id,
+      currency: this.estimatedCost.currency,
+      maximumAmountMinor: this.estimatedCost.amountMinor - 1,
+    });
+    if (!limit.ok) throw new Error(`Delegated approval limit was not recorded: ${limit.error.code}`);
+  }
+
+  async rejectPurchaseOutsideAuthority(): Promise<void> {
+    const { context, wyatt, purchaseRequestId, delegatedReviewer } = this;
+    if (!context || !wyatt || !purchaseRequestId || !delegatedReviewer) throw new Error('Given steps must establish delegated authority');
+    const input = { requestId: purchaseRequestId };
+    const atLimit = await wyatt.modules.procurement.submitBusinessNeedRequest(context, {
+      ...this.request,
+      estimatedCost: { ...this.estimatedCost, amountMinor: this.estimatedCost.amountMinor - 1 },
+    });
+    if (!atLimit.ok) throw new Error('Given steps must establish a request at the exact limit');
+    this.refusedAtLimitRejection = await wyatt.modules.procurement.rejectPurchaseOutsideAuthority(delegatedReviewer, {
+      requestId: atLimit.value.id,
+    });
+    this.atLimitApproval = await wyatt.modules.procurement.approvePurchaseRequest(delegatedReviewer, {
+      requestId: atLimit.value.id,
+    });
+    this.refusedOverLimitApproval = await wyatt.modules.procurement.approvePurchaseRequest(delegatedReviewer, input);
+    this.purchaseRejection = await wyatt.modules.procurement.rejectPurchaseOutsideAuthority(delegatedReviewer, input);
+    const requester = {
+      ...context,
+      principal: { ...context.principal, permissions: ['procurement.request.read.own'] },
+    };
+    this.requesterRejection = await wyatt.modules.procurement.getOwnRejectedPurchaseRequest(requester, input);
+    this.outsiderRejection = await wyatt.modules.procurement.getOwnRejectedPurchaseRequest({
+      ...requester,
+      principal: { ...requester.principal, id: delegatedReviewer.principal.id },
+    }, input);
+  }
+
   async submitRequest(): Promise<void> {
     if (!this.wyatt || !this.context) throw new Error('Given steps must establish a procurement requester first');
     this.result = await this.wyatt.modules.procurement.submitBusinessNeedRequest(this.context, this.request);

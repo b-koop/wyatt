@@ -22,4 +22,8 @@ export const procurementMigrations = [
     version: '0005-procurement-request-clarification',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0005-procurement-request-clarification.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0006-procurement-delegated-purchase-authority',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0006-procurement-delegated-purchase-authority.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;

@@ -52,3 +52,15 @@ export interface ReturnPurchaseRequestInput {
 export interface ReturnedPurchaseRequest extends ReturnPurchaseRequestInput {
   readonly status: 'returned';
 }
+
+export interface ConfigurePurchaseApprovalLimitInput {
+  readonly approverPrincipalId: PrincipalId;
+  readonly currency: string;
+  readonly maximumAmountMinor: number;
+}
+
+export interface RejectedPurchaseRequest {
+  readonly requestId: string;
+  readonly status: 'rejected';
+  readonly reason: 'exceeds_delegated_authority';
+}
