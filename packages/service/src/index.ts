@@ -27,6 +27,8 @@ import { createFinanceModule } from '@wyatt/finance';
 import type {
   CorrectReturnedExpenseClaimInput,
   ContractorInvoice,
+  CorrectContractorInvoiceInput,
+  ReturnContractorInvoiceInput,
   SubmitContractorInvoiceInput,
   ExpenseClaim,
   DecideExpenseClaimWorkflowInput,
@@ -215,6 +217,8 @@ export interface WyattApplication extends Wyatt {
     }>;
     readonly finance: Readonly<{
       submitContractorInvoice: PublicOperation<ContractorInvoice, SubmitContractorInvoiceInput>;
+      returnContractorInvoiceForCorrection: PublicOperation<true, ReturnContractorInvoiceInput>;
+      correctOwnContractorInvoice: PublicOperation<true, CorrectContractorInvoiceInput>;
       getOwnContractorInvoice: PublicOperation<ContractorInvoice, { readonly invoiceId: string }>;
       submitExpenseClaim: PublicOperation<ExpenseClaim, SubmitExpenseClaimInput>;
       getOwnExpenseClaim: PublicOperation<OwnExpenseClaimDetails, GetOwnExpenseClaimInput>;

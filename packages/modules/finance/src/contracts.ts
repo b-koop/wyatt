@@ -88,6 +88,19 @@ export interface SubmitContractorInvoiceInput {
 
 export interface ContractorInvoice extends SubmitContractorInvoiceInput {
   readonly id: string;
-  readonly status: 'pending_review';
+  readonly status: 'pending_review' | 'returned_for_correction' | 'corrected_pending_review';
+  readonly priorDecision?: { readonly reason: string; readonly decidedAt: Date };
+  readonly correctedAt?: Date;
   readonly receivedAt: Date;
+}
+
+export interface ReturnContractorInvoiceInput {
+  readonly invoiceId: string;
+  readonly reason: string;
+}
+
+export interface CorrectContractorInvoiceInput {
+  readonly invoiceId: string;
+  readonly workDescription: string;
+  readonly amountMinor: number;
 }

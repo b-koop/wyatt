@@ -123,6 +123,32 @@ export class FinanceScenario {
     this.duplicateContractorInvoice = await wyatt.modules.finance.submitContractorInvoice(context, this.contractorInvoice);
   }
 
+  readonly invoiceReturnReason = 'Please itemize the site inspection work';
+  readonly invoiceCorrection = { workDescription: 'Site inspection and documented findings', amountMinor: 85000 };
+
+  async returnContractorInvoice(reason = this.invoiceReturnReason, authorized = true) {
+    const { wyatt, context, contractorInvoiceId } = this;
+    if (!wyatt || !context || !contractorInvoiceId) throw new Error('Invoice must be submitted before review');
+    return wyatt.modules.finance.returnContractorInvoiceForCorrection({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: authorized ? ['finance.invoice.review'] : [],
+      },
+    }, { invoiceId: contractorInvoiceId, reason });
+  }
+
+  async correctContractorInvoice(asOtherContractor = false) {
+    const { wyatt, context, contractorInvoiceId } = this;
+    if (!wyatt || !context || !contractorInvoiceId) throw new Error('Invoice must be submitted before correction');
+    const actor = asOtherContractor ? {
+      ...context,
+      principal: { ...context.principal, id: randomUUID() as ExecutionContext['principal']['id'] },
+    } : context;
+    return wyatt.modules.finance.correctOwnContractorInvoice(actor, { invoiceId: contractorInvoiceId, ...this.invoiceCorrection });
+  }
+
   async readContractorInvoiceStatus(): Promise<void> {
     const { wyatt, context, contractorInvoiceId } = this;
     if (!wyatt || !context || !contractorInvoiceId) throw new Error('When step must record the contractor invoice');

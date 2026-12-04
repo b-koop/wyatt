@@ -1478,24 +1478,6 @@ Then('the asset\'s accounting classification alongside its custody record can be
   throw new Error("Needs implementation");
 });
 
-Given('an invoice reviewer has returned an invoice with a reason', async ({}) => {
-  // Step: Given an invoice reviewer has returned an invoice with a reason
-  // From: e2e/features/finance-and-spend/contractor.feature:15:5
-  throw new Error("Needs implementation");
-});
-
-When('the contractor submits a corrected invoice', async ({}) => {
-  // Step: When the contractor submits a corrected invoice
-  // From: e2e/features/finance-and-spend/contractor.feature:16:5
-  throw new Error("Needs implementation");
-});
-
-Then('the contractor can see the corrected invoice status, plus the prior decision', async ({}) => {
-  // Step: Then the contractor can see the corrected invoice status, plus the prior decision
-  // From: e2e/features/finance-and-spend/contractor.feature:17:5
-  throw new Error("Needs implementation");
-});
-
 Given('an approved invoice has a rejected payment result', async ({}) => {
   // Step: Given an approved invoice has a rejected payment result
   // From: e2e/features/finance-and-spend/contractor.feature:22:5

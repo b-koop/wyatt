@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import type { ContractorInvoice, SubmitContractorInvoiceInput } from '../contracts.js';
+import type { ContractorInvoice, CorrectContractorInvoiceInput, ReturnContractorInvoiceInput, SubmitContractorInvoiceInput } from '../contracts.js';
 import type { ContractorInvoiceRepository } from '../application/contractor-invoice.js';
 
 export class PostgresContractorInvoiceRepository implements ContractorInvoiceRepository {
@@ -23,22 +23,68 @@ export class PostgresContractorInvoiceRepository implements ContractorInvoiceRep
     return result.rows.length ? { ...input, id, status: 'pending_review', receivedAt: context.now } : undefined;
   }
 
+  async returnForCorrection(context: ExecutionContext, input: ReturnContractorInvoiceInput): Promise<boolean> {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO finance.contractor_invoice_returns (organization_id, invoice_id, reviewer_principal_id, reason, decided_at)
+      SELECT organization_id, id, ${context.principal.id}, ${input.reason}, ${context.now}
+      FROM finance.contractor_invoices
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${input.invoiceId}::uuid
+        AND contractor_principal_id <> ${context.principal.id}
+      ON CONFLICT DO NOTHING
+      RETURNING invoice_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async correctOwn(context: ExecutionContext, input: CorrectContractorInvoiceInput): Promise<boolean> {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO finance.contractor_invoice_corrections (organization_id, invoice_id, work_description, amount_minor, submitted_at)
+      SELECT invoice.organization_id, invoice.id, ${input.workDescription}, ${input.amountMinor}::bigint, ${context.now}
+      FROM finance.contractor_invoices invoice
+      JOIN finance.contractor_invoice_returns decision
+        ON decision.organization_id = invoice.organization_id AND decision.invoice_id = invoice.id
+      WHERE invoice.organization_id = ${context.organizationId}::uuid AND invoice.id = ${input.invoiceId}::uuid
+        AND invoice.contractor_principal_id = ${context.principal.id}
+      ON CONFLICT DO NOTHING
+      RETURNING invoice_id
+    `);
+    return result.rows.length > 0;
+  }
+
   async findOwn(context: ExecutionContext, id: string): Promise<ContractorInvoice | undefined> {
     const result = await this.transaction.execute<
-      Omit<ContractorInvoice, 'amountMinor' | 'receivedAt'> & { amountMinor: string; receivedAt: Date | string }
+      Omit<ContractorInvoice, 'amountMinor' | 'receivedAt' | 'priorDecision' | 'correctedAt'> & {
+        amountMinor: string;
+        receivedAt: string;
+        reason: string | null;
+        decidedAt: string | null;
+        correctedAt: string | null;
+      }
     >(sql`
-      SELECT id, invoice_reference AS "invoiceReference", agreement_reference AS "agreementReference",
-        work_description AS "workDescription", amount_minor::text AS "amountMinor", currency, status,
-        received_at AS "receivedAt"
-      FROM finance.contractor_invoices
-      WHERE organization_id = ${context.organizationId}::uuid AND id = ${id}::uuid
-        AND contractor_principal_id = ${context.principal.id}
+      SELECT invoice.id, invoice.invoice_reference AS "invoiceReference", invoice.agreement_reference AS "agreementReference",
+        COALESCE(correction.work_description, invoice.work_description) AS "workDescription",
+        COALESCE(correction.amount_minor, invoice.amount_minor)::text AS "amountMinor", invoice.currency,
+        CASE WHEN correction.invoice_id IS NOT NULL THEN 'corrected_pending_review'
+             WHEN decision.invoice_id IS NOT NULL THEN 'returned_for_correction'
+             ELSE invoice.status END AS status,
+        invoice.received_at AS "receivedAt", decision.reason, decision.decided_at AS "decidedAt",
+        correction.submitted_at AS "correctedAt"
+      FROM finance.contractor_invoices invoice
+      LEFT JOIN finance.contractor_invoice_returns decision
+        ON decision.organization_id = invoice.organization_id AND decision.invoice_id = invoice.id
+      LEFT JOIN finance.contractor_invoice_corrections correction
+        ON correction.organization_id = invoice.organization_id AND correction.invoice_id = invoice.id
+      WHERE invoice.organization_id = ${context.organizationId}::uuid AND invoice.id = ${id}::uuid
+        AND invoice.contractor_principal_id = ${context.principal.id}
     `);
-    const row = result.rows[0];
-    return row && {
-      ...row,
-      amountMinor: Number(row.amountMinor),
-      receivedAt: row.receivedAt instanceof Date ? row.receivedAt : new Date(row.receivedAt),
+    if (!result.rows[0]) return undefined;
+    const { amountMinor, receivedAt, reason, decidedAt, correctedAt, ...invoice } = result.rows[0];
+    return {
+      ...invoice,
+      amountMinor: Number(amountMinor),
+      receivedAt: new Date(receivedAt),
+      ...(reason && decidedAt ? { priorDecision: { reason, decidedAt: new Date(decidedAt) } } : {}),
+      ...(correctedAt ? { correctedAt: new Date(correctedAt) } : {}),
     };
   }
 }

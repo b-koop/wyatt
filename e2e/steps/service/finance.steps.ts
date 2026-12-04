@@ -225,3 +225,43 @@ Then('the contractor can see whether the invoice is received, with review pendin
   expect(financeScenario.ownContractorInvoice).toEqual(financeScenario.submittedContractorInvoice);
   expect(financeScenario.otherContractorInvoice).toEqual({ ok: false, error: { code: 'not_found' } });
 });
+
+Given('an invoice reviewer has returned an invoice with a reason', async ({ financeScenario }) => {
+  await financeScenario.setUpContractorInvoice();
+  await financeScenario.submitContractorInvoice();
+  expect(await financeScenario.correctContractorInvoice()).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await financeScenario.returnContractorInvoice('Missing details', false)).toEqual({
+    ok: false, error: { code: 'forbidden' },
+  });
+  expect(await financeScenario.returnContractorInvoice(' ')).toEqual({ ok: false, error: { code: 'invalid_input' } });
+  expect(await financeScenario.returnContractorInvoice()).toEqual({ ok: true, value: true });
+  expect(await financeScenario.returnContractorInvoice('Replacement reason')).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  await financeScenario.readContractorInvoiceStatus();
+  expect(financeScenario.ownContractorInvoice).toMatchObject({
+    ok: true,
+    value: { status: 'returned_for_correction', priorDecision: { reason: financeScenario.invoiceReturnReason } },
+  });
+});
+
+When('the contractor submits a corrected invoice', async ({ financeScenario }) => {
+  expect(await financeScenario.correctContractorInvoice(true)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await financeScenario.correctContractorInvoice()).toEqual({ ok: true, value: true });
+  expect(await financeScenario.correctContractorInvoice()).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then('the contractor can see the corrected invoice status, plus the prior decision', async ({ financeScenario }) => {
+  await financeScenario.readContractorInvoiceStatus();
+  expect(financeScenario.ownContractorInvoice).toMatchObject({
+    ok: true,
+    value: {
+      ...financeScenario.contractorInvoice,
+      ...financeScenario.invoiceCorrection,
+      status: 'corrected_pending_review',
+      correctedAt: expect.any(Date),
+      priorDecision: { reason: financeScenario.invoiceReturnReason, decidedAt: expect.any(Date) },
+    },
+  });
+  expect(financeScenario.otherContractorInvoice).toEqual({ ok: false, error: { code: 'not_found' } });
+});

@@ -1,4 +1,4 @@
-import { getOwnContractorInvoice, submitContractorInvoice } from './application/contractor-invoice.ts';
+import { correctOwnContractorInvoice, getOwnContractorInvoice, returnContractorInvoiceForCorrection, submitContractorInvoice } from './application/contractor-invoice.ts';
 import { PostgresContractorInvoiceRepository } from './infrastructure/postgres-contractor-invoice-repository.ts';
 import type { DatabaseTransaction } from '@wyatt/db';
 import { submitExpenseClaim } from './application/submit-expense-claim.ts';
@@ -11,6 +11,8 @@ import { PostgresExpenseClaimRepository } from './infrastructure/postgres-expens
 
 export type {
   ContractorInvoice,
+  CorrectContractorInvoiceInput,
+  ReturnContractorInvoiceInput,
   SubmitContractorInvoiceInput,
   CorrectReturnedExpenseClaimInput,
   DecideExpenseClaimWorkflowInput,
@@ -36,6 +38,10 @@ export function createFinanceModule() {
     operations: {
       submitContractorInvoice: async (context: Parameters<typeof submitContractorInvoice>[0], input: unknown, uow: FinanceUnitOfWork) =>
         submitContractorInvoice(context, input, new PostgresContractorInvoiceRepository(uow.transaction as DatabaseTransaction)),
+      returnContractorInvoiceForCorrection: async (context: Parameters<typeof returnContractorInvoiceForCorrection>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        returnContractorInvoiceForCorrection(context, input, new PostgresContractorInvoiceRepository(uow.transaction as DatabaseTransaction)),
+      correctOwnContractorInvoice: async (context: Parameters<typeof correctOwnContractorInvoice>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        correctOwnContractorInvoice(context, input, new PostgresContractorInvoiceRepository(uow.transaction as DatabaseTransaction)),
       getOwnContractorInvoice: async (context: Parameters<typeof getOwnContractorInvoice>[0], input: unknown, uow: FinanceUnitOfWork) =>
         getOwnContractorInvoice(context, input, new PostgresContractorInvoiceRepository(uow.transaction as DatabaseTransaction)),
       submitExpenseClaim: async (

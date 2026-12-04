@@ -30,4 +30,8 @@ export const financeMigrations = [
     version: '0007-finance-contractor-invoices',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0007-finance-contractor-invoices.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0008-finance-contractor-invoice-corrections',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0008-finance-contractor-invoice-corrections.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;
