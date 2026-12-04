@@ -265,3 +265,37 @@ Then('the contractor can see the corrected invoice status, plus the prior decisi
   });
   expect(financeScenario.otherContractorInvoice).toEqual({ ok: false, error: { code: 'not_found' } });
 });
+
+Given('an approved invoice has a rejected payment result', async ({ financeScenario }) => {
+  await financeScenario.setUpContractorInvoice();
+  await financeScenario.submitContractorInvoice();
+  expect(await financeScenario.recordInvoicePaymentRejection()).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await financeScenario.returnContractorInvoice()).toEqual({ ok: true, value: true });
+  expect(await financeScenario.approveContractorInvoice()).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await financeScenario.correctContractorInvoice()).toEqual({ ok: true, value: true });
+  expect(await financeScenario.approveContractorInvoice()).toEqual({ ok: true, value: true });
+  expect(await financeScenario.returnContractorInvoice()).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await financeScenario.recordInvoicePaymentRejection(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await financeScenario.recordInvoicePaymentRejection()).toEqual({ ok: true, value: true });
+  expect(await financeScenario.recordInvoicePaymentRejection()).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+When('the contractor checks the invoice payment status', async ({ financeScenario }) => {
+  await financeScenario.readContractorInvoiceStatus();
+});
+
+Then('the contractor can see that payment has not completed, plus any next action communicated to them', async ({ financeScenario }) => {
+  expect(financeScenario.ownContractorInvoice).toMatchObject({
+    ok: true,
+    value: {
+      status: 'approved',
+      amountMinor: financeScenario.invoiceCorrection.amountMinor,
+      payment: {
+        status: 'rejected',
+        nextAction: financeScenario.invoicePaymentNextAction,
+        recordedAt: expect.any(Date),
+      },
+    },
+  });
+  expect(financeScenario.otherContractorInvoice).toEqual({ ok: false, error: { code: 'not_found' } });
+});

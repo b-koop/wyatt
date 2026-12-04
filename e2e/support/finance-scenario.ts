@@ -149,6 +149,34 @@ export class FinanceScenario {
     return wyatt.modules.finance.correctOwnContractorInvoice(actor, { invoiceId: contractorInvoiceId, ...this.invoiceCorrection });
   }
 
+  readonly invoicePaymentNextAction = 'Contact finance to confirm your payment details';
+
+  async approveContractorInvoice() {
+    const { wyatt, context, contractorInvoiceId } = this;
+    if (!wyatt || !context || !contractorInvoiceId) throw new Error('Invoice must be submitted before approval');
+    return wyatt.modules.finance.approveContractorInvoice({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: ['finance.invoice.review'],
+      },
+    }, { invoiceId: contractorInvoiceId });
+  }
+
+  async recordInvoicePaymentRejection(authorized = true) {
+    const { wyatt, context, contractorInvoiceId } = this;
+    if (!wyatt || !context || !contractorInvoiceId) throw new Error('Invoice must be submitted before recording payment');
+    return wyatt.modules.finance.recordContractorInvoicePaymentRejection({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: authorized ? ['finance.invoice.payment.record'] : ['finance.invoice.review'],
+      },
+    }, { invoiceId: contractorInvoiceId, nextAction: this.invoicePaymentNextAction });
+  }
+
   async readContractorInvoiceStatus(): Promise<void> {
     const { wyatt, context, contractorInvoiceId } = this;
     if (!wyatt || !context || !contractorInvoiceId) throw new Error('When step must record the contractor invoice');

@@ -1478,24 +1478,6 @@ Then('the asset\'s accounting classification alongside its custody record can be
   throw new Error("Needs implementation");
 });
 
-Given('an approved invoice has a rejected payment result', async ({}) => {
-  // Step: Given an approved invoice has a rejected payment result
-  // From: e2e/features/finance-and-spend/contractor.feature:22:5
-  throw new Error("Needs implementation");
-});
-
-When('the contractor checks the invoice payment status', async ({}) => {
-  // Step: When the contractor checks the invoice payment status
-  // From: e2e/features/finance-and-spend/contractor.feature:23:5
-  throw new Error("Needs implementation");
-});
-
-Then('the contractor can see that payment has not completed, plus any next action communicated to them', async ({}) => {
-  // Step: Then the contractor can see that payment has not completed, plus any next action communicated to them
-  // From: e2e/features/finance-and-spend/contractor.feature:24:5
-  throw new Error("Needs implementation");
-});
-
 Given('a proposed work arrangement identifies the worker, engagement model, employing or contracting entity, destination, work location, plus intended dates', async ({}) => {
   // Step: Given a proposed work arrangement identifies the worker, engagement model, employing or contracting entity, destination, work location, plus intended dates
   // From: e2e/features/global-workforce/people-ops.feature:8:5

@@ -29,6 +29,7 @@ import type {
   ContractorInvoice,
   CorrectContractorInvoiceInput,
   ReturnContractorInvoiceInput,
+  RecordContractorInvoicePaymentRejectionInput,
   SubmitContractorInvoiceInput,
   ExpenseClaim,
   DecideExpenseClaimWorkflowInput,
@@ -219,6 +220,8 @@ export interface WyattApplication extends Wyatt {
       submitContractorInvoice: PublicOperation<ContractorInvoice, SubmitContractorInvoiceInput>;
       returnContractorInvoiceForCorrection: PublicOperation<true, ReturnContractorInvoiceInput>;
       correctOwnContractorInvoice: PublicOperation<true, CorrectContractorInvoiceInput>;
+      approveContractorInvoice: PublicOperation<true, { readonly invoiceId: string }>;
+      recordContractorInvoicePaymentRejection: PublicOperation<true, RecordContractorInvoicePaymentRejectionInput>;
       getOwnContractorInvoice: PublicOperation<ContractorInvoice, { readonly invoiceId: string }>;
       submitExpenseClaim: PublicOperation<ExpenseClaim, SubmitExpenseClaimInput>;
       getOwnExpenseClaim: PublicOperation<OwnExpenseClaimDetails, GetOwnExpenseClaimInput>;

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import type { ContractorInvoice, CorrectContractorInvoiceInput, ReturnContractorInvoiceInput, SubmitContractorInvoiceInput } from '../contracts.js';
+import type { ContractorInvoice, CorrectContractorInvoiceInput, RecordContractorInvoicePaymentRejectionInput, ReturnContractorInvoiceInput, SubmitContractorInvoiceInput } from '../contracts.js';
 import type { ContractorInvoiceRepository } from '../application/contractor-invoice.js';
 
 export class PostgresContractorInvoiceRepository implements ContractorInvoiceRepository {
@@ -23,13 +23,27 @@ export class PostgresContractorInvoiceRepository implements ContractorInvoiceRep
     return result.rows.length ? { ...input, id, status: 'pending_review', receivedAt: context.now } : undefined;
   }
 
+  private async lockReview(context: ExecutionContext, invoiceId: string): Promise<void> {
+    // A return and an approval write separate records, so serialize decisions for the same invoice.
+    await this.transaction.execute(sql`
+      SELECT pg_advisory_xact_lock(hashtextextended(
+        ${context.organizationId}::uuid::text || ':' || ${invoiceId}::uuid::text, 0
+      ))
+    `);
+  }
+
   async returnForCorrection(context: ExecutionContext, input: ReturnContractorInvoiceInput): Promise<boolean> {
+    await this.lockReview(context, input.invoiceId);
     const result = await this.transaction.execute(sql`
       INSERT INTO finance.contractor_invoice_returns (organization_id, invoice_id, reviewer_principal_id, reason, decided_at)
       SELECT organization_id, id, ${context.principal.id}, ${input.reason}, ${context.now}
-      FROM finance.contractor_invoices
+      FROM finance.contractor_invoices invoice
       WHERE organization_id = ${context.organizationId}::uuid AND id = ${input.invoiceId}::uuid
         AND contractor_principal_id <> ${context.principal.id}
+        AND NOT EXISTS (
+          SELECT 1 FROM finance.contractor_invoice_approvals approval
+          WHERE approval.organization_id = invoice.organization_id AND approval.invoice_id = invoice.id
+        )
       ON CONFLICT DO NOTHING
       RETURNING invoice_id
     `);
@@ -51,39 +65,83 @@ export class PostgresContractorInvoiceRepository implements ContractorInvoiceRep
     return result.rows.length > 0;
   }
 
-  async findOwn(context: ExecutionContext, id: string): Promise<ContractorInvoice | undefined> {
-    const result = await this.transaction.execute<
-      Omit<ContractorInvoice, 'amountMinor' | 'receivedAt' | 'priorDecision' | 'correctedAt'> & {
-        amountMinor: string;
-        receivedAt: string;
-        reason: string | null;
-        decidedAt: string | null;
-        correctedAt: string | null;
-      }
-    >(sql`
-      SELECT invoice.id, invoice.invoice_reference AS "invoiceReference", invoice.agreement_reference AS "agreementReference",
-        COALESCE(correction.work_description, invoice.work_description) AS "workDescription",
-        COALESCE(correction.amount_minor, invoice.amount_minor)::text AS "amountMinor", invoice.currency,
-        CASE WHEN correction.invoice_id IS NOT NULL THEN 'corrected_pending_review'
-             WHEN decision.invoice_id IS NOT NULL THEN 'returned_for_correction'
-             ELSE invoice.status END AS status,
-        invoice.received_at AS "receivedAt", decision.reason, decision.decided_at AS "decidedAt",
-        correction.submitted_at AS "correctedAt"
+  async approve(context: ExecutionContext, invoiceId: string): Promise<boolean> {
+    await this.lockReview(context, invoiceId);
+    const result = await this.transaction.execute(sql`
+      INSERT INTO finance.contractor_invoice_approvals (organization_id, invoice_id, reviewer_principal_id, approved_at)
+      SELECT invoice.organization_id, invoice.id, ${context.principal.id}, ${context.now}
       FROM finance.contractor_invoices invoice
       LEFT JOIN finance.contractor_invoice_returns decision
         ON decision.organization_id = invoice.organization_id AND decision.invoice_id = invoice.id
       LEFT JOIN finance.contractor_invoice_corrections correction
         ON correction.organization_id = invoice.organization_id AND correction.invoice_id = invoice.id
+      WHERE invoice.organization_id = ${context.organizationId}::uuid AND invoice.id = ${invoiceId}::uuid
+        AND invoice.contractor_principal_id <> ${context.principal.id}
+        AND (decision.invoice_id IS NULL OR correction.invoice_id IS NOT NULL)
+      ON CONFLICT DO NOTHING
+      RETURNING invoice_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async recordPaymentRejection(context: ExecutionContext, input: RecordContractorInvoicePaymentRejectionInput): Promise<boolean> {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO finance.contractor_invoice_payment_rejections
+        (organization_id, invoice_id, recorder_principal_id, next_action, recorded_at)
+      SELECT organization_id, invoice_id, ${context.principal.id}, ${input.nextAction ?? null}, ${context.now}
+      FROM finance.contractor_invoice_approvals
+      WHERE organization_id = ${context.organizationId}::uuid AND invoice_id = ${input.invoiceId}::uuid
+      ON CONFLICT DO NOTHING
+      RETURNING invoice_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async findOwn(context: ExecutionContext, id: string): Promise<ContractorInvoice | undefined> {
+    const result = await this.transaction.execute<
+      Omit<ContractorInvoice, 'amountMinor' | 'receivedAt' | 'priorDecision' | 'correctedAt' | 'payment'> & {
+        amountMinor: string;
+        receivedAt: string;
+        reason: string | null;
+        decidedAt: string | null;
+        correctedAt: string | null;
+        paymentRejectedAt: string | null;
+        nextAction: string | null;
+      }
+    >(sql`
+      SELECT invoice.id, invoice.invoice_reference AS "invoiceReference", invoice.agreement_reference AS "agreementReference",
+        COALESCE(correction.work_description, invoice.work_description) AS "workDescription",
+        COALESCE(correction.amount_minor, invoice.amount_minor)::text AS "amountMinor", invoice.currency,
+        CASE WHEN approval.invoice_id IS NOT NULL THEN 'approved'
+             WHEN correction.invoice_id IS NOT NULL THEN 'corrected_pending_review'
+             WHEN decision.invoice_id IS NOT NULL THEN 'returned_for_correction'
+             ELSE invoice.status END AS status,
+        invoice.received_at AS "receivedAt", decision.reason, decision.decided_at AS "decidedAt",
+        correction.submitted_at AS "correctedAt", payment.recorded_at AS "paymentRejectedAt", payment.next_action AS "nextAction"
+      FROM finance.contractor_invoices invoice
+      LEFT JOIN finance.contractor_invoice_returns decision
+        ON decision.organization_id = invoice.organization_id AND decision.invoice_id = invoice.id
+      LEFT JOIN finance.contractor_invoice_corrections correction
+        ON correction.organization_id = invoice.organization_id AND correction.invoice_id = invoice.id
+      LEFT JOIN finance.contractor_invoice_approvals approval
+        ON approval.organization_id = invoice.organization_id AND approval.invoice_id = invoice.id
+      LEFT JOIN finance.contractor_invoice_payment_rejections payment
+        ON payment.organization_id = invoice.organization_id AND payment.invoice_id = invoice.id
       WHERE invoice.organization_id = ${context.organizationId}::uuid AND invoice.id = ${id}::uuid
         AND invoice.contractor_principal_id = ${context.principal.id}
     `);
     if (!result.rows[0]) return undefined;
-    const { amountMinor, receivedAt, reason, decidedAt, correctedAt, ...invoice } = result.rows[0];
+    const { amountMinor, receivedAt, reason, decidedAt, correctedAt, paymentRejectedAt, nextAction, ...invoice } = result.rows[0];
     return {
       ...invoice,
       amountMinor: Number(amountMinor),
       receivedAt: new Date(receivedAt),
       ...(reason && decidedAt ? { priorDecision: { reason, decidedAt: new Date(decidedAt) } } : {}),
+      ...(paymentRejectedAt ? { payment: {
+        status: 'rejected',
+        recordedAt: new Date(paymentRejectedAt),
+        ...(nextAction ? { nextAction } : {}),
+      } } : {}),
       ...(correctedAt ? { correctedAt: new Date(correctedAt) } : {}),
     };
   }

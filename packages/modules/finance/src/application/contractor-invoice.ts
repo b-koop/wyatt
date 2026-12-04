@@ -1,10 +1,12 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
-import type { ContractorInvoice, CorrectContractorInvoiceInput, ReturnContractorInvoiceInput, SubmitContractorInvoiceInput } from '../contracts.js';
+import type { ContractorInvoice, CorrectContractorInvoiceInput, RecordContractorInvoicePaymentRejectionInput, ReturnContractorInvoiceInput, SubmitContractorInvoiceInput } from '../contracts.js';
 
 export interface ContractorInvoiceRepository {
   submit(context: ExecutionContext, input: SubmitContractorInvoiceInput): Promise<ContractorInvoice | undefined>;
   returnForCorrection(context: ExecutionContext, input: ReturnContractorInvoiceInput): Promise<boolean>;
   correctOwn(context: ExecutionContext, input: CorrectContractorInvoiceInput): Promise<boolean>;
+  approve(context: ExecutionContext, invoiceId: string): Promise<boolean>;
+  recordPaymentRejection(context: ExecutionContext, input: RecordContractorInvoicePaymentRejectionInput): Promise<boolean>;
   findOwn(context: ExecutionContext, id: string): Promise<ContractorInvoice | undefined>;
 }
 
@@ -87,5 +89,36 @@ export async function correctOwnContractorInvoice(
     return err({ code: 'invalid_input' });
   }
   const recorded = await repository.correctOwn(context, { invoiceId, workDescription: workDescription.trim(), amountMinor });
+  return recorded ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function approveContractorInvoice(
+  context: ExecutionContext,
+  input: unknown,
+  repository: ContractorInvoiceRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('finance.invoice.review')) {
+    return err({ code: 'forbidden' });
+  }
+  const invoiceId = input && typeof input === 'object' && 'invoiceId' in input ? input.invoiceId : undefined;
+  if (!isInvoiceId(invoiceId)) return err({ code: 'invalid_input' });
+  const recorded = await repository.approve(context, invoiceId);
+  return recorded ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function recordContractorInvoicePaymentRejection(
+  context: ExecutionContext,
+  input: unknown,
+  repository: ContractorInvoiceRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('finance.invoice.payment.record')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { invoiceId, nextAction } = input as Record<string, unknown>;
+  if (!isInvoiceId(invoiceId) || (nextAction !== undefined && !isInvoiceText(nextAction))) {
+    return err({ code: 'invalid_input' });
+  }
+  const recorded = await repository.recordPaymentRejection(context, { invoiceId, nextAction: nextAction?.trim() });
   return recorded ? ok(true) : err({ code: 'conflict' });
 }

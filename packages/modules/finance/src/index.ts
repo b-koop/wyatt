@@ -1,4 +1,4 @@
-import { correctOwnContractorInvoice, getOwnContractorInvoice, returnContractorInvoiceForCorrection, submitContractorInvoice } from './application/contractor-invoice.ts';
+import { approveContractorInvoice, correctOwnContractorInvoice, getOwnContractorInvoice, recordContractorInvoicePaymentRejection, returnContractorInvoiceForCorrection, submitContractorInvoice } from './application/contractor-invoice.ts';
 import { PostgresContractorInvoiceRepository } from './infrastructure/postgres-contractor-invoice-repository.ts';
 import type { DatabaseTransaction } from '@wyatt/db';
 import { submitExpenseClaim } from './application/submit-expense-claim.ts';
@@ -13,6 +13,7 @@ export type {
   ContractorInvoice,
   CorrectContractorInvoiceInput,
   ReturnContractorInvoiceInput,
+  RecordContractorInvoicePaymentRejectionInput,
   SubmitContractorInvoiceInput,
   CorrectReturnedExpenseClaimInput,
   DecideExpenseClaimWorkflowInput,
@@ -42,6 +43,10 @@ export function createFinanceModule() {
         returnContractorInvoiceForCorrection(context, input, new PostgresContractorInvoiceRepository(uow.transaction as DatabaseTransaction)),
       correctOwnContractorInvoice: async (context: Parameters<typeof correctOwnContractorInvoice>[0], input: unknown, uow: FinanceUnitOfWork) =>
         correctOwnContractorInvoice(context, input, new PostgresContractorInvoiceRepository(uow.transaction as DatabaseTransaction)),
+      approveContractorInvoice: async (context: Parameters<typeof approveContractorInvoice>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        approveContractorInvoice(context, input, new PostgresContractorInvoiceRepository(uow.transaction as DatabaseTransaction)),
+      recordContractorInvoicePaymentRejection: async (context: Parameters<typeof recordContractorInvoicePaymentRejection>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        recordContractorInvoicePaymentRejection(context, input, new PostgresContractorInvoiceRepository(uow.transaction as DatabaseTransaction)),
       getOwnContractorInvoice: async (context: Parameters<typeof getOwnContractorInvoice>[0], input: unknown, uow: FinanceUnitOfWork) =>
         getOwnContractorInvoice(context, input, new PostgresContractorInvoiceRepository(uow.transaction as DatabaseTransaction)),
       submitExpenseClaim: async (
