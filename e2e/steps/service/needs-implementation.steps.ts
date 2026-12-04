@@ -1370,24 +1370,6 @@ Then('the denial does not reveal the evidence or identities of people involved',
   throw new Error("Needs implementation");
 });
 
-Given('an invoice has passed the organization\'s required review', async ({}) => {
-  // Step: Given an invoice has passed the organization's required review
-  // From: e2e/features/finance-and-spend/admin.feature:29:5
-  throw new Error("Needs implementation");
-});
-
-When('an authorized finance user records its accounting treatment', async ({}) => {
-  // Step: When an authorized finance user records its accounting treatment
-  // From: e2e/features/finance-and-spend/admin.feature:30:5
-  throw new Error("Needs implementation");
-});
-
-Then('the invoice status alongside the resulting accounting record can be reviewed', async ({}) => {
-  // Step: Then the invoice status alongside the resulting accounting record can be reviewed
-  // From: e2e/features/finance-and-spend/admin.feature:31:5
-  throw new Error("Needs implementation");
-});
-
 Given('payment activity alongside accounting records exists for a reporting period', async ({}) => {
   // Step: Given payment activity alongside accounting records exists for a reporting period
   // From: e2e/features/finance-and-spend/admin.feature:36:5

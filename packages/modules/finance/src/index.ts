@@ -12,7 +12,13 @@ import { PostgresExpenseClaimRepository } from './infrastructure/postgres-expens
 import { getReimbursementPaymentException, recordReimbursementPaymentRejection } from './application/reimbursement-payment.ts';
 import { PostgresReimbursementPaymentRepository } from './infrastructure/postgres-reimbursement-payment-repository.ts';
 
+import { getSupplierInvoiceAccounting, recordSupplierInvoiceAccounting, recordSupplierInvoiceApproval } from './application/supplier-invoice-accounting.ts';
+import { PostgresSupplierInvoiceAccountingRepository } from './infrastructure/postgres-supplier-invoice-accounting-repository.ts';
+
 export type {
+  ApproveSupplierInvoiceInput,
+  RecordSupplierInvoiceAccountingInput,
+  SupplierInvoiceAccounting,
   ContractorInvoice,
   CorrectContractorInvoiceInput,
   ReturnContractorInvoiceInput,
@@ -58,6 +64,12 @@ export function createFinanceModule() {
         recordReimbursementPaymentRejection(context, input, new PostgresReimbursementPaymentRepository(uow.transaction as DatabaseTransaction)),
       getReimbursementPaymentException: async (context: Parameters<typeof getReimbursementPaymentException>[0], input: unknown, uow: FinanceUnitOfWork) =>
         getReimbursementPaymentException(context, input, new PostgresReimbursementPaymentRepository(uow.transaction as DatabaseTransaction)),
+      recordSupplierInvoiceApproval: async (context: Parameters<typeof recordSupplierInvoiceApproval>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        recordSupplierInvoiceApproval(context, input, new PostgresSupplierInvoiceAccountingRepository(uow.transaction as DatabaseTransaction)),
+      recordSupplierInvoiceAccounting: async (context: Parameters<typeof recordSupplierInvoiceAccounting>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        recordSupplierInvoiceAccounting(context, input, new PostgresSupplierInvoiceAccountingRepository(uow.transaction as DatabaseTransaction)),
+      getSupplierInvoiceAccounting: async (context: Parameters<typeof getSupplierInvoiceAccounting>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        getSupplierInvoiceAccounting(context, input, new PostgresSupplierInvoiceAccountingRepository(uow.transaction as DatabaseTransaction)),
       submitExpenseClaim: async (
         context: Parameters<typeof submitExpenseClaim>[0],
         input: unknown,

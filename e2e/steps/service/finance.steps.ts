@@ -325,3 +325,27 @@ Then('the payment status plus reason are visible; the reimbursement is not shown
   await financeScenario.reviewExpenseDecision();
   expect(financeScenario.reviewedClaim).toMatchObject({ ok: true, value: { reviewStatus: 'approved' } });
 });
+
+Given("an invoice has passed the organization's required review", async ({ financeScenario }) => {
+  await financeScenario.approveSupplierInvoice();
+  const invoice = await financeScenario.readSupplierInvoiceAccounting();
+  expect(invoice).toMatchObject({ ok: true, value: { ...financeScenario.supplierInvoice, status: 'approved' } });
+  if (invoice.ok) expect(invoice.value.accounting).toBeUndefined();
+});
+
+When('an authorized finance user records its accounting treatment', async ({ financeScenario }) => {
+  expect(await financeScenario.accountForSupplierInvoice(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await financeScenario.accountForSupplierInvoice()).toEqual({ ok: true, value: true });
+  expect(await financeScenario.accountForSupplierInvoice()).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then('the invoice status alongside the resulting accounting record can be reviewed', async ({ financeScenario }) => {
+  expect(await financeScenario.readSupplierInvoiceAccounting()).toMatchObject({
+    ok: true,
+    value: {
+      ...financeScenario.supplierInvoice,
+      status: 'approved',
+      accounting: { accountCode: financeScenario.supplierInvoiceAccountCode, recordedAt: expect.any(Date) },
+    },
+  });
+});

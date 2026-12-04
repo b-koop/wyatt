@@ -97,6 +97,53 @@ export class FinanceScenario {
     };
   }
 
+  readonly supplierInvoice = {
+    invoiceReference: 'INV-SUP-104',
+    supplierReference: 'SUP-220',
+    reviewReference: 'REVIEW-230',
+  };
+  readonly supplierInvoiceAccountCode = '6100';
+  private supplierInvoiceId?: string;
+
+  async approveSupplierInvoice() {
+    await this.setUpFinancePrincipal(['finance.supplier_invoice.approval.record']);
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a supplier invoice approver');
+    const approved = await wyatt.modules.finance.recordSupplierInvoiceApproval(context, this.supplierInvoice);
+    if (!approved.ok) throw new Error('Expected the invoice approval to be recorded');
+    this.supplierInvoiceId = approved.value;
+  }
+
+  async accountForSupplierInvoice(authorized = true) {
+    const { wyatt, context, supplierInvoiceId } = this;
+    if (!wyatt || !context || !supplierInvoiceId) throw new Error('Invoice approval must be recorded first');
+    const actor = authorized ? {
+      ...context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user' as const,
+        permissions: ['finance.supplier_invoice.accounting.record'],
+      },
+    } : context;
+    return wyatt.modules.finance.recordSupplierInvoiceAccounting(actor, {
+      invoiceId: supplierInvoiceId,
+      accountCode: this.supplierInvoiceAccountCode,
+    });
+  }
+
+  async readSupplierInvoiceAccounting() {
+    const { wyatt, context, supplierInvoiceId } = this;
+    if (!wyatt || !context || !supplierInvoiceId) throw new Error('Invoice approval must be recorded first');
+    return wyatt.modules.finance.getSupplierInvoiceAccounting({
+      ...context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['finance.supplier_invoice.accounting.read'],
+      },
+    }, { invoiceId: supplierInvoiceId });
+  }
+
   readonly contractorInvoice = {
     invoiceReference: 'INV-104',
     agreementReference: 'CON-220',

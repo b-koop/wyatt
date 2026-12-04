@@ -124,3 +124,20 @@ export interface ReimbursementPaymentRejection extends RecordReimbursementPaymen
   readonly status: 'rejected';
   readonly recordedAt: Date;
 }
+
+export interface ApproveSupplierInvoiceInput {
+  readonly invoiceReference: string;
+  readonly supplierReference: string;
+  readonly reviewReference: string;
+}
+
+export interface RecordSupplierInvoiceAccountingInput {
+  readonly invoiceId: string;
+  readonly accountCode: string;
+}
+
+export interface SupplierInvoiceAccounting extends ApproveSupplierInvoiceInput {
+  readonly invoiceId: string;
+  readonly status: 'approved';
+  readonly accounting?: { readonly accountCode: string; readonly recordedAt: Date };
+}
