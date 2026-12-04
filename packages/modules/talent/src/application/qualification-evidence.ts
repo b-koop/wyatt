@@ -1,6 +1,6 @@
 import { err, ok, type ExecutionContext, type OrganizationId, type PrincipalId, type Result } from '@wyatt/kernel';
 import type { QualificationEvidence, QualificationEvidenceStatus, RecordQualificationEvidenceInput } from '../contracts.js';
-import { isCalendarDate, isNonEmptySafeText } from './validation.js';
+import { isCalendarDate, isNonEmptySafeText } from './validation.ts';
 
 export interface QualificationEvidenceRepository {
   record(context: ExecutionContext, input: RecordQualificationEvidenceInput): Promise<QualificationEvidence>;

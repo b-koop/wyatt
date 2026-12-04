@@ -1,6 +1,6 @@
 import { err, ok, type ExecutionContext, type OrganizationId, type Result } from '@wyatt/kernel';
 import type { LearningAssignmentStatus } from '../contracts.js';
-import { isNonEmptySafeText } from './validation.js';
+import { isNonEmptySafeText } from './validation.ts';
 
 export async function reviewLearningAssignmentStatus(
   context: ExecutionContext,
