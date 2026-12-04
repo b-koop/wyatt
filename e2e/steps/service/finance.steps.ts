@@ -206,3 +206,22 @@ Then('the employee can see the original amount, currency, transaction date, plus
     },
   });
 });
+
+Given('a contractor has completed work covered by an agreement', async ({ financeScenario }) => {
+  await financeScenario.setUpContractorInvoice();
+});
+
+When('the contractor submits an invoice with the agreed identifying details', async ({ financeScenario }) => {
+  await financeScenario.submitContractorInvoice();
+});
+
+Then('the contractor can see whether the invoice is received, with review pending', async ({ financeScenario }) => {
+  expect(financeScenario.submittedContractorInvoice).toMatchObject({
+    ok: true,
+    value: { ...financeScenario.contractorInvoice, status: 'pending_review', receivedAt: expect.any(Date) },
+  });
+  expect(financeScenario.duplicateContractorInvoice).toEqual({ ok: false, error: { code: 'conflict' } });
+  await financeScenario.readContractorInvoiceStatus();
+  expect(financeScenario.ownContractorInvoice).toEqual(financeScenario.submittedContractorInvoice);
+  expect(financeScenario.otherContractorInvoice).toEqual({ ok: false, error: { code: 'not_found' } });
+});

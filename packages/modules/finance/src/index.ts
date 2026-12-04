@@ -1,3 +1,5 @@
+import { getOwnContractorInvoice, submitContractorInvoice } from './application/contractor-invoice.ts';
+import { PostgresContractorInvoiceRepository } from './infrastructure/postgres-contractor-invoice-repository.ts';
 import type { DatabaseTransaction } from '@wyatt/db';
 import { submitExpenseClaim } from './application/submit-expense-claim.ts';
 import { returnExpenseClaim } from './application/return-expense-claim.ts';
@@ -8,6 +10,8 @@ import { decideExpenseClaimWorkflow } from './application/decide-expense-claim-w
 import { PostgresExpenseClaimRepository } from './infrastructure/postgres-expense-claim-repository.ts';
 
 export type {
+  ContractorInvoice,
+  SubmitContractorInvoiceInput,
   CorrectReturnedExpenseClaimInput,
   DecideExpenseClaimWorkflowInput,
   ExpenseClaim,
@@ -30,6 +34,10 @@ interface FinanceUnitOfWork {
 export function createFinanceModule() {
   return {
     operations: {
+      submitContractorInvoice: async (context: Parameters<typeof submitContractorInvoice>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        submitContractorInvoice(context, input, new PostgresContractorInvoiceRepository(uow.transaction as DatabaseTransaction)),
+      getOwnContractorInvoice: async (context: Parameters<typeof getOwnContractorInvoice>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        getOwnContractorInvoice(context, input, new PostgresContractorInvoiceRepository(uow.transaction as DatabaseTransaction)),
       submitExpenseClaim: async (
         context: Parameters<typeof submitExpenseClaim>[0],
         input: unknown,

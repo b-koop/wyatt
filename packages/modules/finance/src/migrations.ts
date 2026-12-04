@@ -26,4 +26,8 @@ export const financeMigrations = [
     version: '0006-finance-expense-claim-workflow-decisions',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0006-finance-expense-claim-workflow-decisions.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0007-finance-contractor-invoices',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0007-finance-contractor-invoices.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;

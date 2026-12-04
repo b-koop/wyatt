@@ -61,6 +61,10 @@ export class FinanceScenario {
   };
 
   async setUpEmployee(): Promise<void> {
+    await this.setUpFinancePrincipal(['finance.expense.submit', 'finance.expense.read.own']);
+  }
+
+  private async setUpFinancePrincipal(permissions: readonly string[]): Promise<void> {
     const ownerUrl = process.env.DATABASE_OWNER_URL;
     const appUrl = process.env.DATABASE_APP_URL;
     if (!ownerUrl || !appUrl) throw new Error('DATABASE_OWNER_URL and DATABASE_APP_URL are required for finance scenarios');
@@ -87,10 +91,47 @@ export class FinanceScenario {
       principal: {
         id: randomUUID() as ExecutionContext['principal']['id'],
         kind: 'user',
-        permissions: ['finance.expense.submit', 'finance.expense.read.own'],
+        permissions,
       },
       now: new Date('2026-01-20T00:00:00.000Z'),
     };
+  }
+
+  readonly contractorInvoice = {
+    invoiceReference: 'INV-104',
+    agreementReference: 'CON-220',
+    workDescription: 'Completed site inspection under the service agreement',
+    amountMinor: 87500,
+    currency: 'USD',
+  };
+  private contractorInvoiceId?: string;
+  submittedContractorInvoice?: Result<unknown>;
+  duplicateContractorInvoice?: Result<unknown>;
+  ownContractorInvoice?: Result<unknown>;
+  otherContractorInvoice?: Result<unknown>;
+
+  async setUpContractorInvoice(): Promise<void> {
+    await this.setUpFinancePrincipal(['finance.invoice.submit.own', 'finance.invoice.read.own']);
+  }
+
+  async submitContractorInvoice(): Promise<void> {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Given steps must establish a contractor');
+    const result = await wyatt.modules.finance.submitContractorInvoice(context, this.contractorInvoice);
+    this.submittedContractorInvoice = result;
+    if (result.ok) this.contractorInvoiceId = result.value.id;
+    this.duplicateContractorInvoice = await wyatt.modules.finance.submitContractorInvoice(context, this.contractorInvoice);
+  }
+
+  async readContractorInvoiceStatus(): Promise<void> {
+    const { wyatt, context, contractorInvoiceId } = this;
+    if (!wyatt || !context || !contractorInvoiceId) throw new Error('When step must record the contractor invoice');
+    const input = { invoiceId: contractorInvoiceId };
+    this.ownContractorInvoice = await wyatt.modules.finance.getOwnContractorInvoice(context, input);
+    this.otherContractorInvoice = await wyatt.modules.finance.getOwnContractorInvoice({
+      ...context,
+      principal: { ...context.principal, id: randomUUID() as ExecutionContext['principal']['id'] },
+    }, input);
   }
 
   async submitExpense(expense: SubmitExpenseClaimInput = this.expense): Promise<void> {

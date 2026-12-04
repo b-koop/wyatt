@@ -1478,24 +1478,6 @@ Then('the asset\'s accounting classification alongside its custody record can be
   throw new Error("Needs implementation");
 });
 
-Given('a contractor has completed work covered by an agreement', async ({}) => {
-  // Step: Given a contractor has completed work covered by an agreement
-  // From: e2e/features/finance-and-spend/contractor.feature:8:5
-  throw new Error("Needs implementation");
-});
-
-When('the contractor submits an invoice with the agreed identifying details', async ({}) => {
-  // Step: When the contractor submits an invoice with the agreed identifying details
-  // From: e2e/features/finance-and-spend/contractor.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-Then('the contractor can see whether the invoice is received, with review pending', async ({}) => {
-  // Step: Then the contractor can see whether the invoice is received, with review pending
-  // From: e2e/features/finance-and-spend/contractor.feature:10:5
-  throw new Error("Needs implementation");
-});
-
 Given('an invoice reviewer has returned an invoice with a reason', async ({}) => {
   // Step: Given an invoice reviewer has returned an invoice with a reason
   // From: e2e/features/finance-and-spend/contractor.feature:15:5

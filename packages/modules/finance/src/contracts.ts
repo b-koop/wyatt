@@ -77,3 +77,17 @@ export interface ExpenseClaimDetails extends OwnExpenseClaimDetails {
   readonly employeePrincipalId: PrincipalId;
 }
 
+
+export interface SubmitContractorInvoiceInput {
+  readonly invoiceReference: string;
+  readonly agreementReference: string;
+  readonly workDescription: string;
+  readonly amountMinor: number;
+  readonly currency: string;
+}
+
+export interface ContractorInvoice extends SubmitContractorInvoiceInput {
+  readonly id: string;
+  readonly status: 'pending_review';
+  readonly receivedAt: Date;
+}
