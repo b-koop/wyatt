@@ -1,3 +1,5 @@
+import { getOwnWorkedShiftReview, reviewWorkedShift } from './application/worked-shift-review.ts';
+import { PostgresWorkedShiftReviewRepository } from './infrastructure/postgres-worked-shift-review-repository.ts';
 import type { DatabaseTransaction } from '@wyatt/db';
 import { getOwnWorkedShiftCorrection } from './application/get-own-worked-shift-correction.ts';
 import { getPendingWorkedShiftCorrection } from './application/get-pending-worked-shift-correction.ts';
@@ -29,6 +31,8 @@ export type {
   RequestWorkedShiftCorrectionInput,
   ReviewOwnScheduleInput,
   WorkedShift,
+  ReviewWorkedShiftInput,
+  WorkedShiftReview,
   WorkedShiftCorrectionEventType,
   WorkedShiftCorrectionHistoryEntry,
   WorkedShiftCorrectionStatus,
@@ -42,6 +46,16 @@ export type {
 export function createTimekeepingModule() {
   return {
     operations: {
+      reviewWorkedShift: async (
+        context: Parameters<typeof reviewWorkedShift>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => reviewWorkedShift(context, input, new PostgresWorkedShiftReviewRepository(uow.transaction as DatabaseTransaction)),
+      getOwnWorkedShiftReview: async (
+        context: Parameters<typeof getOwnWorkedShiftReview>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => getOwnWorkedShiftReview(context, input, new PostgresWorkedShiftReviewRepository(uow.transaction as DatabaseTransaction)),
       recordWorkedShift: async (
         context: Parameters<typeof recordWorkedShift>[0],
         input: unknown,

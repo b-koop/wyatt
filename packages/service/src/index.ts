@@ -50,6 +50,8 @@ import type {
   ReviewOwnScheduleInput,
   TimeRecordExceptionNote,
   WorkedShift,
+  ReviewWorkedShiftInput,
+  WorkedShiftReview,
 } from '@wyatt/timekeeping';
 import { createTalentModule } from '@wyatt/talent';
 import type {
@@ -217,6 +219,8 @@ export interface WyattApplication extends Wyatt {
       correctReturnedExpenseClaim: PublicOperation<ExpenseClaim, CorrectReturnedExpenseClaimInput>;
     }>;
     readonly timekeeping: Readonly<{
+      reviewWorkedShift: PublicOperation<WorkedShiftReview, ReviewWorkedShiftInput>;
+      getOwnWorkedShiftReview: PublicOperation<WorkedShiftReview, { readonly workedShiftId: string }>;
       recordWorkedShift: PublicOperation<WorkedShift, RecordWorkedShiftInput>;
       getOwnSchedule: PublicOperation<OwnSchedule, ReviewOwnScheduleInput>;
       publishSchedule: PublicOperation<PublishedSchedule, PublishScheduleInput>;

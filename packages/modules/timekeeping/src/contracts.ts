@@ -158,3 +158,10 @@ export type TimeRecordExceptionNote = DocumentTimeRecordExceptionInput & {
   readonly recordedByPrincipalId: PrincipalId;
   readonly recordedAt: Date;
 };
+
+export type ReviewWorkedShiftInput = { readonly workedShiftId: string } & (
+  | { readonly decision: 'approved' }
+  | { readonly decision: 'returned'; readonly reason: string }
+);
+
+export type WorkedShiftReview = ReviewWorkedShiftInput & { readonly reviewedAt: Date };

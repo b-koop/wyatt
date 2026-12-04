@@ -22,7 +22,7 @@ Feature: Administrator scheduling, attendance, pay preparation
   @actor_approver @process_approval @process_timekeeping @operation_approve @platform_generic @coverage_suggested
   Scenario: Approve a submitted time record
     Given an employee has submitted worked hours for review
-    When an authorized approver records a decision
+    When an authorized approver records a decision on the submitted time record
     Then the employee can see whether the record was approved or returned for correction
     # Federal recordkeeping rules do not require this approval workflow. [U.S. DOL Fact Sheet 21](https://www.dol.gov/agencies/whd/fact-sheets/21-flsa-recordkeeping)
 

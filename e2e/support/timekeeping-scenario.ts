@@ -115,6 +115,57 @@ export class TimekeepingScenario {
     effectiveThrough: '2026-01-16',
   };
 
+  private submittedShiftIds: string[] = [];
+  readonly shiftReturnReason = 'Correct the unpaid break before resubmitting.';
+  submittedShiftReviews: Result<unknown>[] = [];
+  employeeShiftReviews: Result<unknown>[] = [];
+  otherEmployeeShiftReview?: Result<unknown>;
+  repeatedShiftReview?: Result<unknown>;
+
+  async submitShiftsForReview(): Promise<void> {
+    await this.setUpEmployee(['timekeeping.shift.record', 'timekeeping.shift.review.read.own']);
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Given steps must establish an employee');
+    for (const shift of [this.shift, { ...this.shift, startedAt: '2026-01-13T09:00:00.000Z', endedAt: '2026-01-13T17:30:00.000Z' }]) {
+      const result = await wyatt.modules.timekeeping.recordWorkedShift(context, shift);
+      if (!result.ok) throw new Error(`Worked hours were not submitted: ${result.error.code}`);
+      this.submittedShiftIds.push(result.value.id);
+    }
+  }
+
+  async recordSubmittedShiftReviews(): Promise<void> {
+    const { wyatt, context } = this;
+    const [approvedShiftId, returnedShiftId] = this.submittedShiftIds;
+    if (!wyatt || !context || !approvedShiftId || !returnedShiftId) throw new Error('Given steps must submit both shifts');
+    const reviewer = {
+      ...context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user' as const,
+        permissions: ['timekeeping.shift.review'],
+      },
+    };
+    this.submittedShiftReviews = [
+      await wyatt.modules.timekeeping.reviewWorkedShift(reviewer, { workedShiftId: approvedShiftId, decision: 'approved' }),
+      await wyatt.modules.timekeeping.reviewWorkedShift(reviewer, {
+        workedShiftId: returnedShiftId,
+        decision: 'returned',
+        reason: this.shiftReturnReason,
+      }),
+    ];
+    this.repeatedShiftReview = await wyatt.modules.timekeeping.reviewWorkedShift(reviewer, {
+      workedShiftId: returnedShiftId,
+      decision: 'approved',
+    });
+    this.employeeShiftReviews = await Promise.all(this.submittedShiftIds.map((workedShiftId) =>
+      wyatt.modules.timekeeping.getOwnWorkedShiftReview(context, { workedShiftId }),
+    ));
+    this.otherEmployeeShiftReview = await wyatt.modules.timekeeping.getOwnWorkedShiftReview({
+      ...context,
+      principal: { ...context.principal, id: reviewer.principal.id },
+    }, { workedShiftId: returnedShiftId });
+  }
+
   async setUpEmployee(permissions: readonly string[] = ['timekeeping.shift.record']): Promise<void> {
     const ownerUrl = process.env.DATABASE_OWNER_URL;
     const appUrl = process.env.DATABASE_APP_URL;

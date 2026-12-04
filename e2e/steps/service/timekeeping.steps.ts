@@ -227,3 +227,21 @@ Then('the note identifies the affected worker and relevant records, preserves th
   }
   await expect(timekeepingScenario.isExceptionCaseSourceUnchanged()).resolves.toBe(true);
 });
+
+Given('an employee has submitted worked hours for review', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.submitShiftsForReview();
+});
+
+When('an authorized approver records a decision on the submitted time record', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.recordSubmittedShiftReviews();
+});
+
+Then('the employee can see whether the record was approved or returned for correction', async ({ timekeepingScenario }) => {
+  expect(timekeepingScenario.submittedShiftReviews).toMatchObject([
+    { ok: true, value: { decision: 'approved' } },
+    { ok: true, value: { decision: 'returned', reason: timekeepingScenario.shiftReturnReason } },
+  ]);
+  expect(timekeepingScenario.employeeShiftReviews).toEqual(timekeepingScenario.submittedShiftReviews);
+  expect(timekeepingScenario.repeatedShiftReview).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(timekeepingScenario.otherEmployeeShiftReview).toEqual({ ok: false, error: { code: 'not_found' } });
+});
