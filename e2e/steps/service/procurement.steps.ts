@@ -72,3 +72,32 @@ Then('the supplier is available for qualification review, not represented as app
     },
   });
 });
+
+Given('a request for {int} safety glasses includes a business reason, delivery location, estimated cost', async ({ procurementScenario }, quantity: number) => {
+  await procurementScenario.submitCompletePurchaseRequest(quantity);
+});
+
+Given("the approver is authorized under the organization's purchasing policy", async ({ procurementScenario }) => {
+  procurementScenario.authorizePurchaseApprover();
+});
+
+When('the approver approves the request', async ({ procurementScenario }) => {
+  await procurementScenario.approveCompletePurchaseRequest();
+});
+
+Then('the request is recorded as approved for order preparation', async ({ procurementScenario }) => {
+  expect(procurementScenario.rejectedIncompleteApproval).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(procurementScenario.rejectedUnauthorizedApproval).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(procurementScenario.rejectedSelfApproval).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(procurementScenario.purchaseApproval).toMatchObject({
+    ok: true,
+    value: { status: 'approved', ...procurementScenario.expectedPurchaseApproval },
+  });
+  expect(procurementScenario.repeatedPurchaseApproval).toEqual({ ok: false, error: { code: 'conflict' } });
+  await expect(procurementScenario.readPurchaseRequestApproval()).resolves.toMatchObject({
+    status: 'approved',
+    ...procurementScenario.expectedPurchaseApproval,
+    amountMinor: String(procurementScenario.estimatedCost.amountMinor),
+    currency: procurementScenario.estimatedCost.currency,
+  });
+});

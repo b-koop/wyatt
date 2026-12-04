@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
-import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
-import type { BusinessNeedRequest, SubmitBusinessNeedRequestInput } from '../contracts.js';
+import type { ExecutionContext, OrganizationId, PrincipalId } from '@wyatt/kernel';
+import type { BusinessNeedRequest, PurchaseRequestApproval, SubmitBusinessNeedRequestInput } from '../contracts.js';
 import type { BusinessNeedRequestRepository } from '../application/ports.js';
 
 export class PostgresBusinessNeedRequestRepository implements BusinessNeedRequestRepository {
@@ -17,12 +17,14 @@ export class PostgresBusinessNeedRequestRepository implements BusinessNeedReques
     const result = await this.transaction.execute(sql`
       INSERT INTO procurement.business_need_requests (
         organization_id, id, item, quantity, work_site, requested_delivery_date,
-        purpose, requester_principal_id, status, commitment_status, created_at
+        purpose, requester_principal_id, status, commitment_status, created_at,
+        estimated_cost_minor, estimated_cost_currency
       ) VALUES (
         ${organizationId}::uuid, ${randomUUID()}::uuid, ${input.item}, ${input.quantity},
         ${input.workSite}, ${input.requestedDeliveryDate}::date, ${input.purpose},
         ${requesterPrincipalId}, 'pending_review',
-        ${input.priorCommitmentMadeWithoutApproval ? 'unauthorized_commitment' : 'none'}, ${createdAt}
+        ${input.priorCommitmentMadeWithoutApproval ? 'unauthorized_commitment' : 'none'}, ${createdAt},
+        ${input.estimatedCost?.amountMinor ?? null}::bigint, ${input.estimatedCost?.currency ?? null}
       )
       RETURNING organization_id, id, item, quantity, work_site,
         to_char(requested_delivery_date, 'YYYY-MM-DD') AS requested_delivery_date,
@@ -42,6 +44,24 @@ export class PostgresBusinessNeedRequestRepository implements BusinessNeedReques
       status: 'pending_review',
       commitmentStatus: String(row.commitment_status) as BusinessNeedRequest['commitmentStatus'],
       createdAt: row.created_at instanceof Date ? row.created_at : new Date(String(row.created_at)),
+    };
+  }
+  async approve(context: ExecutionContext, requestId: string): Promise<PurchaseRequestApproval | undefined> {
+    const result = await this.transaction.execute(sql`
+      UPDATE procurement.business_need_requests
+      SET status = 'approved', approved_by_principal_id = ${context.principal.id}, approved_at = ${context.now}
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${requestId}::uuid
+        AND status = 'pending_review' AND commitment_status = 'none'
+        AND requester_principal_id <> ${context.principal.id} AND estimated_cost_minor IS NOT NULL
+      RETURNING id, status, approved_by_principal_id, approved_at
+    `);
+    const row = result.rows[0];
+    if (!row) return undefined;
+    return {
+      requestId: String(row.id),
+      status: 'approved',
+      approvedByPrincipalId: String(row.approved_by_principal_id) as PrincipalId,
+      approvedAt: row.approved_at instanceof Date ? row.approved_at : new Date(String(row.approved_at)),
     };
   }
 }

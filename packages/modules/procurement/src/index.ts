@@ -1,3 +1,4 @@
+import { approvePurchaseRequest } from './application/approve-purchase-request.ts';
 import { proposeSupplier } from './application/propose-supplier.ts';
 import { PostgresSupplierProposalRepository } from './infrastructure/postgres-supplier-proposal-repository.ts';
 import type { DatabaseTransaction } from '@wyatt/db';
@@ -6,6 +7,7 @@ import { PostgresBusinessNeedRequestRepository } from './infrastructure/postgres
 
 export type {
   BusinessNeedRequest,
+  PurchaseRequestApproval,
   ProposedSupplier,
   ProposeSupplierInput,
   SubmitBusinessNeedRequestInput,
@@ -14,6 +16,11 @@ export type {
 export function createProcurementModule() {
   return {
     operations: {
+      approvePurchaseRequest: async (
+        context: Parameters<typeof approvePurchaseRequest>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => approvePurchaseRequest(context, input, new PostgresBusinessNeedRequestRepository(uow.transaction as DatabaseTransaction)),
       submitBusinessNeedRequest: async (
         context: Parameters<typeof submitBusinessNeedRequest>[0],
         input: unknown,

@@ -3711,30 +3711,6 @@ Then('the record distinguishes the missed deadline from any documented context o
 });
 
 
-Given('a request for {int} safety glasses includes a business reason, delivery location, estimated cost', async ({}, arg: number) => {
-  // Step: Given a request for 12 safety glasses includes a business reason, delivery location, estimated cost
-  // From: e2e/features/procurement-and-supply-chain/approver.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-Given('the approver is authorized under the organization\'s purchasing policy', async ({}) => {
-  // Step: And the approver is authorized under the organization's purchasing policy
-  // From: e2e/features/procurement-and-supply-chain/approver.feature:10:5
-  throw new Error("Needs implementation");
-});
-
-When('the approver approves the request', async ({}) => {
-  // Step: When the approver approves the request
-  // From: e2e/features/procurement-and-supply-chain/approver.feature:11:5
-  throw new Error("Needs implementation");
-});
-
-Then('the request is recorded as approved for order preparation', async ({}) => {
-  // Step: Then the request is recorded as approved for order preparation
-  // From: e2e/features/procurement-and-supply-chain/approver.feature:12:5
-  throw new Error("Needs implementation");
-});
-
 Given('a purchase request exceeds the approver\'s delegated authority', async ({}) => {
   // Step: Given a purchase request exceeds the approver's delegated authority
   // From: e2e/features/procurement-and-supply-chain/approver.feature:18:5

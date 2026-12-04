@@ -6,6 +6,7 @@ export interface SubmitBusinessNeedRequestInput {
   readonly workSite: string;
   readonly requestedDeliveryDate: string;
   readonly purpose: string;
+  readonly estimatedCost?: { readonly amountMinor: number; readonly currency: string };
   readonly priorCommitmentMadeWithoutApproval?: boolean;
 }
 
@@ -21,6 +22,13 @@ export interface BusinessNeedRequest {
   readonly status: 'pending_review';
   readonly commitmentStatus: 'none' | 'unauthorized_commitment';
   readonly createdAt: Date;
+}
+
+export interface PurchaseRequestApproval {
+  readonly requestId: string;
+  readonly status: 'approved';
+  readonly approvedByPrincipalId: PrincipalId;
+  readonly approvedAt: Date;
 }
 
 export interface ProposeSupplierInput {

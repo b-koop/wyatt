@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { createDatabase, type Database } from '@wyatt/db';
+import { createDatabase, withOrganization, type Database } from '@wyatt/db';
 import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { organizationMigrations } from '@wyatt/organization/migrations';
@@ -60,6 +60,82 @@ export class ProcurementScenario {
     await this.setUpRequester('procurement.supplier.propose');
   }
 
+
+  private purchaseRequestId?: string;
+  private purchaseApprover?: ExecutionContext;
+  purchaseApproval?: Result<unknown>;
+  rejectedSelfApproval?: Result<unknown>;
+  rejectedUnauthorizedApproval?: Result<unknown>;
+  rejectedIncompleteApproval?: Result<unknown>;
+  repeatedPurchaseApproval?: Result<unknown>;
+  readonly estimatedCost = { amountMinor: 9600, currency: 'USD' };
+
+  async submitCompletePurchaseRequest(quantity: number): Promise<void> {
+    await this.setUpRequester();
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Given steps must establish the requester');
+    const result = await wyatt.modules.procurement.submitBusinessNeedRequest(context, {
+      ...this.request,
+      quantity,
+      estimatedCost: this.estimatedCost,
+    });
+    if (!result.ok) throw new Error(`Complete purchase request was not recorded: ${result.error.code}`);
+    this.purchaseRequestId = result.value.id;
+  }
+
+  authorizePurchaseApprover(): void {
+    if (!this.context) throw new Error('Given steps must establish the purchase request');
+    this.purchaseApprover = {
+      ...this.context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['procurement.request.approve'],
+      },
+    };
+  }
+
+  async approveCompletePurchaseRequest(): Promise<void> {
+    const { wyatt, context, purchaseApprover, purchaseRequestId } = this;
+    if (!wyatt || !context || !purchaseApprover || !purchaseRequestId) {
+      throw new Error('Given steps must establish the request and authorized approver');
+    }
+    const input = { requestId: purchaseRequestId };
+    const incomplete = await wyatt.modules.procurement.submitBusinessNeedRequest(context, this.request);
+    if (!incomplete.ok) throw new Error('Given steps must submit an uncosted request for review');
+    this.rejectedIncompleteApproval = await wyatt.modules.procurement.approvePurchaseRequest(purchaseApprover, {
+      requestId: incomplete.value.id,
+    });
+    this.rejectedUnauthorizedApproval = await wyatt.modules.procurement.approvePurchaseRequest(context, input);
+    this.rejectedSelfApproval = await wyatt.modules.procurement.approvePurchaseRequest({
+      ...context,
+      principal: { ...context.principal, permissions: purchaseApprover.principal.permissions },
+    }, input);
+    this.purchaseApproval = await wyatt.modules.procurement.approvePurchaseRequest(purchaseApprover, input);
+    this.repeatedPurchaseApproval = await wyatt.modules.procurement.approvePurchaseRequest({
+      ...purchaseApprover,
+      now: new Date('2026-01-02T00:00:00.000Z'),
+    }, input);
+  }
+
+  async readPurchaseRequestApproval() {
+    const { database, purchaseApprover, purchaseRequestId } = this;
+    if (!database || !purchaseApprover || !purchaseRequestId) throw new Error('Given steps must establish the purchase request');
+    return withOrganization(database, purchaseApprover, async (_transaction, client) => {
+      const result = await client.query(
+        `SELECT status, approved_by_principal_id AS "approvedByPrincipalId", approved_at AS "approvedAt",
+          estimated_cost_minor::text AS "amountMinor", estimated_cost_currency AS currency
+         FROM procurement.business_need_requests
+         WHERE organization_id = $1 AND id = $2`,
+        [purchaseApprover.organizationId, purchaseRequestId],
+      );
+      return result.rows[0];
+    });
+  }
+
+  get expectedPurchaseApproval() {
+    return { approvedByPrincipalId: this.purchaseApprover?.principal.id, approvedAt: this.purchaseApprover?.now };
+  }
 
   async submitRequest(): Promise<void> {
     if (!this.wyatt || !this.context) throw new Error('Given steps must establish a procurement requester first');

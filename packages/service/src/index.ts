@@ -14,6 +14,7 @@ import type { ApprovalGateInput, ApprovalGateResult, ApprovalRequestSummary, App
 import { createProcurementModule } from '@wyatt/procurement';
 import type {
   BusinessNeedRequest,
+  PurchaseRequestApproval,
   ProposedSupplier,
   ProposeSupplierInput,
   SubmitBusinessNeedRequestInput,
@@ -195,6 +196,7 @@ export interface WyattApplication extends Wyatt {
       >;
     }>;
     readonly procurement: Readonly<{
+      approvePurchaseRequest: PublicOperation<PurchaseRequestApproval, { readonly requestId: string }>;
       submitBusinessNeedRequest: PublicOperation<BusinessNeedRequest, SubmitBusinessNeedRequestInput>;
       proposeSupplier: PublicOperation<ProposedSupplier, ProposeSupplierInput>;
     }>;
