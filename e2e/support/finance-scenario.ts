@@ -370,6 +370,35 @@ export class FinanceScenario {
     await this.processWorkflowDecisionEvent();
   }
 
+  readonly reimbursementRejectionReason = 'The bank rejected the destination account';
+  reimbursementPaymentException?: Result<unknown>;
+
+  async recordReimbursementRejection() {
+    const { wyatt, context, reviewClaimId } = this;
+    if (!wyatt || !context || !reviewClaimId) throw new Error('An expense claim must exist before recording a payment result');
+    return wyatt.modules.finance.recordReimbursementPaymentRejection({
+      ...context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['finance.reimbursement.payment.record'],
+      },
+    }, { claimId: reviewClaimId, reason: this.reimbursementRejectionReason });
+  }
+
+  async readReimbursementException(authorized: boolean) {
+    const { wyatt, context, reviewClaimId } = this;
+    if (!wyatt || !context || !reviewClaimId) throw new Error('An expense claim must exist before reviewing a payment result');
+    return wyatt.modules.finance.getReimbursementPaymentException(authorized ? {
+      ...context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['finance.reimbursement.payment.read'],
+      },
+    } : context, { claimId: reviewClaimId });
+  }
+
   async reviewExpenseDecision(): Promise<void> {
     if (!this.wyatt || !this.context || !this.reviewClaimId) throw new Error('Given step must submit the claim before claimant history is reviewed');
     this.reviewResult = await this.wyatt.modules.finance.getOwnExpenseClaim(this.context, { claimId: this.reviewClaimId });

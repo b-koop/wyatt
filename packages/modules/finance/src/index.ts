@@ -9,11 +9,16 @@ import { getExpenseClaimForReview } from './application/get-expense-claim-for-re
 import { decideExpenseClaimWorkflow } from './application/decide-expense-claim-workflow.ts';
 import { PostgresExpenseClaimRepository } from './infrastructure/postgres-expense-claim-repository.ts';
 
+import { getReimbursementPaymentException, recordReimbursementPaymentRejection } from './application/reimbursement-payment.ts';
+import { PostgresReimbursementPaymentRepository } from './infrastructure/postgres-reimbursement-payment-repository.ts';
+
 export type {
   ContractorInvoice,
   CorrectContractorInvoiceInput,
   ReturnContractorInvoiceInput,
   RecordContractorInvoicePaymentRejectionInput,
+  RecordReimbursementPaymentRejectionInput,
+  ReimbursementPaymentRejection,
   SubmitContractorInvoiceInput,
   CorrectReturnedExpenseClaimInput,
   DecideExpenseClaimWorkflowInput,
@@ -49,6 +54,10 @@ export function createFinanceModule() {
         recordContractorInvoicePaymentRejection(context, input, new PostgresContractorInvoiceRepository(uow.transaction as DatabaseTransaction)),
       getOwnContractorInvoice: async (context: Parameters<typeof getOwnContractorInvoice>[0], input: unknown, uow: FinanceUnitOfWork) =>
         getOwnContractorInvoice(context, input, new PostgresContractorInvoiceRepository(uow.transaction as DatabaseTransaction)),
+      recordReimbursementPaymentRejection: async (context: Parameters<typeof recordReimbursementPaymentRejection>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        recordReimbursementPaymentRejection(context, input, new PostgresReimbursementPaymentRepository(uow.transaction as DatabaseTransaction)),
+      getReimbursementPaymentException: async (context: Parameters<typeof getReimbursementPaymentException>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        getReimbursementPaymentException(context, input, new PostgresReimbursementPaymentRepository(uow.transaction as DatabaseTransaction)),
       submitExpenseClaim: async (
         context: Parameters<typeof submitExpenseClaim>[0],
         input: unknown,

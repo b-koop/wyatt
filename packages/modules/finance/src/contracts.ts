@@ -114,3 +114,13 @@ export interface RecordContractorInvoicePaymentRejectionInput {
   readonly invoiceId: string;
   readonly nextAction?: string;
 }
+
+export interface RecordReimbursementPaymentRejectionInput {
+  readonly claimId: string;
+  readonly reason: string;
+}
+
+export interface ReimbursementPaymentRejection extends RecordReimbursementPaymentRejectionInput {
+  readonly status: 'rejected';
+  readonly recordedAt: Date;
+}

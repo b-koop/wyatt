@@ -1370,24 +1370,6 @@ Then('the denial does not reveal the evidence or identities of people involved',
   throw new Error("Needs implementation");
 });
 
-Given('an approved reimbursement has a rejected payment result', async ({}) => {
-  // Step: Given an approved reimbursement has a rejected payment result
-  // From: e2e/features/finance-and-spend/admin.feature:22:5
-  throw new Error("Needs implementation");
-});
-
-When('finance reviews the payment exception', async ({}) => {
-  // Step: When finance reviews the payment exception
-  // From: e2e/features/finance-and-spend/admin.feature:23:5
-  throw new Error("Needs implementation");
-});
-
-Then('the payment status plus reason are visible; the reimbursement is not shown as successfully paid', async ({}) => {
-  // Step: Then the payment status plus reason are visible; the reimbursement is not shown as successfully paid
-  // From: e2e/features/finance-and-spend/admin.feature:24:5
-  throw new Error("Needs implementation");
-});
-
 Given('an invoice has passed the organization\'s required review', async ({}) => {
   // Step: Given an invoice has passed the organization's required review
   // From: e2e/features/finance-and-spend/admin.feature:29:5

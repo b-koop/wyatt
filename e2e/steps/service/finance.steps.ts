@@ -299,3 +299,29 @@ Then('the contractor can see that payment has not completed, plus any next actio
   });
   expect(financeScenario.otherContractorInvoice).toEqual({ ok: false, error: { code: 'not_found' } });
 });
+
+Given('an approved reimbursement has a rejected payment result', async ({ financeScenario }) => {
+  await financeScenario.setUpClaimForWorkflowReview();
+  expect(await financeScenario.recordReimbursementRejection()).toEqual({ ok: false, error: { code: 'conflict' } });
+  await financeScenario.decideExpenseClaim('approved', 'The expense is eligible for reimbursement');
+  expect(await financeScenario.recordReimbursementRejection()).toEqual({ ok: true, value: true });
+  expect(await financeScenario.recordReimbursementRejection()).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+When('finance reviews the payment exception', async ({ financeScenario }) => {
+  expect(await financeScenario.readReimbursementException(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  financeScenario.reimbursementPaymentException = await financeScenario.readReimbursementException(true);
+});
+
+Then('the payment status plus reason are visible; the reimbursement is not shown as successfully paid', async ({ financeScenario }) => {
+  expect(financeScenario.reimbursementPaymentException).toMatchObject({
+    ok: true,
+    value: {
+      status: 'rejected',
+      reason: financeScenario.reimbursementRejectionReason,
+      recordedAt: expect.any(Date),
+    },
+  });
+  await financeScenario.reviewExpenseDecision();
+  expect(financeScenario.reviewedClaim).toMatchObject({ ok: true, value: { reviewStatus: 'approved' } });
+});
