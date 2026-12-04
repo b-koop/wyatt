@@ -166,6 +166,55 @@ export class TimekeepingScenario {
     }, { workedShiftId: returnedShiftId });
   }
 
+  readonly shiftDeclineReason = 'The end time on the submitted record needs correction.';
+  private declinedShiftId?: string;
+  declinedShiftReview?: Result<unknown>;
+  workerDeclinedShiftReview?: Result<unknown>;
+  submittedFollowUpCorrection?: Result<unknown>;
+
+  async submitIncorrectShiftForReview(): Promise<void> {
+    await this.setUpEmployee([
+      'timekeeping.shift.record',
+      'timekeeping.shift.review.read.own',
+      'timekeeping.shift.correction.request.own',
+    ]);
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Given steps must establish an employee');
+    const result = await wyatt.modules.timekeeping.recordWorkedShift(context, this.shift);
+    if (!result.ok) throw new Error(`Incorrect shift was not submitted: ${result.error.code}`);
+    this.declinedShiftId = result.value.id;
+  }
+
+  async declineIncorrectShift(): Promise<void> {
+    const { wyatt, context, declinedShiftId } = this;
+    if (!wyatt || !context || !declinedShiftId) throw new Error('Given steps must submit the incorrect shift');
+    this.declinedShiftReview = await wyatt.modules.timekeeping.reviewWorkedShift({
+      ...context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['timekeeping.shift.review'],
+      },
+    }, {
+      workedShiftId: declinedShiftId, decision: 'returned', reason: this.shiftDeclineReason,
+    });
+  }
+
+  async followDeclinedShiftCorrectionStep(): Promise<void> {
+    const { wyatt, context, declinedShiftId } = this;
+    if (!wyatt || !context || !declinedShiftId) throw new Error('Given steps must submit the incorrect shift');
+    const review = await wyatt.modules.timekeeping.getOwnWorkedShiftReview(context, { workedShiftId: declinedShiftId });
+    this.workerDeclinedShiftReview = review;
+    if (!review.ok || review.value.decision !== 'returned' || review.value.nextAction !== 'request_correction') {
+      throw new Error('The worker must receive the correction step for the returned shift');
+    }
+    this.submittedFollowUpCorrection = await wyatt.modules.timekeeping.requestWorkedShiftCorrection(context, {
+      workedShiftId: review.value.workedShiftId,
+      ...this.correctedShift,
+      reason: review.value.reason,
+    });
+  }
+
   async setUpEmployee(permissions: readonly string[] = ['timekeeping.shift.record']): Promise<void> {
     const ownerUrl = process.env.DATABASE_OWNER_URL;
     const appUrl = process.env.DATABASE_APP_URL;

@@ -5241,24 +5241,6 @@ Then('the conflicting assignments are identifiable before the schedule is finali
   throw new Error("Needs implementation");
 });
 
-Given('an approver finds an error in a submitted time record', async ({}) => {
-  // Step: Given an approver finds an error in a submitted time record
-  // From: e2e/features/time-and-attendance/admin.feature:53:5
-  throw new Error("Needs implementation");
-});
-
-When('the approver declines the record, stating the issue', async ({}) => {
-  // Step: When the approver declines the record, stating the issue
-  // From: e2e/features/time-and-attendance/admin.feature:54:5
-  throw new Error("Needs implementation");
-});
-
-Then('the worker can see the decision, including the next correction step', async ({}) => {
-  // Step: Then the worker can see the decision, including the next correction step
-  // From: e2e/features/time-and-attendance/admin.feature:55:5
-  throw new Error("Needs implementation");
-});
-
 Given('a time record requires approval; its assigned approver is unavailable', async ({}) => {
   // Step: Given a time record requires approval; its assigned approver is unavailable
   // From: e2e/features/time-and-attendance/admin.feature:61:5

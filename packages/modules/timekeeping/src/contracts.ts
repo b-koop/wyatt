@@ -164,4 +164,7 @@ export type ReviewWorkedShiftInput = { readonly workedShiftId: string } & (
   | { readonly decision: 'returned'; readonly reason: string }
 );
 
-export type WorkedShiftReview = ReviewWorkedShiftInput & { readonly reviewedAt: Date };
+export type WorkedShiftReview = { readonly workedShiftId: string; readonly reviewedAt: Date } & (
+  | { readonly decision: 'approved' }
+  | { readonly decision: 'returned'; readonly reason: string; readonly nextAction: 'request_correction' }
+);

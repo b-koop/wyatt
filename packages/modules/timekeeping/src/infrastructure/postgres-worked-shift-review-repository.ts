@@ -19,7 +19,11 @@ export class PostgresWorkedShiftReviewRepository implements WorkedShiftReviewRep
       ON CONFLICT (organization_id, worked_shift_id) DO NOTHING
       RETURNING worked_shift_id
     `);
-    return result.rows.length ? { ...input, reviewedAt: context.now } : undefined;
+    if (!result.rows.length) return undefined;
+    const review = { workedShiftId: input.workedShiftId, reviewedAt: context.now };
+    return input.decision === 'returned'
+      ? { ...review, decision: 'returned', reason: input.reason, nextAction: 'request_correction' }
+      : { ...review, decision: 'approved' };
   }
 
   async getOwn(context: ExecutionContext, workedShiftId: string): Promise<WorkedShiftReview | undefined> {
@@ -40,7 +44,7 @@ export class PostgresWorkedShiftReviewRepository implements WorkedShiftReviewRep
     if (!row) return undefined;
     const reviewedAt = row.reviewed_at instanceof Date ? row.reviewed_at : new Date(row.reviewed_at);
     if (row.decision === 'returned' && row.reason !== null) {
-      return { workedShiftId, reviewedAt, decision: 'returned', reason: row.reason };
+      return { workedShiftId, reviewedAt, decision: 'returned', reason: row.reason, nextAction: 'request_correction' };
     }
     return { workedShiftId, reviewedAt, decision: 'approved' };
   }

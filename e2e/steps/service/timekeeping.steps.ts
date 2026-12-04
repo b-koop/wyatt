@@ -245,3 +245,28 @@ Then('the employee can see whether the record was approved or returned for corre
   expect(timekeepingScenario.repeatedShiftReview).toEqual({ ok: false, error: { code: 'conflict' } });
   expect(timekeepingScenario.otherEmployeeShiftReview).toEqual({ ok: false, error: { code: 'not_found' } });
 });
+
+Given('an approver finds an error in a submitted time record', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.submitIncorrectShiftForReview();
+});
+
+When('the approver declines the record, stating the issue', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.declineIncorrectShift();
+});
+
+Then('the worker can see the decision, including the next correction step', async ({ timekeepingScenario }) => {
+  expect(timekeepingScenario.declinedShiftReview).toMatchObject({
+    ok: true,
+    value: {
+      decision: 'returned',
+      reason: timekeepingScenario.shiftDeclineReason,
+      nextAction: 'request_correction',
+    },
+  });
+  await timekeepingScenario.followDeclinedShiftCorrectionStep();
+  expect(timekeepingScenario.workerDeclinedShiftReview).toEqual(timekeepingScenario.declinedShiftReview);
+  expect(timekeepingScenario.submittedFollowUpCorrection).toMatchObject({
+    ok: true,
+    value: { status: 'pending', proposedShift: timekeepingScenario.correctedShift },
+  });
+});
