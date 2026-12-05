@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('the employee has an equipment item in their custody', async ({}) => {
-  // Step: Given the employee has an equipment item in their custody
-  // From: e2e/features/identity-workplace-technology/employee.feature:54:5
-  throw new Error("Needs implementation");
-});
-
-When('the employee returns the item', async ({}) => {
-  // Step: When the employee returns the item
-  // From: e2e/features/identity-workplace-technology/employee.feature:55:5
-  throw new Error("Needs implementation");
-});
-
-Then('the item\'s resulting custody status is recorded', async ({}) => {
-  // Step: And the item's resulting custody status is recorded
-  // From: e2e/features/identity-workplace-technology/employee.feature:57:5
-  throw new Error("Needs implementation");
-});
-
 Given('an authorized administrator has the employee\'s approved employment details', async ({}) => {
   // Step: Given an authorized administrator has the employee's approved employment details
   // From: e2e/features/onboarding/admin.feature:11:7
