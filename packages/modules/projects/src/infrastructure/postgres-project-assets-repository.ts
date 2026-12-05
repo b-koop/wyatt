@@ -2,11 +2,73 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  AssignProjectAssetInput, ProjectAsset, ProjectAssetsRepository, RegisterProjectAssetInput,
+  AssignProjectAssetInput, ProjectAsset, ProjectAssetAlternativeInput, ProjectAssetsRepository,
+  RecordProjectAssetMaintenanceInput, RegisterProjectAssetInput,
 } from '../application/project-assets.ts';
 
 export class PostgresProjectAssetsRepository implements ProjectAssetsRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
+
+  async lock(context: ExecutionContext, assetId: string) {
+    await this.transaction.execute(sql`
+      SELECT pg_advisory_xact_lock(hashtextextended(${`projects.asset:${context.organizationId}:${assetId}`}, 0))
+    `);
+  }
+
+  async maintenance(context: ExecutionContext, assetId: string, { from, through }: { from: string; through: string }) {
+    const result = await this.transaction.execute<{ from: string; through: string; reason: string }>(sql`
+      SELECT to_char(starts_on, 'YYYY-MM-DD') AS "from", to_char(ends_on, 'YYYY-MM-DD') AS "through", reason
+      FROM projects.asset_maintenance
+      WHERE organization_id = ${context.organizationId} AND asset_id = ${assetId} AND recorded_at <= ${context.now}
+        AND starts_on <= ${through} AND ends_on >= ${from}
+      ORDER BY starts_on, ends_on LIMIT 1
+    `);
+    return result.rows[0];
+  }
+
+  async recordMaintenance(context: ExecutionContext, { assetId, from, through, reason }: RecordProjectAssetMaintenanceInput) {
+    const inserted = await this.transaction.execute(sql`
+      INSERT INTO projects.asset_maintenance (organization_id, asset_id, starts_on, ends_on, reason, recorded_at)
+      VALUES (${context.organizationId}, ${assetId}, ${from}, ${through}, ${reason}, ${context.now})
+      ON CONFLICT (organization_id, asset_id, starts_on, ends_on) DO NOTHING RETURNING asset_id
+    `);
+    if (inserted.rows.length) return true;
+    const existing = await this.transaction.execute(sql`
+      SELECT 1 FROM projects.asset_maintenance
+      WHERE organization_id = ${context.organizationId} AND asset_id = ${assetId}
+        AND starts_on = ${from} AND ends_on = ${through} AND reason = ${reason} AND recorded_at <= ${context.now}
+    `);
+    return existing.rows.length > 0;
+  }
+
+  async storeAlternative(context: ExecutionContext, input: ProjectAssetAlternativeInput): ReturnType<ProjectAssetsRepository['storeAlternative']> {
+    const { alternativeId, assetId, planId, ...details } = input;
+    const encoded = JSON.stringify(details);
+    const inserted = await this.transaction.execute(sql`
+      INSERT INTO projects.asset_alternatives (organization_id, id, asset_id, plan_id, details, requested_at)
+      VALUES (${context.organizationId}, ${alternativeId}, ${assetId}, ${planId}, ${encoded}::jsonb, ${context.now})
+      ON CONFLICT (organization_id, id) DO NOTHING RETURNING id
+    `);
+    if (inserted.rows.length) return 'created';
+    const existing = await this.transaction.execute(sql`
+      SELECT 1 FROM projects.asset_alternatives
+      WHERE organization_id = ${context.organizationId} AND id = ${alternativeId}
+        AND asset_id = ${assetId} AND plan_id = ${planId} AND details = ${encoded}::jsonb AND requested_at <= ${context.now}
+    `);
+    return existing.rows.length ? 'retry' : 'conflict';
+  }
+
+  async readAlternative(context: ExecutionContext, alternativeId: string) {
+    const result = await this.transaction.execute<{
+      assetId: string; planId: string; details: ProjectAssetAlternativeInput; requestedAt: Date | string;
+    }>(sql`
+      SELECT asset_id AS "assetId", plan_id AS "planId", details, requested_at AS "requestedAt"
+      FROM projects.asset_alternatives
+      WHERE organization_id = ${context.organizationId} AND id = ${alternativeId} AND requested_at <= ${context.now}
+    `);
+    const row = result.rows[0];
+    if (row) return { ...row.details, alternativeId, assetId: row.assetId, planId: row.planId, requestedAt: new Date(row.requestedAt) };
+  }
 
   async register(context: ExecutionContext, { assetId, name, supportedUses }: RegisterProjectAssetInput) {
     const uses = JSON.stringify(supportedUses);

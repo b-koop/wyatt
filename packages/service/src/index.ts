@@ -1,8 +1,9 @@
 import {
-  APPLY_PROJECT_PLAN_WORKFLOW_DECISION, PROJECT_BUDGET_EXCEPTION_ACTION, PROJECT_PLAN_APPROVAL_ACTION,
+  APPLY_PROJECT_PLAN_WORKFLOW_DECISION, PROJECT_ASSET_ALTERNATIVE_ACTION, PROJECT_BUDGET_EXCEPTION_ACTION, PROJECT_PLAN_APPROVAL_ACTION,
   PROJECT_RISK_DISPOSITION_ACTION, PROJECT_SCOPE_CHANGE_REVIEW_ACTION, applyProjectPlanDecisionInTransaction,
   createProjectsModule, type AssignProjectAssetInput, type ProjectAsset, type RegisterProjectAssetInput,
-  type AcceptProjectDeliverableInput, type BudgetExceptionReview, type CloseProjectInput,
+  type RecordProjectAssetMaintenanceInput, type ReviewProjectAssetAvailabilityInput, type ProjectAssetAvailability,
+  type ProjectAssetAlternativeInput, type ProjectAssetAlternative, type AcceptProjectDeliverableInput, type BudgetExceptionReview, type CloseProjectInput,
   type ProjectCloseoutReview, type ProjectMilestoneInput, type ProjectMilestoneReview, type ProjectPlan,
   type ProjectPlanDecisionInput, type ProjectRiskReview, type ProjectScopeChange, type ProposeScopeChangeInput,
   type RecordMilestoneProgressInput, type RecordProjectRiskInput, type RequestBudgetExceptionInput, type SubmitProjectPlanInput,
@@ -756,6 +757,10 @@ export interface WyattApplication extends Wyatt {
       getConfirmedCustomerOrder: PublicOperation<CustomerOrder, { orderReference: string }>;
     }>;
     readonly projects: Readonly<{
+      recordProjectAssetMaintenance: PublicOperation<true, RecordProjectAssetMaintenanceInput>;
+      reviewProjectAssetAvailability: PublicOperation<ProjectAssetAvailability, ReviewProjectAssetAvailabilityInput>;
+      requestProjectAssetAlternative: PublicOperation<true, ProjectAssetAlternativeInput>;
+      getProjectAssetAlternative: PublicOperation<ProjectAssetAlternative, { alternativeId: string }>;
       registerProjectAsset: PublicOperation<true, RegisterProjectAssetInput>;
       assignProjectAsset: PublicOperation<true, AssignProjectAssetInput>;
       getProjectAsset: PublicOperation<ProjectAsset, { assetId: string }>;
@@ -997,7 +1002,7 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
   const organization = createOrganizationModule({ baseDomain: organizationBaseDomain });
   const access = createAccessModule();
   const recruiting = createRecruitingModule();
-  const workflow = createWorkflowModule([PROJECT_PLAN_APPROVAL_ACTION, PROJECT_BUDGET_EXCEPTION_ACTION, PROJECT_RISK_DISPOSITION_ACTION, PROJECT_SCOPE_CHANGE_REVIEW_ACTION]);
+  const workflow = createWorkflowModule([PROJECT_ASSET_ALTERNATIVE_ACTION, PROJECT_PLAN_APPROVAL_ACTION, PROJECT_BUDGET_EXCEPTION_ACTION, PROJECT_RISK_DISPOSITION_ACTION, PROJECT_SCOPE_CHANGE_REVIEW_ACTION]);
   const workforce = createWorkforceModule();
   const procurement = createProcurementModule();
   const finance = createFinanceModule();

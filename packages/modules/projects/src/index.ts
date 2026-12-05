@@ -6,7 +6,10 @@ import {
   getProjectRiskForReview, getScopeChangeForReview, proposeScopeChange, recordMilestoneProgress,
   recordProjectRisk, requestBudgetException, submitProjectPlan, type ProjectPlanApproval,
 } from './application/project-plans.ts';
-import { assignProjectAsset, getProjectAsset, registerProjectAsset } from './application/project-assets.ts';
+import {
+  assignProjectAsset, getProjectAsset, getProjectAssetAlternative, recordProjectAssetMaintenance,
+  registerProjectAsset, requestProjectAssetAlternative, reviewProjectAssetAvailability,
+} from './application/project-assets.ts';
 import { PostgresProjectAssetsRepository } from './infrastructure/postgres-project-assets-repository.ts';
 import { PostgresProjectPlansRepository } from './infrastructure/postgres-project-plans-repository.ts';
 
@@ -21,13 +24,28 @@ export type {
   RequestBudgetExceptionInput, SubmitProjectPlanInput,
 } from './application/project-plans.ts';
 
-export type { AssignProjectAssetInput, ProjectAsset, RegisterProjectAssetInput } from './application/project-assets.ts';
+export { PROJECT_ASSET_ALTERNATIVE_ACTION } from './application/project-assets.ts';
+export type {
+  AssignProjectAssetInput, ProjectAsset, RegisterProjectAssetInput, RecordProjectAssetMaintenanceInput,
+  ReviewProjectAssetAvailabilityInput, ProjectAssetAvailability, ProjectAssetAlternativeInput, ProjectAssetAlternative,
+} from './application/project-assets.ts';
 
 type UnitOfWork = ProjectPlanApproval & { transaction: unknown };
 
 export function createProjectsModule() {
   return {
     operations: {
+      recordProjectAssetMaintenance: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        recordProjectAssetMaintenance(context, input, new PostgresProjectAssetsRepository(uow.transaction as DatabaseTransaction)),
+      reviewProjectAssetAvailability: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        reviewProjectAssetAvailability(context, input, new PostgresProjectAssetsRepository(uow.transaction as DatabaseTransaction),
+          new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
+      requestProjectAssetAlternative: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        requestProjectAssetAlternative(context, input, new PostgresProjectAssetsRepository(uow.transaction as DatabaseTransaction),
+          new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction), uow),
+      getProjectAssetAlternative: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        getProjectAssetAlternative(context, input, new PostgresProjectAssetsRepository(uow.transaction as DatabaseTransaction),
+          new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction), uow),
       registerProjectAsset: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         registerProjectAsset(context, input, new PostgresProjectAssetsRepository(uow.transaction as DatabaseTransaction)),
       assignProjectAsset: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
