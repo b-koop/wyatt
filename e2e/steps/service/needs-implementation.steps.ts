@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('the employee has accepted an offer; the employer\'s United States process requires Form I-{int}', async ({}, arg: number) => {
-  // Step: Given the employee has accepted an offer; the employer's United States process requires Form I-9
-  // From: e2e/features/onboarding/employee.feature:67:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee completes the employee section by the first day of employment', async ({}) => {
-  // Step: When the employee completes the employee section by the first day of employment
-  // From: e2e/features/onboarding/employee.feature:68:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee can see that the section was submitted; any remaining step belongs to the employer', async ({}) => {
-  // Step: Then the employee can see that the section was submitted; any remaining step belongs to the employer
-  // From: e2e/features/onboarding/employee.feature:69:7
-  throw new Error("Needs implementation");
-});
-
 Given('the organization has arranged role-relevant orientation; any equipment assigned to the employee is arranged', async ({}) => {
   // Step: Given the organization has arranged role-relevant orientation; any equipment assigned to the employee is arranged
   // From: e2e/features/onboarding/employee.feature:75:7

@@ -1,3 +1,6 @@
+import { submitOwnEmployeeI9SectionOne, getOwnEmployeeI9SectionOne } from './application/employee-i9-section-one.ts';
+import { PostgresEmployeeI9SectionOneRepository } from './infrastructure/postgres-employee-i9-section-one-repository.ts';
+export type { EmployeeI9SectionOneReceipt, SubmitEmployeeI9SectionOneInput } from './application/employee-i9-section-one.ts';
 import { requestEmployeePayrollInformation, submitOwnEmployeePayrollInformation, getOwnEmployeePayrollInformationStatus, submitOwnEmployeePayrollInformationChange, getOwnEmployeePayrollInformationChangeReceipt } from './application/employee-payroll-information.ts';
 import { PostgresEmployeePayrollInformationRepository } from './infrastructure/postgres-employee-payroll-information-repository.ts';
 export type { EmployeePayrollInformationStatus, RequestEmployeePayrollInformationInput, SubmitEmployeePayrollInformationInput } from './application/employee-payroll-information.ts';
@@ -210,6 +213,10 @@ export function createOnboardingModule(options: OnboardingModuleOptions) {
           eventPublisher: { publish: (event) => uow.outbox!(event) },
         });
       },
+      submitOwnEmployeeI9SectionOne: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        submitOwnEmployeeI9SectionOne(context, input, new PostgresEmployeeI9SectionOneRepository(uow.transaction as DatabaseTransaction)),
+      getOwnEmployeeI9SectionOne: async (context: ExecutionContext, _input: unknown, uow: { readonly transaction: unknown }) =>
+        getOwnEmployeeI9SectionOne(context, new PostgresEmployeeI9SectionOneRepository(uow.transaction as DatabaseTransaction)),
       recordFormI9Review: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         recordFormI9Review(context, input, new PostgresEmployeeI9ReviewRepository(uow.transaction as DatabaseTransaction)),
       getFormI9Review: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
