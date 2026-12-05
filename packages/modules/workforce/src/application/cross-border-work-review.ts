@@ -17,13 +17,17 @@ export type CrossBorderWorkProposalInput = {
   originCountry: string;
   destinationCountry: string;
   workLocation: string;
+  workPattern?: string;
   startsOn: string;
   endsOn: string;
 };
 export type LocalWorkReviewTask = DesignateLocalWorkReviewOwnerInput & { question: string };
 export type CrossBorderWorkReview = {
   facts: CrossBorderWorkProposalInput;
-  status: 'pending_local_review' | 'blocked_pending_classification';
+  status: 'pending_local_review' | 'blocked_pending_classification' | 'approved' | 'needs_reassessment';
+  approvalReference?: string;
+  supersedesId?: string;
+  reassessmentId?: string;
   blockers?: readonly ('legal_entity_unconfirmed' | 'engagement_model_unconfirmed')[];
   tasks: readonly LocalWorkReviewTask[];
 };
@@ -39,7 +43,7 @@ function readiness(facts: CrossBorderWorkProposalInput) {
     : { status: 'pending_local_review' as const };
 }
 
-function reviewQuestions(facts: CrossBorderWorkProposalInput): LocalWorkReviewQuestion[] {
+function reviewQuestions(facts: CrossBorderWorkProposalInput, formerDestination = facts.destinationCountry): LocalWorkReviewQuestion[] {
   if (readiness(facts).status === 'blocked_pending_classification') {
     return [{
       country: facts.destinationCountry,
@@ -48,14 +52,20 @@ function reviewQuestions(facts: CrossBorderWorkProposalInput): LocalWorkReviewQu
     }];
   }
   const topics = Object.keys(localReviewQuestions) as LocalWorkReviewTopic[];
-  return [facts.originCountry, facts.destinationCountry].flatMap(country =>
+  return [...new Set([facts.originCountry, facts.destinationCountry, formerDestination])].flatMap(country =>
     topics.map(topic => ({ country, topic, question: localReviewQuestions[topic] })));
 }
 
+export type RecordCrossBorderWorkApprovalInput = { proposalId: string; approvalReference: string };
+export type ReassessCrossBorderWorkInput = { proposalId: string; destinationCountry: string; workLocation: string; workPattern?: string };
+
+type RecordedCrossBorderReview = Pick<CrossBorderWorkReview, 'facts' | 'tasks' | 'approvalReference' | 'supersedesId' | 'reassessmentId'>;
+
 export interface CrossBorderWorkReviewRepository {
   designate(context: ExecutionContext, input: DesignateLocalWorkReviewOwnerInput): Promise<boolean>;
-  record(context: ExecutionContext, input: CrossBorderWorkProposalInput, questions: readonly LocalWorkReviewQuestion[]): Promise<string | undefined>;
-  find(context: ExecutionContext, proposalId: string, intakeAccess: boolean): Promise<Pick<CrossBorderWorkReview, 'facts' | 'tasks'> | undefined>;
+  record(context: ExecutionContext, input: CrossBorderWorkProposalInput, questions: readonly LocalWorkReviewQuestion[], supersedesId?: string): Promise<string | undefined>;
+  recordApproval(context: ExecutionContext, input: RecordCrossBorderWorkApprovalInput): Promise<boolean>;
+  find(context: ExecutionContext, proposalId: string, intakeAccess: boolean): Promise<RecordedCrossBorderReview | undefined>;
 }
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -93,12 +103,13 @@ export async function recordCrossBorderWorkProposal(context: ExecutionContext, i
   const workerReference = readText(data.workerReference);
   const entityReference = data.entityReference === null ? null : readText(data.entityReference);
   const workLocation = readText(data.workLocation);
+  const workPattern = readText(data.workPattern);
   const { engagementModel, originCountry, destinationCountry, startsOn, endsOn } = data;
-  if (!workerReference || entityReference === undefined || !workLocation ||
+  if (!workerReference || entityReference === undefined || !workLocation || (data.workPattern !== undefined && !workPattern) ||
     (engagementModel !== 'employee' && engagementModel !== 'contractor' && engagementModel !== null) ||
     !isCountry(originCountry) || !isCountry(destinationCountry) || originCountry === destinationCountry ||
     !isDate(startsOn) || !isDate(endsOn) || endsOn < startsOn) return err({ code: 'invalid_input' });
-  const facts: CrossBorderWorkProposalInput = { workerReference, engagementModel, entityReference, originCountry, destinationCountry, workLocation, startsOn, endsOn };
+  const facts: CrossBorderWorkProposalInput = { workerReference, engagementModel, entityReference, originCountry, destinationCountry, workLocation, startsOn, endsOn, workPattern };
   const id = await repository.record(context, facts, reviewQuestions(facts));
   return id ? ok(id) : err({ code: 'conflict' });
 }
@@ -109,5 +120,37 @@ export async function getCrossBorderWorkReview(context: ExecutionContext, input:
   const id = input && typeof input === 'object' && 'proposalId' in input ? input.proposalId : undefined;
   if (typeof id !== 'string' || !uuid.test(id)) return err({ code: 'invalid_input' });
   const review = await repository.find(context, id, intakeAccess);
-  return review ? ok({ ...review, ...readiness(review.facts) }) : err({ code: 'not_found' });
+  if (!review) return err({ code: 'not_found' });
+  if (review.reassessmentId) return ok({ ...review, status: 'needs_reassessment' as const });
+  if (review.approvalReference) return ok({ ...review, status: 'approved' as const });
+  return ok({ ...review, ...readiness(review.facts) });
+}
+
+export async function recordCrossBorderWorkApproval(context: ExecutionContext, input: unknown, repository: CrossBorderWorkReviewRepository) {
+  if (!hasPermission(context, 'approval.record')) return err({ code: 'forbidden' });
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { proposalId, approvalReference: reference } = input as Record<string, unknown>;
+  const approvalReference = readText(reference);
+  if (typeof proposalId !== 'string' || !uuid.test(proposalId) || !approvalReference) return err({ code: 'invalid_input' });
+  return await repository.recordApproval(context, { proposalId, approvalReference }) ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function reassessCrossBorderWork(context: ExecutionContext, input: unknown, repository: CrossBorderWorkReviewRepository) {
+  if (!hasPermission(context, 'intake')) return err({ code: 'forbidden' });
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { proposalId, destinationCountry, workLocation: rawLocation, workPattern: rawPattern } = input as Record<string, unknown>;
+  const workLocation = readText(rawLocation);
+  const workPattern = readText(rawPattern);
+  if (typeof proposalId !== 'string' || !uuid.test(proposalId) || !isCountry(destinationCountry) ||
+    !workLocation || (rawPattern !== undefined && !workPattern)) return err({ code: 'invalid_input' });
+  const previous = await repository.find(context, proposalId, true);
+  if (!previous?.approvalReference || previous.reassessmentId ||
+    previous.facts.startsOn <= context.now.toISOString().slice(0, 10)) return err({ code: 'conflict' });
+  const facts = {
+    ...previous.facts, destinationCountry, workLocation, workPattern: workPattern ?? previous.facts.workPattern,
+  };
+  if (facts.originCountry === destinationCountry || (destinationCountry === previous.facts.destinationCountry &&
+    workLocation === previous.facts.workLocation && facts.workPattern === previous.facts.workPattern)) return err({ code: 'invalid_input' });
+  const id = await repository.record(context, facts, reviewQuestions(facts, previous.facts.destinationCountry), proposalId);
+  return id ? ok(id) : err({ code: 'conflict' });
 }

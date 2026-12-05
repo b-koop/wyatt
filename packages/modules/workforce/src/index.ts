@@ -1,6 +1,6 @@
-import { designateLocalWorkReviewOwner, getCrossBorderWorkReview, recordCrossBorderWorkProposal } from './application/cross-border-work-review.ts';
+import { reassessCrossBorderWork, recordCrossBorderWorkApproval, designateLocalWorkReviewOwner, getCrossBorderWorkReview, recordCrossBorderWorkProposal } from './application/cross-border-work-review.ts';
 import { PostgresCrossBorderWorkReviewRepository } from './infrastructure/postgres-cross-border-work-review-repository.ts';
-export type { CrossBorderWorkProposalInput, CrossBorderWorkReview, DesignateLocalWorkReviewOwnerInput } from './application/cross-border-work-review.ts';
+export type { ReassessCrossBorderWorkInput, RecordCrossBorderWorkApprovalInput, CrossBorderWorkProposalInput, CrossBorderWorkReview, DesignateLocalWorkReviewOwnerInput } from './application/cross-border-work-review.ts';
 import { escalateEmployeeConcernRisk, designateUrgentSafetyResponder, escalateUrgentSafetyConcern, listUrgentSafetyAlerts } from './application/urgent-safety-escalation.ts';
 import { PostgresUrgentSafetyRepository } from './infrastructure/postgres-urgent-safety-repository.ts';
 export type { EscalateEmployeeConcernRiskInput, DesignateUrgentSafetyResponderInput, EscalateUrgentSafetyConcernInput, UrgentSafetyAlert } from './application/urgent-safety-escalation.ts';
@@ -535,6 +535,10 @@ export function createWorkforceModule(): WorkforceModule {
         getOwnEmployeeGrievanceOutcome(context, input, new PostgresEmployeeGrievanceRepository(uow.transaction as DatabaseTransaction)),
       designateLocalWorkReviewOwner: async (context, input, uow) =>
         designateLocalWorkReviewOwner(context, input, new PostgresCrossBorderWorkReviewRepository(uow.transaction as DatabaseTransaction)),
+      recordCrossBorderWorkApproval: async (context, input, uow) =>
+        recordCrossBorderWorkApproval(context, input, new PostgresCrossBorderWorkReviewRepository(uow.transaction as DatabaseTransaction)),
+      reassessCrossBorderWork: async (context, input, uow) =>
+        reassessCrossBorderWork(context, input, new PostgresCrossBorderWorkReviewRepository(uow.transaction as DatabaseTransaction)),
       recordCrossBorderWorkProposal: async (context, input, uow) =>
         recordCrossBorderWorkProposal(context, input, new PostgresCrossBorderWorkReviewRepository(uow.transaction as DatabaseTransaction)),
       getCrossBorderWorkReview: async (context, input, uow) =>

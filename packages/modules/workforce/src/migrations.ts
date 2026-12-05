@@ -277,4 +277,8 @@ export const workforceMigrations = [
     version: '0069-workforce-cross-border-work-reviews',
     sql: readFileSync(new URL('../migrations/0069-workforce-cross-border-work-reviews.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0070-workforce-cross-border-reassessments',
+    sql: readFileSync(new URL('../migrations/0070-workforce-cross-border-reassessments.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

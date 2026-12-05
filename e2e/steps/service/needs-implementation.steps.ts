@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an approved arrangement has an effective date; its planned work country or work pattern changes', async ({}) => {
-  // Step: Given an approved arrangement has an effective date; its planned work country or work pattern changes
-  // From: e2e/features/global-workforce/people-ops.feature:22:5
-  throw new Error("Needs implementation");
-});
-
-When('people operations records the proposed change', async ({}) => {
-  // Step: When people operations records the proposed change
-  // From: e2e/features/global-workforce/people-ops.feature:23:5
-  throw new Error("Needs implementation");
-});
-
-Then('the earlier review is marked as needing reassessment; affected local payroll, tax, social-security, immigration, employment owners receive the change for review.', async ({}) => {
-  // Step: Then the earlier review is marked as needing reassessment; affected local payroll, tax, social-security, immigration, employment owners receive the change for review.
-  // From: e2e/features/global-workforce/people-ops.feature:24:5
-  throw new Error("Needs implementation");
-});
-
 Given('a proposed cross-border arrangement is awaiting a named local reviewer', async ({}) => {
   // Step: Given a proposed cross-border arrangement is awaiting a named local reviewer
   // From: e2e/features/global-workforce/people-ops.feature:29:5
