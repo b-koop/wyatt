@@ -89,6 +89,8 @@ import type {
   ConfigureWorkedShiftApprovalRouteInput,
   WorkedShiftApprovalRoute,
   OwnSchedule,
+  SubmitTimeAwayRequestInput,
+  TimeAwayRequest,
   OwnWorkedShiftCorrection,
   PublishScheduleInput,
   PublishedSchedule,
@@ -316,6 +318,9 @@ export interface WyattApplication extends Wyatt {
       getOwnWorkedShiftReview: PublicOperation<WorkedShiftReview, { readonly workedShiftId: string }>;
       recordWorkedShift: PublicOperation<WorkedShift, RecordWorkedShiftInput>;
       getOwnSchedule: PublicOperation<OwnSchedule, ReviewOwnScheduleInput>;
+      registerTimeAwayPolicy: PublicOperation<true, { readonly policyReference: string }>;
+      submitTimeAwayRequest: PublicOperation<string, SubmitTimeAwayRequestInput>;
+      getOwnTimeAwayRequest: PublicOperation<TimeAwayRequest, { readonly requestId: string }>;
       configureWorkedShiftApprovalRoute: PublicOperation<true, ConfigureWorkedShiftApprovalRouteInput>;
       getPendingWorkedShiftApprovalRoute: PublicOperation<WorkedShiftApprovalRoute, { readonly workedShiftId: string }>;
       reviewScheduleConflicts: PublicOperation<ScheduleConflictReview, ReviewScheduleConflictsInput>;

@@ -316,3 +316,28 @@ Then('the administrator can identify the pending item, including its configured 
   expect(await timekeepingScenario.finishRoutedApproval()).toMatchObject({ ok: true, value: { decision: 'approved' } });
   expect(await timekeepingScenario.readPendingApprovalRoute()).toEqual({ ok: false, error: { code: 'not_found' } });
 });
+
+Given('an employee wants time away on specified dates', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.setUpTimeAwayRequest();
+});
+
+When('the employee submits a request under the applicable policy', async ({ timekeepingScenario }) => {
+  expect(await timekeepingScenario.submitTimeAwayRequest({ policyReference: 'UNKNOWN-POLICY' })).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  expect(await timekeepingScenario.submitTimeAwayRequest({ endDate: '2026-01-19' })).toEqual({
+    ok: false, error: { code: 'invalid_input' },
+  });
+  expect(await timekeepingScenario.submitTimeAwayRequest()).toEqual({ ok: true, value: expect.any(String) });
+  expect(await timekeepingScenario.submitTimeAwayRequest({ endDate: '2026-01-23' })).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+});
+
+Then('the employee can see the request status, including any decision or request for information', async ({ timekeepingScenario }) => {
+  expect(await timekeepingScenario.readTimeAwayRequest(false)).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await timekeepingScenario.readTimeAwayRequest(true)).toEqual({
+    ok: true,
+    value: { ...timekeepingScenario.timeAwayRequest, id: expect.any(String), status: 'pending', submittedAt: expect.any(Date) },
+  });
+});

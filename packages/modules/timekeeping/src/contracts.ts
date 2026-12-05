@@ -202,3 +202,16 @@ export interface WorkedShiftApprovalRoute extends ConfigureWorkedShiftApprovalRo
   readonly assignedApproverAvailability: 'unavailable';
   readonly configuredAt: Date;
 }
+
+export interface SubmitTimeAwayRequestInput {
+  readonly requestReference: string;
+  readonly policyReference: string;
+  readonly startDate: string;
+  readonly endDate: string;
+}
+
+export interface TimeAwayRequest extends SubmitTimeAwayRequestInput {
+  readonly id: string;
+  readonly status: 'pending';
+  readonly submittedAt: Date;
+}

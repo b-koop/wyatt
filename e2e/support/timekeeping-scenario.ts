@@ -3,7 +3,7 @@ import { createDatabase, type Database } from '@wyatt/db';
 import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { withOrganization } from '@wyatt/db';
-import type { ConfigureWorkedShiftApprovalRouteInput, PublishScheduleInput, ReviewScheduleConflictsInput } from '@wyatt/timekeeping';
+import type { ConfigureWorkedShiftApprovalRouteInput, PublishScheduleInput, ReviewScheduleConflictsInput, SubmitTimeAwayRequestInput } from '@wyatt/timekeeping';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { createWyattApplication, type WyattApplication } from '@wyatt/service';
 import { timekeepingMigrations } from '@wyatt/timekeeping/migrations';
@@ -93,6 +93,46 @@ export class TimekeepingScenario {
       && row.started_at === this.shift.startedAt && row.ended_at === this.shift.endedAt
       && row.unpaid_break_minutes === this.shift.unpaidBreakMinutes && row.status === 'submitted';
   }
+  readonly timeAwayRequest: SubmitTimeAwayRequestInput = {
+    requestReference: 'LEAVE-201',
+    policyReference: 'ORGANIZATION-LEAVE-POLICY',
+    startDate: '2026-01-20',
+    endDate: '2026-01-22',
+  };
+  private timeAwayRequestId?: string;
+
+  async setUpTimeAwayRequest() {
+    await this.setUpEmployee(['timekeeping.time_away.submit.own', 'timekeeping.time_away.read.own']);
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a time-away requester');
+    const registered = await wyatt.modules.timekeeping.registerTimeAwayPolicy({
+      ...context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['timekeeping.time_away.policy.register'],
+      },
+    }, { policyReference: this.timeAwayRequest.policyReference });
+    if (!registered.ok) throw new Error('Expected the organization policy to be registered');
+  }
+
+  async submitTimeAwayRequest(overrides: Partial<SubmitTimeAwayRequestInput> = {}) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a time-away requester');
+    const result = await wyatt.modules.timekeeping.submitTimeAwayRequest(context, { ...this.timeAwayRequest, ...overrides });
+    if (result.ok) this.timeAwayRequestId = result.value;
+    return result;
+  }
+
+  async readTimeAwayRequest(owner: boolean) {
+    const { wyatt, context, timeAwayRequestId } = this;
+    if (!wyatt || !context || !timeAwayRequestId) throw new Error('Expected a submitted time-away request');
+    return wyatt.modules.timekeeping.getOwnTimeAwayRequest(owner ? context : {
+      ...context,
+      principal: { ...context.principal, id: randomUUID() as ExecutionContext['principal']['id'] },
+    }, { requestId: timeAwayRequestId });
+  }
+
   pendingApprovalRoute?: ConfigureWorkedShiftApprovalRouteInput;
   pendingApprovalRouteReview?: Result<unknown>;
 

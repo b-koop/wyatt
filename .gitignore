@@ -105,3 +105,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-supplier-delivered-invoice.md
 !/.feature-tdd/runs/2026-12-05-schedule-conflicts.md
 !/.feature-tdd/runs/2026-12-05-unavailable-approver.md
+!/.feature-tdd/runs/2026-12-05-time-away-request.md
