@@ -344,24 +344,6 @@ Then('the request remains available under the organization\'s retention policy',
   throw new Error("Needs implementation");
 });
 
-Given('a customer has an order reference', async ({}) => {
-  // Step: Given a customer has an order reference
-  // From: e2e/features/product-sales-customer-delivery/customer.feature:7:5
-  throw new Error("Needs implementation");
-});
-
-When('the customer asks for the current order status', async ({}) => {
-  // Step: When the customer asks for the current order status
-  // From: e2e/features/product-sales-customer-delivery/customer.feature:8:5
-  throw new Error("Needs implementation");
-});
-
-Then('the customer receives the confirmed order details, including the latest known status', async ({}) => {
-  // Step: Then the customer receives the confirmed order details, including the latest known status
-  // From: e2e/features/product-sales-customer-delivery/customer.feature:9:5
-  throw new Error("Needs implementation");
-});
-
 Given('a customer needs to ask about an order using assistive technology', async ({}) => {
   // Step: Given a customer needs to ask about an order using assistive technology
   // From: e2e/features/product-sales-customer-delivery/customer.feature:22:5
