@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee or contractor agreement has a stated end date', async ({}) => {
-  // Step: Given an employee or contractor agreement has a stated end date
-  // From: e2e/features/contracts/admin.feature:29:5
-  throw new Error("Needs implementation");
-});
-
-When('a people operations administrator reviews the agreement for renewal', async ({}) => {
-  // Step: When a people operations administrator reviews the agreement for renewal
-  // From: e2e/features/contracts/admin.feature:30:5
-  throw new Error("Needs implementation");
-});
-
-Then('the recorded end date is distinguishable from proposed renewal terms; an administrative reminder does not imply continuation.', async ({}) => {
-  // Step: Then the recorded end date is distinguishable from proposed renewal terms; an administrative reminder does not imply continuation.
-  // From: e2e/features/contracts/admin.feature:31:5
-  throw new Error("Needs implementation");
-});
-
 Given('an authorized administrator has a proposed end date with a reason', async ({}) => {
   // Step: Given an authorized administrator has a proposed end date with a reason
   // From: e2e/features/contracts/admin.feature:36:5

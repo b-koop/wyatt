@@ -1,3 +1,6 @@
+import { recordAgreementTerm, reviewAgreementRenewal } from './application/agreement-renewal.ts';
+import { PostgresAgreementRenewalRepository } from './infrastructure/postgres-agreement-renewal-repository.ts';
+export type { AgreementRenewalReview, RecordAgreementTermInput, ReviewAgreementRenewalInput } from './application/agreement-renewal.ts';
 import { getEmployeeAgreementCorrection, proposeEmployeeAgreementCorrection } from './application/employee-agreement-correction.ts';
 import { PostgresEmployeeAgreementCorrectionRepository } from './infrastructure/postgres-employee-agreement-correction-repository.ts';
 export type { EmployeeAgreementCorrection, ProposeEmployeeAgreementCorrectionInput } from './application/employee-agreement-correction.ts';
@@ -412,6 +415,10 @@ export function createWorkforceModule(): WorkforceModule {
         proposeEmployeeAgreementCorrection(context, input, new PostgresEmployeeAgreementCorrectionRepository(uow.transaction as DatabaseTransaction)),
       getEmployeeAgreementCorrection: async (context, input, uow) =>
         getEmployeeAgreementCorrection(context, input, new PostgresEmployeeAgreementCorrectionRepository(uow.transaction as DatabaseTransaction)),
+      recordAgreementTerm: async (context, input, uow) =>
+        recordAgreementTerm(context, input, new PostgresAgreementRenewalRepository(uow.transaction as DatabaseTransaction)),
+      reviewAgreementRenewal: async (context, input, uow) =>
+        reviewAgreementRenewal(context, input, new PostgresAgreementRenewalRepository(uow.transaction as DatabaseTransaction)),
       recordEmployeeAgreementProgress: async (context, input, uow) =>
         recordEmployeeAgreementProgress(context, input, new PostgresEmployeeAgreementProgressRepository(uow.transaction as DatabaseTransaction)),
       getEmployeeAgreementProgress: async (context, input, uow) =>

@@ -5,7 +5,7 @@ import { migrate, migrateModule } from '@wyatt/db/migrate';
 import { createWyattApplication, type Wyatt } from '@wyatt/service';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { workflowMigrations } from '@wyatt/workflow/migrations';
-import type { ProposeEmployeeAgreementCorrectionInput, RecordEmployeeAgreementProgressInput, ReviewHealthContinuationInput } from '@wyatt/workforce';
+import type { RecordAgreementTermInput, ReviewAgreementRenewalInput, ProposeEmployeeAgreementCorrectionInput, RecordEmployeeAgreementProgressInput, ReviewHealthContinuationInput } from '@wyatt/workforce';
 import { workforceMigrations } from '@wyatt/workforce/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { handlers } from '../../apps/worker/src/handlers.js';
@@ -1120,6 +1120,44 @@ export class WorkforceScenario {
     }, { correctionId: employeeAgreementCorrectionId });
   }
 
+  renewalTerms?: { employeeTermId: string; contractorTermId: string };
+
+  async prepareAgreementRenewalTerms(endsOn: string) {
+    await this.prepareOwnEmployeeProfile();
+    const { wyatt, employeeRecordOwnerContext: administrator, employeeProfileId } = this;
+    if (!wyatt || !administrator || !employeeProfileId) throw new Error('Expected an agreement administrator and employee');
+    const agreement = await this.recordEmployeeAgreementProgress({ employeeProfileId, reviewStatus: 'reviewed' });
+    if (!agreement.ok) throw new Error('Expected an employee agreement record');
+    const contractor = await wyatt.modules.workforce.createContractorProfile({
+      ...administrator,
+      principal: { ...administrator.principal, permissions: [CREATE_CONTRACTOR_PROFILE_PERMISSION] },
+    }, this.contractorProfileDetails);
+    if (!contractor.ok) throw new Error('Expected a contractor profile');
+    const employeeTerm = await this.recordAgreementTerm({ employeeAgreementId: agreement.value.agreementId, endsOn });
+    const contractorTerm = await this.recordAgreementTerm({ contractorProfileId: contractor.value.id, endsOn });
+    if (!employeeTerm.ok || !contractorTerm.ok) throw new Error('Expected the agreement end dates to be recorded');
+    this.renewalTerms = { employeeTermId: employeeTerm.value, contractorTermId: contractorTerm.value };
+  }
+
+  async recordAgreementTerm(input: RecordAgreementTermInput) {
+    const { wyatt, employeeRecordOwnerContext: administrator } = this;
+    if (!wyatt || !administrator) throw new Error('Expected an agreement administrator');
+    return wyatt.modules.workforce.recordAgreementTerm({
+      ...administrator,
+      principal: { ...administrator.principal, permissions: ['workforce.agreement_term.record'] },
+    }, input);
+  }
+
+  async reviewAgreementRenewal(input: ReviewAgreementRenewalInput, access: 'authorized' | 'unauthorized' | 'other_organization' = 'authorized') {
+    const { wyatt, employeeRecordOwnerContext: administrator } = this;
+    if (!wyatt || !administrator) throw new Error('Expected an agreement administrator');
+    return wyatt.modules.workforce.reviewAgreementRenewal({
+      ...administrator,
+      organizationId: access === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : administrator.organizationId,
+      principal: { ...administrator.principal, permissions: access === 'unauthorized' ? [] : ['workforce.agreement_renewal.review'] },
+    }, input);
+  }
+
   get employeeProfileId(): string | undefined {
     return this.employeeProfileValue?.id;
   }
@@ -2049,6 +2087,8 @@ export class WorkforceScenario {
             await client.query('DELETE FROM workforce.employee_profile_status_history WHERE organization_id=$1', [context.organizationId]);
           }
           await client.query('DELETE FROM workforce.contractor_classification_reviews WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.agreement_renewal_reviews WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.agreement_terms WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.contractor_profiles WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profile_corrections WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_assignment_history WHERE organization_id=$1', [context.organizationId]);
