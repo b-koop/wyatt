@@ -218,30 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('a proposed workforce decision may be made solely by automated processing, with significant effects on a person', async ({}) => {
-  // Step: Given a proposed workforce decision may be made solely by automated processing, with significant effects on a person
-  // From: e2e/features/people-analytics/people-ops.feature:32:5
-  throw new Error("Needs implementation");
-});
-
-When('the decision owner assesses the proposed use', async ({}) => {
-  // Step: When the decision owner assesses the proposed use
-  // From: e2e/features/people-analytics/people-ops.feature:33:5
-  throw new Error("Needs implementation");
-});
-
-Then('the owner identifies whether local law restricts the decision', async ({}) => {
-  // Step: Then the owner identifies whether local law restricts the decision
-  // From: e2e/features/people-analytics/people-ops.feature:34:5
-  throw new Error("Needs implementation");
-});
-
-Then('any required human review, opportunity to express a view, contest route are specified before use', async ({}) => {
-  // Step: And any required human review, opportunity to express a view, contest route are specified before use
-  // From: e2e/features/people-analytics/people-ops.feature:35:5
-  throw new Error("Needs implementation");
-});
-
 Given('an organization has identified critical roles for continuity planning', async ({}) => {
   // Step: Given an organization has identified critical roles for continuity planning
   // From: e2e/features/performance-talent-learning/administrator.feature:29:5

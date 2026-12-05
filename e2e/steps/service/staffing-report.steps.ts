@@ -803,3 +803,105 @@ Then('any approved exception has a documented reason alongside its review date',
     ok: true, value: { status: 'referred_for_deletion', lastDecision: referral },
   });
 });
+
+const automatedDecisionContext = {
+  source: 'automated_score',
+  scope: 'Proposed automatic selection for a consequential employment action',
+  limitations: 'The model score alone would determine the proposed action.',
+  solelyAutomatedSignificantEffects: true,
+} as const;
+
+const conditionalAssessment = {
+  jurisdiction: 'Applicable EU member-state jurisdiction',
+  legalAssessmentReference: 'Counsel assessment of proposed use under GDPR Article 22',
+  restriction: 'conditional',
+  safeguards: {
+    humanReview: 'An authorized specialist can reconsider and reverse the proposed outcome.',
+    opportunityToExpressView: 'The affected person can submit their account to the specialist.',
+    contestRoute: 'The affected person can contest the outcome through the review case channel.',
+  },
+} as const;
+
+Given('a proposed workforce decision may be made solely by automated processing, with significant effects on a person', async ({ workforceScenario }) => {
+  const fixture = await workforceScenario.prepareStaffingReportAccounts();
+  const { workforce, employee } = fixture;
+  const analyst = {
+    ...employee, principal: { ...employee.principal, permissions: ['workforce.aggregate_trend.present'] },
+  };
+  const reportId = randomUUID();
+  expect(await workforce.presentAggregateTrend(analyst, {
+    reportId, proposalReference: 'Proposed solely automated workforce decision',
+    decisionReview: automatedDecisionContext,
+  })).toMatchObject({
+    ok: true, value: {
+      use: 'group_decision_support',
+      solelyAutomatedReview: { status: 'assessment_required', assessment: null },
+    },
+  });
+  accounts.set(workforceScenario, { ...fixture, analyst });
+  aggregateReports.set(workforceScenario, reportId);
+});
+
+When('the decision owner assesses the proposed use', async ({ workforceScenario }) => {
+  const { workforce, analyst, administrator } = reportAccounts(workforceScenario);
+  const reportId = aggregateReportId(workforceScenario);
+  const assessment = { reportId, ...conditionalAssessment };
+  const owner = {
+    ...administrator, principal: {
+      ...administrator.principal, permissions: ['workforce.aggregate_trend.review.legal', 'workforce.aggregate_trend.review.human'],
+    },
+  };
+  expect(await workforce.recordSolelyAutomatedDecisionAssessment(analyst, assessment))
+    .toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforce.recordSolelyAutomatedDecisionAssessment({
+    ...owner, principal: { ...owner.principal, id: analyst.principal.id },
+  }, assessment)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforce.recordSolelyAutomatedDecisionAssessment({
+    ...owner, organizationId: randomUUID() as ExecutionContext['organizationId'],
+  }, assessment)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforce.recordSolelyAutomatedDecisionAssessment(owner, {
+    ...assessment, safeguards: { ...assessment.safeguards, contestRoute: '' },
+  })).toEqual({ ok: false, error: { code: 'invalid_input' } });
+  expect(await workforce.recordSolelyAutomatedDecisionAssessment(owner, assessment)).toEqual({ ok: true, value: true });
+  expect(await workforce.recordAggregateActionReview(owner, {
+    reportId, kind: 'human', reviewReference: 'An independent human review is still needed',
+  })).toEqual({ ok: false, error: { code: 'conflict' } });
+  aggregatePresentations.set(workforceScenario, await workforce.presentAggregateTrend(analyst, { reportId }));
+});
+
+Then('the owner identifies whether local law restricts the decision', async ({ workforceScenario }) => {
+  const { workforce, analyst, administrator } = reportAccounts(workforceScenario);
+  expect(aggregatePresentations.get(workforceScenario)).toMatchObject({
+    ok: true, value: { solelyAutomatedReview: { assessment: {
+      jurisdiction: conditionalAssessment.jurisdiction, restriction: 'conditional',
+      legalAssessmentReference: conditionalAssessment.legalAssessmentReference,
+      assessedBy: administrator.principal.id,
+    } } },
+  });
+  const reportId = randomUUID();
+  expect(await workforce.presentAggregateTrend(analyst, {
+    reportId, proposalReference: 'Proposal with unresolved local-law assessment', decisionReview: automatedDecisionContext,
+  })).toMatchObject({ ok: true });
+  expect(await workforce.recordSolelyAutomatedDecisionAssessment({
+    ...administrator, principal: { ...administrator.principal, permissions: ['workforce.aggregate_trend.review.legal'] },
+  }, {
+    reportId, jurisdiction: conditionalAssessment.jurisdiction,
+    legalAssessmentReference: 'Legal restriction undetermined pending counsel review', restriction: 'unresolved',
+  })).toEqual({ ok: true, value: true });
+  expect(await workforce.presentAggregateTrend(analyst, { reportId })).toMatchObject({
+    ok: true, value: { solelyAutomatedReview: { status: 'use_blocked' } },
+  });
+});
+
+Then('any required human review, opportunity to express a view, contest route are specified before use', async ({ workforceScenario }) => {
+  expect(aggregatePresentations.get(workforceScenario)).toMatchObject({
+    ok: true, value: {
+      use: 'group_decision_support',
+      individualAction: { humanReviewReference: null },
+      solelyAutomatedReview: {
+        status: 'safeguards_documented',
+        assessment: { safeguards: conditionalAssessment.safeguards },
+      },
+    },
+  });
+});
