@@ -21,4 +21,8 @@ export const accessMigrations = [
     version: '0005-worker-access-separation',
     sql: readFileSync(new URL('../migrations/0005-worker-access-separation.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0006-current-role-access-decisions',
+    sql: readFileSync(new URL('../migrations/0006-current-role-access-decisions.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

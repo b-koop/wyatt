@@ -11,7 +11,10 @@ export type MoverAccessReconciliation = {
   pendingRemoval: readonly { entitlement: string; responsiblePrincipalId: string }[];
 };
 
+export type CurrentRoleAccessDecision = { removed: readonly string[] };
+
 export interface MoverAccessRepository {
+  recordCurrentRoleDecision(context: ExecutionContext, id: string): Promise<CurrentRoleAccessDecision | undefined>;
   recordMoverChange(context: ExecutionContext, input: RecordApprovedMoverAccessChangeInput): Promise<string | undefined>;
   reconcileMoverChange(context: ExecutionContext, id: string): Promise<MoverAccessReconciliation | undefined>;
 }
@@ -50,4 +53,14 @@ export async function reconcileMoverAccess(context: ExecutionContext, input: unk
   if (typeof id !== 'string' || !uuid.test(id)) return err({ code: 'invalid_input' });
   const review = await repository.reconcileMoverChange(context, id);
   return review ? ok(review) : err({ code: 'not_found' });
+}
+
+export async function recordCurrentRoleAccessDecision(context: ExecutionContext, input: unknown, repository: MoverAccessRepository) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('access.current_role.review_decide')) {
+    return err({ code: 'forbidden' });
+  }
+  const id = input && typeof input === 'object' && 'changeId' in input ? input.changeId : undefined;
+  if (typeof id !== 'string' || !uuid.test(id)) return err({ code: 'invalid_input' });
+  const decision = await repository.recordCurrentRoleDecision(context, id);
+  return decision ? ok(decision) : err({ code: 'conflict' });
 }

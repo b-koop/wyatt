@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an access review finds permissions that do not match the worker\'s current duties', async ({}) => {
-  // Step: Given an access review finds permissions that do not match the worker's current duties
-  // From: e2e/features/identity-workplace-technology/administrator.feature:46:5
-  throw new Error("Needs implementation");
-});
-
-When('the administrator records the review decision', async ({}) => {
-  // Step: When the administrator records the review decision
-  // From: e2e/features/identity-workplace-technology/administrator.feature:47:5
-  throw new Error("Needs implementation");
-});
-
-Then('unnecessary permissions are removed or assigned a tracked remediation', async ({}) => {
-  // Step: Then unnecessary permissions are removed or assigned a tracked remediation
-  // From: e2e/features/identity-workplace-technology/administrator.feature:48:5
-  throw new Error("Needs implementation");
-});
-
-Then('required access remains subject to authorization', async ({}) => {
-  // Step: And required access remains subject to authorization
-  // From: e2e/features/identity-workplace-technology/administrator.feature:49:5
-  throw new Error("Needs implementation");
-});
-
 Given('a worker leaves a group that can use a shared account', async ({}) => {
   // Step: Given a worker leaves a group that can use a shared account
   // From: e2e/features/identity-workplace-technology/administrator.feature:54:5

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { ExecutionContext, OrganizationId, Principal, Result } from '@wyatt/kernel';
-import { CONTRACTOR_MEMBERSHIP_GRANT_PERMISSION, createAccessModule, type RecordWorkerAccessSeparationInput, type ProcessWorkerAccessSeparationInput, type WorkerAccessRemoval, type RecordApprovedMoverAccessChangeInput, type MoverAccessReconciliation, type ReviewJoinerProvisioningFailureInput, type AuthorizeJoinerStartInput, type RequestJoinerAccessInput, type JoinerAccessRequest } from '@wyatt/access';
+import { CONTRACTOR_MEMBERSHIP_GRANT_PERMISSION, createAccessModule, type RecordWorkerAccessSeparationInput, type ProcessWorkerAccessSeparationInput, type WorkerAccessRemoval, type RecordApprovedMoverAccessChangeInput, type MoverAccessReconciliation, type CurrentRoleAccessDecision, type ReviewJoinerProvisioningFailureInput, type AuthorizeJoinerStartInput, type RequestJoinerAccessInput, type JoinerAccessRequest } from '@wyatt/access';
 import type { ContractorMembership, RecordContractorMembershipFromInvitationInput } from '@wyatt/access/contracts';
 import { withOrganization, type Database, type DatabaseTransaction } from '@wyatt/db';
 import { createOrganizationModule } from '@wyatt/organization';
@@ -338,6 +338,7 @@ export interface WyattApplication extends Wyatt {
       processWorkerAccessSeparation: PublicOperation<true, ProcessWorkerAccessSeparationInput>;
       getWorkerAccessRemoval: PublicOperation<WorkerAccessRemoval, { readonly workerPrincipalId: string }>;
       recordApprovedMoverAccessChange: PublicOperation<string, RecordApprovedMoverAccessChangeInput>;
+      recordCurrentRoleAccessDecision: PublicOperation<CurrentRoleAccessDecision, { readonly changeId: string }>;
       reconcileMoverAccess: PublicOperation<MoverAccessReconciliation, { readonly changeId: string }>;
       authorizeJoinerStart: PublicOperation<true, AuthorizeJoinerStartInput>;
       requestJoinerAccess: PublicOperation<string, RequestJoinerAccessInput>;

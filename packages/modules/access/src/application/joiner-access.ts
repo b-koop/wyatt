@@ -2,7 +2,7 @@ import { err, ok, type ExecutionContext } from '@wyatt/kernel';
 
 export type AuthorizeJoinerStartInput = { joinerPrincipalId: string; startsAt: Date };
 export type RequestJoinerAccessInput = { joinerPrincipalId: string; entitlement: string };
-export type JoinerAccessStatus = 'pending_approval' | 'approved' | 'provisioned' | 'start_not_reached' | 'denied';
+export type JoinerAccessStatus = 'pending_approval' | 'approved' | 'provisioned' | 'start_not_reached' | 'denied' | 'revoked';
 export type JoinerAccessRequest = {
   requestId: string;
   entitlement: string;
