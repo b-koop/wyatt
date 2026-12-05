@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee has an enrollment event with a defined deadline', async ({}) => {
-  // Step: Given an employee has an enrollment event with a defined deadline
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:18:7
-  throw new Error("Needs implementation");
-});
-
-When('an authorized administrator issues enrollment information', async ({}) => {
-  // Step: When an authorized administrator issues enrollment information
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:19:7
-  throw new Error("Needs implementation");
-});
-
-Then('the notice states the choices, deadline, required evidence, plus contact path', async ({}) => {
-  // Step: Then the notice states the choices, deadline, required evidence, plus contact path
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:20:7
-  throw new Error("Needs implementation");
-});
-
-Then('it distinguishes plan rules from employer workflow instructions', async ({}) => {
-  // Step: And it distinguishes plan rules from employer workflow instructions
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:21:7
-  throw new Error("Needs implementation");
-});
-
 Given('a dependent coverage election requires plan eligibility evidence', async ({}) => {
   // Step: Given a dependent coverage election requires plan eligibility evidence
   // From: e2e/features/benefits-and-retirement/people-ops.feature:26:7

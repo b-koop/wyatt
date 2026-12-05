@@ -146,3 +146,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-benefits-retirement-contribution-mismatch.md
 !/.feature-tdd/runs/2026-12-05-benefits-hold-invalid-instruction.md
 !/.feature-tdd/runs/2026-12-05-benefits-review-event-eligibility.md
+!/.feature-tdd/runs/2026-12-05-benefits-notify-election-deadline.md

@@ -1536,6 +1536,31 @@ export class WorkforceScenario {
     );
   }
 
+  readonly enrollmentNoticeWorkflow = {
+    contactPath: 'Benefits desk in the employee portal',
+    instructions: 'Submit your election through the employee portal and contact the Benefits desk for assistance.',
+  };
+
+  async issueOwnEnrollmentDeadlineNotice(authorized = true) {
+    const { wyatt, employeeEnrollmentId, enrollmentNoticeWorkflow } = this;
+    if (!wyatt || !employeeEnrollmentId) throw new Error('Expected a published enrollment');
+    return wyatt.modules.workforce.issueEmployeeEnrollmentDeadlineNotice(
+      this.benefitDeductionActor(authorized ? 'workforce.employee_enrollment.notice.issue' : undefined),
+      {
+        enrollmentId: employeeEnrollmentId, contactPath: enrollmentNoticeWorkflow.contactPath,
+        employerInstructions: enrollmentNoticeWorkflow.instructions,
+      },
+    );
+  }
+
+  async readOwnEnrollmentDeadlineNotice(owner = true) {
+    const { wyatt, context, employeeRecordOwnerContext, employeeEnrollmentId } = this;
+    if (!wyatt || !context || !employeeRecordOwnerContext || !employeeEnrollmentId) throw new Error('Expected a published enrollment');
+    return wyatt.modules.workforce.getOwnEmployeeEnrollmentDeadlineNotice(
+      owner ? context : employeeRecordOwnerContext, { enrollmentId: employeeEnrollmentId },
+    );
+  }
+
   employeeInformationRequestId?: string;
 
   async submitOwnEmployeeInformationRequest(requestedInformation: string, asUnlinkedUser = false) {

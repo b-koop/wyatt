@@ -29,9 +29,9 @@ export type {
   DependentEligibilityEvidenceCandidate, DependentEligibilityEvidenceStatus,
   ReviewDependentEligibilityEvidenceInput, SubmitDependentEligibilityEvidenceInput,
 } from './application/dependent-eligibility-evidence.ts';
-import { getOwnEmployeeEnrollment, publishEmployeeEnrollment, submitEmployeeEnrollmentElection, getOwnEmployeeEnrollmentElection, reportEmployeeEnrollmentLifeEvent, getOwnEmployeeEnrollmentLifeEvent, requestEmployeeEnrollmentElectionCorrection, getOwnEmployeeEnrollmentElectionCorrection } from './application/employee-enrollment.ts';
+import { getOwnEmployeeEnrollment, publishEmployeeEnrollment, submitEmployeeEnrollmentElection, getOwnEmployeeEnrollmentElection, reportEmployeeEnrollmentLifeEvent, getOwnEmployeeEnrollmentLifeEvent, requestEmployeeEnrollmentElectionCorrection, getOwnEmployeeEnrollmentElectionCorrection, issueEmployeeEnrollmentDeadlineNotice, getOwnEmployeeEnrollmentDeadlineNotice } from './application/employee-enrollment.ts';
 import { PostgresEmployeeEnrollmentRepository } from './infrastructure/postgres-employee-enrollment-repository.ts';
-export type { EmployeeEnrollment, EnrollmentPlanTerms, PublishEmployeeEnrollmentInput, EmployeeEnrollmentElection, SubmitEmployeeEnrollmentElectionInput, ElectionTerms, LifeEventRule, EmployeeEnrollmentLifeEventReport, ReportEmployeeEnrollmentLifeEventInput, RequestEmployeeEnrollmentElectionCorrectionInput, EmployeeEnrollmentElectionCorrectionView } from './application/employee-enrollment.ts';
+export type { EmployeeEnrollment, EnrollmentPlanTerms, PublishEmployeeEnrollmentInput, EmployeeEnrollmentElection, SubmitEmployeeEnrollmentElectionInput, ElectionTerms, LifeEventRule, EmployeeEnrollmentLifeEventReport, ReportEmployeeEnrollmentLifeEventInput, RequestEmployeeEnrollmentElectionCorrectionInput, EmployeeEnrollmentElectionCorrectionView, IssueEmployeeEnrollmentDeadlineNoticeInput, EmployeeEnrollmentDeadlineNotice } from './application/employee-enrollment.ts';
 import { err, type ExecutionContext, type Result } from '@wyatt/kernel';
 import type { DatabaseTransaction } from '@wyatt/db';
 import { establishOrganizationStructure as establish, listOrganizationStructure as list } from './application/establish-organization-structure.ts';
@@ -395,6 +395,10 @@ export function createWorkforceModule(): WorkforceModule {
         getBenefitEligibilityReview(context, input, new PostgresBenefitEligibilityReviewRepository(uow.transaction as DatabaseTransaction)),
       recordBenefitEligibilityReview: async (context, input, uow) =>
         recordBenefitEligibilityReview(context, input, new PostgresBenefitEligibilityReviewRepository(uow.transaction as DatabaseTransaction)),
+      issueEmployeeEnrollmentDeadlineNotice: async (context, input, uow) =>
+        issueEmployeeEnrollmentDeadlineNotice(context, input, new PostgresEmployeeEnrollmentRepository(uow.transaction as DatabaseTransaction)),
+      getOwnEmployeeEnrollmentDeadlineNotice: async (context, input, uow) =>
+        getOwnEmployeeEnrollmentDeadlineNotice(context, input, new PostgresEmployeeEnrollmentRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeeEnrollment: async (context, input, uow) =>
         getOwnEmployeeEnrollment(context, input, new PostgresEmployeeEnrollmentRepository(uow.transaction as DatabaseTransaction)),
       publishEmployeeEnrollment: async (context, input, uow) =>

@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import type { ElectionTerms, LifeEventRule, EmployeeEnrollmentLifeEventReport, ReportEmployeeEnrollmentLifeEventInput, EmployeeEnrollment, EmployeeEnrollmentElection, EmployeeEnrollmentElectionCorrectionView, RequestEmployeeEnrollmentElectionCorrectionInput, EmployeeEnrollmentRepository, PublishEmployeeEnrollmentInput, SubmitEmployeeEnrollmentElectionInput } from '../application/employee-enrollment.ts';
+import type { IssueEmployeeEnrollmentDeadlineNoticeInput, ElectionTerms, LifeEventRule, EmployeeEnrollmentLifeEventReport, ReportEmployeeEnrollmentLifeEventInput, EmployeeEnrollment, EmployeeEnrollmentElection, EmployeeEnrollmentElectionCorrectionView, RequestEmployeeEnrollmentElectionCorrectionInput, EmployeeEnrollmentRepository, PublishEmployeeEnrollmentInput, SubmitEmployeeEnrollmentElectionInput } from '../application/employee-enrollment.ts';
 
 type ElectionReceiptRow = Omit<EmployeeEnrollmentElection, 'submittedAt'> & { submittedAt: string };
 
@@ -89,6 +89,38 @@ export class PostgresEmployeeEnrollmentRepository implements EmployeeEnrollmentR
           },
         }
       : enrollment;
+  }
+
+  async issueDeadlineNotice(context: ExecutionContext, input: IssueEmployeeEnrollmentDeadlineNoticeInput): Promise<boolean> {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO workforce.employee_enrollment_deadline_notices
+        (organization_id, enrollment_id, contact_path, employer_instructions, issued_at, issued_by)
+      SELECT offer.organization_id, offer.id, ${input.contactPath}, ${input.employerInstructions}, ${context.now}, ${context.principal.id}
+      FROM workforce.employee_enrollment_offers offer
+      JOIN workforce.employee_profile_account_links link USING (organization_id, employee_profile_id)
+      WHERE offer.organization_id = ${context.organizationId}::uuid AND offer.id = ${input.enrollmentId}::uuid
+        AND offer.published_at <= ${context.now} AND offer.election_deadline >= ${context.now.toISOString().slice(0, 10)}::date
+        AND link.employee_principal_id <> ${context.principal.id}
+      ON CONFLICT DO NOTHING
+      RETURNING enrollment_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async findOwnDeadlineNotice(context: ExecutionContext, enrollmentId: string) {
+    const result = await this.transaction.execute<{ contactPath: string; instructions: string; issuedAt: string }>(sql`
+      SELECT notice.contact_path AS "contactPath", notice.employer_instructions AS instructions, notice.issued_at AS "issuedAt"
+      FROM workforce.employee_enrollment_deadline_notices notice
+      JOIN workforce.employee_enrollment_offers offer
+        ON offer.organization_id = notice.organization_id AND offer.id = notice.enrollment_id
+      JOIN workforce.employee_profile_account_links link
+        ON link.organization_id = offer.organization_id AND link.employee_profile_id = offer.employee_profile_id
+      WHERE notice.organization_id = ${context.organizationId}::uuid AND notice.enrollment_id = ${enrollmentId}::uuid
+        AND link.employee_principal_id = ${context.principal.id} AND link.linked_at <= ${context.now}
+        AND notice.issued_at <= ${context.now}
+    `);
+    const row = result.rows[0];
+    return row && { ...row, issuedAt: new Date(row.issuedAt) };
   }
 
   async reportLifeEvent(context: ExecutionContext, input: ReportEmployeeEnrollmentLifeEventInput): Promise<EmployeeEnrollmentLifeEventReport | undefined> {

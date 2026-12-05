@@ -117,4 +117,8 @@ export const workforceMigrations = [
     version: '0029-workforce-benefit-eligibility-reviews',
     sql: readFileSync(new URL('../migrations/0029-workforce-benefit-eligibility-reviews.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0030-workforce-enrollment-deadline-notices',
+    sql: readFileSync(new URL('../migrations/0030-workforce-enrollment-deadline-notices.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

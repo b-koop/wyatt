@@ -80,6 +80,22 @@ export interface EmployeeEnrollmentElectionCorrectionView {
   };
 }
 
+export interface IssueEmployeeEnrollmentDeadlineNoticeInput {
+  readonly enrollmentId: string;
+  readonly contactPath: string;
+  readonly employerInstructions: string;
+}
+
+export interface EmployeeEnrollmentDeadlineNotice {
+  readonly enrollmentId: string;
+  readonly planRules: EnrollmentPlanTerms;
+  readonly employerWorkflow: {
+    readonly contactPath: string;
+    readonly instructions: string;
+  };
+  readonly issuedAt: Date;
+}
+
 export interface EmployeeEnrollmentRepository {
   publish(context: ExecutionContext, input: PublishEmployeeEnrollmentInput): Promise<string | undefined>;
   elect(context: ExecutionContext, input: SubmitEmployeeEnrollmentElectionInput): Promise<EmployeeEnrollmentElection | undefined>;
@@ -88,6 +104,10 @@ export interface EmployeeEnrollmentRepository {
   findOwnElection(context: ExecutionContext, electionId: string): Promise<EmployeeEnrollmentElection | undefined>;
   reportLifeEvent(context: ExecutionContext, input: ReportEmployeeEnrollmentLifeEventInput): Promise<EmployeeEnrollmentLifeEventReport | undefined>;
   findOwnLifeEvent(context: ExecutionContext, reportId: string): Promise<EmployeeEnrollmentLifeEventReport | undefined>;
+  issueDeadlineNotice(context: ExecutionContext, input: IssueEmployeeEnrollmentDeadlineNoticeInput): Promise<boolean>;
+  findOwnDeadlineNotice(context: ExecutionContext, enrollmentId: string): Promise<{
+    contactPath: string; instructions: string; issuedAt: Date;
+  } | undefined>;
   findOwn(context: ExecutionContext, enrollmentId: string): Promise<EmployeeEnrollment | undefined>;
 }
 
@@ -291,4 +311,41 @@ export async function getOwnEmployeeEnrollmentElectionCorrection(
   if (typeof electionId !== 'string' || !UUID.test(electionId)) return err({ code: 'invalid_input' });
   const election = await repository.findOwnElectionCorrection(context, electionId);
   return election ? ok(election) : err({ code: 'not_found' });
+}
+
+export async function issueEmployeeEnrollmentDeadlineNotice(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeEnrollmentRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_enrollment.notice.issue')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { enrollmentId, contactPath: contact, employerInstructions: instructions } = input as Record<string, unknown>;
+  const contactPath = readText(contact);
+  const employerInstructions = readText(instructions);
+  if (typeof enrollmentId !== 'string' || !UUID.test(enrollmentId) || !contactPath || !employerInstructions) {
+    return err({ code: 'invalid_input' });
+  }
+  const issued = await repository.issueDeadlineNotice(context, { enrollmentId, contactPath, employerInstructions });
+  return issued ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function getOwnEmployeeEnrollmentDeadlineNotice(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeEnrollmentRepository,
+): Promise<Result<EmployeeEnrollmentDeadlineNotice>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const id = input && typeof input === 'object' && 'enrollmentId' in input ? input.enrollmentId : undefined;
+  if (typeof id !== 'string' || !UUID.test(id)) return err({ code: 'invalid_input' });
+
+  const notice = await repository.findOwnDeadlineNotice(context, id);
+  if (!notice) return err({ code: 'not_found' });
+  const enrollment = await repository.findOwn(context, id);
+  if (!enrollment) return err({ code: 'not_found' });
+  const { enrollmentId, ...planRules } = enrollment;
+  const { issuedAt, ...employerWorkflow } = notice;
+  return ok({ enrollmentId, planRules, employerWorkflow, issuedAt });
 }

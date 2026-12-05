@@ -560,3 +560,41 @@ Then('the event does not establish coverage or override plan terms', async ({ wo
     ok: true, value: { outcome: 'ineligible', coverageStatus: 'unconfirmed' },
   });
 });
+
+Given('an employee has an enrollment event with a defined deadline', async ({ workforceScenario }) => {
+  await workforceScenario.prepareOwnEmployeeProfile();
+  workforceScenario.dependentEvidenceRequirement = 'Declare the dependent relationship under section 6.';
+  const published = await workforceScenario.publishOwnEmployeeEnrollment();
+  if (!published.ok) throw new Error('Expected a published enrollment offer');
+  workforceScenario.employeeEnrollmentId = published.value;
+  expect(await workforceScenario.readOwnEnrollmentDeadlineNotice()).toEqual({ ok: false, error: { code: 'not_found' } });
+});
+
+When('an authorized administrator issues enrollment information', async ({ workforceScenario }) => {
+  expect(await workforceScenario.issueOwnEnrollmentDeadlineNotice(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforceScenario.issueOwnEnrollmentDeadlineNotice()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.issueOwnEnrollmentDeadlineNotice()).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then('the notice states the choices, deadline, required evidence, plus contact path', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readOwnEnrollmentDeadlineNotice()).toMatchObject({
+    ok: true,
+    value: {
+      planRules: { electionDeadline: workforceScenario.enrollmentTerms.electionDeadline, options: workforceScenario.enrollmentTerms.options },
+      employerWorkflow: { contactPath: workforceScenario.enrollmentNoticeWorkflow.contactPath },
+    },
+  });
+  expect(await workforceScenario.readOwnEnrollmentDeadlineNotice(false)).toEqual({ ok: false, error: { code: 'not_found' } });
+});
+
+Then('it distinguishes plan rules from employer workflow instructions', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readOwnEnrollmentDeadlineNotice()).toEqual({
+    ok: true,
+    value: {
+      enrollmentId: workforceScenario.employeeEnrollmentId,
+      planRules: workforceScenario.enrollmentTerms,
+      employerWorkflow: workforceScenario.enrollmentNoticeWorkflow,
+      issuedAt: expect.any(Date),
+    },
+  });
+});
