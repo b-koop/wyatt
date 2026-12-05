@@ -1,0 +1,113 @@
+import { err, ok, type ExecutionContext } from '@wyatt/kernel';
+
+type OfferedTerms = {
+  product: string;
+  unitPriceMinor: number;
+  currency: string;
+  deliveryDate: string;
+};
+
+export type PublishOrderOfferInput = OfferedTerms & { offerId: string; availableQuantity: number };
+export type ConfirmCustomerOrderInput = {
+  offerId: string;
+  orderReference: string;
+  customerPrincipalId: string;
+  quantity: number;
+};
+export type ConfirmedCustomerOrder = OfferedTerms & {
+  orderReference: string;
+  quantity: number;
+  status: 'confirmed';
+};
+
+export type ConfirmedOrderForFulfillment = Pick<ConfirmedCustomerOrder,
+  'orderReference' | 'product' | 'quantity' | 'deliveryDate' | 'status'>;
+
+export interface CustomerOrdersRepository {
+  publish(context: ExecutionContext, input: PublishOrderOfferInput): Promise<boolean>;
+  confirm(context: ExecutionContext, input: ConfirmCustomerOrderInput): Promise<
+    { order: ConfirmedCustomerOrder } | { code: 'not_found' | 'conflict' | 'insufficient_supply' }
+  >;
+  read(context: ExecutionContext, orderReference: string, audience: 'customer' | 'fulfillment'): Promise<ConfirmedCustomerOrder | undefined>;
+}
+
+function permitted(context: ExecutionContext, permission: string) {
+  return context.principal.kind === 'user' && context.principal.permissions.includes(permission);
+}
+
+function fields(input: unknown) {
+  return input && typeof input === 'object' ? input as Record<string, unknown> : {};
+}
+
+function readId(value: unknown) {
+  return typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)
+    ? value.toLowerCase() : undefined;
+}
+
+function readText(value: unknown, limit: number) {
+  return typeof value === 'string' && value.length <= limit && !/[\u0000-\u001f\u007f]/u.test(value)
+    ? value.trim() : undefined;
+}
+
+function isQuantity(value: unknown, minimum: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= minimum && value <= 2_147_483_647;
+}
+
+function isDeliveryDate(value: unknown, now: Date): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
+    && value >= now.toISOString().slice(0, 10);
+}
+
+export async function publishOrderOffer(context: ExecutionContext, input: unknown, repository: CustomerOrdersRepository) {
+  if (!permitted(context, 'commerce.offer.publish')) return err({ code: 'forbidden' });
+  const data = fields(input);
+  const offerId = readId(data.offerId);
+  const product = readText(data.product, 300);
+  const { availableQuantity, unitPriceMinor, currency, deliveryDate } = data;
+  if (!offerId || !product || !isQuantity(availableQuantity, 0)
+    || typeof unitPriceMinor !== 'number' || !Number.isSafeInteger(unitPriceMinor) || unitPriceMinor <= 0
+    || typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency) || !isDeliveryDate(deliveryDate, context.now)) {
+    return err({ code: 'invalid_input' });
+  }
+
+  return await repository.publish(context, { offerId, product, availableQuantity, unitPriceMinor, currency, deliveryDate })
+    ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function confirmCustomerOrder(context: ExecutionContext, input: unknown, repository: CustomerOrdersRepository) {
+  if (!permitted(context, 'commerce.order.confirm')) return err({ code: 'forbidden' });
+  const data = fields(input);
+  const orderReference = readId(data.orderReference);
+  const offerId = readId(data.offerId);
+  const customerPrincipalId = readText(data.customerPrincipalId, 200);
+  if (!orderReference || !offerId || !customerPrincipalId || !isQuantity(data.quantity, 1)) {
+    return err({ code: 'invalid_input' });
+  }
+
+  const result = await repository.confirm(context, { orderReference, offerId, customerPrincipalId, quantity: data.quantity });
+  if ('order' in result) return ok(result.order);
+  if (result.code === 'insufficient_supply') return err({ code: 'conflict', details: { reason: result.code } });
+  return err({ code: result.code });
+}
+
+export async function getConfirmedCustomerOrder(context: ExecutionContext, input: unknown, repository: CustomerOrdersRepository) {
+  if (!permitted(context, 'commerce.order.read.own')) return err({ code: 'forbidden' });
+  const orderReference = readId(fields(input).orderReference);
+  if (!orderReference) return err({ code: 'invalid_input' });
+
+  const order = await repository.read(context, orderReference, 'customer');
+  return order ? ok(order) : err({ code: 'not_found' });
+}
+
+export async function getOrderForFulfillment(context: ExecutionContext, input: unknown, repository: CustomerOrdersRepository) {
+  if (!permitted(context, 'commerce.order.read.fulfillment')) return err({ code: 'forbidden' });
+  const orderReference = readId(fields(input).orderReference);
+  if (!orderReference) return err({ code: 'invalid_input' });
+
+  const order = await repository.read(context, orderReference, 'fulfillment');
+  if (!order) return err({ code: 'not_found' });
+  const { product, quantity, deliveryDate, status } = order;
+  return ok({ orderReference, product, quantity, deliveryDate, status });
+}

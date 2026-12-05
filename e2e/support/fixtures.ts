@@ -1,3 +1,4 @@
+import { CommerceScenario } from './commerce-scenario';
 import { test as base, createBdd } from "playwright-bdd";
 import { AppShell } from "./app-shell";
 import { WorkforceScenario } from "./workforce-scenario";
@@ -14,6 +15,7 @@ import { TimekeepingScenario } from "./timekeeping-scenario";
 import { TalentScenario } from "./talent-scenario";
 import { ContractorStartScenario } from './contractor-start-scenario';
 type Fixtures = {
+  commerceScenario: CommerceScenario;
   financeScenario: FinanceScenario;
   timekeepingScenario: TimekeepingScenario;
   talentScenario: TalentScenario;
@@ -31,6 +33,14 @@ type Fixtures = {
 };
 
 export const test = base.extend<Fixtures>({
+  commerceScenario: async ({}, use) => {
+    const scenario = new CommerceScenario();
+    try {
+      await use(scenario);
+    } finally {
+      await scenario.close();
+    }
+  },
   scenarioTitle: async ({}, use, testInfo) => {
     await use(testInfo.title);
   },

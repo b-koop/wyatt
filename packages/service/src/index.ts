@@ -1,3 +1,4 @@
+import { createCommerceModule, type ConfirmCustomerOrderInput, type ConfirmedCustomerOrder, type ConfirmedOrderForFulfillment, type PublishOrderOfferInput } from '@wyatt/commerce';
 import type { AnalyticsRetentionDecisionInput, AnalyticsRetentionReview, AnalyticsRetentionRule } from '@wyatt/workforce';
 import type {
   RequestWorkforceReportAccessInput, WorkforceReportAccessDecision, WorkforceReportAccessRequestId, WorkforceReportAssignmentDetail,
@@ -705,6 +706,12 @@ export interface WyattApplication extends Wyatt {
         { readonly profileId: string }
       >;
     }>;
+    readonly commerce: Readonly<{
+      publishOrderOffer: PublicOperation<true, PublishOrderOfferInput>;
+      confirmCustomerOrder: PublicOperation<ConfirmedCustomerOrder, ConfirmCustomerOrderInput>;
+      getOrderForFulfillment: PublicOperation<ConfirmedOrderForFulfillment, { orderReference: string }>;
+      getConfirmedCustomerOrder: PublicOperation<ConfirmedCustomerOrder, { orderReference: string }>;
+    }>;
     readonly procurement: Readonly<{
       submitDeliveredGoodsInvoice: PublicOperation<string, SubmitDeliveredGoodsInvoiceInput>;
       getDeliveredGoodsInvoiceForReview: PublicOperation<DeliveredGoodsInvoice, { readonly invoiceId: string }>;
@@ -894,6 +901,9 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
   if (adapters.modules?.onboarding) {
     throw new Error('onboarding is registered by createWyattApplication');
   }
+  if (adapters.modules?.commerce) {
+    throw new Error('commerce is registered by createWyattApplication');
+  }
   if (adapters.modules?.procurement) {
     throw new Error('procurement is registered by createWyattApplication');
   }
@@ -956,6 +966,7 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
       onboarding: createOnboardingModule({ workspaceAdministrator, invitationExpiry, workspaceProfiles }),
       access,
       recruiting,
+      commerce: createCommerceModule(),
       procurement,
       finance,
       timekeeping,

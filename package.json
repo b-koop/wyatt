@@ -18,7 +18,7 @@
     "api:bundle": "redocly bundle --config packages/api-contract/redocly.yaml wyatt@v1 --ext json -o packages/api-contract/dist/openapi.json",
     "api:check": "pnpm api:lint && pnpm api:bundle && node packages/api-contract/scripts/check.mjs",
     "api:docs": "redocly build-docs --config packages/api-contract/redocly.yaml wyatt@v1 -o packages/api-contract/dist/index.html",
-    "db:migrate": "pnpm --filter @wyatt/db exec tsx src/migrate.ts && pnpm --filter @wyatt/auth-adapter-better-auth migrate && pnpm --filter @wyatt/organization migrate && pnpm --filter @wyatt/access migrate && pnpm --filter @wyatt/workforce migrate && pnpm --filter @wyatt/onboarding migrate && pnpm --filter @wyatt/recruiting migrate && pnpm --filter @wyatt/workflow migrate && pnpm --filter @wyatt/procurement migrate && pnpm --filter @wyatt/finance migrate && pnpm --filter @wyatt/timekeeping migrate && pnpm --filter @wyatt/talent migrate",
+    "db:migrate": "pnpm --filter @wyatt/db exec tsx src/migrate.ts && pnpm --filter @wyatt/auth-adapter-better-auth migrate && pnpm --filter @wyatt/organization migrate && pnpm --filter @wyatt/access migrate && pnpm --filter @wyatt/workforce migrate && pnpm --filter @wyatt/onboarding migrate && pnpm --filter @wyatt/recruiting migrate && pnpm --filter @wyatt/workflow migrate && pnpm --filter @wyatt/procurement migrate && pnpm --filter @wyatt/commerce migrate && pnpm --filter @wyatt/finance migrate && pnpm --filter @wyatt/timekeeping migrate && pnpm --filter @wyatt/talent migrate",
     "check": "node scripts/check.mjs"
   },
   "devDependencies": {
@@ -27,6 +27,7 @@
     "@redocly/cli": "2.67.0",
     "@wyatt/auth-adapter-better-auth": "workspace:*",
     "@wyatt/access": "workspace:*",
+    "@wyatt/commerce": "workspace:*",
     "@wyatt/db": "workspace:*",
     "@wyatt/kernel": "workspace:*",
     "@wyatt/organization": "workspace:*",

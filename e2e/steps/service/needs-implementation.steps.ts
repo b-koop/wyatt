@@ -578,30 +578,6 @@ Then('authorized sales users can distinguish it from the prior version', async (
   throw new Error("Needs implementation");
 });
 
-Given('a customer has selected an offered product with the order details supplied', async ({}) => {
-  // Step: Given a customer has selected an offered product with the order details supplied
-  // From: e2e/features/product-sales-customer-delivery/sales.feature:7:5
-  throw new Error("Needs implementation");
-});
-
-When('the sales representative submits the order', async ({}) => {
-  // Step: When the sales representative submits the order
-  // From: e2e/features/product-sales-customer-delivery/sales.feature:8:5
-  throw new Error("Needs implementation");
-});
-
-Then('the customer receives an order reference, including the agreed order details', async ({}) => {
-  // Step: Then the customer receives an order reference, including the agreed order details
-  // From: e2e/features/product-sales-customer-delivery/sales.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-Then('the order is available to the team responsible for fulfillment', async ({}) => {
-  // Step: And the order is available to the team responsible for fulfillment
-  // From: e2e/features/product-sales-customer-delivery/sales.feature:10:5
-  throw new Error("Needs implementation");
-});
-
 Given('a customer has an accepted order that has not yet been fulfilled', async ({}) => {
   // Step: Given a customer has an accepted order that has not yet been fulfilled
   // From: e2e/features/product-sales-customer-delivery/sales.feature:15:5
