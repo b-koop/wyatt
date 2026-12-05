@@ -1182,6 +1182,19 @@ export class WorkforceScenario {
     });
   }
 
+  dependentEvidenceUnderReviewId?: string;
+
+  async prepareDependentEnrollmentElection() {
+    await this.prepareOwnEmployeeProfile();
+    this.dependentEvidenceRequirement = 'Declare the dependent relationship and the relationship start date.';
+    const published = await this.publishOwnEmployeeEnrollment(true, false, false);
+    if (!published.ok) throw new Error('Expected a published dependent option');
+    this.employeeEnrollmentId = published.value;
+    const election = await this.submitOwnEmployeeEnrollmentElection('dependent');
+    if (!election.ok || election.value.status !== 'pending_confirmation') throw new Error('Expected a dependent election awaiting confirmation');
+    this.employeeElectionId = election.value.electionId;
+  }
+
   async submitDependentEnrollmentEvidence(declaration: string, owner = true) {
     const { wyatt, context, employeeRecordOwnerContext, employeeElectionId } = this;
     if (!wyatt || !context || !employeeRecordOwnerContext || !employeeElectionId) throw new Error('Expected a submitted election');
@@ -1196,14 +1209,18 @@ export class WorkforceScenario {
     return wyatt.modules.workforce.getOwnDependentEligibilityEvidence(owner ? context : employeeRecordOwnerContext, { evidenceId });
   }
 
-  async getDependentEvidenceForReview(evidenceId: string, authorized = true) {
+  async getDependentEvidenceForReview(evidenceId: string, authorized = true, sameOrganization = true) {
     if (!this.wyatt) throw new Error('Expected an employee record owner');
-    return this.wyatt.modules.workforce.getDependentEligibilityEvidenceForReview(this.dependentEvidenceReviewer(authorized), { evidenceId });
+    const reviewer = this.dependentEvidenceReviewer(authorized);
+    return this.wyatt.modules.workforce.getDependentEligibilityEvidenceForReview({
+      ...reviewer,
+      organizationId: sameOrganization ? reviewer.organizationId : randomUUID() as ExecutionContext['organizationId'],
+    }, { evidenceId });
   }
 
-  async reviewDependentEvidence(evidenceId: string, outcome: 'accepted' | 'needs_more_information', reason: string) {
+  async reviewDependentEvidence(evidenceId: string, outcome: 'accepted' | 'needs_more_information', reason: string, authorized = true) {
     if (!this.wyatt) throw new Error('Expected an employee record owner');
-    return this.wyatt.modules.workforce.reviewDependentEligibilityEvidence(this.dependentEvidenceReviewer(true), { evidenceId, outcome, reason });
+    return this.wyatt.modules.workforce.reviewDependentEligibilityEvidence(this.dependentEvidenceReviewer(authorized), { evidenceId, outcome, reason });
   }
 
   private dependentEvidenceReviewer(authorized: boolean): ExecutionContext {

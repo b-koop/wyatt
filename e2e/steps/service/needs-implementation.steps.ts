@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a dependent coverage election requires plan eligibility evidence', async ({}) => {
-  // Step: Given a dependent coverage election requires plan eligibility evidence
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:26:7
-  throw new Error("Needs implementation");
-});
-
-When('an authorized reviewer assesses the submitted evidence', async ({}) => {
-  // Step: When an authorized reviewer assesses the submitted evidence
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:27:7
-  throw new Error("Needs implementation");
-});
-
-Then('the reviewer records a decision or a specific request for more information', async ({}) => {
-  // Step: Then the reviewer records a decision or a specific request for more information
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:28:7
-  throw new Error("Needs implementation");
-});
-
-Then('only authorized reviewers can access the evidence', async ({}) => {
-  // Step: And only authorized reviewers can access the evidence
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:29:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employee disputes a recorded election or effective date', async ({}) => {
   // Step: Given an employee disputes a recorded election or effective date
   // From: e2e/features/benefits-and-retirement/people-ops.feature:34:7

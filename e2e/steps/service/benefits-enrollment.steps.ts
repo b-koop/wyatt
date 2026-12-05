@@ -167,15 +167,7 @@ Then('the plan plus applicable law determine whether the event permits a change'
 });
 
 Given('an employee elects dependent coverage after the plan requests evidence', async ({ workforceScenario }) => {
-  await workforceScenario.prepareOwnEmployeeProfile();
-  workforceScenario.dependentEvidenceRequirement = 'Declare the dependent relationship and the relationship start date.';
-  const published = await workforceScenario.publishOwnEmployeeEnrollment(true, false, false);
-  if (!published.ok) throw new Error('Expected a published dependent option');
-  workforceScenario.employeeEnrollmentId = published.value;
-  const election = await workforceScenario.submitOwnEmployeeEnrollmentElection('dependent');
-  if (!election.ok) throw new Error('Expected a dependent election');
-  expect(election.value.status).toBe('pending_confirmation');
-  workforceScenario.employeeElectionId = election.value.electionId;
+  await workforceScenario.prepareDependentEnrollmentElection();
 });
 
 When('the employee submits the requested evidence through an authorized channel', async ({ workforceScenario }) => {
@@ -597,4 +589,53 @@ Then('it distinguishes plan rules from employer workflow instructions', async ({
       issuedAt: expect.any(Date),
     },
   });
+});
+
+const declarationForReviewer = 'Declared dependent relationship; supporting start date is still being confirmed.';
+const evidenceFollowup = 'Provide the relationship start date to complete the declaration.';
+
+Given('a dependent coverage election requires plan eligibility evidence', async ({ workforceScenario }) => {
+  await workforceScenario.prepareDependentEnrollmentElection();
+  const evidence = await workforceScenario.submitDependentEnrollmentEvidence(declarationForReviewer);
+  if (!evidence.ok) throw new Error('Expected evidence to assess');
+  workforceScenario.dependentEvidenceUnderReviewId = evidence.value.evidenceId;
+});
+
+When('an authorized reviewer assesses the submitted evidence', async ({ workforceScenario }) => {
+  const evidenceId = workforceScenario.dependentEvidenceUnderReviewId;
+  if (!evidenceId) throw new Error('Expected evidence to assess');
+  expect(await workforceScenario.getDependentEvidenceForReview(evidenceId)).toEqual({
+    ok: true, value: {
+      evidenceId, electionId: workforceScenario.employeeElectionId,
+      declaration: declarationForReviewer, requirement: workforceScenario.dependentEvidenceRequirement,
+    },
+  });
+});
+
+Then('the reviewer records a decision or a specific request for more information', async ({ workforceScenario }) => {
+  const evidenceId = workforceScenario.dependentEvidenceUnderReviewId;
+  if (!evidenceId) throw new Error('Expected evidence to assess');
+  expect(await workforceScenario.reviewDependentEvidence(evidenceId, 'needs_more_information', evidenceFollowup, false)).toEqual({
+    ok: false, error: { code: 'forbidden' },
+  });
+  expect(await workforceScenario.reviewDependentEvidence(evidenceId, 'needs_more_information', ' ')).toEqual({
+    ok: false, error: { code: 'invalid_input' },
+  });
+  expect(await workforceScenario.reviewDependentEvidence(evidenceId, 'needs_more_information', evidenceFollowup)).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.reviewDependentEvidence(evidenceId, 'accepted', 'Repeated review')).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  expect(await workforceScenario.readOwnDependentEvidence(evidenceId)).toEqual({
+    ok: true, value: {
+      evidenceId, electionId: workforceScenario.employeeElectionId, status: 'needs_more_information',
+      reviewReason: evidenceFollowup, coverageStatus: 'unconfirmed',
+    },
+  });
+});
+
+Then('only authorized reviewers can access the evidence', async ({ workforceScenario }) => {
+  const evidenceId = workforceScenario.dependentEvidenceUnderReviewId;
+  if (!evidenceId) throw new Error('Expected evidence to assess');
+  expect(await workforceScenario.getDependentEvidenceForReview(evidenceId, false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforceScenario.getDependentEvidenceForReview(evidenceId, true, false)).toEqual({ ok: false, error: { code: 'not_found' } });
 });
