@@ -9,7 +9,13 @@ export type RecordContractorCommercialTermsInput = ContractorCommercialTermsSubj
 type MissingCommercialTerm = 'rate' | 'payment_basis';
 export type ContractorCommercialTermsReadiness = { missingTerms: readonly MissingCommercialTerm[] };
 
+export type ContractorInvoiceReview = {
+  invoice: ContractorInvoice;
+  commercialTerms: { rateMinor: number | null; paymentBasis: string | null } | null;
+};
+
 export interface ContractorInvoiceRepository {
+  findForReview(context: ExecutionContext, id: string): Promise<ContractorInvoiceReview | undefined>;
   recordCommercialTerms(context: ExecutionContext, input: RecordContractorCommercialTermsInput): Promise<boolean>;
   findCommercialTermsReadiness(context: ExecutionContext, input: ContractorCommercialTermsSubject): Promise<ContractorCommercialTermsReadiness | undefined>;
   lockCommercialTerms(context: ExecutionContext, input: ContractorCommercialTermsSubject): Promise<void>;
@@ -170,4 +176,14 @@ export async function getContractorCommercialTermsReadiness(context: ExecutionCo
   if (!subject) return err({ code: 'invalid_input' });
   const readiness = await repository.findCommercialTermsReadiness(context, subject);
   return readiness ? ok(readiness) : err({ code: 'not_found' });
+}
+
+export async function getContractorInvoiceForReview(context: ExecutionContext, input: unknown, repository: ContractorInvoiceRepository) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('finance.invoice.review')) {
+    return err({ code: 'forbidden' });
+  }
+  const id = input && typeof input === 'object' && 'invoiceId' in input ? input.invoiceId : undefined;
+  if (!isInvoiceId(id)) return err({ code: 'invalid_input' });
+  const review = await repository.findForReview(context, id);
+  return review ? ok(review) : err({ code: 'not_found' });
 }

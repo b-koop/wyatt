@@ -218,24 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('a contractor agreement requires an invoice for completed work', async ({}) => {
-  // Step: Given a contractor agreement requires an invoice for completed work
-  // From: e2e/features/pay-and-benefits/contractor.feature:11:7
-  throw new Error("Needs implementation");
-});
-
-When('the contractor submits an invoice under the agreement', async ({}) => {
-  // Step: When the contractor submits an invoice under the agreement
-  // From: e2e/features/pay-and-benefits/contractor.feature:12:7
-  throw new Error("Needs implementation");
-});
-
-Then('the payer can review the claimed amount against the agreed terms', async ({}) => {
-  // Step: Then the payer can review the claimed amount against the agreed terms
-  // From: e2e/features/pay-and-benefits/contractor.feature:13:7
-  throw new Error("Needs implementation");
-});
-
 Given('a submitted contractor invoice has no unresolved discrepancy', async ({}) => {
   // Step: Given a submitted contractor invoice has no unresolved discrepancy
   // From: e2e/features/pay-and-benefits/contractor.feature:18:7

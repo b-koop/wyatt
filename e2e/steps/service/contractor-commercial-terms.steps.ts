@@ -53,3 +53,45 @@ Then('the parties can identify which terms need agreement before payment process
   expect(await finance.submitContractorInvoice({ ...contractor, now: resolvedAt }, invoice))
     .toMatchObject({ ok: true, value: { status: 'pending_review' } });
 });
+
+const agreedTerms = { rateMinor: 25000, paymentBasis: 'Fixed price on acceptance of the delivery report' };
+const submittedInvoiceIds = new WeakMap<WorkforceScenario, string>();
+
+Given('a contractor agreement requires an invoice for completed work', async ({ workforceScenario }) => {
+  const { finance, administrator, contractor } = await workforceScenario.prepareContractorCommercialTermsAccounts();
+  const payer = {
+    ...administrator,
+    principal: { ...administrator.principal, permissions: ['finance.contractor_commercial_terms.manage', 'finance.invoice.review'] },
+  };
+  expect(await finance.recordContractorCommercialTerms(payer, {
+    contractorPrincipalId: contractor.principal.id, agreementReference, ...agreedTerms,
+  })).toEqual({ ok: true, value: true });
+  const submitter = { ...contractor, principal: { ...contractor.principal, permissions: ['finance.invoice.submit.own'] } };
+  engagements.set(workforceScenario, { finance, administrator: payer, contractor: submitter });
+});
+
+When('the contractor submits an invoice under the agreement', async ({ workforceScenario }) => {
+  const { finance, contractor } = engagementFor(workforceScenario);
+  const claim = await finance.submitContractorInvoice(contractor, { ...invoice, amountMinor: 26000 });
+  if (!claim.ok) throw new Error('Expected the contractor invoice to enter review');
+  expect(claim.value).toMatchObject({ agreementReference, amountMinor: 26000, status: 'pending_review' });
+  submittedInvoiceIds.set(workforceScenario, claim.value.id);
+});
+
+Then('the payer can review the claimed amount against the agreed terms', async ({ workforceScenario }) => {
+  const { finance, administrator, contractor } = engagementFor(workforceScenario);
+  const invoiceId = submittedInvoiceIds.get(workforceScenario);
+  if (!invoiceId) throw new Error('Expected a submitted invoice identifier');
+  const later = { ...administrator, now: new Date(administrator.now.getTime() + 1000) };
+  expect(await finance.recordContractorCommercialTerms(later, {
+    contractorPrincipalId: contractor.principal.id, agreementReference, ...agreedTerms, rateMinor: 27000,
+  })).toEqual({ ok: true, value: true });
+  expect(await finance.getContractorInvoiceForReview(later, { invoiceId })).toMatchObject({
+    ok: true,
+    value: { invoice: { ...invoice, id: invoiceId, amountMinor: 26000, status: 'pending_review' }, commercialTerms: agreedTerms },
+  });
+  expect(await finance.getContractorInvoiceForReview(contractor, { invoiceId })).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await finance.getContractorInvoiceForReview({
+    ...later, organizationId: randomUUID() as ExecutionContext['organizationId'],
+  }, { invoiceId })).toEqual({ ok: false, error: { code: 'not_found' } });
+});

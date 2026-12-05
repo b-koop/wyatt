@@ -1,3 +1,4 @@
+import type { ContractorInvoiceReview } from '@wyatt/finance';
 import type { ConfirmUsWageStatementCorrectionInput, RecordUsWageStatementCorrectionFilingInput, UsWageStatementCorrectionId, UsWageStatementCorrection } from '@wyatt/finance';
 import type { ReviewUsWageReportingInput, UsWageReportingReview } from '@wyatt/finance';
 import type { PayrollPaymentStatus, RecordPayrollPaymentObservationInput } from '@wyatt/finance';
@@ -715,6 +716,7 @@ export interface WyattApplication extends Wyatt {
       reviewUsWageReporting: PublicOperation<UsWageReportingReview, ReviewUsWageReportingInput>;
       reviewPayrollInputs: PublicOperation<PayrollInputReview, ReviewPayrollInputsInput>;
       recordContractorCommercialTerms: PublicOperation<true, RecordContractorCommercialTermsInput>;
+      getContractorInvoiceForReview: PublicOperation<ContractorInvoiceReview, { invoiceId: string }>;
       getContractorCommercialTermsReadiness: PublicOperation<ContractorCommercialTermsReadiness, ContractorCommercialTermsSubject>;
       submitContractorInvoice: PublicOperation<ContractorInvoice, SubmitContractorInvoiceInput>;
       returnContractorInvoiceForCorrection: PublicOperation<true, ReturnContractorInvoiceInput>;

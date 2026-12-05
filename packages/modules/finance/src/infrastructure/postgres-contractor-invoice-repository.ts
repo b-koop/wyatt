@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type { ContractorInvoice, CorrectContractorInvoiceInput, RecordContractorInvoicePaymentRejectionInput, ReturnContractorInvoiceInput, SubmitContractorInvoiceInput } from '../contracts.js';
-import type { ContractorInvoiceRepository, ContractorCommercialTermsSubject, ContractorCommercialTermsReadiness, RecordContractorCommercialTermsInput } from '../application/contractor-invoice.js';
+import type { ContractorInvoiceRepository, ContractorInvoiceReview, ContractorCommercialTermsSubject, ContractorCommercialTermsReadiness, RecordContractorCommercialTermsInput } from '../application/contractor-invoice.js';
 
 export class PostgresContractorInvoiceRepository implements ContractorInvoiceRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
@@ -126,6 +126,17 @@ export class PostgresContractorInvoiceRepository implements ContractorInvoiceRep
   }
 
   async findOwn(context: ExecutionContext, id: string): Promise<ContractorInvoice | undefined> {
+    return (await this.findInvoice(context, id, true))?.invoice;
+  }
+
+  async findForReview(context: ExecutionContext, id: string): Promise<ContractorInvoiceReview | undefined> {
+    return this.findInvoice(context, id, false);
+  }
+
+  private async findInvoice(context: ExecutionContext, id: string, own: boolean): Promise<ContractorInvoiceReview | undefined> {
+    const principalFilter = own
+      ? sql`invoice.contractor_principal_id = ${context.principal.id}`
+      : sql`invoice.contractor_principal_id <> ${context.principal.id} AND invoice.received_at <= ${context.now}`;
     const result = await this.transaction.execute<
       Omit<ContractorInvoice, 'amountMinor' | 'receivedAt' | 'priorDecision' | 'correctedAt' | 'payment'> & {
         amountMinor: string;
@@ -135,6 +146,9 @@ export class PostgresContractorInvoiceRepository implements ContractorInvoiceRep
         correctedAt: string | null;
         paymentRejectedAt: string | null;
         nextAction: string | null;
+        termsReference: string | null;
+        rateMinor: string | null;
+        paymentBasis: string | null;
       }
     >(sql`
       SELECT invoice.id, invoice.invoice_reference AS "invoiceReference", invoice.agreement_reference AS "agreementReference",
@@ -145,22 +159,34 @@ export class PostgresContractorInvoiceRepository implements ContractorInvoiceRep
              WHEN decision.invoice_id IS NOT NULL THEN 'returned_for_correction'
              ELSE invoice.status END AS status,
         invoice.received_at AS "receivedAt", decision.reason, decision.decided_at AS "decidedAt",
-        correction.submitted_at AS "correctedAt", payment.recorded_at AS "paymentRejectedAt", payment.next_action AS "nextAction"
+        correction.submitted_at AS "correctedAt", payment.recorded_at AS "paymentRejectedAt", payment.next_action AS "nextAction",
+        terms.agreement_reference AS "termsReference", terms.rate_minor::text AS "rateMinor", terms.payment_basis AS "paymentBasis"
       FROM finance.contractor_invoices invoice
       LEFT JOIN finance.contractor_invoice_returns decision
         ON decision.organization_id = invoice.organization_id AND decision.invoice_id = invoice.id
+        AND (${own} OR decision.decided_at <= ${context.now})
       LEFT JOIN finance.contractor_invoice_corrections correction
         ON correction.organization_id = invoice.organization_id AND correction.invoice_id = invoice.id
+        AND (${own} OR correction.submitted_at <= ${context.now})
       LEFT JOIN finance.contractor_invoice_approvals approval
         ON approval.organization_id = invoice.organization_id AND approval.invoice_id = invoice.id
+        AND (${own} OR approval.approved_at <= ${context.now})
       LEFT JOIN finance.contractor_invoice_payment_rejections payment
         ON payment.organization_id = invoice.organization_id AND payment.invoice_id = invoice.id
+        AND (${own} OR payment.recorded_at <= ${context.now})
+      LEFT JOIN LATERAL (
+        SELECT agreement_reference, rate_minor, payment_basis
+        FROM finance.contractor_commercial_terms terms
+        WHERE NOT ${own} AND terms.organization_id = invoice.organization_id AND terms.contractor_principal_id = invoice.contractor_principal_id
+          AND terms.agreement_reference = invoice.agreement_reference AND terms.recorded_at <= invoice.received_at
+        ORDER BY terms.recorded_at DESC LIMIT 1
+      ) terms ON true
       WHERE invoice.organization_id = ${context.organizationId}::uuid AND invoice.id = ${id}::uuid
-        AND invoice.contractor_principal_id = ${context.principal.id}
+        AND ${principalFilter}
     `);
     if (!result.rows[0]) return undefined;
-    const { amountMinor, receivedAt, reason, decidedAt, correctedAt, paymentRejectedAt, nextAction, ...invoice } = result.rows[0];
-    return {
+    const { amountMinor, receivedAt, reason, decidedAt, correctedAt, paymentRejectedAt, nextAction, termsReference, rateMinor, paymentBasis, ...invoice } = result.rows[0];
+    const details: ContractorInvoice = {
       ...invoice,
       amountMinor: Number(amountMinor),
       receivedAt: new Date(receivedAt),
@@ -171,6 +197,10 @@ export class PostgresContractorInvoiceRepository implements ContractorInvoiceRep
         ...(nextAction ? { nextAction } : {}),
       } } : {}),
       ...(correctedAt ? { correctedAt: new Date(correctedAt) } : {}),
+    };
+    return {
+      invoice: details,
+      commercialTerms: termsReference === null ? null : { rateMinor: rateMinor === null ? null : Number(rateMinor), paymentBasis },
     };
   }
 }

@@ -11,8 +11,8 @@ import { PostgresPayrollResultReviewRepository } from './infrastructure/postgres
 export type { DecidePayrollResultInput, PayrollResultReview, RecordPayrollResultReviewInput } from './application/payroll-result-review.ts';
 import { reviewPayrollInputs } from './application/payroll-input-review.ts';
 export type { PayrollInputReview, ReviewPayrollInputsInput } from './application/payroll-input-review.ts';
-export type { ContractorCommercialTermsSubject, ContractorCommercialTermsReadiness, RecordContractorCommercialTermsInput } from './application/contractor-invoice.ts';
-import { getContractorCommercialTermsReadiness, recordContractorCommercialTerms, approveContractorInvoice, correctOwnContractorInvoice, getOwnContractorInvoice, recordContractorInvoicePaymentRejection, returnContractorInvoiceForCorrection, submitContractorInvoice } from './application/contractor-invoice.ts';
+export type { ContractorInvoiceReview, ContractorCommercialTermsSubject, ContractorCommercialTermsReadiness, RecordContractorCommercialTermsInput } from './application/contractor-invoice.ts';
+import { getContractorInvoiceForReview, getContractorCommercialTermsReadiness, recordContractorCommercialTerms, approveContractorInvoice, correctOwnContractorInvoice, getOwnContractorInvoice, recordContractorInvoicePaymentRejection, returnContractorInvoiceForCorrection, submitContractorInvoice } from './application/contractor-invoice.ts';
 import { PostgresContractorInvoiceRepository } from './infrastructure/postgres-contractor-invoice-repository.ts';
 import type { DatabaseTransaction } from '@wyatt/db';
 import { submitExpenseClaim } from './application/submit-expense-claim.ts';
@@ -105,6 +105,8 @@ export function createFinanceModule() {
         getPayrollResultReview(context, input, new PostgresPayrollResultReviewRepository(uow.transaction as DatabaseTransaction)),
       recordContractorCommercialTerms: async (context: Parameters<typeof recordContractorCommercialTerms>[0], input: unknown, uow: FinanceUnitOfWork) =>
         recordContractorCommercialTerms(context, input, new PostgresContractorInvoiceRepository(uow.transaction as DatabaseTransaction)),
+      getContractorInvoiceForReview: async (context: Parameters<typeof getContractorInvoiceForReview>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        getContractorInvoiceForReview(context, input, new PostgresContractorInvoiceRepository(uow.transaction as DatabaseTransaction)),
       getContractorCommercialTermsReadiness: async (context: Parameters<typeof getContractorCommercialTermsReadiness>[0], input: unknown, uow: FinanceUnitOfWork) =>
         getContractorCommercialTermsReadiness(context, input, new PostgresContractorInvoiceRepository(uow.transaction as DatabaseTransaction)),
       submitContractorInvoice: async (context: Parameters<typeof submitContractorInvoice>[0], input: unknown, uow: FinanceUnitOfWork) =>
