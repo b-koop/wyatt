@@ -139,3 +139,35 @@ Then('the request remains unapproved; the reason is available to the requester',
   expect(procurementScenario.requesterRejection).toEqual(procurementScenario.purchaseRejection);
   expect(procurementScenario.outsiderRejection).toEqual({ ok: false, error: { code: 'not_found' } });
 });
+
+Given('purchase order PO-{int}; the receipt record shows {int} units at {int} currency units each', async ({ procurementScenario }, orderNumber, quantity, unitPrice) => {
+  await procurementScenario.setUpSupplierInvoiceReview(orderNumber, quantity, unitPrice);
+});
+
+Given('the supplier invoice shows {int} units at {int} currency units each', async ({ procurementScenario }, quantity, unitPrice) => {
+  procurementScenario.recordSupplierInvoiceLine(quantity, unitPrice);
+});
+
+When('the buyer reviews the invoice against the order, the receipt', async ({ procurementScenario }) => {
+  expect(await procurementScenario.reviewSupplierInvoice(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await procurementScenario.reviewSupplierInvoice()).toMatchObject({ ok: true });
+});
+
+Then('the review shows mismatches in quantity, unit price; payment approval is not implied.', async ({ procurementScenario }) => {
+  const review = await procurementScenario.readSupplierInvoiceReview();
+  expect(review).toEqual(procurementScenario.supplierInvoiceReview);
+  expect(review).toMatchObject({
+    ok: true,
+    value: {
+      purchaseOrderReference: 'PO-104',
+      currency: 'USD',
+      status: 'requires_review',
+      paymentApproved: false,
+      mismatches: [
+        { source: 'order', field: 'unitPriceMinor', expected: 1000, invoiced: 1200 },
+        { source: 'receipt', field: 'quantity', expected: 8, invoiced: 10 },
+        { source: 'receipt', field: 'unitPriceMinor', expected: 1000, invoiced: 1200 },
+      ],
+    },
+  });
+});

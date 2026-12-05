@@ -14,6 +14,8 @@ import type { ApprovalGateInput, ApprovalGateResult, ApprovalRequestSummary, App
 import { createProcurementModule } from '@wyatt/procurement';
 import type {
   BusinessNeedRequest,
+  ReviewSupplierInvoiceInput,
+  SupplierInvoiceReview,
   PurchaseRequestApproval,
   ConfigurePurchaseApprovalLimitInput,
   RejectedPurchaseRequest,
@@ -221,6 +223,8 @@ export interface WyattApplication extends Wyatt {
       >;
     }>;
     readonly procurement: Readonly<{
+      reviewSupplierInvoice: PublicOperation<SupplierInvoiceReview, ReviewSupplierInvoiceInput>;
+      getSupplierInvoiceReview: PublicOperation<SupplierInvoiceReview, { readonly reviewId: string }>;
       configurePurchaseApprovalLimit: PublicOperation<ConfigurePurchaseApprovalLimitInput, ConfigurePurchaseApprovalLimitInput>;
       rejectPurchaseOutsideAuthority: PublicOperation<RejectedPurchaseRequest, { readonly requestId: string }>;
       getOwnRejectedPurchaseRequest: PublicOperation<RejectedPurchaseRequest, { readonly requestId: string }>;

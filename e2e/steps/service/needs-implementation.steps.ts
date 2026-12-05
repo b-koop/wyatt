@@ -3621,30 +3621,6 @@ Then('the record identifies expired evidence; purchasing restriction decision re
   throw new Error("Needs implementation");
 });
 
-Given('purchase order PO-{int}; the receipt record shows {int} units at {int} currency units each', async ({}, arg: number, arg1: number, arg2: number) => {
-  // Step: Given purchase order PO-104; the receipt record shows 8 units at 10 currency units each
-  // From: e2e/features/procurement-and-supply-chain/buyer.feature:49:5
-  throw new Error("Needs implementation");
-});
-
-Given('the supplier invoice shows {int} units at {int} currency units each', async ({}, arg: number, arg1: number) => {
-  // Step: And the supplier invoice shows 10 units at 12 currency units each
-  // From: e2e/features/procurement-and-supply-chain/buyer.feature:50:5
-  throw new Error("Needs implementation");
-});
-
-When('the buyer reviews the invoice against the order, the receipt', async ({}) => {
-  // Step: When the buyer reviews the invoice against the order, the receipt
-  // From: e2e/features/procurement-and-supply-chain/buyer.feature:51:5
-  throw new Error("Needs implementation");
-});
-
-Then('the review shows mismatches in quantity, unit price; payment approval is not implied.', async ({}) => {
-  // Step: Then the review shows mismatches in quantity, unit price; payment approval is not implied.
-  // From: e2e/features/procurement-and-supply-chain/buyer.feature:52:5
-  throw new Error("Needs implementation");
-});
-
 Given('purchase order PO-{int} specifies {int} safety glasses', async ({}, arg: number, arg1: number) => {
   // Step: Given purchase order PO-104 specifies 12 safety glasses
   // From: e2e/features/procurement-and-supply-chain/receiver.feature:10:5

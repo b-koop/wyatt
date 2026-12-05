@@ -64,3 +64,29 @@ export interface RejectedPurchaseRequest {
   readonly status: 'rejected';
   readonly reason: 'exceeds_delegated_authority';
 }
+
+export interface SupplierInvoiceLine {
+  readonly quantity: number;
+  readonly unitPriceMinor: number;
+}
+
+export interface ReviewSupplierInvoiceInput {
+  readonly purchaseOrderReference: string;
+  readonly currency: string;
+  readonly order: SupplierInvoiceLine;
+  readonly receipt: SupplierInvoiceLine;
+  readonly invoice: SupplierInvoiceLine;
+}
+
+export interface SupplierInvoiceReview extends ReviewSupplierInvoiceInput {
+  readonly id: string;
+  readonly reviewedAt: Date;
+  readonly status: 'requires_review' | 'matched';
+  readonly paymentApproved: false;
+  readonly mismatches: readonly {
+    readonly source: 'order' | 'receipt';
+    readonly field: 'quantity' | 'unitPriceMinor';
+    readonly expected: number;
+    readonly invoiced: number;
+  }[];
+}

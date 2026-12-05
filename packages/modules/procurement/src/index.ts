@@ -8,7 +8,12 @@ import type { DatabaseTransaction } from '@wyatt/db';
 import { submitBusinessNeedRequest } from './application/submit-business-need-request.ts';
 import { PostgresBusinessNeedRequestRepository } from './infrastructure/postgres-business-need-request-repository.ts';
 
+import { getSupplierInvoiceReview, reviewSupplierInvoice } from './application/supplier-invoice-review.ts';
+import { PostgresSupplierInvoiceReviewRepository } from './infrastructure/postgres-supplier-invoice-review-repository.ts';
+
 export type {
+  ReviewSupplierInvoiceInput,
+  SupplierInvoiceReview,
   BusinessNeedRequest,
   PurchaseRequestApproval,
   ConfigurePurchaseApprovalLimitInput,
@@ -23,6 +28,10 @@ export type {
 export function createProcurementModule() {
   return {
     operations: {
+      reviewSupplierInvoice: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        reviewSupplierInvoice(context, input, new PostgresSupplierInvoiceReviewRepository(uow.transaction as DatabaseTransaction)),
+      getSupplierInvoiceReview: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getSupplierInvoiceReview(context, input, new PostgresSupplierInvoiceReviewRepository(uow.transaction as DatabaseTransaction)),
       configurePurchaseApprovalLimit: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         configurePurchaseApprovalLimit(context, input, new PostgresBusinessNeedRequestRepository(uow.transaction as DatabaseTransaction)),
       rejectPurchaseOutsideAuthority: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

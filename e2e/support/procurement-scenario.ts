@@ -61,6 +61,49 @@ export class ProcurementScenario {
   }
 
 
+  private invoiceOrderReference?: string;
+  private invoiceReceipt?: { quantity: number; unitPriceMinor: number };
+  private invoiceLine?: { quantity: number; unitPriceMinor: number };
+  private supplierInvoiceReviewId?: string;
+  supplierInvoiceReview?: Result<unknown>;
+
+  async setUpSupplierInvoiceReview(orderNumber: number, receivedQuantity: number, receiptUnitPrice: number) {
+    await this.setUpRequester('procurement.supplier_invoice.review');
+    this.invoiceOrderReference = `PO-${orderNumber}`;
+    this.invoiceReceipt = { quantity: receivedQuantity, unitPriceMinor: receiptUnitPrice * 100 };
+  }
+
+  recordSupplierInvoiceLine(quantity: number, unitPrice: number) {
+    this.invoiceLine = { quantity, unitPriceMinor: unitPrice * 100 };
+  }
+
+  async reviewSupplierInvoice(authorized = true) {
+    const { wyatt, context, invoiceOrderReference, invoiceReceipt, invoiceLine } = this;
+    if (!wyatt || !context || !invoiceOrderReference || !invoiceReceipt || !invoiceLine) {
+      throw new Error('The order reference, receipt, and invoice must be present before review');
+    }
+    const result = await wyatt.modules.procurement.reviewSupplierInvoice(authorized ? context : {
+      ...context, principal: { ...context.principal, permissions: [] },
+    }, {
+      purchaseOrderReference: invoiceOrderReference,
+      currency: 'USD',
+      order: { quantity: 10, unitPriceMinor: invoiceReceipt.unitPriceMinor },
+      receipt: invoiceReceipt,
+      invoice: invoiceLine,
+    });
+    if (result.ok) {
+      this.supplierInvoiceReviewId = result.value.id;
+      this.supplierInvoiceReview = result;
+    }
+    return result;
+  }
+
+  async readSupplierInvoiceReview() {
+    const { wyatt, context, supplierInvoiceReviewId } = this;
+    if (!wyatt || !context || !supplierInvoiceReviewId) throw new Error('Expected the saved invoice review first');
+    return wyatt.modules.procurement.getSupplierInvoiceReview(context, { reviewId: supplierInvoiceReviewId });
+  }
+
   private purchaseRequestId?: string;
   private purchaseApprover?: ExecutionContext;
   purchaseApproval?: Result<unknown>;
