@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import { BUSINESS_REQUEST_APPROVAL_ACTION, type OutstandingRecordTransfer, type RecordTransferBlock, type RecordTransferGroupEntry, type RecordTransferMismatch, type RecordTransferMismatchInput, type ReportRecordTransferMismatchInput, type ResolveRecordTransferMismatchInput, type ReceivedRecordTransfer, type RecordTransferResult, type SendApprovedRecordInput } from '../contracts.js';
+import { BUSINESS_REQUEST_APPROVAL_ACTION, type OutstandingRecordTransfer, type RecordTransferBlock, type RecordTransferGroupEntry, type RecordTransferException, type RecordTransferMismatch, type RecordTransferMismatchInput, type ReportRecordTransferMismatchInput, type ResolveRecordTransferMismatchInput, type ReceivedRecordTransfer, type RecordTransferResult, type SendApprovedRecordInput } from '../contracts.js';
 import type { ApprovedRecordTransferRepository } from '../application/approved-record-transfer.js';
 
 export class PostgresApprovedRecordTransferRepository implements ApprovedRecordTransferRepository {
@@ -141,6 +141,42 @@ export class PostgresApprovedRecordTransferRepository implements ApprovedRecordT
       RETURNING request_id
     `);
     return result.rows.length > 0;
+  }
+
+  async listExceptions(context: ExecutionContext): Promise<RecordTransferException[]> {
+    const result = await this.transaction.execute<{
+      requestId: string;
+      recipientPrincipalId: string;
+      reportedAt: string;
+      ownerPrincipalId: string;
+      nextAction: RecordTransferException['nextAction'];
+    }>(sql`
+      SELECT failure.request_id AS "requestId", failure.recipient_principal_id AS "recipientPrincipalId",
+        failure.reported_at AS "reportedAt", failure.reported_by AS "ownerPrincipalId",
+        CASE
+          WHEN revoked.request_id IS NOT NULL OR permission.valid_until <= ${context.now}
+            THEN 'review_transfer_authorization'
+          WHEN recovery.approved_at <= ${context.now} THEN 'send_approved_recovery'
+          ELSE 'confirm_recovery_with_recipient'
+        END AS "nextAction"
+      FROM workflow.record_transfer_failures failure
+      JOIN workflow.record_transfer_authorizations permission
+        USING (organization_id, request_id, recipient_principal_id)
+      LEFT JOIN workflow.record_transfer_recovery_approvals recovery
+        USING (organization_id, request_id, recipient_principal_id)
+      LEFT JOIN workflow.record_transfer_permission_revocations revoked
+        USING (organization_id, request_id, recipient_principal_id)
+      WHERE failure.organization_id = ${context.organizationId}::uuid
+        AND ${context.principal.id} IN (failure.reported_by, failure.recipient_principal_id)
+        AND failure.reported_at <= ${context.now}
+        AND NOT EXISTS (
+          SELECT 1 FROM workflow.record_transfers transfer
+          WHERE (transfer.organization_id, transfer.request_id, transfer.recipient_principal_id)
+            = (failure.organization_id, failure.request_id, failure.recipient_principal_id)
+        )
+      ORDER BY failure.reported_at, failure.request_id, failure.recipient_principal_id
+    `);
+    return result.rows.map(row => ({ ...row, status: 'failed', reportedAt: new Date(row.reportedAt) }));
   }
 
   async reconcileGroup(context: ExecutionContext, records: readonly SendApprovedRecordInput[]): Promise<RecordTransferGroupEntry[]> {

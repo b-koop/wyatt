@@ -1,5 +1,5 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
-import type { OutstandingRecordTransfer, RecordTransferBlock, RecordTransferGroupEntry, RecordTransferMismatch, RecordTransferMismatchInput, ReportRecordTransferMismatchInput, ResolveRecordTransferMismatchInput, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from '../contracts.js';
+import type { OutstandingRecordTransfer, RecordTransferBlock, RecordTransferGroupEntry, RecordTransferException, RecordTransferMismatch, RecordTransferMismatchInput, ReportRecordTransferMismatchInput, ResolveRecordTransferMismatchInput, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from '../contracts.js';
 
 export interface ApprovedRecordTransferRepository {
   authorize(context: ExecutionContext, requestId: string, validUntil: Date, reviewBy?: Date, businessDeadline?: Date): Promise<boolean>;
@@ -12,6 +12,7 @@ export interface ApprovedRecordTransferRepository {
   findBlock(context: ExecutionContext, input: SendApprovedRecordInput): Promise<RecordTransferBlock | undefined>;
   recordFailure(context: ExecutionContext, input: SendApprovedRecordInput): Promise<boolean>;
   approveRecovery(context: ExecutionContext, input: SendApprovedRecordInput): Promise<boolean>;
+  listExceptions(context: ExecutionContext): Promise<RecordTransferException[]>;
   reconcileGroup(context: ExecutionContext, records: readonly SendApprovedRecordInput[]): Promise<RecordTransferGroupEntry[]>;
   send(context: ExecutionContext, input: SendApprovedRecordInput): Promise<string | undefined>;
   findResult(context: ExecutionContext, transferId: string): Promise<RecordTransferResult | undefined>;
@@ -249,4 +250,14 @@ export async function reconcileRecordTransferGroup(
   }
   const entries = await repository.reconcileGroup(context, [...records.values()]);
   return entries.length === records.size ? ok(entries) : err({ code: 'not_found' });
+}
+
+export async function listRecordTransferExceptions(
+  context: ExecutionContext,
+  repository: ApprovedRecordTransferRepository,
+): Promise<Result<RecordTransferException[]>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workflow.record_transfer.exception.read')) {
+    return err({ code: 'forbidden' });
+  }
+  return ok(await repository.listExceptions(context));
 }

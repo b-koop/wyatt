@@ -4882,30 +4882,6 @@ Then('the contractor can see whether the correction was accepted or needs more i
 });
 
 
-Given('a transfer fails, requiring human review', async ({}) => {
-  // Step: Given a transfer fails, requiring human review
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:57:5
-  throw new Error("Needs implementation");
-});
-
-When('the integration administrator reviews unresolved exchange work', async ({}) => {
-  // Step: When the integration administrator reviews unresolved exchange work
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:58:5
-  throw new Error("Needs implementation");
-});
-
-Then('the failed record is distinguishable from completed transfers', async ({}) => {
-  // Step: Then the failed record is distinguishable from completed transfers
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:59:5
-  throw new Error("Needs implementation");
-});
-
-Then('its owner, along with the next review action, is visible', async ({}) => {
-  // Step: And its owner, along with the next review action, is visible
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:60:5
-  throw new Error("Needs implementation");
-});
-
 Given('a transfer outcome is uncertain, creating a risk of duplicate work if the action is repeated', async ({}) => {
   // Step: Given a transfer outcome is uncertain, creating a risk of duplicate work if the action is repeated
   // From: e2e/features/workflow-and-integrations/integration-admin.feature:65:5

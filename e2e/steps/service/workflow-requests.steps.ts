@@ -433,3 +433,51 @@ Then('only records approved for recovery are available for a further transfer', 
     ],
   });
 });
+
+Given('a transfer fails, requiring human review', async ({ workforceScenario }) => {
+  await workforceScenario.setUpAwaitingBusinessDecision();
+  expect(await workforceScenario.authorizeBusinessTransfer(45_000)).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.decideBusinessApproval()).toMatchObject({ ok: true });
+  expect(await workforceScenario.sendBusinessTransfer()).toMatchObject({ ok: true });
+  expect(await workforceScenario.acknowledgeBusinessTransfer(true)).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.readBusinessTransferExceptions()).toEqual({ ok: true, value: [] });
+
+  await workforceScenario.submitBusinessRequestForApproval('WORKFLOW-202');
+  expect(await workforceScenario.authorizeBusinessTransfer()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.decideBusinessApproval()).toMatchObject({ ok: true });
+  expect(await workforceScenario.markBusinessTransferFailed()).toEqual({ ok: true, value: true });
+});
+
+When('the integration administrator reviews unresolved exchange work', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readBusinessTransferExceptions()).toMatchObject({ ok: true });
+  expect(await workforceScenario.readBusinessTransferExceptions('without_permission')).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforceScenario.readBusinessTransferExceptions('unrelated')).toEqual({ ok: true, value: [] });
+});
+
+Then('the failed record is distinguishable from completed transfers', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readBusinessTransferExceptions()).toMatchObject({
+    ok: true, value: [{ ...workforceScenario.currentBusinessTransferTarget, status: 'failed' }],
+  });
+});
+
+Then('its owner, along with the next review action, is visible', async ({ workforceScenario }) => {
+  const exception = await workforceScenario.readBusinessTransferExceptions();
+  expect(exception).toEqual({
+    ok: true,
+    value: [{
+      ...workforceScenario.currentBusinessTransferTarget,
+      status: 'failed', reportedAt: expect.any(Date), ownerPrincipalId: workforceScenario.businessTransferOwnerId,
+      nextAction: 'confirm_recovery_with_recipient',
+    }],
+  });
+  expect(await workforceScenario.readBusinessTransferExceptions('recipient')).toEqual(exception);
+  expect(await workforceScenario.approveBusinessTransferRecovery(workforceScenario.currentBusinessTransferTarget)).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.readBusinessTransferExceptions()).toMatchObject({
+    ok: true, value: [{ nextAction: 'send_approved_recovery' }],
+  });
+  expect(await workforceScenario.readBusinessTransferExceptions('owner', true)).toMatchObject({
+    ok: true, value: [{ nextAction: 'review_transfer_authorization' }],
+  });
+  expect(await workforceScenario.sendBusinessTransfer()).toMatchObject({ ok: true });
+  expect(await workforceScenario.readBusinessTransferExceptions()).toEqual({ ok: true, value: [] });
+});

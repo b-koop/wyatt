@@ -420,6 +420,26 @@ export class WorkforceScenario {
     }, target);
   }
 
+  get businessTransferOwnerId() {
+    if (!this.context) throw new Error('Expected a requester organization');
+    return this.context.principal.id;
+  }
+
+  async readBusinessTransferExceptions(reviewer: 'owner' | 'recipient' | 'unrelated' | 'without_permission' = 'owner', expired = false) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a requester organization');
+    const ids = { owner: context.principal.id, recipient: this.transferRecipientId, unrelated: this.businessApproverId, without_permission: context.principal.id };
+    return wyatt.modules.workflow.listRecordTransferExceptions({
+      ...context,
+      now: expired ? new Date(context.now.getTime() + 60_000) : context.now,
+      principal: {
+        ...context.principal,
+        id: ids[reviewer],
+        permissions: reviewer === 'without_permission' ? [] : ['workflow.record_transfer.exception.read'],
+      },
+    }, {});
+  }
+
   async reconcileBusinessTransferGroup(outsider = false, expired = false) {
     const { wyatt, context } = this;
     if (!wyatt || !context) throw new Error('Expected a requester organization');

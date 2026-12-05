@@ -211,3 +211,10 @@ export type RecordTransferGroupEntry = Readonly<SendApprovedRecordInput> & {
   readonly status: RecordTransferResult['status'] | 'failed' | 'pending';
   readonly availableForRecovery: boolean;
 };
+
+export type RecordTransferException = Readonly<SendApprovedRecordInput> & {
+  readonly status: 'failed';
+  readonly reportedAt: Date;
+  readonly ownerPrincipalId: string;
+  readonly nextAction: 'review_transfer_authorization' | 'confirm_recovery_with_recipient' | 'send_approved_recovery';
+};
