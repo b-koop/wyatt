@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a contractor receives notice that an engagement may end', async ({}) => {
-  // Step: Given a contractor receives notice that an engagement may end
-  // From: e2e/features/contracts/contractor.feature:43:5
-  throw new Error("Needs implementation");
-});
-
-When('the contractor reviews the notice', async ({}) => {
-  // Step: When the contractor reviews the notice
-  // From: e2e/features/contracts/contractor.feature:44:5
-  throw new Error("Needs implementation");
-});
-
-Then('the notice is distinguishable from a completed legal determination; applicable notice, payment, or dispute rights remain subject to the agreement or law.', async ({}) => {
-  // Step: Then the notice is distinguishable from a completed legal determination; applicable notice, payment, or dispute rights remain subject to the agreement or law.
-  // From: e2e/features/contracts/contractor.feature:45:5
-  throw new Error("Needs implementation");
-});
-
 Given('a people operations administrator needs an employee agreement for a stated work location', async ({}) => {
   // Step: Given a people operations administrator needs an employee agreement for a stated work location
   // From: e2e/features/contracts/employee.feature:8:5

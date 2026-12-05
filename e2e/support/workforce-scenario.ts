@@ -1349,6 +1349,25 @@ export class WorkforceScenario {
     }, { reviewId });
   }
 
+  async publishContractorTerminationNotice(noticeText: string, authorized = true) {
+    const { wyatt, employeeRecordOwnerContext: administrator, agreementTerminationProposalId: proposalId } = this;
+    if (!wyatt || !administrator || !proposalId) throw new Error('Expected a termination proposal');
+    return wyatt.modules.workforce.publishContractorTerminationNotice({
+      ...administrator,
+      principal: { ...administrator.principal, permissions: authorized ? ['workforce.contractor_termination_notice.publish'] : [] },
+    }, { proposalId, noticeText });
+  }
+
+  async readOwnContractorTerminationNotice(viewer: 'contractor' | 'unlinked' | 'other_organization' = 'contractor') {
+    const { wyatt, employeeRecordOwnerContext: administrator, agreementTerminationProposalId: proposalId } = this;
+    if (!wyatt || !administrator || !proposalId) throw new Error('Expected a termination proposal');
+    return wyatt.modules.workforce.getOwnContractorTerminationNotice({
+      ...administrator,
+      organizationId: viewer === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : administrator.organizationId,
+      principal: { ...administrator.principal, id: viewer === 'unlinked' ? administrator.principal.id : this.contractorPrincipalId, permissions: [] },
+    }, { proposalId });
+  }
+
   get employeeProfileId(): string | undefined {
     return this.employeeProfileValue?.id;
   }
@@ -2280,6 +2299,7 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.contractor_classification_reviews WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.contractor_renewal_publications WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.agreement_renewal_reviews WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.contractor_termination_notices WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.agreement_termination_proposals WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.agreement_retention_schedules WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.agreement_documents WHERE organization_id=$1', [context.organizationId]);

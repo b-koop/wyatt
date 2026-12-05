@@ -154,6 +154,8 @@ import type {
   BenefitEligibilityReviewTarget,
   EmployeeAgreementCorrection,
   ProposeEmployeeAgreementCorrectionInput,
+  OwnContractorTerminationNotice,
+  PublishContractorTerminationNoticeInput,
   AgreementTerminationProposal,
   ProposeAgreementTerminationInput,
   AgreementRetentionReview,
@@ -369,6 +371,8 @@ export interface WyattApplication extends Wyatt {
       getOwnRetirementContributionCorrection: PublicOperation<RetirementContributionCorrectionStatus, { readonly withholdingId: string }>;
       proposeEmployeeAgreementCorrection: PublicOperation<string, ProposeEmployeeAgreementCorrectionInput>;
       getEmployeeAgreementCorrection: PublicOperation<EmployeeAgreementCorrection, { readonly correctionId: string }>;
+      publishContractorTerminationNotice: PublicOperation<true, PublishContractorTerminationNoticeInput>;
+      getOwnContractorTerminationNotice: PublicOperation<OwnContractorTerminationNotice, { readonly proposalId: string }>;
       proposeAgreementTermination: PublicOperation<string, ProposeAgreementTerminationInput>;
       getAgreementTerminationProposal: PublicOperation<AgreementTerminationProposal, { readonly proposalId: string }>;
       scheduleAgreementRetention: PublicOperation<true, ScheduleAgreementRetentionInput>;

@@ -169,4 +169,8 @@ export const workforceMigrations = [
     version: '0042-workforce-contractor-renewal-publications',
     sql: readFileSync(new URL('../migrations/0042-workforce-contractor-renewal-publications.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0043-workforce-contractor-termination-notices',
+    sql: readFileSync(new URL('../migrations/0043-workforce-contractor-termination-notices.sql', import.meta.url), 'utf8'),
+  },
 ] as const;
