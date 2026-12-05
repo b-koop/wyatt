@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee disputes a recorded election or effective date', async ({}) => {
-  // Step: Given an employee disputes a recorded election or effective date
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:34:7
-  throw new Error("Needs implementation");
-});
-
-When('an authorized administrator reviews the submission against the plan terms', async ({}) => {
-  // Step: When an authorized administrator reviews the submission against the plan terms
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:35:7
-  throw new Error("Needs implementation");
-});
-
-Then('the administrator records the correction, or explains the decision with its next review path', async ({}) => {
-  // Step: Then the administrator records the correction, or explains the decision with its next review path
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:36:7
-  throw new Error("Needs implementation");
-});
-
-Then('authorized reviewers can access the prior record, including correction history', async ({}) => {
-  // Step: And authorized reviewers can access the prior record, including correction history
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:37:7
-  throw new Error("Needs implementation");
-});
-
 Given('an approved benefit election changes a payroll deduction or contribution instruction', async ({}) => {
   // Step: Given an approved benefit election changes a payroll deduction or contribution instruction
   // From: e2e/features/benefits-and-retirement/people-ops.feature:42:7

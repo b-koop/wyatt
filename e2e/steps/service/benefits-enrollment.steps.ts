@@ -639,3 +639,62 @@ Then('only authorized reviewers can access the evidence', async ({ workforceScen
   expect(await workforceScenario.getDependentEvidenceForReview(evidenceId, false)).toEqual({ ok: false, error: { code: 'forbidden' } });
   expect(await workforceScenario.getDependentEvidenceForReview(evidenceId, true, false)).toEqual({ ok: false, error: { code: 'not_found' } });
 });
+
+const electionDisputeExplanation = 'My signed enrollment form selected the waiver option.';
+const electionDisputeDecisionReason = 'The signed form supports the waiver option in the published plan.';
+
+Given('an employee disputes a recorded election or effective date', async ({ workforceScenario }) => {
+  await workforceScenario.prepareOwnEmployeeProfile();
+  const offer = await workforceScenario.publishOwnEmployeeEnrollment(true, false, false);
+  if (!offer.ok) throw new Error('Expected a benefit enrollment offer');
+  workforceScenario.employeeEnrollmentId = offer.value;
+  const election = await workforceScenario.submitOwnEmployeeEnrollmentElection('individual');
+  if (!election.ok) throw new Error('Expected a recorded benefit election');
+  workforceScenario.employeeElectionId = election.value.electionId;
+  expect(await workforceScenario.submitBenefitElectionDispute(electionDisputeExplanation, false)).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  expect(await workforceScenario.submitBenefitElectionDispute(electionDisputeExplanation)).toEqual({ ok: true, value: true });
+});
+
+When('an authorized administrator reviews the submission against the plan terms', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readBenefitElectionDispute('unrelated')).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.readBenefitElectionDispute()).toEqual({
+    ok: true, value: {
+      electionId: workforceScenario.employeeElectionId, explanation: electionDisputeExplanation,
+      planDocumentReference: workforceScenario.enrollmentTerms.planDocumentReference,
+      original: { optionCode: 'individual', effectiveOn: workforceScenario.employeeElectionEffectiveOn, submittedAt: expect.any(Date) },
+    },
+  });
+});
+
+Then('the administrator records the correction, or explains the decision with its next review path', async ({ workforceScenario }) => {
+  const correction = { outcome: 'corrected', correctedOptionCode: 'waive' } as const;
+  expect(await workforceScenario.decideBenefitElectionDispute(correction, electionDisputeDecisionReason, false)).toEqual({
+    ok: false, error: { code: 'forbidden' },
+  });
+  expect(await workforceScenario.decideBenefitElectionDispute({
+    outcome: 'corrected', correctedOptionCode: 'unlisted',
+  }, electionDisputeDecisionReason)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.decideBenefitElectionDispute(correction, electionDisputeDecisionReason)).toEqual({ ok: true, value: true });
+});
+
+Then('authorized reviewers can access the prior record, including correction history', async ({ workforceScenario }) => {
+  expect(await workforceScenario.decideBenefitElectionDispute({
+    outcome: 'upheld', nextReviewPath: 'Contact the plan administrator',
+  }, 'Attempt to replace the correction')).toEqual({ ok: false, error: { code: 'conflict' } });
+  const record = await workforceScenario.readBenefitElectionDispute();
+  expect(record).toEqual({
+    ok: true,
+    value: {
+      electionId: workforceScenario.employeeElectionId, explanation: electionDisputeExplanation,
+      planDocumentReference: workforceScenario.enrollmentTerms.planDocumentReference,
+      original: { optionCode: 'individual', effectiveOn: workforceScenario.employeeElectionEffectiveOn, submittedAt: expect.any(Date) },
+      decision: { outcome: 'corrected', correctedOptionCode: 'waive', reason: electionDisputeDecisionReason, decidedAt: expect.any(Date) },
+    },
+  });
+  expect(await workforceScenario.readBenefitElectionDispute('employee')).toEqual(record);
+  expect(await workforceScenario.readOwnEmployeeEnrollmentElection()).toMatchObject({
+    ok: true, value: { optionCode: 'individual', effectiveOn: workforceScenario.employeeElectionEffectiveOn },
+  });
+});

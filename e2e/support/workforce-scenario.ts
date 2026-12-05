@@ -1578,6 +1578,33 @@ export class WorkforceScenario {
     );
   }
 
+  async submitBenefitElectionDispute(explanation: string, owner = true) {
+    const { wyatt, context, employeeRecordOwnerContext, employeeElectionId } = this;
+    if (!wyatt || !context || !employeeRecordOwnerContext || !employeeElectionId) throw new Error('Expected a benefit election');
+    return wyatt.modules.workforce.submitBenefitElectionDispute(owner ? context : employeeRecordOwnerContext, { electionId: employeeElectionId, explanation });
+  }
+
+  async readBenefitElectionDispute(viewer: 'reviewer' | 'employee' | 'unrelated' = 'reviewer') {
+    const { wyatt, context, employeeElectionId } = this;
+    if (!wyatt || !context || !employeeElectionId) throw new Error('Expected a benefit election');
+    const reader = viewer === 'employee' ? context
+      : this.benefitDeductionActor(viewer === 'reviewer' ? 'workforce.employee_enrollment.dispute.review' : undefined);
+    return wyatt.modules.workforce.getBenefitElectionDispute(reader, { electionId: employeeElectionId });
+  }
+
+  async decideBenefitElectionDispute(
+    decision: { outcome: 'corrected'; correctedOptionCode: string } | { outcome: 'upheld'; nextReviewPath: string },
+    reason: string,
+    authorized = true,
+  ) {
+    const { wyatt, employeeElectionId } = this;
+    if (!wyatt || !employeeElectionId) throw new Error('Expected a benefit election');
+    return wyatt.modules.workforce.decideBenefitElectionDispute(
+      this.benefitDeductionActor(authorized ? 'workforce.employee_enrollment.dispute.review' : undefined),
+      { ...decision, electionId: employeeElectionId, reason },
+    );
+  }
+
   employeeInformationRequestId?: string;
 
   async submitOwnEmployeeInformationRequest(requestedInformation: string, asUnlinkedUser = false) {

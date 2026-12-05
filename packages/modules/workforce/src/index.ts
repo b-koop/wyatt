@@ -1,3 +1,6 @@
+import { decideBenefitElectionDispute, getBenefitElectionDispute, submitBenefitElectionDispute } from './application/benefit-election-dispute.ts';
+import { PostgresBenefitElectionDisputeRepository } from './infrastructure/postgres-benefit-election-dispute-repository.ts';
+export type { BenefitElectionDispute, DecideBenefitElectionDisputeInput, SubmitBenefitElectionDisputeInput } from './application/benefit-election-dispute.ts';
 import { getBenefitEligibilityReview, recordBenefitEligibilityReview } from './application/benefit-eligibility-review.ts';
 import { PostgresBenefitEligibilityReviewRepository } from './infrastructure/postgres-benefit-eligibility-review-repository.ts';
 export type { BenefitEligibilityReview, BenefitEligibilityReviewTarget, RecordBenefitEligibilityReviewInput } from './application/benefit-eligibility-review.ts';
@@ -399,6 +402,12 @@ export function createWorkforceModule(): WorkforceModule {
         issueEmployeeEnrollmentDeadlineNotice(context, input, new PostgresEmployeeEnrollmentRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeeEnrollmentDeadlineNotice: async (context, input, uow) =>
         getOwnEmployeeEnrollmentDeadlineNotice(context, input, new PostgresEmployeeEnrollmentRepository(uow.transaction as DatabaseTransaction)),
+      decideBenefitElectionDispute: async (context, input, uow) =>
+        decideBenefitElectionDispute(context, input, new PostgresBenefitElectionDisputeRepository(uow.transaction as DatabaseTransaction)),
+      getBenefitElectionDispute: async (context, input, uow) =>
+        getBenefitElectionDispute(context, input, new PostgresBenefitElectionDisputeRepository(uow.transaction as DatabaseTransaction)),
+      submitBenefitElectionDispute: async (context, input, uow) =>
+        submitBenefitElectionDispute(context, input, new PostgresBenefitElectionDisputeRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeeEnrollment: async (context, input, uow) =>
         getOwnEmployeeEnrollment(context, input, new PostgresEmployeeEnrollmentRepository(uow.transaction as DatabaseTransaction)),
       publishEmployeeEnrollment: async (context, input, uow) =>
