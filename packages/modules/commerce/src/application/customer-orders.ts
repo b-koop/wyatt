@@ -20,7 +20,11 @@ export type ConfirmedCustomerOrder = OfferedTerms & {
   status: 'confirmed';
 };
 
-export type ConfirmedOrderForFulfillment = Pick<ConfirmedCustomerOrder,
+export type CustomerOrder = Omit<ConfirmedCustomerOrder, 'status'> & {
+  status: ConfirmedCustomerOrder['status'] | 'fulfillment_started';
+};
+
+export type ConfirmedOrderForFulfillment = Pick<CustomerOrder,
   'orderReference' | 'product' | 'quantity' | 'deliveryDate' | 'status'>;
 
 export interface CustomerOrdersRepository {
@@ -28,7 +32,8 @@ export interface CustomerOrdersRepository {
   confirm(context: ExecutionContext, input: ConfirmCustomerOrderInput): Promise<
     { order: ConfirmedCustomerOrder } | { code: 'not_found' | 'conflict' | 'insufficient_supply' }
   >;
-  read(context: ExecutionContext, orderReference: string, audience: 'customer' | 'fulfillment'): Promise<ConfirmedCustomerOrder | undefined>;
+  startFulfillment(context: ExecutionContext, orderReference: string): Promise<boolean>;
+  read(context: ExecutionContext, orderReference: string, audience: 'customer' | 'fulfillment'): Promise<CustomerOrder | undefined>;
 }
 
 function permitted(context: ExecutionContext, permission: string) {
@@ -90,6 +95,15 @@ export async function confirmCustomerOrder(context: ExecutionContext, input: unk
   if ('order' in result) return ok(result.order);
   if (result.code === 'insufficient_supply') return err({ code: 'conflict', details: { reason: result.code } });
   return err({ code: result.code });
+}
+
+export async function startOrderFulfillment(context: ExecutionContext, input: unknown, repository: CustomerOrdersRepository) {
+  if (!permitted(context, 'commerce.order.fulfillment.start')) return err({ code: 'forbidden' });
+  const orderReference = readId(fields(input).orderReference);
+  if (!orderReference) return err({ code: 'invalid_input' });
+
+  return await repository.startFulfillment(context, orderReference)
+    ? ok(true as const) : err({ code: 'not_found' });
 }
 
 export async function getConfirmedCustomerOrder(context: ExecutionContext, input: unknown, repository: CustomerOrdersRepository) {

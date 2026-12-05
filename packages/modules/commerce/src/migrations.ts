@@ -5,4 +5,8 @@ export const commerceMigrations = [
     version: '0001-customer-orders',
     sql: readFileSync(new URL('../migrations/0001-customer-orders.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0002-order-fulfillment-starts',
+    sql: readFileSync(new URL('../migrations/0002-order-fulfillment-starts.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

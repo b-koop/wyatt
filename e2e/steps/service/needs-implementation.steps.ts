@@ -434,30 +434,6 @@ Then('the seller records the cancellation; the consumer receives a prompt refund
   throw new Error("Needs implementation");
 });
 
-Given('an order has been accepted with confirmed requirements plus a delivery commitment', async ({}) => {
-  // Step: Given an order has been accepted with confirmed requirements plus a delivery commitment
-  // From: e2e/features/product-sales-customer-delivery/delivery-operations.feature:7:5
-  throw new Error("Needs implementation");
-});
-
-When('the delivery team begins fulfillment', async ({}) => {
-  // Step: When the delivery team begins fulfillment
-  // From: e2e/features/product-sales-customer-delivery/delivery-operations.feature:8:5
-  throw new Error("Needs implementation");
-});
-
-Then('the fulfillment team can see the committed requirements, including the due date', async ({}) => {
-  // Step: Then the fulfillment team can see the committed requirements, including the due date
-  // From: e2e/features/product-sales-customer-delivery/delivery-operations.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-Then('the order status reflects that fulfillment has started', async ({}) => {
-  // Step: And the order status reflects that fulfillment has started
-  // From: e2e/features/product-sales-customer-delivery/delivery-operations.feature:10:5
-  throw new Error("Needs implementation");
-});
-
 Given('a confirmed order cannot be fulfilled with available supply or capacity', async ({}) => {
   // Step: Given a confirmed order cannot be fulfilled with available supply or capacity
   // From: e2e/features/product-sales-customer-delivery/delivery-operations.feature:15:5

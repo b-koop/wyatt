@@ -9,6 +9,7 @@ type OrderRow = Omit<ConfirmedCustomerOrder, 'status' | 'unitPriceMinor'> & {
   offerId: string;
   customerPrincipalId: string;
   unitPriceMinor: string;
+  fulfillmentStarted: boolean;
 };
 
 function receipt(row: OrderRow): ConfirmedCustomerOrder {
@@ -75,20 +76,44 @@ export class PostgresCustomerOrdersRepository implements CustomerOrdersRepositor
     return { order: receipt(confirmed) };
   }
 
+  async startFulfillment(context: ExecutionContext, orderReference: string) {
+    const inserted = await this.transaction.execute(sql`
+      INSERT INTO commerce.order_fulfillment_starts (organization_id, order_id, started_at, started_by)
+      SELECT organization_id, id, ${context.now}, ${context.principal.id}
+      FROM commerce.confirmed_orders
+      WHERE organization_id = ${context.organizationId} AND id = ${orderReference} AND confirmed_at <= ${context.now}
+      ON CONFLICT (organization_id, order_id) DO NOTHING
+      RETURNING order_id
+    `);
+    if (inserted.rows.length) return true;
+    const existing = await this.transaction.execute(sql`
+      SELECT 1 FROM commerce.order_fulfillment_starts
+      WHERE organization_id = ${context.organizationId} AND order_id = ${orderReference} AND started_at <= ${context.now}
+    `);
+    return existing.rows.length > 0;
+  }
+
   async read(context: ExecutionContext, orderReference: string, audience: 'customer' | 'fulfillment') {
     const customerId = audience === 'customer' ? context.principal.id : undefined;
     const order = await this.findOrder(context, orderReference, customerId);
-    if (order) return receipt(order);
+    if (order) return {
+      ...receipt(order),
+      status: order.fulfillmentStarted ? 'fulfillment_started' as const : 'confirmed' as const,
+    };
   }
 
   private async findOrder(context: ExecutionContext, orderReference: string, customerId?: string) {
     const result = await this.transaction.execute<OrderRow>(sql`
       SELECT accepted.id AS "orderReference", accepted.offer_id AS "offerId",
         accepted.customer_principal_id AS "customerPrincipalId", accepted.quantity,
+        (started.order_id IS NOT NULL) AS "fulfillmentStarted",
         offer.product, offer.unit_price_minor AS "unitPriceMinor", offer.currency, to_char(offer.delivery_date, 'YYYY-MM-DD') AS "deliveryDate"
       FROM commerce.confirmed_orders accepted
       JOIN commerce.order_offers offer
         ON (offer.organization_id, offer.id) = (accepted.organization_id, accepted.offer_id)
+      LEFT JOIN commerce.order_fulfillment_starts started
+        ON (started.organization_id, started.order_id) = (accepted.organization_id, accepted.id)
+        AND started.started_at <= ${context.now}
       WHERE accepted.organization_id = ${context.organizationId} AND accepted.id = ${orderReference}
         AND accepted.confirmed_at <= ${context.now}
         ${customerId === undefined ? sql`` : sql`AND accepted.customer_principal_id = ${customerId}`}

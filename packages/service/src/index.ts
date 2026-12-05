@@ -1,4 +1,4 @@
-import { createCommerceModule, type ConfirmCustomerOrderInput, type ConfirmedCustomerOrder, type ConfirmedOrderForFulfillment, type PublishOrderOfferInput } from '@wyatt/commerce';
+import { createCommerceModule, type ConfirmCustomerOrderInput, type ConfirmedCustomerOrder, type ConfirmedOrderForFulfillment, type CustomerOrder, type PublishOrderOfferInput } from '@wyatt/commerce';
 import type { AnalyticsRetentionDecisionInput, AnalyticsRetentionReview, AnalyticsRetentionRule } from '@wyatt/workforce';
 import type {
   RequestWorkforceReportAccessInput, WorkforceReportAccessDecision, WorkforceReportAccessRequestId, WorkforceReportAssignmentDetail,
@@ -710,7 +710,8 @@ export interface WyattApplication extends Wyatt {
       publishOrderOffer: PublicOperation<true, PublishOrderOfferInput>;
       confirmCustomerOrder: PublicOperation<ConfirmedCustomerOrder, ConfirmCustomerOrderInput>;
       getOrderForFulfillment: PublicOperation<ConfirmedOrderForFulfillment, { orderReference: string }>;
-      getConfirmedCustomerOrder: PublicOperation<ConfirmedCustomerOrder, { orderReference: string }>;
+      startOrderFulfillment: PublicOperation<true, { orderReference: string }>;
+      getConfirmedCustomerOrder: PublicOperation<CustomerOrder, { orderReference: string }>;
     }>;
     readonly procurement: Readonly<{
       submitDeliveredGoodsInvoice: PublicOperation<string, SubmitDeliveredGoodsInvoiceInput>;
