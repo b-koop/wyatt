@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee cannot perform an assigned task because access is unavailable', async ({}) => {
-  // Step: Given an employee cannot perform an assigned task because access is unavailable
-  // From: e2e/features/identity-workplace-technology/employee.feature:46:5
-  throw new Error("Needs implementation");
-});
-
-When('the employee reports the access conflict', async ({}) => {
-  // Step: When the employee reports the access conflict
-  // From: e2e/features/identity-workplace-technology/employee.feature:47:5
-  throw new Error("Needs implementation");
-});
-
-Then('the request is routed for review without granting unapproved access', async ({}) => {
-  // Step: Then the request is routed for review without granting unapproved access
-  // From: e2e/features/identity-workplace-technology/employee.feature:48:5
-  throw new Error("Needs implementation");
-});
-
-Then('the employee can see the review status', async ({}) => {
-  // Step: And the employee can see the review status
-  // From: e2e/features/identity-workplace-technology/employee.feature:49:5
-  throw new Error("Needs implementation");
-});
-
 Given('the employee has an equipment item in their custody', async ({}) => {
   // Step: Given the employee has an equipment item in their custody
   // From: e2e/features/identity-workplace-technology/employee.feature:54:5

@@ -263,6 +263,11 @@ export class WorkforceScenario {
 
   async setUpAwaitingBusinessDecision() {
     await this.setUpBusinessRequestRoute();
+    await this.configureBusinessRequestApproval();
+    await this.submitBusinessRequestForApproval();
+  }
+
+  async configureBusinessRequestApproval() {
     const { wyatt, context } = this;
     if (!wyatt || !context) throw new Error('Expected a requester organization');
     const policyAdmin = {
@@ -282,21 +287,24 @@ export class WorkforceScenario {
       action: BUSINESS_REQUEST_APPROVAL_ACTION, expression: { groupId: group.value.id, mode: 'allOf' },
     });
     if (!policy.ok) throw new Error('Expected the business request approval policy');
-    await this.submitBusinessRequestForApproval();
   }
 
   async submitBusinessRequestForApproval(requestReference = this.businessRequest.requestReference) {
-    const { wyatt, context } = this;
-    if (!wyatt || !context) throw new Error('Expected a requester organization');
     const submitted = await this.submitBusinessRequest({ requestReference });
     if (!submitted.ok) throw new Error('Expected a business request awaiting review');
+    await this.requestBusinessRequestApproval(submitted.value);
+    return submitted.value;
+  }
+
+  async requestBusinessRequestApproval(requestId: string) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a requester organization');
     const approval = await wyatt.modules.workflow.requestApproval({
       ...context,
       principal: { ...context.principal, permissions: ['workflow.approval.request'] },
-    }, { action: BUSINESS_REQUEST_APPROVAL_ACTION, subjectId: submitted.value });
+    }, { action: BUSINESS_REQUEST_APPROVAL_ACTION, subjectId: requestId });
     if (!approval.ok || !approval.value[0]) throw new Error('Expected an assigned approval request');
     this.businessApprovalId = approval.value[0].requestId;
-    return submitted.value;
   }
 
   async requestBusinessInformation(assigned = true, question = this.businessInformationQuestion) {
