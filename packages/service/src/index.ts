@@ -1,3 +1,4 @@
+import type { PrepareWorkforceReportExportInput, WorkforceReportExport } from '@wyatt/workforce';
 import type { PrepareTurnoverDefinitionDisputeInput, TurnoverDefinitionDispute } from '@wyatt/workforce';
 import type { OccupationStaffingReport } from '@wyatt/workforce';
 import type { PrepareWorkforceTableForSharingInput, WorkforceTableSharingDraft } from '@wyatt/workforce';
@@ -501,6 +502,7 @@ export interface WyattApplication extends Wyatt {
       decideApprovalRequest: PublicOperation<PolicyApprovalAssignment, DecideApprovalRequestInput>;
     }>;
     readonly workforce: Readonly<{
+      prepareWorkforceReportExport: PublicOperation<WorkforceReportExport, PrepareWorkforceReportExportInput>;
       prepareWorkforceTableForSharing: PublicOperation<WorkforceTableSharingDraft, PrepareWorkforceTableForSharingInput>;
       prepareOccupationStaffingReport: PublicOperation<OccupationStaffingReport, Record<string, never>>;
       prepareTurnoverDefinitionDispute: PublicOperation<TurnoverDefinitionDispute, PrepareTurnoverDefinitionDisputeInput>;

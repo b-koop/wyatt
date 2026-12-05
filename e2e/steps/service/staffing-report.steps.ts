@@ -199,3 +199,47 @@ Then('the analyst flags the definition dispute for owner review rather than pres
     ...owner, organizationId: randomUUID() as ExecutionContext['organizationId'],
   }, {})).toEqual({ ok: true, value: [] });
 });
+
+const workforceExportInput = {
+  audience: 'workforce_planning' as const,
+  groups: [
+    { department: 'Operations', group: 'Dispatch', employeeCount: 8, internalBudgetMinor: 100000 },
+    { department: 'Operations', group: 'Field services', employeeCount: 3 },
+    { department: 'Facilities', group: 'Maintenance', employeeCount: 4 },
+  ],
+};
+const exportDrafts = new WeakMap<WorkforceScenario, Awaited<ReturnType<Accounts['workforce']['prepareWorkforceReportExport']>>>();
+
+Given('an analyst can export a workforce report that contains detailed groups', async ({ workforceScenario }) => {
+  const fixture = await workforceScenario.prepareStaffingReportAccounts();
+  const { administrator } = fixture;
+  const analyst = {
+    ...administrator, principal: { ...administrator.principal, permissions: ['workforce.report.export.planning'] },
+  };
+  accounts.set(workforceScenario, { ...fixture, analyst });
+});
+
+When('the analyst prepares an export for a named audience', async ({ workforceScenario }) => {
+  const { workforce, analyst, employee } = reportAccounts(workforceScenario);
+  expect(await workforce.prepareWorkforceReportExport(employee, workforceExportInput))
+    .toEqual({ ok: false, error: { code: 'forbidden' } });
+  exportDrafts.set(workforceScenario, await workforce.prepareWorkforceReportExport(analyst, workforceExportInput));
+});
+
+Then('the export contains only the fields required for that audience, with suitable detail', async ({ workforceScenario }) => {
+  expect(exportDrafts.get(workforceScenario)).toMatchObject({
+    ok: true, value: { audience: 'workforce_planning', rows: [{ department: 'Operations', employeeCount: 11 }], total: null },
+  });
+  const result = exportDrafts.get(workforceScenario);
+  if (!result?.ok) throw new Error('Expected a workforce planning export draft');
+  expect(result.value.rows).toEqual([{ department: 'Operations', employeeCount: 11 }]);
+});
+
+Then('any disclosure controls applied to the export are visible to the analyst', async ({ workforceScenario }) => {
+  expect(exportDrafts.get(workforceScenario)).toMatchObject({
+    ok: true, value: {
+      status: 'requires_disclosure_review', minimumGroupSize: 5,
+      controls: ['department_level_only', 'small_departments_suppressed', 'total_withheld'],
+    },
+  });
+});

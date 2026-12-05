@@ -218,30 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('an analyst can export a workforce report that contains detailed groups', async ({}) => {
-  // Step: Given an analyst can export a workforce report that contains detailed groups
-  // From: e2e/features/people-analytics/analyst.feature:39:5
-  throw new Error("Needs implementation");
-});
-
-When('the analyst prepares an export for a named audience', async ({}) => {
-  // Step: When the analyst prepares an export for a named audience
-  // From: e2e/features/people-analytics/analyst.feature:40:5
-  throw new Error("Needs implementation");
-});
-
-Then('the export contains only the fields required for that audience, with suitable detail', async ({}) => {
-  // Step: Then the export contains only the fields required for that audience, with suitable detail
-  // From: e2e/features/people-analytics/analyst.feature:41:5
-  throw new Error("Needs implementation");
-});
-
-Then('any disclosure controls applied to the export are visible to the analyst', async ({}) => {
-  // Step: And any disclosure controls applied to the export are visible to the analyst
-  // From: e2e/features/people-analytics/analyst.feature:42:5
-  throw new Error("Needs implementation");
-});
-
 Given('an analyst lacks permission to export an identifiable workforce report', async ({}) => {
   // Step: Given an analyst lacks permission to export an identifiable workforce report
   // From: e2e/features/people-analytics/analyst.feature:47:5

@@ -44,6 +44,12 @@ export async function prepareWorkforceTableForSharing(
   const counts = readGroups(groups);
   if (!counts) return err({ code: 'invalid_input' });
 
+  return buildWorkforceSharingDraft(counts, minimumGroupSize);
+}
+
+export function buildWorkforceSharingDraft(
+  counts: ReadonlyMap<string, number>, minimumGroupSize = minimumAllowedGroupSize,
+): Result<WorkforceTableSharingDraft> {
   const visibleGroups = [...counts].filter(([, count]) => count >= minimumGroupSize).map(([group, count]) => ({ group, count }));
   const smallGroupsSuppressed = visibleGroups.length !== counts.size;
   // A total paired with the visible rows would expose the omitted remainder.

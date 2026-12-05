@@ -1,3 +1,5 @@
+import { prepareWorkforceReportExport } from './application/workforce-report-export.ts';
+export type { PrepareWorkforceReportExportInput, WorkforceReportExport } from './application/workforce-report-export.ts';
 import { prepareTurnoverDefinitionDispute, listAssignedTurnoverDefinitionDisputes } from './application/turnover-definition-dispute.ts';
 import { PostgresTurnoverDefinitionDisputeRepository } from './infrastructure/postgres-turnover-definition-dispute-repository.ts';
 export type { PrepareTurnoverDefinitionDisputeInput, TurnoverDefinitionDispute } from './application/turnover-definition-dispute.ts';
@@ -343,6 +345,7 @@ export function createWorkforceModule(): WorkforceModule {
       listAssignedTurnoverDefinitionDisputes: async (context, _input, uow) =>
         listAssignedTurnoverDefinitionDisputes(context, new PostgresTurnoverDefinitionDisputeRepository(uow.transaction as DatabaseTransaction)),
       prepareWorkforceTableForSharing,
+      prepareWorkforceReportExport,
       prepareOccupationStaffingReport: async (context, _input, uow) =>
         prepareOccupationStaffingReport(context, new PostgresStaffingReportReader(uow.transaction as DatabaseTransaction)),
       prepareStaffingReport: async (context, input, uow) =>
