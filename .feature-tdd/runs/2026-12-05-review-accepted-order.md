@@ -13,3 +13,10 @@ The focused scenario passed twice with retries disabled. Two consecutive service
 ## Scoped Vette review
 
 Approved in self-review using nivoset/skills Vette revision `77790f3bb6eb384feaaef059bc1ef3c4a5e6e8e2`. The review covered whether the scenario checks the actual receipt and customer-visible result, along with tenant isolation and the timing of status changes. The scenario uses the customer-facing service operation and compares its full result. An earlier read still reports the order as confirmed. The acceptance step change requires no additional production operation.
+
+## Hosted verification
+
+Two hosted runs of PR #5 head `97f0f9bd82f7f47706c6392dbc0b0f80b797394c` passed build and unit checks, all 19 browser scenarios, and all 289 runnable service scenarios.
+
+- [Pull request run and artifacts](https://github.com/nivoset/wyatt/actions/runs/47533276272)
+- [Push run and artifacts](https://github.com/nivoset/wyatt/actions/runs/47533270716)

@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  AppliedCustomerOrderChange, ConfirmCustomerOrderInput, ConfirmedCustomerOrder, CustomerOrder, CustomerOrderChangeReview, CustomerOrdersRepository,
+  AppliedCustomerOrderChange, CheckOrderAvailabilityInput, ConfirmCustomerOrderInput, ConfirmedCustomerOrder, CustomerOrder, CustomerOrderChangeReview, CustomerOrdersRepository,
   FailedDeliveryAttempt, FailedDeliveryAttemptInput, OrderCapacityReview, PublishOrderOfferInput,
   ReportOrderCapacityConstraintInput, RequestCustomerOrderChangeInput,
 } from '../application/customer-orders.ts';
@@ -43,6 +43,39 @@ export class PostgresCustomerOrdersRepository implements CustomerOrdersRepositor
       RETURNING id
     `);
     return result.rows.length > 0;
+  }
+
+  async readAvailability(context: ExecutionContext, input: CheckOrderAvailabilityInput): ReturnType<CustomerOrdersRepository['readAvailability']> {
+    const today = context.now.toISOString().slice(0, 10);
+    const result = await this.transaction.execute<{
+      availableQuantity: number;
+      deliveryDate: string;
+      alternative: { offerId: string; product: string; unitPriceMinor: string; currency: string; deliveryDate: string } | null;
+    }>(sql`
+      SELECT selected.available_quantity AS "availableQuantity", to_char(selected.delivery_date, 'YYYY-MM-DD') AS "deliveryDate",
+        CASE WHEN candidate.id IS NOT NULL THEN jsonb_build_object(
+          'offerId', candidate.id, 'product', candidate.product, 'currency', candidate.currency,
+          'unitPriceMinor', candidate.unit_price_minor::text, 'deliveryDate', to_char(candidate.delivery_date, 'YYYY-MM-DD')
+        ) END AS alternative
+      FROM commerce.order_offers selected
+      LEFT JOIN LATERAL (
+        SELECT id, product, currency, unit_price_minor, delivery_date
+        FROM commerce.order_offers
+        WHERE organization_id = selected.organization_id AND id <> selected.id
+          AND product = selected.product AND currency = selected.currency AND available_quantity >= ${input.quantity}
+          AND delivery_date >= greatest(${today}::date, ${input.requestedDeliveryDate}::date) AND published_at <= ${context.now}
+        ORDER BY delivery_date, id LIMIT 1
+      ) candidate ON true
+      WHERE selected.organization_id = ${context.organizationId} AND selected.id = ${input.offerId}
+        AND selected.published_at <= ${context.now}
+    `);
+    const row = result.rows[0];
+    if (!row) return undefined;
+    const option = row.alternative;
+    return {
+      availableQuantity: row.availableQuantity, deliveryDate: row.deliveryDate,
+      alternative: option ? { ...option, unitPriceMinor: Number(option.unitPriceMinor), status: 'option' } : null,
+    };
   }
 
   async confirm(context: ExecutionContext, input: ConfirmCustomerOrderInput): ReturnType<CustomerOrdersRepository['confirm']> {

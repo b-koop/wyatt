@@ -8,6 +8,15 @@ type OfferedTerms = {
 };
 
 export type PublishOrderOfferInput = OfferedTerms & { offerId: string; availableQuantity: number };
+export type CheckOrderAvailabilityInput = { offerId: string; quantity: number; requestedDeliveryDate: string };
+
+type AvailableOrderOption = OfferedTerms & { offerId: string; status: 'option' };
+
+export type OrderAvailability = Pick<CheckOrderAvailabilityInput, 'quantity' | 'requestedDeliveryDate'> & (
+  | { status: 'available_for_confirmation' }
+  | { status: 'unavailable'; reason: 'insufficient_supply' | 'delivery_date_unavailable'; alternative: AvailableOrderOption | null }
+);
+
 export type ConfirmCustomerOrderInput = {
   offerId: string;
   orderReference: string;
@@ -82,6 +91,9 @@ export type AppliedCustomerOrderChange = {
 
 export interface CustomerOrdersRepository {
   publish(context: ExecutionContext, input: PublishOrderOfferInput): Promise<boolean>;
+  readAvailability(context: ExecutionContext, input: CheckOrderAvailabilityInput): Promise<{
+    availableQuantity: number; deliveryDate: string; alternative: AvailableOrderOption | null;
+  } | undefined>;
   confirm(context: ExecutionContext, input: ConfirmCustomerOrderInput): Promise<
     { order: ConfirmedCustomerOrder } | { code: 'not_found' | 'conflict' | 'insufficient_supply' }
   >;
@@ -141,6 +153,26 @@ export async function publishOrderOffer(context: ExecutionContext, input: unknow
 
   return await repository.publish(context, { offerId, product, availableQuantity, unitPriceMinor, currency, deliveryDate })
     ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function checkOrderAvailability(context: ExecutionContext, input: unknown, repository: CustomerOrdersRepository) {
+  if (!permitted(context, 'commerce.order.confirm')) return err({ code: 'forbidden' });
+  const data = fields(input);
+  const offerId = readId(data.offerId);
+  const { quantity, requestedDeliveryDate } = data;
+  if (!offerId || !isQuantity(quantity, 1) || !isCalendarDate(requestedDeliveryDate)) return err({ code: 'invalid_input' });
+
+  const offer = await repository.readAvailability(context, { offerId, quantity, requestedDeliveryDate });
+  if (!offer) return err({ code: 'not_found' });
+
+  const dateAvailable = offer.deliveryDate === requestedDeliveryDate && requestedDeliveryDate >= context.now.toISOString().slice(0, 10);
+  if (dateAvailable && offer.availableQuantity >= quantity) {
+    return ok<OrderAvailability>({ status: 'available_for_confirmation', quantity, requestedDeliveryDate });
+  }
+  return ok<OrderAvailability>({
+    status: 'unavailable', quantity, requestedDeliveryDate,
+    reason: dateAvailable ? 'insufficient_supply' : 'delivery_date_unavailable', alternative: offer.alternative,
+  });
 }
 
 export async function confirmCustomerOrder(context: ExecutionContext, input: unknown, repository: CustomerOrdersRepository) {

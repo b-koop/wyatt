@@ -440,30 +440,6 @@ Then('authorized sales users can distinguish it from the prior version', async (
   throw new Error("Needs implementation");
 });
 
-Given('a customer requests an offering for a date when supply or delivery capacity is unavailable', async ({}) => {
-  // Step: Given a customer requests an offering for a date when supply or delivery capacity is unavailable
-  // From: e2e/features/product-sales-customer-delivery/sales.feature:23:5
-  throw new Error("Needs implementation");
-});
-
-When('the sales representative checks availability', async ({}) => {
-  // Step: When the sales representative checks availability
-  // From: e2e/features/product-sales-customer-delivery/sales.feature:24:5
-  throw new Error("Needs implementation");
-});
-
-Then('the customer is told that the requested order cannot be confirmed as requested', async ({}) => {
-  // Step: Then the customer is told that the requested order cannot be confirmed as requested
-  // From: e2e/features/product-sales-customer-delivery/sales.feature:25:5
-  throw new Error("Needs implementation");
-});
-
-Then('any alternative is presented as an option rather than a confirmed commitment', async ({}) => {
-  // Step: And any alternative is presented as an option rather than a confirmed commitment
-  // From: e2e/features/product-sales-customer-delivery/sales.feature:26:5
-  throw new Error("Needs implementation");
-});
-
 Given('a U.S. seller accepted a consumer merchandise order with an applicable shipment deadline', async ({}) => {
   // Step: Given a U.S. seller accepted a consumer merchandise order with an applicable shipment deadline
   // From: e2e/features/product-sales-customer-delivery/sales.feature:31:5

@@ -1,9 +1,9 @@
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import { applyApprovedCustomerOrderChange, approveCustomerOrderChange, confirmCustomerOrder, getAppliedCustomerOrderChange, getConfirmedCustomerOrder, getCustomerOrderChangeForReview, getFailedDeliveryAttempt, getOrderCapacityReview, getOrderForFulfillment, publishOrderOffer, recordFailedDeliveryAttempt, reportOrderCapacityConstraint, requestCustomerOrderChange, startOrderFulfillment } from './application/customer-orders.ts';
+import { applyApprovedCustomerOrderChange, approveCustomerOrderChange, checkOrderAvailability, confirmCustomerOrder, getAppliedCustomerOrderChange, getConfirmedCustomerOrder, getCustomerOrderChangeForReview, getFailedDeliveryAttempt, getOrderCapacityReview, getOrderForFulfillment, publishOrderOffer, recordFailedDeliveryAttempt, reportOrderCapacityConstraint, requestCustomerOrderChange, startOrderFulfillment } from './application/customer-orders.ts';
 import { PostgresCustomerOrdersRepository } from './infrastructure/postgres-customer-orders-repository.ts';
 
-export type { AppliedCustomerOrderChange, ConfirmCustomerOrderInput, ConfirmedCustomerOrder, ConfirmedOrderForFulfillment, CustomerOrder, CustomerOrderChangeReceipt, CustomerOrderChangeReview, FailedDeliveryAttempt, FailedDeliveryAttemptInput, OrderCapacityReview, PublishOrderOfferInput, ReportOrderCapacityConstraintInput, RequestCustomerOrderChangeInput } from './application/customer-orders.ts';
+export type { AppliedCustomerOrderChange, CheckOrderAvailabilityInput, ConfirmCustomerOrderInput, ConfirmedCustomerOrder, ConfirmedOrderForFulfillment, CustomerOrder, CustomerOrderChangeReceipt, CustomerOrderChangeReview, FailedDeliveryAttempt, FailedDeliveryAttemptInput, OrderAvailability, OrderCapacityReview, PublishOrderOfferInput, ReportOrderCapacityConstraintInput, RequestCustomerOrderChangeInput } from './application/customer-orders.ts';
 
 type UnitOfWork = { transaction: unknown };
 
@@ -12,6 +12,8 @@ export function createCommerceModule() {
     operations: {
       publishOrderOffer: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         publishOrderOffer(context, input, new PostgresCustomerOrdersRepository(uow.transaction as DatabaseTransaction)),
+      checkOrderAvailability: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        checkOrderAvailability(context, input, new PostgresCustomerOrdersRepository(uow.transaction as DatabaseTransaction)),
       confirmCustomerOrder: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         confirmCustomerOrder(context, input, new PostgresCustomerOrdersRepository(uow.transaction as DatabaseTransaction)),
       reportOrderCapacityConstraint: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
