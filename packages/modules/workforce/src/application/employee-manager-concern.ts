@@ -28,6 +28,19 @@ export type EmployeeManagerConcernEvidenceReceipt = {
   readonly receivedAt: Date;
 };
 
+export type ReportPossibleRetaliationInput = {
+  readonly concernId: string;
+  readonly description: string;
+};
+
+export type EmployeeRetaliationReport = {
+  readonly reportId: string;
+  readonly concernId: string;
+  readonly description: string;
+  readonly receivedAt: Date;
+  readonly assessmentStatus: 'awaiting_assessment';
+};
+
 type CaseEvidence = { readonly evidenceId: string; readonly message: string };
 
 export type EmployeeManagerConcernForTriage = EmployeeManagerConcernReceipt & {
@@ -40,6 +53,8 @@ type RecordedReceipt = Omit<EmployeeManagerConcernReceipt, 'intakeStatus'>;
 export interface EmployeeManagerConcernRepository {
   designate(context: ExecutionContext, input: DesignateEmployeeConcernContactInput): Promise<boolean>;
   submit(context: ExecutionContext, input: SubmitEmployeeManagerConcernInput & { employeeProfileId: string; managerId: string }): Promise<string | undefined>;
+  reportPossibleRetaliation(context: ExecutionContext, input: ReportPossibleRetaliationInput): Promise<string | undefined>;
+  findRetaliationReports(context: ExecutionContext, concernId: string): Promise<readonly Omit<EmployeeRetaliationReport, 'assessmentStatus'>[] | undefined>;
   addEvidence(context: ExecutionContext, input: AddEmployeeManagerConcernEvidenceInput): Promise<EmployeeManagerConcernEvidenceReceipt | undefined>;
   findOwn(context: ExecutionContext, concernId: string): Promise<RecordedReceipt | undefined>;
   findForTriage(context: ExecutionContext, concernId: string): Promise<Omit<EmployeeManagerConcernForTriage, 'intakeStatus'> | undefined>;
@@ -132,4 +147,32 @@ export async function addEmployeeManagerConcernEvidence(
   if (!concernId || !message) return err({ code: 'invalid_input' });
   const receipt = await repository.addEvidence(context, { concernId, message });
   return receipt ? ok(receipt) : err({ code: 'not_found' });
+}
+
+export async function reportPossibleRetaliation(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeManagerConcernRepository,
+): Promise<Result<string>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const concernId = readConcernId(input);
+  const description = input && typeof input === 'object' && 'description' in input ? readText(input.description, 4000) : undefined;
+  if (!concernId || !description) return err({ code: 'invalid_input' });
+  const id = await repository.reportPossibleRetaliation(context, { concernId, description });
+  return id ? ok(id) : err({ code: 'not_found' });
+}
+
+export async function listRetaliationReportsForAssessment(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeManagerConcernRepository,
+): Promise<Result<readonly EmployeeRetaliationReport[]>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_manager_concern.triage')) {
+    return err({ code: 'forbidden' });
+  }
+  const concernId = readConcernId(input);
+  if (!concernId) return err({ code: 'invalid_input' });
+  const reports = await repository.findRetaliationReports(context, concernId);
+  return reports ? ok(reports.map(report => ({ ...report, assessmentStatus: 'awaiting_assessment' as const })))
+    : err({ code: 'not_found' });
 }

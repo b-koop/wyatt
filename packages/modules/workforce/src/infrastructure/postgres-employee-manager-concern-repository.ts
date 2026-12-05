@@ -2,7 +2,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  AddEmployeeManagerConcernEvidenceInput, DesignateEmployeeConcernContactInput, EmployeeManagerConcernForTriage, EmployeeManagerConcernRepository, SubmitEmployeeManagerConcernInput,
+  ReportPossibleRetaliationInput, AddEmployeeManagerConcernEvidenceInput, DesignateEmployeeConcernContactInput, EmployeeManagerConcernForTriage, EmployeeManagerConcernRepository, SubmitEmployeeManagerConcernInput,
 } from '../application/employee-manager-concern.ts';
 
 type ReceiptRow = { concernId: string; contactName: string; receivedAt: string | Date };
@@ -38,6 +38,34 @@ export class PostgresEmployeeManagerConcernRepository implements EmployeeManager
       RETURNING id
     `);
     return result.rows[0]?.id;
+  }
+
+  async reportPossibleRetaliation(context: ExecutionContext, input: ReportPossibleRetaliationInput) {
+    const result = await this.transaction.execute<{ id: string }>(sql`
+      INSERT INTO workforce.employee_retaliation_reports (organization_id, concern_id, description, received_at)
+      SELECT organization_id, id, ${input.description}, ${context.now}
+      FROM workforce.employee_manager_concerns
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${input.concernId}::uuid
+        AND reporter_principal_id = ${context.principal.id} AND received_at <= ${context.now}
+      RETURNING id
+    `);
+    return result.rows[0]?.id;
+  }
+
+  async findRetaliationReports(context: ExecutionContext, concernId: string) {
+    type Report = { reportId: string; concernId: string; description: string; receivedAt: string };
+    const record = await this.find<ReceiptRow & { reports: Report[] }>(context, concernId, sql`
+      ${receiptColumns}, (
+        SELECT coalesce(jsonb_agg(jsonb_build_object('reportId', report.id, 'concernId', report.concern_id,
+          'description', report.description, 'receivedAt', report.received_at)
+          ORDER BY report.received_at, report.id), '[]'::jsonb)
+        FROM workforce.employee_retaliation_reports report
+        WHERE report.organization_id = concern.organization_id AND report.concern_id = concern.id
+          AND report.received_at <= ${context.now}
+      ) AS reports`,
+      sql`concern.contact_principal_id = ${context.principal.id}`,
+    );
+    return record?.reports.map(report => ({ ...report, receivedAt: new Date(report.receivedAt) }));
   }
 
   async addEvidence(context: ExecutionContext, input: AddEmployeeManagerConcernEvidenceInput) {

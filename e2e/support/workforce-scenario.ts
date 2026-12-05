@@ -1659,10 +1659,34 @@ export class WorkforceScenario {
     }, { concernId });
   }
 
-  async readEmployeeManagerConcernForTriage(viewer: 'contact' | 'manager' | 'other_organization' = 'contact', authorized = true) {
+  async reportPossibleRetaliation(description: string, actor: 'employee' | 'manager' = 'employee') {
     const { wyatt, context, employeeManagerConcernId: concernId } = this;
     if (!wyatt || !context || !concernId) throw new Error('Expected a reported concern');
-    return wyatt.modules.workforce.getEmployeeManagerConcernForTriage({
+    return wyatt.modules.workforce.reportPossibleRetaliation({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: actor === 'manager' ? this.employeeProfileDetails.managerId as ExecutionContext['principal']['id'] : context.principal.id,
+      },
+    }, { concernId, description });
+  }
+
+  async listRetaliationReports(viewer: 'contact' | 'manager' | 'other_organization' = 'contact', authorized = true) {
+    const { wyatt, employeeManagerConcernId: concernId } = this;
+    if (!wyatt || !concernId) throw new Error('Expected a reported concern');
+    return wyatt.modules.workforce.listRetaliationReportsForAssessment(this.employeeConcernTriageContext(viewer, authorized), { concernId });
+  }
+
+  async readEmployeeManagerConcernForTriage(viewer: 'contact' | 'manager' | 'other_organization' = 'contact', authorized = true) {
+    const { wyatt, employeeManagerConcernId: concernId } = this;
+    if (!wyatt || !concernId) throw new Error('Expected a reported concern');
+    return wyatt.modules.workforce.getEmployeeManagerConcernForTriage(this.employeeConcernTriageContext(viewer, authorized), { concernId });
+  }
+
+  private employeeConcernTriageContext(viewer: 'contact' | 'manager' | 'other_organization', authorized: boolean): ExecutionContext {
+    const { context } = this;
+    if (!context) throw new Error('Expected an employee relations fixture');
+    return {
       ...context,
       organizationId: viewer === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : context.organizationId,
       principal: {
@@ -1670,7 +1694,7 @@ export class WorkforceScenario {
         id: (viewer === 'manager' ? this.employeeProfileDetails.managerId : this.employeeConcernContact.principalId) as ExecutionContext['principal']['id'],
         permissions: authorized ? ['workforce.employee_manager_concern.triage'] : [],
       },
-    }, { concernId });
+    };
   }
 
   get employeeProfileId(): string | undefined {
@@ -2632,6 +2656,7 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.employee_agreement_progress WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_grievances WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_manager_concern_evidence WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_retaliation_reports WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_manager_concerns WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_concern_contacts WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profiles WHERE organization_id=$1', [context.organizationId]);

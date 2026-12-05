@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee has raised a workplace concern', async ({}) => {
-  // Step: Given an employee has raised a workplace concern
-  // From: e2e/features/employee-service-relations/employee.feature:43:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee reports a new adverse treatment as possible retaliation', async ({}) => {
-  // Step: When the employee reports a new adverse treatment as possible retaliation
-  // From: e2e/features/employee-service-relations/employee.feature:44:7
-  throw new Error("Needs implementation");
-});
-
-Then('the new report is available for prompt assessment', async ({}) => {
-  // Step: Then the new report is available for prompt assessment
-  // From: e2e/features/employee-service-relations/employee.feature:45:7
-  throw new Error("Needs implementation");
-});
-
-Then('it is not hidden from authorized case handlers because the original matter is pending', async ({}) => {
-  // Step: And it is not hidden from authorized case handlers because the original matter is pending
-  // From: e2e/features/employee-service-relations/employee.feature:46:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employee has been invited to a grievance meeting in Great Britain', async ({}) => {
   // Step: Given an employee has been invited to a grievance meeting in Great Britain
   // From: e2e/features/employee-service-relations/employee.feature:51:7

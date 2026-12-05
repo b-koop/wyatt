@@ -1,9 +1,9 @@
 import { getEmployeeGrievanceForAssessment, submitEmployeeGrievance } from './application/employee-grievance.ts';
 import { PostgresEmployeeGrievanceRepository } from './infrastructure/postgres-employee-grievance-repository.ts';
 export type { EmployeeGrievanceForAssessment, SubmitEmployeeGrievanceInput } from './application/employee-grievance.ts';
-import { addEmployeeManagerConcernEvidence, designateEmployeeConcernContact, getEmployeeManagerConcernForTriage, getOwnEmployeeManagerConcern, submitEmployeeManagerConcern } from './application/employee-manager-concern.ts';
+import { reportPossibleRetaliation, listRetaliationReportsForAssessment, addEmployeeManagerConcernEvidence, designateEmployeeConcernContact, getEmployeeManagerConcernForTriage, getOwnEmployeeManagerConcern, submitEmployeeManagerConcern } from './application/employee-manager-concern.ts';
 import { PostgresEmployeeManagerConcernRepository } from './infrastructure/postgres-employee-manager-concern-repository.ts';
-export type { AddEmployeeManagerConcernEvidenceInput, EmployeeManagerConcernEvidenceReceipt, DesignateEmployeeConcernContactInput, EmployeeManagerConcernForTriage, EmployeeManagerConcernReceipt, SubmitEmployeeManagerConcernInput } from './application/employee-manager-concern.ts';
+export type { EmployeeRetaliationReport, ReportPossibleRetaliationInput, AddEmployeeManagerConcernEvidenceInput, EmployeeManagerConcernEvidenceReceipt, DesignateEmployeeConcernContactInput, EmployeeManagerConcernForTriage, EmployeeManagerConcernReceipt, SubmitEmployeeManagerConcernInput } from './application/employee-manager-concern.ts';
 import { reviewEmployeeWrittenParticulars } from './application/employee-written-particulars-review.ts';
 export type { EmployeeWrittenParticularsReview, ReviewEmployeeWrittenParticularsInput } from './application/employee-written-particulars-review.ts';
 import { getOwnEmployeeAgreementAmendment, proposeEmployeeAgreementAmendment, publishEmployeeAgreementAmendment } from './application/employee-agreement-amendment.ts';
@@ -506,6 +506,10 @@ export function createWorkforceModule(): WorkforceModule {
         return submitEmployeeManagerConcern(context, input, concerns, () =>
           employees.getOwn(context.organizationId, context.principal.id, context.now));
       },
+      reportPossibleRetaliation: async (context, input, uow) =>
+        reportPossibleRetaliation(context, input, new PostgresEmployeeManagerConcernRepository(uow.transaction as DatabaseTransaction)),
+      listRetaliationReportsForAssessment: async (context, input, uow) =>
+        listRetaliationReportsForAssessment(context, input, new PostgresEmployeeManagerConcernRepository(uow.transaction as DatabaseTransaction)),
       addEmployeeManagerConcernEvidence: async (context, input, uow) =>
         addEmployeeManagerConcernEvidence(context, input, new PostgresEmployeeManagerConcernRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeeManagerConcern: async (context, input, uow) =>
