@@ -821,3 +821,52 @@ Then('applicable law plus the facts determine COBRA eligibility, deadlines, plus
     facts, confirmedSchedule: { ...confirmedCobraSchedule, electionDueOn: '2000-01-01' },
   })).toEqual({ ok: false, error: { code: 'invalid_input' } });
 });
+
+Given('an administrator has a defined role in benefit administration', async ({ workforceScenario }) => {
+  await workforceScenario.prepareDependentEnrollmentElection();
+  const evidence = await workforceScenario.submitDependentEnrollmentEvidence(declarationForReviewer);
+  if (!evidence.ok) throw new Error('Expected submitted dependent evidence');
+  workforceScenario.dependentEvidenceUnderReviewId = evidence.value.evidenceId;
+});
+
+When('the administrator accesses a benefit record', async ({ workforceScenario }) => {
+  const evidenceId = workforceScenario.dependentEvidenceUnderReviewId;
+  if (!evidenceId) throw new Error('Expected submitted dependent evidence');
+  expect(await workforceScenario.getDependentEvidenceProgress(evidenceId)).toEqual({
+    ok: true, value: { evidenceId, status: 'pending' },
+  });
+});
+
+Then('access is limited to information needed for that authorized role', async ({ workforceScenario }) => {
+  const evidenceId = workforceScenario.dependentEvidenceUnderReviewId;
+  if (!evidenceId) throw new Error('Expected submitted dependent evidence');
+  expect(await workforceScenario.getDependentEvidenceForReview(evidenceId, 'progress')).toEqual({
+    ok: false, error: { code: 'forbidden' },
+  });
+  expect(await workforceScenario.getDependentEvidenceProgress(evidenceId, 'review')).toEqual({
+    ok: false, error: { code: 'forbidden' },
+  });
+  expect(await workforceScenario.getDependentEvidenceProgress(evidenceId, 'other_organization')).toEqual({
+    ok: false, error: { code: 'not_found' },
+  });
+  expect(await workforceScenario.getDependentEvidenceForReview(evidenceId)).toMatchObject({
+    ok: true, value: { declaration: declarationForReviewer },
+  });
+  expect(await workforceScenario.reviewDependentEvidence(evidenceId, 'needs_more_information', evidenceFollowup)).toEqual({
+    ok: true, value: true,
+  });
+  expect(await workforceScenario.getDependentEvidenceProgress(evidenceId)).toEqual({
+    ok: true, value: { evidenceId, status: 'needs_more_information' },
+  });
+});
+
+Then('the employer does not treat every benefit record as automatically subject to HIPAA', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readOwnEmployeeEnrollment()).toEqual({
+    ok: true,
+    value: {
+      enrollmentId: workforceScenario.employeeEnrollmentId,
+      ...workforceScenario.enrollmentTerms,
+      electionTerms: { effectiveOn: workforceScenario.employeeElectionEffectiveOn, confirmationRequired: false },
+    },
+  });
+});

@@ -169,6 +169,7 @@ import type {
   RetirementContributionDiscrepancy,
   RegisterRetirementDeferralTermsInput,
   SubmitRetirementDeferralChangeInput,
+  DependentEligibilityEvidenceProgress,
   DependentEligibilityEvidenceCandidate,
   DependentEligibilityEvidenceStatus,
   ReviewDependentEligibilityEvidenceInput,
@@ -323,6 +324,7 @@ export interface WyattApplication extends Wyatt {
       getOwnEmployeeEnrollmentLifeEvent: PublicOperation<EmployeeEnrollmentLifeEventReport, { readonly reportId: string }>;
       submitDependentEligibilityEvidence: PublicOperation<DependentEligibilityEvidenceStatus, SubmitDependentEligibilityEvidenceInput>;
       getOwnDependentEligibilityEvidence: PublicOperation<DependentEligibilityEvidenceStatus, { readonly evidenceId: string }>;
+      getDependentEligibilityEvidenceProgress: PublicOperation<DependentEligibilityEvidenceProgress, { readonly evidenceId: string }>;
       getDependentEligibilityEvidenceForReview: PublicOperation<DependentEligibilityEvidenceCandidate, { readonly evidenceId: string }>;
       reviewDependentEligibilityEvidence: PublicOperation<true, ReviewDependentEligibilityEvidenceInput>;
       requestEmployeeEnrollmentElectionCorrection: PublicOperation<true, RequestEmployeeEnrollmentElectionCorrectionInput>;

@@ -26,12 +26,12 @@ import {
 import { PostgresRetirementDeferralRepository } from './infrastructure/postgres-retirement-deferral-repository.ts';
 export type { RegisterRetirementDeferralTermsInput, RetirementDeferralChange, SubmitRetirementDeferralChangeInput } from './application/retirement-deferral.ts';
 import {
-  getDependentEligibilityEvidenceForReview, getOwnDependentEligibilityEvidence,
+  getDependentEligibilityEvidenceProgress, getDependentEligibilityEvidenceForReview, getOwnDependentEligibilityEvidence,
   reviewDependentEligibilityEvidence, submitDependentEligibilityEvidence,
 } from './application/dependent-eligibility-evidence.ts';
 import { PostgresDependentEligibilityEvidenceRepository } from './infrastructure/postgres-dependent-eligibility-evidence-repository.ts';
 export type {
-  DependentEligibilityEvidenceCandidate, DependentEligibilityEvidenceStatus,
+  DependentEligibilityEvidenceProgress, DependentEligibilityEvidenceCandidate, DependentEligibilityEvidenceStatus,
   ReviewDependentEligibilityEvidenceInput, SubmitDependentEligibilityEvidenceInput,
 } from './application/dependent-eligibility-evidence.ts';
 import { getOwnEmployeeEnrollment, publishEmployeeEnrollment, submitEmployeeEnrollmentElection, getOwnEmployeeEnrollmentElection, reportEmployeeEnrollmentLifeEvent, getOwnEmployeeEnrollmentLifeEvent, requestEmployeeEnrollmentElectionCorrection, getOwnEmployeeEnrollmentElectionCorrection, issueEmployeeEnrollmentDeadlineNotice, getOwnEmployeeEnrollmentDeadlineNotice } from './application/employee-enrollment.ts';
@@ -356,6 +356,8 @@ export function createWorkforceModule(): WorkforceModule {
         reportEmployeeEnrollmentLifeEvent(context, input, new PostgresEmployeeEnrollmentRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeeEnrollmentLifeEvent: async (context, input, uow) =>
         getOwnEmployeeEnrollmentLifeEvent(context, input, new PostgresEmployeeEnrollmentRepository(uow.transaction as DatabaseTransaction)),
+      getDependentEligibilityEvidenceProgress: async (context, input, uow) =>
+        getDependentEligibilityEvidenceProgress(context, input, new PostgresDependentEligibilityEvidenceRepository(uow.transaction as DatabaseTransaction)),
       getDependentEligibilityEvidenceForReview: async (context, input, uow) =>
         getDependentEligibilityEvidenceForReview(context, input, new PostgresDependentEligibilityEvidenceRepository(uow.transaction as DatabaseTransaction)),
       getOwnDependentEligibilityEvidence: async (context, input, uow) =>

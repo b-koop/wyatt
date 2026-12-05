@@ -1233,12 +1233,29 @@ export class WorkforceScenario {
     return wyatt.modules.workforce.getOwnDependentEligibilityEvidence(owner ? context : employeeRecordOwnerContext, { evidenceId });
   }
 
-  async getDependentEvidenceForReview(evidenceId: string, authorized = true, sameOrganization = true) {
+  async getDependentEvidenceForReview(evidenceId: string, authorized: boolean | 'progress' = true, sameOrganization = true) {
     if (!this.wyatt) throw new Error('Expected an employee record owner');
-    const reviewer = this.dependentEvidenceReviewer(authorized);
+    const reviewer = this.dependentEvidenceReviewer(authorized === true);
     return this.wyatt.modules.workforce.getDependentEligibilityEvidenceForReview({
       ...reviewer,
+      principal: {
+        ...reviewer.principal,
+        permissions: authorized === 'progress' ? ['workforce.dependent_eligibility_evidence.progress.read'] : reviewer.principal.permissions,
+      },
       organizationId: sameOrganization ? reviewer.organizationId : randomUUID() as ExecutionContext['organizationId'],
+    }, { evidenceId });
+  }
+
+  async getDependentEvidenceProgress(evidenceId: string, access: 'progress' | 'review' | 'other_organization' = 'progress') {
+    if (!this.wyatt) throw new Error('Expected an employee record owner');
+    const person = this.dependentEvidenceReviewer(access === 'review');
+    return this.wyatt.modules.workforce.getDependentEligibilityEvidenceProgress({
+      ...person,
+      principal: {
+        ...person.principal,
+        permissions: access === 'review' ? person.principal.permissions : ['workforce.dependent_eligibility_evidence.progress.read'],
+      },
+      organizationId: access === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : person.organizationId,
     }, { evidenceId });
   }
 

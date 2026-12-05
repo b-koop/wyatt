@@ -20,6 +20,10 @@ export type DependentEligibilityEvidenceStatus = {
   | { readonly status: ReviewDependentEligibilityEvidenceInput['outcome']; readonly reviewReason: string }
 );
 
+export type DependentEligibilityEvidenceProgress = Pick<
+  DependentEligibilityEvidenceStatus, 'evidenceId' | 'status'
+>;
+
 export interface DependentEligibilityEvidenceCandidate extends SubmitDependentEligibilityEvidenceInput {
   readonly evidenceId: string;
   readonly requirement: string;
@@ -28,6 +32,7 @@ export interface DependentEligibilityEvidenceCandidate extends SubmitDependentEl
 export interface DependentEligibilityEvidenceRepository {
   submit(context: ExecutionContext, input: SubmitDependentEligibilityEvidenceInput): Promise<string | undefined>;
   findOwn(context: ExecutionContext, evidenceId: string): Promise<DependentEligibilityEvidenceStatus | undefined>;
+  findProgress(context: ExecutionContext, evidenceId: string): Promise<DependentEligibilityEvidenceProgress | undefined>;
   findForReview(context: ExecutionContext, evidenceId: string): Promise<DependentEligibilityEvidenceCandidate | undefined>;
   review(context: ExecutionContext, input: ReviewDependentEligibilityEvidenceInput): Promise<boolean>;
 }
@@ -66,6 +71,20 @@ export async function getOwnDependentEligibilityEvidence(
   if (typeof id !== 'string' || !UUID.test(id)) return err({ code: 'invalid_input' });
   const record = await repository.findOwn(context, id);
   return record ? ok(record) : err({ code: 'not_found' });
+}
+
+export async function getDependentEligibilityEvidenceProgress(
+  context: ExecutionContext,
+  input: unknown,
+  repository: DependentEligibilityEvidenceRepository,
+): Promise<Result<DependentEligibilityEvidenceProgress>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.dependent_eligibility_evidence.progress.read')) {
+    return err({ code: 'forbidden' });
+  }
+  const id = input && typeof input === 'object' && 'evidenceId' in input ? input.evidenceId : undefined;
+  if (typeof id !== 'string' || !UUID.test(id)) return err({ code: 'invalid_input' });
+  const progress = await repository.findProgress(context, id);
+  return progress ? ok(progress) : err({ code: 'not_found' });
 }
 
 export async function getDependentEligibilityEvidenceForReview(

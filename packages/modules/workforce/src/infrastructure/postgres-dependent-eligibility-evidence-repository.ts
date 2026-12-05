@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  DependentEligibilityEvidenceCandidate, DependentEligibilityEvidenceRepository, DependentEligibilityEvidenceStatus,
+  DependentEligibilityEvidenceProgress, DependentEligibilityEvidenceCandidate, DependentEligibilityEvidenceRepository, DependentEligibilityEvidenceStatus,
   ReviewDependentEligibilityEvidenceInput, SubmitDependentEligibilityEvidenceInput,
 } from '../application/dependent-eligibility-evidence.ts';
 
@@ -61,6 +61,19 @@ export class PostgresDependentEligibilityEvidenceRepository implements Dependent
     return outcome && reviewReason !== null
       ? { ...record, status: outcome, reviewReason, coverageStatus: 'unconfirmed' }
       : { ...record, status: 'pending', coverageStatus: 'unconfirmed' };
+  }
+
+  async findProgress(context: ExecutionContext, evidenceId: string): Promise<DependentEligibilityEvidenceProgress | undefined> {
+    const result = await this.transaction.execute<DependentEligibilityEvidenceProgress>(sql`
+      SELECT evidence.id AS "evidenceId", COALESCE(review.outcome, 'pending') AS status
+      FROM workforce.dependent_eligibility_evidence evidence
+      LEFT JOIN workforce.dependent_eligibility_evidence_reviews review
+        ON review.organization_id = evidence.organization_id AND review.evidence_id = evidence.id
+        AND review.reviewed_at <= ${context.now}
+      WHERE evidence.organization_id = ${context.organizationId}::uuid AND evidence.id = ${evidenceId}::uuid
+        AND evidence.submitted_at <= ${context.now}
+    `);
+    return result.rows[0];
   }
 
   async findForReview(context: ExecutionContext, evidenceId: string): Promise<DependentEligibilityEvidenceCandidate | undefined> {

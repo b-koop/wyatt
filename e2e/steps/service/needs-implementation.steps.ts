@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an administrator has a defined role in benefit administration', async ({}) => {
-  // Step: Given an administrator has a defined role in benefit administration
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:66:7
-  throw new Error("Needs implementation");
-});
-
-When('the administrator accesses a benefit record', async ({}) => {
-  // Step: When the administrator accesses a benefit record
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:67:7
-  throw new Error("Needs implementation");
-});
-
-Then('access is limited to information needed for that authorized role', async ({}) => {
-  // Step: Then access is limited to information needed for that authorized role
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:68:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employer does not treat every benefit record as automatically subject to HIPAA', async ({}) => {
-  // Step: And the employer does not treat every benefit record as automatically subject to HIPAA
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:69:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employee agreement is being prepared or reviewed', async ({}) => {
   // Step: Given an employee agreement is being prepared or reviewed
   // From: e2e/features/contracts/admin.feature:8:5
