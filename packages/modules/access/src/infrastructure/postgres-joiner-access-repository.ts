@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  AuthorizeJoinerStartInput, JoinerAccessRepository, JoinerAccessRequest, RequestJoinerAccessInput,
+  AuthorizeJoinerStartInput, JoinerAccessRepository, JoinerAccessRequest, RequestJoinerAccessInput, ReviewJoinerProvisioningFailureInput,
 } from '../application/joiner-access.ts';
 
 export class PostgresJoinerAccessRepository implements JoinerAccessRepository {
@@ -50,27 +50,53 @@ export class PostgresJoinerAccessRepository implements JoinerAccessRepository {
           ELSE request.provisioned_at END,
         provisioned_by = CASE WHEN start.starts_at <= ${context.now} THEN coalesce(request.provisioned_by, ${context.principal.id})
           ELSE request.provisioned_by END,
-        last_failed_at = CASE WHEN start.starts_at > ${context.now} THEN ${context.now} ELSE request.last_failed_at END
+        last_failed_at = CASE WHEN start.starts_at > ${context.now} THEN coalesce(request.last_failed_at, ${context.now}) ELSE request.last_failed_at END
       FROM access.authorized_joiner_starts start
       WHERE request.organization_id = ${context.organizationId}::uuid AND request.id = ${id}::uuid
         AND start.organization_id = request.organization_id AND start.joiner_principal_id = request.joiner_principal_id
-        AND request.approved_at <= ${context.now} AND (request.provisioned_at IS NULL OR request.provisioned_at <= ${context.now})
+        AND request.approved_at <= ${context.now} AND request.denied_at IS NULL
+        AND (request.recovery_owner_principal_id IS NULL OR (request.recovery_owner_principal_id = ${context.principal.id}
+          AND request.reviewed_at <= ${context.now}))
+        AND (request.provisioned_at IS NULL OR request.provisioned_at <= ${context.now})
       RETURNING CASE WHEN request.provisioned_at IS NOT NULL THEN 'provisioned' ELSE 'start_not_reached' END AS status
     `);
     return result.rows[0]?.status;
   }
 
+  async reviewFailure(context: ExecutionContext, input: ReviewJoinerProvisioningFailureInput) {
+    const changes = input.action === 'review'
+      ? sql`recovery_owner_principal_id = coalesce(recovery_owner_principal_id, ${context.principal.id}),
+          reviewed_at = coalesce(reviewed_at, ${context.now})`
+      : sql`denied_at = ${context.now}, denial_reason = ${input.reason}`;
+    const owner = input.action === 'review'
+      ? sql`(recovery_owner_principal_id IS NULL OR (recovery_owner_principal_id = ${context.principal.id} AND reviewed_at <= ${context.now}))`
+      : sql`recovery_owner_principal_id = ${context.principal.id} AND reviewed_at <= ${context.now}`;
+    const result = await this.transaction.execute(sql`
+      UPDATE access.joiner_access_requests SET ${changes}
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${input.requestId}::uuid
+        AND last_failed_at <= ${context.now} AND provisioned_at IS NULL AND denied_at IS NULL AND ${owner}
+      RETURNING id
+    `);
+    return result.rows.length > 0;
+  }
+
   async findOwnRequest(context: ExecutionContext, id: string) {
-    const result = await this.transaction.execute<JoinerAccessRequest>(sql`
+    const result = await this.transaction.execute<Omit<JoinerAccessRequest, 'recoveryOwnerPrincipalId' | 'denialReason'> & { recoveryOwnerPrincipalId: string | null; denialReason: string | null }>(sql`
       SELECT id AS "requestId", entitlement,
+        CASE WHEN reviewed_at <= ${context.now} THEN recovery_owner_principal_id END AS "recoveryOwnerPrincipalId",
+        CASE WHEN denied_at <= ${context.now} THEN denial_reason END AS "denialReason",
         CASE WHEN provisioned_at <= ${context.now} THEN 'provisioned'
+          WHEN denied_at <= ${context.now} THEN 'denied'
           WHEN last_failed_at <= ${context.now} THEN 'start_not_reached'
           WHEN approved_at <= ${context.now} THEN 'approved' ELSE 'pending_approval' END AS status
       FROM access.joiner_access_requests
       WHERE organization_id = ${context.organizationId}::uuid AND id = ${id}::uuid
         AND requester_principal_id = ${context.principal.id} AND requested_at <= ${context.now}
     `);
-    return result.rows[0];
+    const row = result.rows[0];
+    if (!row) return undefined;
+    const { recoveryOwnerPrincipalId, denialReason, ...request } = row;
+    return { ...request, ...(recoveryOwnerPrincipalId ? { recoveryOwnerPrincipalId } : {}), ...(denialReason ? { denialReason } : {}) };
   }
 
   async listOwnEntitlements(context: ExecutionContext) {

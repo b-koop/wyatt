@@ -2,36 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an approved access request could not be provisioned', async ({}) => {
-  // Step: Given an approved access request could not be provisioned
-  // From: e2e/features/identity-workplace-technology/administrator.feature:19:5
-  throw new Error("Needs implementation");
-});
-
-When('the administrator reviews the failure', async ({}) => {
-  // Step: When the administrator reviews the failure
-  // From: e2e/features/identity-workplace-technology/administrator.feature:20:5
-  throw new Error("Needs implementation");
-});
-
-Then('the request remains visibly unresolved until access is confirmed or denied', async ({}) => {
-  // Step: Then the request remains visibly unresolved until access is confirmed or denied
-  // From: e2e/features/identity-workplace-technology/administrator.feature:21:5
-  throw new Error("Needs implementation");
-});
-
-Then('the requester can see the status', async ({}) => {
-  // Step: And the requester can see the status
-  // From: e2e/features/identity-workplace-technology/administrator.feature:22:5
-  throw new Error("Needs implementation");
-});
-
-Then('the requester can see the responsible owner', async ({}) => {
-  // Step: And the requester can see the responsible owner
-  // From: e2e/features/identity-workplace-technology/administrator.feature:23:5
-  throw new Error("Needs implementation");
-});
-
 Given('an employee or contractor has an approved role or location change', async ({}) => {
   // Step: Given an employee or contractor has an approved role or location change
   // From: e2e/features/identity-workplace-technology/administrator.feature:28:5

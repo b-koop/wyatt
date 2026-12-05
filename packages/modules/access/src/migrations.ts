@@ -9,4 +9,8 @@ export const accessMigrations = [
     version: '0002-joiner-access-requests',
     sql: readFileSync(new URL('../migrations/0002-joiner-access-requests.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0003-joiner-provisioning-recovery',
+    sql: readFileSync(new URL('../migrations/0003-joiner-provisioning-recovery.sql', import.meta.url), 'utf8'),
+  },
 ] as const;
