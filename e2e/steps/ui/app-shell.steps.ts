@@ -25,8 +25,11 @@ When("I follow the {string} account entry action", async ({ appShell }, name: st
   await link.click();
 });
 
-When("I follow the Explore product areas link", async ({ appShell }) => {
-  await appShell.exploreProductAreasLink().click();
+When("I follow the Explore product areas link", async ({ appShell, page }) => {
+  await Promise.all([
+    page.waitForURL((url) => url.pathname === "/products", { waitUntil: "domcontentloaded" }),
+    appShell.exploreProductAreasLink().click(),
+  ]);
 });
 
 When("I follow the customization link", async ({ appShell }) => {

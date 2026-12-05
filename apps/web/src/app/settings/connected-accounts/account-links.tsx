@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { linkSocialIdentity, signOutFromWyatt } from "@wyatt/auth-adapter-better-auth/client";
 import { Button } from "@wyatt/ui";
@@ -15,6 +16,7 @@ interface AccountLinksProps {
 }
 
 export function AccountLinks({ email, providers, linkedProviderIds }: AccountLinksProps) {
+  const router = useRouter();
   const [error, setError] = useState<string>();
   const linked = new Set(linkedProviderIds);
 
@@ -33,7 +35,8 @@ export function AccountLinks({ email, providers, linkedProviderIds }: AccountLin
   async function signOut() {
     try {
       await signOutFromWyatt();
-      window.location.assign("/");
+      router.replace("/");
+      router.refresh();
     } catch {
       setError("Wyatt could not sign out. Try again.");
     }

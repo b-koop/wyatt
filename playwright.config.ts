@@ -92,7 +92,7 @@ export default defineConfig({
   webServer: [
     ...(needsUiServer && (!process.env.BASE_URL || process.env.PLAYWRIGHT_START_WEB_SERVER === "true") ? [{
       command: "pnpm --filter @wyatt/web dev --hostname 127.0.0.1",
-      url: baseURL,
+      url: new URL("/login", baseURL).toString(),
       reuseExistingServer: false,
       timeout: 180_000,
       env: {
