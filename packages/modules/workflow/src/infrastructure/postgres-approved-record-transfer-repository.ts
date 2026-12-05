@@ -129,14 +129,28 @@ export class PostgresApprovedRecordTransferRepository implements ApprovedRecordT
   }
 
   async approveRecovery(context: ExecutionContext, input: SendApprovedRecordInput): Promise<boolean> {
+    await this.lockTransferPermission(context, input);
     const result = await this.transaction.execute(sql`
       INSERT INTO workflow.record_transfer_recovery_approvals
         (organization_id, request_id, recipient_principal_id, approved_at)
-      SELECT organization_id, request_id, recipient_principal_id, ${context.now}
-      FROM workflow.record_transfer_failures
-      WHERE organization_id = ${context.organizationId}::uuid AND request_id = ${input.requestId}::uuid
-        AND recipient_principal_id = ${input.recipientPrincipalId}
-        AND recipient_principal_id = ${context.principal.id} AND reported_at <= ${context.now}
+      SELECT failure.organization_id, failure.request_id, failure.recipient_principal_id, ${context.now}
+      FROM workflow.record_transfer_failures failure
+      JOIN workflow.record_transfer_authorizations permission
+        USING (organization_id, request_id, recipient_principal_id)
+      WHERE failure.organization_id = ${context.organizationId}::uuid AND failure.request_id = ${input.requestId}::uuid
+        AND failure.recipient_principal_id = ${input.recipientPrincipalId}
+        AND failure.recipient_principal_id = ${context.principal.id} AND failure.reported_at <= ${context.now}
+        AND permission.authorized_at <= ${context.now} AND permission.valid_until > ${context.now}
+        AND NOT EXISTS (
+          SELECT 1 FROM workflow.record_transfers transfer
+          WHERE (transfer.organization_id, transfer.request_id, transfer.recipient_principal_id)
+            = (failure.organization_id, failure.request_id, failure.recipient_principal_id)
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM workflow.record_transfer_permission_revocations revoked
+          WHERE (revoked.organization_id, revoked.request_id, revoked.recipient_principal_id)
+            = (failure.organization_id, failure.request_id, failure.recipient_principal_id)
+        )
       ON CONFLICT DO NOTHING
       RETURNING request_id
     `);

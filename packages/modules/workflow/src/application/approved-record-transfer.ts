@@ -1,5 +1,5 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
-import type { OutstandingRecordTransfer, RecordTransferBlock, RecordTransferGroupEntry, RecordTransferException, RecordTransferMismatch, RecordTransferMismatchInput, ReportRecordTransferMismatchInput, ResolveRecordTransferMismatchInput, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from '../contracts.js';
+import type { OutstandingRecordTransfer, RecordTransferBlock, RecordTransferGroupEntry, RecordTransferException, RecordTransferPriorOutcome, RecordTransferMismatch, RecordTransferMismatchInput, ReportRecordTransferMismatchInput, ResolveRecordTransferMismatchInput, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from '../contracts.js';
 
 export interface ApprovedRecordTransferRepository {
   authorize(context: ExecutionContext, requestId: string, validUntil: Date, reviewBy?: Date, businessDeadline?: Date): Promise<boolean>;
@@ -260,4 +260,21 @@ export async function listRecordTransferExceptions(
     return err({ code: 'forbidden' });
   }
   return ok(await repository.listExceptions(context));
+}
+
+export async function reviewRecordTransferPriorOutcome(
+  context: ExecutionContext,
+  input: unknown,
+  repository: ApprovedRecordTransferRepository,
+): Promise<Result<RecordTransferPriorOutcome>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workflow.record_transfer.result.read')) {
+    return err({ code: 'forbidden' });
+  }
+  const transfer = readTransferTarget(input);
+  if (!transfer) return err({ code: 'invalid_input' });
+  const [record] = await repository.reconcileGroup(context, [transfer]);
+  if (!record) return err({ code: 'not_found' });
+  if (record.status === 'pending') return ok({ outcome: 'unconfirmed', retryAvailable: false });
+  if (record.status === 'failed') return ok({ outcome: 'unreceived', retryAvailable: record.availableForRecovery });
+  return ok({ outcome: 'received', status: record.status, retryAvailable: false });
 }

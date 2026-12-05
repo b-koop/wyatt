@@ -218,3 +218,8 @@ export type RecordTransferException = Readonly<SendApprovedRecordInput> & {
   readonly ownerPrincipalId: string;
   readonly nextAction: 'review_transfer_authorization' | 'confirm_recovery_with_recipient' | 'send_approved_recovery';
 };
+
+export type RecordTransferPriorOutcome =
+  | { readonly outcome: 'received'; readonly status: RecordTransferResult['status']; readonly retryAvailable: false }
+  | { readonly outcome: 'unreceived'; readonly retryAvailable: boolean }
+  | { readonly outcome: 'unconfirmed'; readonly retryAvailable: false };

@@ -407,15 +407,30 @@ export class WorkforceScenario {
     }, this.currentBusinessTransferTarget);
   }
 
-  async approveBusinessTransferRecovery(target: WorkforceScenario['currentBusinessTransferTarget'], recipient = true) {
+  async approveBusinessTransferRecovery(target: WorkforceScenario['currentBusinessTransferTarget'], recipient = true, expired = false) {
     const { wyatt, context } = this;
     if (!wyatt || !context) throw new Error('Expected a requester organization');
     return wyatt.modules.workflow.approveRecordTransferRecovery({
       ...context,
+      now: expired ? new Date(context.now.getTime() + 60_000) : context.now,
       principal: {
         ...context.principal,
         id: recipient ? this.transferRecipientId : context.principal.id,
         permissions: ['workflow.record_transfer.recovery.approve.own'],
+      },
+    }, target);
+  }
+
+  async reviewBusinessTransferPriorOutcome(target: WorkforceScenario['currentBusinessTransferTarget'], outsider = false, expired = false) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a requester organization');
+    return wyatt.modules.workflow.reviewRecordTransferPriorOutcome({
+      ...context,
+      now: expired ? new Date(context.now.getTime() + 60_000) : context.now,
+      principal: {
+        ...context.principal,
+        id: outsider ? this.businessApproverId : context.principal.id,
+        permissions: ['workflow.record_transfer.result.read'],
       },
     }, target);
   }

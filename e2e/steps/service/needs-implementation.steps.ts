@@ -4882,30 +4882,6 @@ Then('the contractor can see whether the correction was accepted or needs more i
 });
 
 
-Given('a transfer outcome is uncertain, creating a risk of duplicate work if the action is repeated', async ({}) => {
-  // Step: Given a transfer outcome is uncertain, creating a risk of duplicate work if the action is repeated
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:65:5
-  throw new Error("Needs implementation");
-});
-
-When('the integration administrator checks the receiver\'s record before authorizing a retry', async ({}) => {
-  // Step: When the integration administrator checks the receiver's record before authorizing a retry
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:66:5
-  throw new Error("Needs implementation");
-});
-
-Then('the administrator can distinguish an already completed action from an unreceived record', async ({}) => {
-  // Step: Then the administrator can distinguish an already completed action from an unreceived record
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:67:5
-  throw new Error("Needs implementation");
-});
-
-Then('a retry is available only when policy permits it, after the outcome is confirmed', async ({}) => {
-  // Step: And a retry is available only when policy permits it, after the outcome is confirmed
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:68:5
-  throw new Error("Needs implementation");
-});
-
 Given('exchanges are pending acknowledgement or exception review', async ({}) => {
   // Step: Given exchanges are pending acknowledgement or exception review
   // From: e2e/features/workflow-and-integrations/integration-admin.feature:73:5

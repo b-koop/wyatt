@@ -1,6 +1,6 @@
-import { acknowledgeRecordTransfer, authorizeRecordTransfer, getReceivedRecordTransfer, getRecordTransferResult, listOutstandingRecordTransfers, reportRecordTransferMismatch, resolveRecordTransferMismatch, getRecordTransferMismatch, revokeRecordTransferPermission, getRecordTransferBlock, reportRecordTransferFailure, approveRecordTransferRecovery, reconcileRecordTransferGroup, listRecordTransferExceptions, sendApprovedRecord } from './application/approved-record-transfer.ts';
+import { acknowledgeRecordTransfer, authorizeRecordTransfer, getReceivedRecordTransfer, getRecordTransferResult, listOutstandingRecordTransfers, reportRecordTransferMismatch, resolveRecordTransferMismatch, getRecordTransferMismatch, revokeRecordTransferPermission, getRecordTransferBlock, reportRecordTransferFailure, approveRecordTransferRecovery, reconcileRecordTransferGroup, listRecordTransferExceptions, reviewRecordTransferPriorOutcome, sendApprovedRecord } from './application/approved-record-transfer.ts';
 import { PostgresApprovedRecordTransferRepository } from './infrastructure/postgres-approved-record-transfer-repository.ts';
-export type { AuthorizeRecordTransferInput, OutstandingRecordTransfer, RecordTransferBlock, RecordTransferGroupEntry, RecordTransferGroupInput, RecordTransferException, RecordTransferMismatch, RecordTransferMismatchInput, ReportRecordTransferMismatchInput, ResolveRecordTransferMismatchInput, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from './contracts.ts';
+export type { AuthorizeRecordTransferInput, OutstandingRecordTransfer, RecordTransferBlock, RecordTransferGroupEntry, RecordTransferGroupInput, RecordTransferException, RecordTransferPriorOutcome, RecordTransferMismatch, RecordTransferMismatchInput, ReportRecordTransferMismatchInput, ResolveRecordTransferMismatchInput, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from './contracts.ts';
 import { configureBusinessRequestRoute, getOwnBusinessRequest, getRestrictedBusinessReview, manageRestrictedBusinessReview, recordRestrictedBusinessRequestInformation, requestBusinessInformation, submitBusinessRequest, supplyBusinessInformation } from './application/business-request.ts';
 import { PostgresBusinessRequestRepository } from './infrastructure/postgres-business-request-repository.ts';
 export { BUSINESS_REQUEST_APPROVAL_ACTION } from './contracts.ts';
@@ -47,6 +47,8 @@ export function createWorkflowModule() {
         approveRecordTransferRecovery(context, input, new PostgresApprovedRecordTransferRepository(uow.transaction as DatabaseTransaction)),
       listRecordTransferExceptions: async (context: ExecutionContext, _input: unknown, uow: { readonly transaction: unknown }) =>
         listRecordTransferExceptions(context, new PostgresApprovedRecordTransferRepository(uow.transaction as DatabaseTransaction)),
+      reviewRecordTransferPriorOutcome: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        reviewRecordTransferPriorOutcome(context, input, new PostgresApprovedRecordTransferRepository(uow.transaction as DatabaseTransaction)),
       reconcileRecordTransferGroup: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         reconcileRecordTransferGroup(context, input, new PostgresApprovedRecordTransferRepository(uow.transaction as DatabaseTransaction)),
       sendApprovedRecord: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
