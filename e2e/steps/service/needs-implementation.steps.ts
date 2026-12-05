@@ -218,30 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('a workforce table contains a small cell that could reveal information about a worker', async ({}) => {
-  // Step: Given a workforce table contains a small cell that could reveal information about a worker
-  // From: e2e/features/people-analytics/analyst.feature:15:5
-  throw new Error("Needs implementation");
-});
-
-When('the analyst prepares the table for sharing', async ({}) => {
-  // Step: When the analyst prepares the table for sharing
-  // From: e2e/features/people-analytics/analyst.feature:16:5
-  throw new Error("Needs implementation");
-});
-
-Then('the result is suppressed, combined, or otherwise protected before release', async ({}) => {
-  // Step: Then the result is suppressed, combined, or otherwise protected before release
-  // From: e2e/features/people-analytics/analyst.feature:17:5
-  throw new Error("Needs implementation");
-});
-
-Then('the analyst does not treat aggregation alone as proof that privacy risk is removed', async ({}) => {
-  // Step: And the analyst does not treat aggregation alone as proof that privacy risk is removed
-  // From: e2e/features/people-analytics/analyst.feature:18:5
-  throw new Error("Needs implementation");
-});
-
 Given('a report contains a worker record that the responsible record owner has confirmed is inaccurate', async ({}) => {
   // Step: Given a report contains a worker record that the responsible record owner has confirmed is inaccurate
   // From: e2e/features/people-analytics/analyst.feature:23:5

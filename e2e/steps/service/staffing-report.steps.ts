@@ -55,3 +55,42 @@ Then('the report identifies its purpose. It excludes measures unnecessary for th
     ok: true, value: { purpose, purposeDescription: description, measures: [{ measure: 'employee_profile_count', count: 0 }] },
   });
 });
+
+const smallGroup = { group: 'Special projects', count: 2 };
+const visibleGroups = [{ group: 'Customer operations', count: 15 }, { group: 'Facilities', count: 5 }];
+const sharingDrafts = new WeakMap<WorkforceScenario, Awaited<ReturnType<Accounts['workforce']['prepareWorkforceTableForSharing']>>>();
+
+Given('a workforce table contains a small cell that could reveal information about a worker', async ({ workforceScenario }) => {
+  const fixture = await workforceScenario.prepareStaffingReportAccounts();
+  const { administrator } = fixture;
+  const analyst = {
+    ...administrator, principal: { ...administrator.principal, permissions: ['workforce.report.sharing.prepare'] },
+  };
+  accounts.set(workforceScenario, { ...fixture, analyst });
+});
+
+When('the analyst prepares the table for sharing', async ({ workforceScenario }) => {
+  const { workforce, employee, analyst } = reportAccounts(workforceScenario);
+  const input = { groups: [smallGroup, ...visibleGroups] };
+  expect(await workforce.prepareWorkforceTableForSharing(employee, input)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforce.prepareWorkforceTableForSharing(analyst, { ...input, minimumGroupSize: 2 }))
+    .toEqual({ ok: false, error: { code: 'invalid_input' } });
+  sharingDrafts.set(workforceScenario, await workforce.prepareWorkforceTableForSharing(analyst, input));
+});
+
+Then('the result is suppressed, combined, or otherwise protected before release', async ({ workforceScenario }) => {
+  expect(sharingDrafts.get(workforceScenario)).toEqual({
+    ok: true, value: {
+      status: 'requires_disclosure_review', minimumGroupSize: 5, groups: visibleGroups, total: null, smallGroupsSuppressed: true,
+    },
+  });
+});
+
+Then('the analyst does not treat aggregation alone as proof that privacy risk is removed', async ({ workforceScenario }) => {
+  const { workforce, analyst } = reportAccounts(workforceScenario);
+  expect(await workforce.prepareWorkforceTableForSharing(analyst, { groups: visibleGroups })).toEqual({
+    ok: true, value: {
+      status: 'requires_disclosure_review', minimumGroupSize: 5, groups: visibleGroups, total: 20, smallGroupsSuppressed: false,
+    },
+  });
+});
