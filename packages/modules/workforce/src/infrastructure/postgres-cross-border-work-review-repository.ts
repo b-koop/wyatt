@@ -22,7 +22,17 @@ export class PostgresCrossBorderWorkReviewRepository implements CrossBorderWorkR
   }
 
   async record(context: ExecutionContext, input: CrossBorderWorkProposalInput, questions: readonly LocalWorkReviewQuestion[], supersedesId?: string, workerRequest?: { intakeOwnerPrincipalId: string }) {
-    const predecessor = supersedesId ? sql`
+    if (supersedesId && workerRequest) {
+      const previous = await this.transaction.execute(sql`
+        SELECT id FROM workforce.cross_border_work_proposals
+        WHERE organization_id = ${context.organizationId}::uuid AND id = ${supersedesId}::uuid
+          AND worker_principal_id = ${context.principal.id} AND recorded_at <= ${context.now}
+          AND approval_recorded_at IS NULL
+        FOR UPDATE
+      `);
+      if (!previous.rows.length) return undefined;
+    }
+    const predecessor = supersedesId && !workerRequest ? sql`
       AND EXISTS (
         SELECT 1 FROM workforce.cross_border_work_proposals previous
         WHERE previous.organization_id = ${context.organizationId}::uuid AND previous.id = ${supersedesId}::uuid
@@ -116,7 +126,7 @@ export class PostgresCrossBorderWorkReviewRepository implements CrossBorderWorkR
         AND recorded_at <= ${context.now} AND approval_recorded_at IS NULL ${owner}
       FOR UPDATE
     `);
-    if (!proposal.rows.length) return false;
+    if (!proposal.rows.length || await this.hasSuccessor(context, input.proposalId)) return false;
 
     let changes;
     let eligibility;
@@ -155,13 +165,31 @@ export class PostgresCrossBorderWorkReviewRepository implements CrossBorderWorkR
       WHERE proposal.organization_id = ${context.organizationId}::uuid AND proposal.recorded_by = ${context.principal.id}
         AND proposal.recorded_at <= ${context.now}
         AND (proposal.approval_recorded_at IS NULL OR proposal.approval_recorded_at > ${context.now})
+        AND NOT EXISTS (SELECT 1 FROM workforce.cross_border_work_proposals newer
+          WHERE newer.organization_id = proposal.organization_id AND newer.supersedes_id = proposal.id
+            AND newer.recorded_at <= ${context.now})
         AND task.response_due_at <= ${context.now} AND (task.responded_at IS NULL OR task.responded_at > ${context.now})
       ORDER BY task.response_due_at, task.proposal_id, task.country, task.topic
     `);
     return result.rows.map(row => ({ ...row, responseDueAt: new Date(row.responseDueAt) }));
   }
 
+  private async hasSuccessor(context: ExecutionContext, proposalId: string) {
+    const result = await this.transaction.execute(sql`
+      SELECT id FROM workforce.cross_border_work_proposals
+      WHERE organization_id = ${context.organizationId}::uuid AND supersedes_id = ${proposalId}::uuid
+    `);
+    return result.rows.length > 0;
+  }
+
   async recordApproval(context: ExecutionContext, input: RecordCrossBorderWorkApprovalInput) {
+    const proposal = await this.transaction.execute(sql`
+      SELECT id FROM workforce.cross_border_work_proposals
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${input.proposalId}::uuid
+        AND recorded_at <= ${context.now} AND approval_recorded_at IS NULL
+      FOR UPDATE
+    `);
+    if (!proposal.rows.length || await this.hasSuccessor(context, input.proposalId)) return false;
     const result = await this.transaction.execute(sql`
       UPDATE workforce.cross_border_work_proposals
       SET approval_reference = ${input.approvalReference}, approval_recorded_at = ${context.now}, approval_recorded_by = ${context.principal.id}

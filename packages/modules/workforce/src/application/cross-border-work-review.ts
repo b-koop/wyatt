@@ -84,9 +84,11 @@ export type SubmitWorkerMobilityRequestInput = {
   endsOn: string;
   workPattern: string;
 };
+export type CorrectWorkerMobilityRequestInput = Omit<SubmitWorkerMobilityRequestInput, 'workPattern'> & { proposalId: string };
 export type WorkerMobilityRequest = {
   reportedPlans: SubmitWorkerMobilityRequestInput;
   status: CrossBorderWorkReview['status'];
+  replacementProposalId?: string;
   guidance: string;
 };
 type RecordedWorkerMobilityArrangement = Omit<RecordWorkerMobilityArrangementInput, 'workerPrincipalId'> & { workerReference: string };
@@ -266,8 +268,33 @@ export async function getOwnWorkerMobilityRequest(context: ExecutionContext, inp
   const reportedPlans = { destinationCountry, workLocation, startsOn, endsOn, workPattern };
   const status = request.reassessmentId ? 'needs_reassessment' : request.approvalReference ? 'approved' : 'pending_local_review';
   return ok({
-    reportedPlans, status,
+    reportedPlans, status, ...(request.reassessmentId ? { replacementProposalId: request.reassessmentId } : {}),
     guidance: status === 'approved' ? 'Refer to your organization’s approval and its conditions before working from this location.'
       : 'Wait for organizational and qualified local review. This request does not grant permission to work from this location.',
   } satisfies WorkerMobilityRequest);
+}
+
+export async function correctWorkerMobilityRequest(context: ExecutionContext, input: unknown, repository: CrossBorderWorkReviewRepository) {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { proposalId, destinationCountry, workLocation: location, startsOn, endsOn } = input as Record<string, unknown>;
+  const workLocation = readText(location);
+  if (typeof proposalId !== 'string' || !uuid.test(proposalId) || !isCountry(destinationCountry) || !workLocation ||
+    !isDate(startsOn) || !isDate(endsOn) || endsOn < startsOn || startsOn < context.now.toISOString().slice(0, 10)) {
+    return err({ code: 'invalid_input' });
+  }
+  const previous = await repository.findOwnMobilityRequest(context, proposalId);
+  if (!previous) return err({ code: 'not_found' });
+  if (previous.approvalReference || previous.reassessmentId) return err({ code: 'conflict' });
+  const before = previous.facts;
+  if (destinationCountry === before.originCountry || (destinationCountry === before.destinationCountry &&
+    workLocation === before.workLocation && startsOn === before.startsOn && endsOn === before.endsOn)) {
+    return err({ code: 'invalid_input' });
+  }
+  const arrangement = await repository.findOwnWorkerArrangement(context);
+  if (!arrangement) return err({ code: 'not_found' });
+  const facts = { ...before, destinationCountry, workLocation, startsOn, endsOn };
+  const id = await repository.record(context, facts, reviewQuestions(facts, before.destinationCountry), proposalId,
+    { intakeOwnerPrincipalId: arrangement.intakeOwnerPrincipalId });
+  return id ? ok(id) : err({ code: 'conflict' });
 }

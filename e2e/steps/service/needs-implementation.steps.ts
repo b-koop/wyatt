@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a mobility request is pending; the worker\'s planned dates or physical work location changes', async ({}) => {
-  // Step: Given a mobility request is pending; the worker's planned dates or physical work location changes
-  // From: e2e/features/global-workforce/worker.feature:15:5
-  throw new Error("Needs implementation");
-});
-
-When('the worker submits corrected details', async ({}) => {
-  // Step: When the worker submits corrected details
-  // From: e2e/features/global-workforce/worker.feature:16:5
-  throw new Error("Needs implementation");
-});
-
-Then('the pending review shows corrected details, preserving prior request history; affected reviewers are asked to reassess their decisions.', async ({}) => {
-  // Step: Then the pending review shows corrected details, preserving prior request history; affected reviewers are asked to reassess their decisions.
-  // From: e2e/features/global-workforce/worker.feature:17:5
-  throw new Error("Needs implementation");
-});
-
 Given('a worker has submitted a cross-border work request, with no status update received', async ({}) => {
   // Step: Given a worker has submitted a cross-border work request, with no status update received
   // From: e2e/features/global-workforce/worker.feature:22:5

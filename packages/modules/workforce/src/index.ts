@@ -1,6 +1,6 @@
-import { recordWorkerMobilityArrangement, submitWorkerMobilityRequest, getOwnWorkerMobilityRequest, updateLocalWorkReviewHandoff, listOverdueLocalWorkReviews, reassessCrossBorderWork, recordCrossBorderWorkApproval, designateLocalWorkReviewOwner, getCrossBorderWorkReview, recordCrossBorderWorkProposal } from './application/cross-border-work-review.ts';
+import { correctWorkerMobilityRequest, recordWorkerMobilityArrangement, submitWorkerMobilityRequest, getOwnWorkerMobilityRequest, updateLocalWorkReviewHandoff, listOverdueLocalWorkReviews, reassessCrossBorderWork, recordCrossBorderWorkApproval, designateLocalWorkReviewOwner, getCrossBorderWorkReview, recordCrossBorderWorkProposal } from './application/cross-border-work-review.ts';
 import { PostgresCrossBorderWorkReviewRepository } from './infrastructure/postgres-cross-border-work-review-repository.ts';
-export type { RecordWorkerMobilityArrangementInput, SubmitWorkerMobilityRequestInput, WorkerMobilityRequest, OverdueLocalWorkReview, UpdateLocalWorkReviewHandoffInput, ReassessCrossBorderWorkInput, RecordCrossBorderWorkApprovalInput, CrossBorderWorkProposalInput, CrossBorderWorkReview, DesignateLocalWorkReviewOwnerInput } from './application/cross-border-work-review.ts';
+export type { CorrectWorkerMobilityRequestInput, RecordWorkerMobilityArrangementInput, SubmitWorkerMobilityRequestInput, WorkerMobilityRequest, OverdueLocalWorkReview, UpdateLocalWorkReviewHandoffInput, ReassessCrossBorderWorkInput, RecordCrossBorderWorkApprovalInput, CrossBorderWorkProposalInput, CrossBorderWorkReview, DesignateLocalWorkReviewOwnerInput } from './application/cross-border-work-review.ts';
 import { escalateEmployeeConcernRisk, designateUrgentSafetyResponder, escalateUrgentSafetyConcern, listUrgentSafetyAlerts } from './application/urgent-safety-escalation.ts';
 import { PostgresUrgentSafetyRepository } from './infrastructure/postgres-urgent-safety-repository.ts';
 export type { EscalateEmployeeConcernRiskInput, DesignateUrgentSafetyResponderInput, EscalateUrgentSafetyConcernInput, UrgentSafetyAlert } from './application/urgent-safety-escalation.ts';
@@ -545,6 +545,8 @@ export function createWorkforceModule(): WorkforceModule {
         listOverdueLocalWorkReviews(context, new PostgresCrossBorderWorkReviewRepository(uow.transaction as DatabaseTransaction)),
       recordWorkerMobilityArrangement: async (context, input, uow) =>
         recordWorkerMobilityArrangement(context, input, new PostgresCrossBorderWorkReviewRepository(uow.transaction as DatabaseTransaction)),
+      correctWorkerMobilityRequest: async (context, input, uow) =>
+        correctWorkerMobilityRequest(context, input, new PostgresCrossBorderWorkReviewRepository(uow.transaction as DatabaseTransaction)),
       submitWorkerMobilityRequest: async (context, input, uow) =>
         submitWorkerMobilityRequest(context, input, new PostgresCrossBorderWorkReviewRepository(uow.transaction as DatabaseTransaction)),
       getOwnWorkerMobilityRequest: async (context, input, uow) =>
