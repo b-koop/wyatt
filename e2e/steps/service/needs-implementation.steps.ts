@@ -218,30 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('a manager has permission to view an aggregated report for a defined staffing purpose', async ({}) => {
-  // Step: Given a manager has permission to view an aggregated report for a defined staffing purpose
-  // From: e2e/features/people-analytics/manager.feature:8:5
-  throw new Error("Needs implementation");
-});
-
-When('the manager reviews the report', async ({}) => {
-  // Step: When the manager reviews the report
-  // From: e2e/features/people-analytics/manager.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-Then('the manager sees the stated metric definition, reporting period, relevant data limitations', async ({}) => {
-  // Step: Then the manager sees the stated metric definition, reporting period, relevant data limitations
-  // From: e2e/features/people-analytics/manager.feature:10:5
-  throw new Error("Needs implementation");
-});
-
-Then('the report does not expose worker-level details the manager does not need', async ({}) => {
-  // Step: And the report does not expose worker-level details the manager does not need
-  // From: e2e/features/people-analytics/manager.feature:11:5
-  throw new Error("Needs implementation");
-});
-
 Given('a requested team breakdown could identify a worker because the group is small', async ({}) => {
   // Step: Given a requested team breakdown could identify a worker because the group is small
   // From: e2e/features/people-analytics/manager.feature:16:5

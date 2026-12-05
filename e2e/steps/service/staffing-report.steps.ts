@@ -344,3 +344,58 @@ Then('any proposed individual action receives applicable human review. It also r
     } },
   });
 });
+
+const managerReports = new WeakMap<WorkforceScenario, Awaited<ReturnType<Accounts['workforce']['getOwnTeamPlanningReport']>>>();
+
+Given('a manager has permission to view an aggregated report for a defined staffing purpose', async ({ workforceScenario }) => {
+  const fixture = await workforceScenario.prepareStaffingReportAccounts();
+  const { administrator, workforce } = fixture;
+  const profiles = { ...administrator, principal: { ...administrator.principal, permissions: ['workforce.employee_profile.create'] } };
+  const managerId = workforceScenario.employeeProfileDetails.managerId;
+  for (const assignedManagerId of [managerId, managerId, managerId, managerId, randomUUID()]) {
+    expect(await workforce.createEmployeeProfile(profiles, {
+      ...workforceScenario.employeeProfileDetails, personId: randomUUID(), managerId: assignedManagerId,
+    })).toMatchObject({ ok: true });
+  }
+  const manager = {
+    ...administrator, principal: {
+      ...administrator.principal, id: managerId as ExecutionContext['principal']['id'],
+      permissions: ['workforce.team_planning_report.read'],
+    },
+  };
+  accounts.set(workforceScenario, { ...fixture, analyst: manager });
+});
+
+When('the manager reviews the report', async ({ workforceScenario }) => {
+  const { workforce, employee, analyst: manager } = reportAccounts(workforceScenario);
+  expect(await workforce.getOwnTeamPlanningReport(employee, {})).toEqual({ ok: false, error: { code: 'forbidden' } });
+  managerReports.set(workforceScenario, await workforce.getOwnTeamPlanningReport(manager, {}));
+});
+
+Then('the manager sees the stated metric definition, reporting period, relevant data limitations', async ({ workforceScenario }) => {
+  const { analyst: manager } = reportAccounts(workforceScenario);
+  expect(managerReports.get(workforceScenario)).toMatchObject({
+    ok: true, value: {
+      purpose: 'team_staffing_planning', period: { kind: 'snapshot', asOf: manager.now },
+      metricDefinition: 'Number of employee profiles assigned directly to the signed-in manager on the snapshot date.',
+      limitations: [
+        'Counts use recorded profile assignments.',
+        'An employee profile count does not measure vacancies, availability, or full-time equivalents.',
+      ],
+    },
+  });
+});
+
+Then('the report does not expose worker-level details the manager does not need', async ({ workforceScenario }) => {
+  const { workforce, analyst: manager } = reportAccounts(workforceScenario);
+  const report = managerReports.get(workforceScenario);
+  if (!report?.ok) throw new Error('Expected an authorized team planning report');
+  expect(Object.keys(report.value).sort()).toEqual([
+    'disclosure', 'employeeProfileCount', 'limitations', 'metricDefinition', 'period', 'purpose',
+  ]);
+  expect(report.value.employeeProfileCount).toBe(5);
+  expect(report.value.disclosure).toBe('available');
+  expect(await workforce.getOwnTeamPlanningReport({
+    ...manager, organizationId: randomUUID() as ExecutionContext['organizationId'],
+  }, {})).toMatchObject({ ok: true, value: { employeeProfileCount: null, disclosure: 'suppressed_small_team' } });
+});

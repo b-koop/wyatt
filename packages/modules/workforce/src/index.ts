@@ -1,3 +1,5 @@
+import { getOwnTeamPlanningReport } from './application/team-planning-report.ts';
+export type { TeamPlanningReport } from './application/team-planning-report.ts';
 import { presentAggregateTrend, recordAggregateActionReview } from './application/aggregate-action-review.ts';
 import { PostgresAggregateActionReviewRepository } from './infrastructure/postgres-aggregate-action-review-repository.ts';
 export type { AggregateTrendPresentation, PresentAggregateTrendInput, RecordAggregateActionReviewInput } from './application/aggregate-action-review.ts';
@@ -353,6 +355,8 @@ export function createWorkforceModule(): WorkforceModule {
         listAssignedTurnoverDefinitionDisputes(context, new PostgresTurnoverDefinitionDisputeRepository(uow.transaction as DatabaseTransaction)),
       prepareWorkforceTableForSharing,
       prepareWorkforceReportExport,
+      getOwnTeamPlanningReport: async (context, _input, uow) =>
+        getOwnTeamPlanningReport(context, new PostgresStaffingReportReader(uow.transaction as DatabaseTransaction)),
       prepareOccupationStaffingReport: async (context, _input, uow) =>
         prepareOccupationStaffingReport(context, new PostgresStaffingReportReader(uow.transaction as DatabaseTransaction)),
       prepareStaffingReport: async (context, input, uow) =>
