@@ -117,6 +117,12 @@ export interface BusinessRequestReceipt extends SubmitBusinessRequestInput {
   readonly receivedAt: Date;
 }
 
+export const ROUTINE_POLICY_QUESTION_AREA = 'Routine Workplace Policy';
+
+export type RoutinePolicyQuestionTriage = Pick<BusinessRequestReceipt,
+  'id' | 'requestReference' | 'description' | 'nextStepOwner' | 'receivedAt'
+>;
+
 export const BUSINESS_REQUEST_APPROVAL_ACTION = 'workflow.business_request.review';
 
 export interface RequestBusinessInformationInput {

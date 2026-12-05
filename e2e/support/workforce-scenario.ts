@@ -127,6 +127,10 @@ export class WorkforceScenario {
 
   async setUpBusinessRequestRoute() {
     await this.confirmOrganizationDetails();
+    await this.configureBusinessRequestRoute(this.businessRequest.businessArea, this.businessRequestNextStepOwner);
+  }
+
+  async configureBusinessRequestRoute(businessArea: string, nextStepOwner: string) {
     const { wyatt, context } = this;
     if (!wyatt || !context) throw new Error('Expected an organization for the request route');
     const configured = await wyatt.modules.workflow.configureBusinessRequestRoute({
@@ -136,7 +140,7 @@ export class WorkforceScenario {
         kind: 'user',
         permissions: ['workflow.business_request.route.configure'],
       },
-    }, { businessArea: this.businessRequest.businessArea, nextStepOwner: this.businessRequestNextStepOwner });
+    }, { businessArea, nextStepOwner });
     if (!configured.ok) throw new Error('Expected a configured business request route');
   }
 
@@ -149,6 +153,20 @@ export class WorkforceScenario {
     }, { ...this.businessRequest, ...overrides });
     if (result.ok) this.businessRequestId = result.value;
     return result;
+  }
+
+  async readRoutinePolicyQuestionForTriage(access: 'authorized' | 'unauthorized' | 'other_organization' = 'authorized') {
+    const { wyatt, context, businessRequestId: requestId } = this;
+    if (!wyatt || !context || !requestId) throw new Error('Expected a submitted policy question');
+    return wyatt.modules.workflow.getRoutinePolicyQuestionForTriage({
+      ...context,
+      organizationId: access === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : context.organizationId,
+      principal: {
+        ...context.principal,
+        id: this.businessApproverId,
+        permissions: access === 'unauthorized' ? [] : ['workflow.routine_policy_question.triage'],
+      },
+    }, { requestId });
   }
 
   readonly restrictedBusinessInformation = 'Internal-only facility review reference SECURITY-123';

@@ -1,6 +1,6 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
 import { DECIDE_APPROVAL_PERMISSION } from './approval-policy-request.ts';
-import type { BusinessRequestReceipt, ConfigureBusinessRequestRouteInput, ManageRestrictedBusinessReviewInput, RecordRestrictedBusinessRequestInformationInput, RestrictedBusinessReview, RequestBusinessInformationInput, SubmitBusinessRequestInput, SupplyBusinessInformationInput } from '../contracts.js';
+import type { BusinessRequestReceipt, RoutinePolicyQuestionTriage, ConfigureBusinessRequestRouteInput, ManageRestrictedBusinessReviewInput, RecordRestrictedBusinessRequestInformationInput, RestrictedBusinessReview, RequestBusinessInformationInput, SubmitBusinessRequestInput, SupplyBusinessInformationInput } from '../contracts.js';
 
 export interface BusinessRequestRepository {
   configureRoute(context: ExecutionContext, input: ConfigureBusinessRequestRouteInput): Promise<boolean>;
@@ -10,6 +10,7 @@ export interface BusinessRequestRepository {
   recordRestrictedInformation(context: ExecutionContext, input: RecordRestrictedBusinessRequestInformationInput): Promise<boolean>;
   manageRestrictedReview(context: ExecutionContext, input: ManageRestrictedBusinessReviewInput): Promise<boolean>;
   findRestrictedReview(context: ExecutionContext, requestId: string): Promise<RestrictedBusinessReview | undefined>;
+  findRoutinePolicyQuestion(context: ExecutionContext, id: string): Promise<RoutinePolicyQuestionTriage | undefined>;
   findOwn(context: ExecutionContext, id: string): Promise<BusinessRequestReceipt | undefined>;
 }
 
@@ -99,6 +100,20 @@ export async function recordRestrictedBusinessRequestInformation(
   if (!isRequestId(requestId) || !isText(information)) return err({ code: 'invalid_input' });
   const recorded = await repository.recordRestrictedInformation(context, { requestId, information: information.trim() });
   return recorded ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function getRoutinePolicyQuestionForTriage(
+  context: ExecutionContext,
+  input: unknown,
+  repository: BusinessRequestRepository,
+): Promise<Result<RoutinePolicyQuestionTriage>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workflow.routine_policy_question.triage')) {
+    return err({ code: 'forbidden' });
+  }
+  const id = input && typeof input === 'object' && 'requestId' in input ? input.requestId : undefined;
+  if (!isRequestId(id)) return err({ code: 'invalid_input' });
+  const question = await repository.findRoutinePolicyQuestion(context, id);
+  return question ? ok(question) : err({ code: 'not_found' });
 }
 
 export async function getOwnBusinessRequest(

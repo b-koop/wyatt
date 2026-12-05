@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee needs clarification about a workplace policy', async ({}) => {
-  // Step: Given an employee needs clarification about a workplace policy
-  // From: e2e/features/employee-service-relations/employee.feature:10:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee sends a question through an available service contact', async ({}) => {
-  // Step: When the employee sends a question through an available service contact
-  // From: e2e/features/employee-service-relations/employee.feature:11:7
-  throw new Error("Needs implementation");
-});
-
-Then('the request is available for triage', async ({}) => {
-  // Step: Then the request is available for triage
-  // From: e2e/features/employee-service-relations/employee.feature:12:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee can see where to expect a response', async ({}) => {
-  // Step: And the employee can see where to expect a response
-  // From: e2e/features/employee-service-relations/employee.feature:13:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employee has a concern about their manager', async ({}) => {
   // Step: Given an employee has a concern about their manager
   // From: e2e/features/employee-service-relations/employee.feature:19:7

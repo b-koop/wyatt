@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import { BUSINESS_REQUEST_APPROVAL_ACTION, type BusinessRequestReceipt, type ConfigureBusinessRequestRouteInput,
+import { BUSINESS_REQUEST_APPROVAL_ACTION, ROUTINE_POLICY_QUESTION_AREA, type RoutinePolicyQuestionTriage, type BusinessRequestReceipt, type ConfigureBusinessRequestRouteInput,
   type ManageRestrictedBusinessReviewInput, type RecordRestrictedBusinessRequestInformationInput, type RestrictedBusinessReview, type RequestBusinessInformationInput, type SubmitBusinessRequestInput, type SupplyBusinessInformationInput } from '../contracts.js';
 import type { BusinessRequestRepository } from '../application/business-request.js';
 
@@ -148,6 +148,20 @@ export class PostgresBusinessRequestRepository implements BusinessRequestReposit
     return row.information
       ? { access: 'available', information: row.information }
       : { access: 'unavailable', message: 'Contact the intake owner to seek authorized review.', contact: row.contact };
+  }
+
+  async findRoutinePolicyQuestion(context: ExecutionContext, id: string) {
+    const result = await this.transaction.execute<Omit<RoutinePolicyQuestionTriage, 'receivedAt'> & { receivedAt: string | Date }>(sql`
+      SELECT request.id, request.request_reference AS "requestReference", request.description,
+        route.next_step_owner AS "nextStepOwner", request.received_at AS "receivedAt"
+      FROM workflow.business_requests request
+      JOIN workflow.business_request_routes route
+        ON route.organization_id = request.organization_id AND route.business_area = request.business_area
+      WHERE request.organization_id = ${context.organizationId}::uuid AND request.id = ${id}::uuid
+        AND request.business_area = ${ROUTINE_POLICY_QUESTION_AREA} AND request.received_at <= ${context.now}
+    `);
+    const row = result.rows[0];
+    return row && { ...row, receivedAt: new Date(row.receivedAt) };
   }
 
   async findOwn(context: ExecutionContext, id: string): Promise<BusinessRequestReceipt | undefined> {
