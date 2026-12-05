@@ -209,3 +209,31 @@ Then('the receipt is linked to PO-{int}; recorded stock quantity increases by {i
     },
   });
 });
+
+When('the receiver records that only {int} glasses arrived', async ({ procurementScenario }, quantity) => {
+  expect(await procurementScenario.receiveGoods(quantity)).toMatchObject({
+    ok: true,
+    value: { acceptedQuantity: quantity, receiptReference: procurementScenario.receiptReference },
+  });
+  expect(await procurementScenario.receiveGoods(1)).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then('the receipt records {int} accepted units; {int} units remain outstanding against PO-{int}', async ({ procurementScenario }, quantity, outstanding, orderNumber) => {
+  expect(await procurementScenario.receiveGoods(outstanding + 1, 'EXCESS-DELIVERY')).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  expect(await procurementScenario.readReceivingOrder()).toEqual({
+    ok: true,
+    value: {
+      orderReference: `PO-${orderNumber}`,
+      itemReference: 'SAFETY-GLASSES',
+      orderedQuantity: quantity + outstanding,
+      outstandingQuantity: outstanding,
+      receivedStockQuantity: String(quantity),
+      receipts: [{
+        orderReference: `PO-${orderNumber}`, acceptedQuantity: quantity,
+        receiptReference: procurementScenario.receiptReference, receivedAt: expect.any(Date),
+      }],
+    },
+  });
+});

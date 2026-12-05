@@ -3639,18 +3639,6 @@ Then('unloading does not proceed until the hazard is controlled under the site s
   throw new Error("Needs implementation");
 });
 
-When('the receiver records that only {int} glasses arrived', async ({}, arg: number) => {
-  // Step: When the receiver records that only 8 glasses arrived
-  // From: e2e/features/procurement-and-supply-chain/receiver.feature:26:5
-  throw new Error("Needs implementation");
-});
-
-Then('the receipt records {int} accepted units; {int} units remain outstanding against PO-{int}', async ({}, arg: number, arg1: number, arg2: number) => {
-  // Step: Then the receipt records 8 accepted units; 4 units remain outstanding against PO-104
-  // From: e2e/features/procurement-and-supply-chain/receiver.feature:27:5
-  throw new Error("Needs implementation");
-});
-
 Given('{int} safety glasses arrive; {int} are visibly damaged', async ({}, arg: number, arg1: number) => {
   // Step: Given 12 safety glasses arrive; 2 are visibly damaged
   // From: e2e/features/procurement-and-supply-chain/receiver.feature:31:5

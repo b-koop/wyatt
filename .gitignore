@@ -92,3 +92,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-work-asset-acquisition.md
 !/.feature-tdd/runs/2026-12-05-supplier-invoice-mismatch.md
 !/.feature-tdd/runs/2026-12-05-complete-delivery.md
+!/.feature-tdd/runs/2026-12-05-partial-delivery.md
