@@ -1340,6 +1340,48 @@ export class WorkforceScenario {
     };
   }
 
+  benefitDeductionInstructionId?: string;
+
+  benefitDeductionPeriod(offset = 0) {
+    const date = new Date(this.employeeElectionEffectiveOn);
+    date.setUTCDate(date.getUTCDate() + offset);
+    const payDate = date.toISOString().slice(0, 10);
+    return { periodStart: payDate, periodEnd: payDate };
+  }
+
+  async authorizeBenefitDeduction(authorized = true) {
+    const { wyatt, employeeElectionId } = this;
+    if (!wyatt || !employeeElectionId) throw new Error('Expected a recorded benefit election');
+    return wyatt.modules.workforce.authorizeBenefitDeduction(
+      this.benefitDeductionActor(authorized ? 'workforce.benefit_deduction.authorize' : undefined),
+      { electionId: employeeElectionId, effectiveOn: this.employeeElectionEffectiveOn, amountMinor: 1250, currency: 'USD' },
+    );
+  }
+
+  async applyBenefitDeduction(offset = 0, authorized = true) {
+    const { wyatt, benefitDeductionInstructionId } = this;
+    if (!wyatt || !benefitDeductionInstructionId) throw new Error('Expected an authorized benefit deduction');
+    return wyatt.modules.workforce.applyBenefitDeduction(
+      this.benefitDeductionActor(authorized ? 'workforce.benefit_deduction.apply' : undefined),
+      { instructionId: benefitDeductionInstructionId, ...this.benefitDeductionPeriod(offset) },
+    );
+  }
+
+  async readBenefitDeductionResult(offset = 0, authorized = true) {
+    const { wyatt, benefitDeductionInstructionId } = this;
+    if (!wyatt || !benefitDeductionInstructionId) throw new Error('Expected an authorized benefit deduction');
+    return wyatt.modules.workforce.getBenefitDeductionResult(
+      this.benefitDeductionActor(authorized ? 'workforce.benefit_deduction.read' : undefined),
+      { instructionId: benefitDeductionInstructionId, ...this.benefitDeductionPeriod(offset) },
+    );
+  }
+
+  private benefitDeductionActor(permission?: string): ExecutionContext {
+    const context = this.employeeRecordOwnerContext;
+    if (!context) throw new Error('Expected a benefit administrator');
+    return { ...context, principal: { ...context.principal, permissions: permission ? [permission] : [] } };
+  }
+
   employeeInformationRequestId?: string;
 
   async submitOwnEmployeeInformationRequest(requestedInformation: string, asUnlinkedUser = false) {

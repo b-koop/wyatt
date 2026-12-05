@@ -5,7 +5,7 @@ import type { ElectionTerms, LifeEventRule, EmployeeEnrollmentLifeEventReport, R
 
 type ElectionReceiptRow = Omit<EmployeeEnrollmentElection, 'submittedAt'> & { submittedAt: string };
 
-const electionNeedsConfirmation = sql`
+export const electionNeedsConfirmation = sql`
   offer.confirmation_required OR EXISTS (
     SELECT 1 FROM jsonb_array_elements(offer.options) AS item(option)
     WHERE option ->> 'code' = election.option_code AND option ? 'dependentEvidenceRequirement'

@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('payroll receives an authorized benefit deduction instruction with an effective date', async ({}) => {
-  // Step: Given payroll receives an authorized benefit deduction instruction with an effective date
-  // From: e2e/features/benefits-and-retirement/payroll.feature:10:7
-  throw new Error("Needs implementation");
-});
-
-When('payroll applies the approved instruction to the applicable pay period', async ({}) => {
-  // Step: When payroll applies the approved instruction to the applicable pay period
-  // From: e2e/features/benefits-and-retirement/payroll.feature:11:7
-  throw new Error("Needs implementation");
-});
-
-Then('the payroll record shows the deduction amount for the pay period, or identifies a hold or exception if it cannot be applied', async ({}) => {
-  // Step: Then the payroll record shows the deduction amount for the pay period, or identifies a hold or exception if it cannot be applied
-  // From: e2e/features/benefits-and-retirement/payroll.feature:12:7
-  throw new Error("Needs implementation");
-});
-
-Then('payroll can reconcile the election, instruction, result, plus any exception', async ({}) => {
-  // Step: And payroll can reconcile the election, instruction, result, plus any exception
-  // From: e2e/features/benefits-and-retirement/payroll.feature:13:7
-  throw new Error("Needs implementation");
-});
-
 Given('a U.S. retirement plan receives employee salary deferrals through payroll', async ({}) => {
   // Step: Given a U.S. retirement plan receives employee salary deferrals through payroll
   // From: e2e/features/benefits-and-retirement/payroll.feature:18:7

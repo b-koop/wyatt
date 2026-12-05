@@ -1,3 +1,6 @@
+import { applyBenefitDeduction, authorizeBenefitDeduction, getBenefitDeductionResult } from './application/benefit-deduction.ts';
+import { PostgresBenefitDeductionRepository } from './infrastructure/postgres-benefit-deduction-repository.ts';
+export type { ApplyBenefitDeductionInput, AuthorizeBenefitDeductionInput, BenefitDeductionResult } from './application/benefit-deduction.ts';
 import {
   getOwnRetirementDeferralChange, registerRetirementDeferralTerms, submitRetirementDeferralChange,
 } from './application/retirement-deferral.ts';
@@ -352,6 +355,12 @@ export function createWorkforceModule(): WorkforceModule {
         registerRetirementDeferralTerms(context, input, new PostgresRetirementDeferralRepository(uow.transaction as DatabaseTransaction)),
       submitRetirementDeferralChange: async (context, input, uow) =>
         submitRetirementDeferralChange(context, input, new PostgresRetirementDeferralRepository(uow.transaction as DatabaseTransaction)),
+      applyBenefitDeduction: async (context, input, uow) =>
+        applyBenefitDeduction(context, input, new PostgresBenefitDeductionRepository(uow.transaction as DatabaseTransaction)),
+      authorizeBenefitDeduction: async (context, input, uow) =>
+        authorizeBenefitDeduction(context, input, new PostgresBenefitDeductionRepository(uow.transaction as DatabaseTransaction)),
+      getBenefitDeductionResult: async (context, input, uow) =>
+        getBenefitDeductionResult(context, input, new PostgresBenefitDeductionRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeeEnrollment: async (context, input, uow) =>
         getOwnEmployeeEnrollment(context, input, new PostgresEmployeeEnrollmentRepository(uow.transaction as DatabaseTransaction)),
       publishEmployeeEnrollment: async (context, input, uow) =>

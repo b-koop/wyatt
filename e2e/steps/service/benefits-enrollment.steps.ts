@@ -357,3 +357,49 @@ Then('dependent evidence is not exposed to unrelated workers', async ({ workforc
   expect(other.evidence).toEqual({ ok: false, error: { code: 'not_found' } });
   expect(other.reviewerEvidence).toEqual({ ok: false, error: { code: 'forbidden' } });
 });
+
+Given('payroll receives an authorized benefit deduction instruction with an effective date', async ({ workforceScenario }) => {
+  await workforceScenario.prepareOwnEmployeeProfile();
+  const offer = await workforceScenario.publishOwnEmployeeEnrollment(true, false, false);
+  if (!offer.ok) throw new Error('Expected a benefit offer');
+  workforceScenario.employeeEnrollmentId = offer.value;
+  const election = await workforceScenario.submitOwnEmployeeEnrollmentElection('individual');
+  if (!election.ok) throw new Error('Expected a recorded benefit election');
+  workforceScenario.employeeElectionId = election.value.electionId;
+  expect(await workforceScenario.authorizeBenefitDeduction(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  const instruction = await workforceScenario.authorizeBenefitDeduction();
+  if (!instruction.ok) throw new Error('Expected an authorized benefit deduction');
+  workforceScenario.benefitDeductionInstructionId = instruction.value;
+});
+
+When('payroll applies the approved instruction to the applicable pay period', async ({ workforceScenario }) => {
+  expect(await workforceScenario.applyBenefitDeduction(0, false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforceScenario.applyBenefitDeduction(-1)).toMatchObject({ ok: true, value: { outcome: 'held' } });
+  const applied = await workforceScenario.applyBenefitDeduction();
+  expect(applied).toMatchObject({ ok: true, value: { outcome: 'applied' } });
+  expect(await workforceScenario.applyBenefitDeduction()).toEqual(applied);
+  expect(await workforceScenario.applyBenefitDeduction(1)).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then('the payroll record shows the deduction amount for the pay period, or identifies a hold or exception if it cannot be applied', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readBenefitDeductionResult()).toMatchObject({
+    ok: true, value: { ...workforceScenario.benefitDeductionPeriod(), outcome: 'applied', appliedAmountMinor: 1250, currency: 'USD' },
+  });
+  expect(await workforceScenario.readBenefitDeductionResult(-1)).toMatchObject({
+    ok: true, value: { ...workforceScenario.benefitDeductionPeriod(-1), outcome: 'held', holdReason: 'instruction_not_effective' },
+  });
+});
+
+Then('payroll can reconcile the election, instruction, result, plus any exception', async ({ workforceScenario }) => {
+  const instruction = {
+    electionId: workforceScenario.employeeElectionId, instructionId: workforceScenario.benefitDeductionInstructionId,
+    amountMinor: 1250, currency: 'USD', effectiveOn: workforceScenario.employeeElectionEffectiveOn,
+  };
+  expect(await workforceScenario.readBenefitDeductionResult()).toEqual({
+    ok: true, value: { ...instruction, ...workforceScenario.benefitDeductionPeriod(), outcome: 'applied', appliedAmountMinor: 1250 },
+  });
+  expect(await workforceScenario.readBenefitDeductionResult(-1)).toEqual({
+    ok: true, value: { ...instruction, ...workforceScenario.benefitDeductionPeriod(-1), outcome: 'held', holdReason: 'instruction_not_effective' },
+  });
+  expect(await workforceScenario.readBenefitDeductionResult(0, false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+});
