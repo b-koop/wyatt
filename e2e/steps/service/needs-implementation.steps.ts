@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('benefits are offered to the employee under the applicable plan', async ({}) => {
-  // Step: Given benefits are offered to the employee under the applicable plan
-  // From: e2e/features/onboarding/employee.feature:51:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee receives enrollment instructions', async ({}) => {
-  // Step: When the employee receives enrollment instructions
-  // From: e2e/features/onboarding/employee.feature:52:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee can identify the plan, enrollment deadline or contact for questions', async ({}) => {
-  // Step: Then the employee can identify the plan, enrollment deadline or contact for questions
-  // From: e2e/features/onboarding/employee.feature:53:7
-  throw new Error("Needs implementation");
-});
-
 Given('the employer has prepared induction information for the employee\'s role', async ({}) => {
   // Step: Given the employer has prepared induction information for the employee's role
   // From: e2e/features/onboarding/employee.feature:59:7

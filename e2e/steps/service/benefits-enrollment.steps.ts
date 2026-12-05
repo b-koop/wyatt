@@ -870,3 +870,30 @@ Then('the employer does not treat every benefit record as automatically subject 
     },
   });
 });
+
+Given('benefits are offered to the employee under the applicable plan', async ({ workforceScenario }) => {
+  await workforceScenario.prepareOwnEmployeeProfile();
+  const offer = await workforceScenario.publishOwnEmployeeEnrollment();
+  if (!offer.ok) throw new Error('Expected an enrollment offer for the employee');
+  workforceScenario.employeeEnrollmentId = offer.value;
+  expect(await workforceScenario.readOwnEnrollmentDeadlineNotice()).toEqual({ ok: false, error: { code: 'not_found' } });
+});
+
+When('the employee receives enrollment instructions', async ({ workforceScenario }) => {
+  expect(await workforceScenario.issueOwnEnrollmentDeadlineNotice()).toEqual({ ok: true, value: true });
+});
+
+Then('the employee can identify the plan, enrollment deadline or contact for questions', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readOwnEnrollmentDeadlineNotice()).toMatchObject({
+    ok: true,
+    value: {
+      enrollmentId: workforceScenario.employeeEnrollmentId,
+      planRules: {
+        planName: workforceScenario.enrollmentTerms.planName,
+        electionDeadline: workforceScenario.enrollmentTerms.electionDeadline,
+      },
+      employerWorkflow: workforceScenario.enrollmentNoticeWorkflow,
+    },
+  });
+  expect(await workforceScenario.readOwnEnrollmentDeadlineNotice(false)).toEqual({ ok: false, error: { code: 'not_found' } });
+});
