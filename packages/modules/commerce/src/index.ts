@@ -5,12 +5,12 @@ import { PostgresCustomerOrdersRepository } from './infrastructure/postgres-cust
 
 export type { AppliedCustomerOrderChange, CheckOrderAvailabilityInput, ConfirmCustomerOrderInput, ConfirmedCustomerOrder, ConfirmedOrderForFulfillment, CustomerOrder, CustomerOrderChangeReceipt, CustomerOrderChangeReview, FailedDeliveryAttempt, FailedDeliveryAttemptInput, OrderAvailability, OrderCapacityReview, PublishOrderOfferInput, ReportOrderCapacityConstraintInput, RequestCustomerOrderChangeInput } from './application/customer-orders.ts';
 
-import { assignDeliverySupportOwner, escalateDeliverySupportRequest, getAssignedDeliverySupportEscalation, getAssignedDeliverySupportRequest, getOwnDeliverySupportStatus, recordDeliverySupportResponseCommitment, submitDeliverySupportRequest } from './application/delivery-support.ts';
+import { assignDeliverySupportOwner, closeDeliverySupportRequest, configureDeliverySupportRetention, escalateDeliverySupportRequest, getAssignedDeliverySupportEscalation, getAssignedDeliverySupportRequest, getOwnDeliverySupportResolution, getOwnDeliverySupportStatus, recordDeliverySupportResolution, recordDeliverySupportResponseCommitment, submitDeliverySupportRequest } from './application/delivery-support.ts';
 import { PostgresDeliverySupportRepository } from './infrastructure/postgres-delivery-support-repository.ts';
 
 export type {
-  AssignDeliverySupportOwnerInput, DeliverySupportEscalation, DeliverySupportEscalationReceipt, DeliverySupportReceipt,
-  DeliverySupportRequest, DeliverySupportStatus, RecordDeliverySupportResponseCommitmentInput, SubmitDeliverySupportRequestInput,
+  AssignDeliverySupportOwnerInput, ConfigureDeliverySupportRetentionInput, DeliverySupportEscalation, DeliverySupportEscalationReceipt, DeliverySupportReceipt,
+  DeliverySupportRequest, DeliverySupportResolution, DeliverySupportStatus, RecordDeliverySupportResolutionInput, RecordDeliverySupportResponseCommitmentInput, SubmitDeliverySupportRequestInput,
 } from './application/delivery-support.ts';
 
 type UnitOfWork = { transaction: unknown };
@@ -58,6 +58,14 @@ export function createCommerceModule() {
         getAssignedDeliverySupportEscalation(context, input, new PostgresDeliverySupportRepository(uow.transaction as DatabaseTransaction)),
       getOwnDeliverySupportStatus: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         getOwnDeliverySupportStatus(context, input, new PostgresDeliverySupportRepository(uow.transaction as DatabaseTransaction)),
+      configureDeliverySupportRetention: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        configureDeliverySupportRetention(context, input, new PostgresDeliverySupportRepository(uow.transaction as DatabaseTransaction)),
+      recordDeliverySupportResolution: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        recordDeliverySupportResolution(context, input, new PostgresDeliverySupportRepository(uow.transaction as DatabaseTransaction)),
+      closeDeliverySupportRequest: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        closeDeliverySupportRequest(context, input, new PostgresDeliverySupportRepository(uow.transaction as DatabaseTransaction)),
+      getOwnDeliverySupportResolution: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        getOwnDeliverySupportResolution(context, input, new PostgresDeliverySupportRepository(uow.transaction as DatabaseTransaction)),
       getAssignedDeliverySupportRequest: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         getAssignedDeliverySupportRequest(context, input, new PostgresDeliverySupportRepository(uow.transaction as DatabaseTransaction)),
       getConfirmedCustomerOrder: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>

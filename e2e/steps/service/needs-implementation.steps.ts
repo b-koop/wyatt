@@ -272,30 +272,6 @@ Then('focus or a status message makes the error available to assistive technolog
   throw new Error("Needs implementation");
 });
 
-Given('a support owner has provided a resolution that the customer can review', async ({}) => {
-  // Step: Given a support owner has provided a resolution that the customer can review
-  // From: e2e/features/product-sales-customer-delivery/customer-support.feature:32:5
-  throw new Error("Needs implementation");
-});
-
-When('the support owner closes the request', async ({}) => {
-  // Step: When the support owner closes the request
-  // From: e2e/features/product-sales-customer-delivery/customer-support.feature:33:5
-  throw new Error("Needs implementation");
-});
-
-Then('the customer can see the resolution, including closure status', async ({}) => {
-  // Step: Then the customer can see the resolution, including closure status
-  // From: e2e/features/product-sales-customer-delivery/customer-support.feature:34:5
-  throw new Error("Needs implementation");
-});
-
-Then('the request remains available under the organization\'s retention policy', async ({}) => {
-  // Step: And the request remains available under the organization's retention policy
-  // From: e2e/features/product-sales-customer-delivery/customer-support.feature:35:5
-  throw new Error("Needs implementation");
-});
-
 Given('a customer needs to ask about an order using assistive technology', async ({}) => {
   // Step: Given a customer needs to ask about an order using assistive technology
   // From: e2e/features/product-sales-customer-delivery/customer.feature:22:5

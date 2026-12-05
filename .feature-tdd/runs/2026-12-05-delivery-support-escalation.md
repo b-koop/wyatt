@@ -21,3 +21,10 @@ Approved in self-review using nivoset/skills Vette revision `77790f3bb6eb384feaa
 - The assigned support owner supplies the response commitment and reviewer. Customer reads and writes are scoped to their own request. Reviewer access requires the designated principal and the escalation-review capability. The customer receipt carries timing and status fields without exposing the reviewer or internal routing.
 - The escalation needs a recorded commitment and an elapsed deadline. Tests check the exact deadline, cross-workspace and cross-customer denials, and a backdated retry after a later escalation has already been recorded.
 - The organization-scoped request key preserves one escalation. The persisted expectation uses the configured interval and the first escalation time. Concurrent and later retries return the same time. A conflicting commitment retry cannot replace the original timing or routing.
+
+## Hosted verification
+
+Two hosted runs of PR #5 head `4f38fa519b900c986ae633aaa10710657060d35e` passed build and unit checks, all 19 browser scenarios, and all 292 runnable service scenarios.
+
+- [Pull request run and artifacts](https://github.com/nivoset/wyatt/actions/runs/47534985490)
+- [Push run and artifacts](https://github.com/nivoset/wyatt/actions/runs/47534979658)

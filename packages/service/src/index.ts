@@ -1,7 +1,7 @@
 import { createCommerceModule, type AppliedCustomerOrderChange, type CheckOrderAvailabilityInput, type ConfirmCustomerOrderInput, type ConfirmedCustomerOrder, type ConfirmedOrderForFulfillment, type CustomerOrder, type CustomerOrderChangeReceipt, type CustomerOrderChangeReview, type FailedDeliveryAttempt, type FailedDeliveryAttemptInput, type OrderAvailability, type OrderCapacityReview, type PublishOrderOfferInput, type ReportOrderCapacityConstraintInput, type RequestCustomerOrderChangeInput } from '@wyatt/commerce';
 import type {
-  AssignDeliverySupportOwnerInput, DeliverySupportEscalation, DeliverySupportEscalationReceipt, DeliverySupportReceipt,
-  DeliverySupportRequest, DeliverySupportStatus, RecordDeliverySupportResponseCommitmentInput, SubmitDeliverySupportRequestInput,
+  AssignDeliverySupportOwnerInput, ConfigureDeliverySupportRetentionInput, DeliverySupportEscalation, DeliverySupportEscalationReceipt, DeliverySupportReceipt,
+  DeliverySupportRequest, DeliverySupportResolution, DeliverySupportStatus, RecordDeliverySupportResolutionInput, RecordDeliverySupportResponseCommitmentInput, SubmitDeliverySupportRequestInput,
 } from '@wyatt/commerce';
 import type { AnalyticsRetentionDecisionInput, AnalyticsRetentionReview, AnalyticsRetentionRule } from '@wyatt/workforce';
 import type {
@@ -731,6 +731,10 @@ export interface WyattApplication extends Wyatt {
       escalateDeliverySupportRequest: PublicOperation<DeliverySupportEscalationReceipt, { requestReference: string }>;
       getAssignedDeliverySupportEscalation: PublicOperation<DeliverySupportEscalation, { requestReference: string }>;
       getOwnDeliverySupportStatus: PublicOperation<DeliverySupportStatus, { requestReference: string }>;
+      configureDeliverySupportRetention: PublicOperation<true, ConfigureDeliverySupportRetentionInput>;
+      recordDeliverySupportResolution: PublicOperation<true, RecordDeliverySupportResolutionInput>;
+      closeDeliverySupportRequest: PublicOperation<true, { requestReference: string }>;
+      getOwnDeliverySupportResolution: PublicOperation<DeliverySupportResolution, { requestReference: string }>;
       getAssignedDeliverySupportRequest: PublicOperation<DeliverySupportRequest, { requestReference: string }>;
       getConfirmedCustomerOrder: PublicOperation<CustomerOrder, { orderReference: string }>;
     }>;

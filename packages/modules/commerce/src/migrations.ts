@@ -33,4 +33,8 @@ export const commerceMigrations = [
     version: '0008-delivery-support-escalations',
     sql: readFileSync(new URL('../migrations/0008-delivery-support-escalations.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0009-delivery-support-closures',
+    sql: readFileSync(new URL('../migrations/0009-delivery-support-closures.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

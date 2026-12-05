@@ -5,7 +5,7 @@ export type AssignDeliverySupportOwnerInput = { orderReference: string; supportO
 export type SubmitDeliverySupportRequestInput = { orderReference: string; requestReference: string; message: string };
 export type DeliverySupportReceipt = { orderReference: string; requestReference: string; status: 'open' };
 export type DeliverySupportRequest = Omit<DeliverySupportReceipt, 'status'> & {
-  status: 'open' | 'escalated';
+  status: 'open' | 'escalated' | 'resolved' | 'closed';
   message: string;
   submittedAt: Date;
 };
@@ -26,6 +26,17 @@ export type DeliverySupportStatus = Omit<DeliverySupportReceipt, 'status'> & {
   nextUpdateAt: Date | null;
 };
 
+export type ConfigureDeliverySupportRetentionInput = { retainForDays: number };
+export type RecordDeliverySupportResolutionInput = { requestReference: string; resolution: string };
+export type DeliverySupportResolution = Omit<DeliverySupportReceipt, 'status'> & {
+  status: 'resolved' | 'closed';
+  message: string;
+  resolution: string;
+  resolvedAt: Date;
+  closedAt: Date | null;
+  retainUntil: Date | null;
+};
+
 export interface DeliverySupportRepository {
   assign(context: ExecutionContext, input: AssignDeliverySupportOwnerInput): Promise<'assigned' | 'not_found' | 'conflict'>;
   submit(context: ExecutionContext, input: SubmitDeliverySupportRequestInput): Promise<
@@ -35,10 +46,14 @@ export interface DeliverySupportRepository {
   recordResponseCommitment(context: ExecutionContext, input: RecordDeliverySupportResponseCommitmentInput):
     Promise<'recorded' | 'not_found' | 'conflict' | 'invalid_input'>;
   escalate(context: ExecutionContext, requestReference: string): Promise<
-    DeliverySupportEscalationReceipt | 'not_found' | 'conflict' | 'response_deadline_not_passed' | 'response_commitment_missing'
+    DeliverySupportEscalationReceipt | 'not_found' | 'conflict' | 'response_deadline_not_passed' | 'response_commitment_missing' | 'request_resolved'
   >;
   readAssignedEscalation(context: ExecutionContext, requestReference: string): Promise<DeliverySupportEscalation | undefined>;
   readOwnStatus(context: ExecutionContext, requestReference: string): Promise<DeliverySupportStatus | undefined>;
+  configureRetention(context: ExecutionContext, retainForDays: number): Promise<boolean>;
+  resolve(context: ExecutionContext, input: RecordDeliverySupportResolutionInput): Promise<'resolved' | 'not_found' | 'conflict'>;
+  close(context: ExecutionContext, requestReference: string): Promise<'closed' | 'not_found' | 'conflict' | 'resolution_required'>;
+  readOwnResolution(context: ExecutionContext, requestReference: string): Promise<DeliverySupportResolution | undefined>;
 }
 
 export async function assignDeliverySupportOwner(context: ExecutionContext, input: unknown, repository: DeliverySupportRepository) {
@@ -119,4 +134,48 @@ export async function getOwnDeliverySupportStatus(context: ExecutionContext, inp
 
   const status = await repository.readOwnStatus(context, requestReference);
   return status ? ok(status) : err({ code: 'not_found' });
+}
+
+
+export async function configureDeliverySupportRetention(context: ExecutionContext, input: unknown, repository: DeliverySupportRepository) {
+  if (!permitted(context, 'commerce.delivery_support.retention.configure')) return err({ code: 'forbidden' });
+  const { retainForDays } = fields(input);
+  if (typeof retainForDays !== 'number' || !Number.isInteger(retainForDays) || retainForDays < 1
+    || !Number.isFinite(new Date(context.now.getTime() + retainForDays * 86_400_000).getTime())) {
+    return err({ code: 'invalid_input' });
+  }
+
+  return await repository.configureRetention(context, retainForDays) ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function recordDeliverySupportResolution(context: ExecutionContext, input: unknown, repository: DeliverySupportRepository) {
+  if (!permitted(context, 'commerce.delivery_support.resolve')) return err({ code: 'forbidden' });
+  const data = fields(input);
+  const requestReference = readId(data.requestReference);
+  const resolution = typeof data.resolution === 'string' && data.resolution.length <= 4000 && !data.resolution.includes('\0')
+    ? data.resolution.trim() : undefined;
+  if (!requestReference || !resolution) return err({ code: 'invalid_input' });
+
+  const result = await repository.resolve(context, { requestReference, resolution });
+  return result === 'resolved' ? ok(true as const) : err({ code: result });
+}
+
+export async function closeDeliverySupportRequest(context: ExecutionContext, input: unknown, repository: DeliverySupportRepository) {
+  if (!permitted(context, 'commerce.delivery_support.close')) return err({ code: 'forbidden' });
+  const requestReference = readId(fields(input).requestReference);
+  if (!requestReference) return err({ code: 'invalid_input' });
+
+  const result = await repository.close(context, requestReference);
+  if (result === 'closed') return ok(true as const);
+  if (result === 'resolution_required') return err({ code: 'conflict', details: { reason: result } });
+  return err({ code: result });
+}
+
+export async function getOwnDeliverySupportResolution(context: ExecutionContext, input: unknown, repository: DeliverySupportRepository) {
+  if (!permitted(context, 'commerce.delivery_support.request')) return err({ code: 'forbidden' });
+  const requestReference = readId(fields(input).requestReference);
+  if (!requestReference) return err({ code: 'invalid_input' });
+
+  const resolution = await repository.readOwnResolution(context, requestReference);
+  return resolution ? ok(resolution) : err({ code: 'not_found' });
 }
