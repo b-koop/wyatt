@@ -193,3 +193,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-employee-service-case-immediate-risk.md
 !/.feature-tdd/runs/2026-12-05-employee-service-investigation-delay.md
 !/.feature-tdd/runs/2026-12-05-employee-service-grievance-outcome.md
+!/.feature-tdd/runs/2026-12-05-employee-service-grievance-appeal.md

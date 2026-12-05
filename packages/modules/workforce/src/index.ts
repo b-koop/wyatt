@@ -7,9 +7,9 @@ export type { AccessibleConcernForTriage, AlternateConcernContact, SubmitAccessi
 import { inviteToGrievanceMeeting, requestGrievanceMeetingCompanion, respondToGrievanceMeetingCompanion, getGrievanceMeetingCompanion } from './application/grievance-meeting-companion.ts';
 import { PostgresGrievanceMeetingCompanionRepository } from './infrastructure/postgres-grievance-meeting-companion-repository.ts';
 export type { GrievanceMeetingCompanion, InviteToGrievanceMeetingInput, RequestGrievanceMeetingCompanionInput, RespondToGrievanceMeetingCompanionInput } from './application/grievance-meeting-companion.ts';
-import { getOwnEmployeeGrievanceOutcome, publishEmployeeGrievanceOutcome, recordEmployeeGrievanceOutcome, getEmployeeGrievanceForAssessment, submitEmployeeGrievance } from './application/employee-grievance.ts';
+import { submitEmployeeGrievanceAppeal, assignEmployeeGrievanceAppeal, getEmployeeGrievanceAppealForReview, getOwnEmployeeGrievanceOutcome, publishEmployeeGrievanceOutcome, recordEmployeeGrievanceOutcome, getEmployeeGrievanceForAssessment, submitEmployeeGrievance } from './application/employee-grievance.ts';
 import { PostgresEmployeeGrievanceRepository } from './infrastructure/postgres-employee-grievance-repository.ts';
-export type { EmployeeGrievanceOutcome, RecordEmployeeGrievanceOutcomeInput, EmployeeGrievanceForAssessment, SubmitEmployeeGrievanceInput } from './application/employee-grievance.ts';
+export type { SubmitEmployeeGrievanceAppealInput, AssignEmployeeGrievanceAppealInput, EmployeeGrievanceAppealForReview, EmployeeGrievanceOutcome, RecordEmployeeGrievanceOutcomeInput, EmployeeGrievanceForAssessment, SubmitEmployeeGrievanceInput } from './application/employee-grievance.ts';
 import { publishEmployeeConcernInvestigationUpdate, recordEmployeeConcernAssessment, discloseEmployeeConcernConflict, listEmployeeConcernConflictReferrals, reassignEmployeeConcern, acknowledgeEmployeeManagerConcern, getOwnEmployeeConcernConfidentialityNotice, sendEmployeeConcernConfidentialityNotice, routeEmployeeManagerConcern, reportPossibleRetaliation, listRetaliationReportsForAssessment, addEmployeeManagerConcernEvidence, designateEmployeeConcernContact, getEmployeeManagerConcernForTriage, getOwnEmployeeManagerConcern, submitEmployeeManagerConcern } from './application/employee-manager-concern.ts';
 import { PostgresEmployeeManagerConcernRepository } from './infrastructure/postgres-employee-manager-concern-repository.ts';
 export type { PublishEmployeeConcernInvestigationUpdateInput, RecordEmployeeConcernAssessmentInput, DiscloseEmployeeConcernConflictInput, EmployeeConcernConflictReferral, ReassignEmployeeConcernInput, EmployeeConcernConfidentialityNotice, RouteEmployeeManagerConcernInput, EmployeeRetaliationReport, ReportPossibleRetaliationInput, AddEmployeeManagerConcernEvidenceInput, EmployeeManagerConcernEvidenceReceipt, DesignateEmployeeConcernContactInput, EmployeeManagerConcernForTriage, EmployeeManagerConcernReceipt, SubmitEmployeeManagerConcernInput } from './application/employee-manager-concern.ts';
@@ -518,6 +518,12 @@ export function createWorkforceModule(): WorkforceModule {
         submitAccessibleConcern(context, input, new PostgresAccessibleConcernRepository(uow.transaction as DatabaseTransaction)),
       listAccessibleConcernsForTriage: async (context, _input, uow) =>
         listAccessibleConcernsForTriage(context, new PostgresAccessibleConcernRepository(uow.transaction as DatabaseTransaction)),
+      submitEmployeeGrievanceAppeal: async (context, input, uow) =>
+        submitEmployeeGrievanceAppeal(context, input, new PostgresEmployeeGrievanceRepository(uow.transaction as DatabaseTransaction)),
+      assignEmployeeGrievanceAppeal: async (context, input, uow) =>
+        assignEmployeeGrievanceAppeal(context, input, new PostgresEmployeeGrievanceRepository(uow.transaction as DatabaseTransaction)),
+      getEmployeeGrievanceAppealForReview: async (context, input, uow) =>
+        getEmployeeGrievanceAppealForReview(context, input, new PostgresEmployeeGrievanceRepository(uow.transaction as DatabaseTransaction)),
       recordEmployeeGrievanceOutcome: async (context, input, uow) =>
         recordEmployeeGrievanceOutcome(context, input, new PostgresEmployeeGrievanceRepository(uow.transaction as DatabaseTransaction)),
       publishEmployeeGrievanceOutcome: async (context, input, uow) =>

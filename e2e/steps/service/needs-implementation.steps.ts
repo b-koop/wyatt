@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee appeals a grievance outcome', async ({}) => {
-  // Step: Given an employee appeals a grievance outcome
-  // From: e2e/features/employee-service-relations/people-operations.feature:66:7
-  throw new Error("Needs implementation");
-});
-
-When('the case handler assigns an appeal reviewer', async ({}) => {
-  // Step: When the case handler assigns an appeal reviewer
-  // From: e2e/features/employee-service-relations/people-operations.feature:67:7
-  throw new Error("Needs implementation");
-});
-
-Then('the reviewer has not previously decided the grievance', async ({}) => {
-  // Step: Then the reviewer has not previously decided the grievance
-  // From: e2e/features/employee-service-relations/people-operations.feature:68:7
-  throw new Error("Needs implementation");
-});
-
-Then('the appeal can consider the stated grounds, including any relevant new evidence', async ({}) => {
-  // Step: And the appeal can consider the stated grounds, including any relevant new evidence
-  // From: e2e/features/employee-service-relations/people-operations.feature:69:7
-  throw new Error("Needs implementation");
-});
-
 Given('a workplace case record is relevant to a filed Title VII charge', async ({}) => {
   // Step: Given a workplace case record is relevant to a filed Title VII charge
   // From: e2e/features/employee-service-relations/people-operations.feature:74:7

@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import type { EmployeeGrievanceForAssessment, EmployeeGrievanceOutcome, EmployeeGrievanceRepository, RecordEmployeeGrievanceOutcomeInput, SubmitEmployeeGrievanceInput } from '../application/employee-grievance.ts';
+import type { AssignEmployeeGrievanceAppealInput, EmployeeGrievanceAppealForReview, SubmitEmployeeGrievanceAppealInput, EmployeeGrievanceForAssessment, EmployeeGrievanceOutcome, EmployeeGrievanceRepository, RecordEmployeeGrievanceOutcomeInput, SubmitEmployeeGrievanceInput } from '../application/employee-grievance.ts';
 
 export class PostgresEmployeeGrievanceRepository implements EmployeeGrievanceRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
@@ -39,6 +39,54 @@ export class PostgresEmployeeGrievanceRepository implements EmployeeGrievanceRep
     if (!row) return undefined;
     const { privateSanction, ...assessment } = row;
     return { ...assessment, ...(privateSanction ? { privateSanction } : {}) };
+  }
+
+  async submitAppeal(context: ExecutionContext, input: SubmitEmployeeGrievanceAppealInput) {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO workforce.employee_grievance_appeals (organization_id, grievance_id, grounds, new_evidence, submitted_at)
+      SELECT grievance.organization_id, grievance.id, ${input.grounds}, ${input.newEvidence ?? null}, ${context.now}
+      FROM workforce.employee_grievances grievance
+      JOIN workforce.employee_grievance_outcomes outcome
+        ON outcome.organization_id = grievance.organization_id AND outcome.grievance_id = grievance.id
+      WHERE grievance.organization_id = ${context.organizationId}::uuid AND grievance.id = ${input.grievanceId}::uuid
+        AND grievance.reporter_principal_id = ${context.principal.id}
+        AND outcome.published_at <= ${context.now} AND outcome.appeal_route IS NOT NULL
+      ON CONFLICT (organization_id, grievance_id) DO NOTHING
+      RETURNING grievance_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async assignAppeal(context: ExecutionContext, input: AssignEmployeeGrievanceAppealInput) {
+    const result = await this.transaction.execute(sql`
+      UPDATE workforce.employee_grievance_appeals appeal
+      SET reviewer_principal_id = reviewer.principal_id, assigned_by = ${context.principal.id}, assigned_at = ${context.now}
+      FROM workforce.employee_grievances grievance
+      JOIN workforce.employee_grievance_outcomes outcome
+        ON outcome.organization_id = grievance.organization_id AND outcome.grievance_id = grievance.id
+      JOIN workforce.employee_concern_contacts reviewer
+        ON reviewer.organization_id = grievance.organization_id AND reviewer.principal_id = ${input.reviewerPrincipalId}
+      WHERE appeal.organization_id = ${context.organizationId}::uuid AND appeal.grievance_id = ${input.grievanceId}::uuid
+        AND grievance.organization_id = appeal.organization_id AND grievance.id = appeal.grievance_id
+        AND grievance.contact_principal_id = ${context.principal.id} AND appeal.assigned_at IS NULL
+        AND appeal.submitted_at <= ${context.now} AND reviewer.designated_at <= ${context.now}
+        AND reviewer.principal_id NOT IN (grievance.contact_principal_id, grievance.reporter_principal_id, outcome.decided_by)
+      RETURNING appeal.grievance_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async findAppealForReview(context: ExecutionContext, grievanceId: string) {
+    const result = await this.transaction.execute<EmployeeGrievanceAppealForReview>(sql`
+      SELECT appeal.grievance_id AS "grievanceId", appeal.grounds, appeal.new_evidence AS "newEvidence",
+        outcome.decision AS "originalDecision"
+      FROM workforce.employee_grievance_appeals appeal
+      JOIN workforce.employee_grievance_outcomes outcome
+        ON outcome.organization_id = appeal.organization_id AND outcome.grievance_id = appeal.grievance_id
+      WHERE appeal.organization_id = ${context.organizationId}::uuid AND appeal.grievance_id = ${grievanceId}::uuid
+        AND appeal.reviewer_principal_id = ${context.principal.id} AND appeal.assigned_at <= ${context.now}
+    `);
+    return result.rows[0];
   }
 
   async recordOutcome(context: ExecutionContext, input: RecordEmployeeGrievanceOutcomeInput) {

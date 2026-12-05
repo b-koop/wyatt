@@ -15,6 +15,21 @@ export type RecordEmployeeGrievanceOutcomeInput = {
   readonly privateSanction?: string;
 };
 
+export type SubmitEmployeeGrievanceAppealInput = {
+  readonly grievanceId: string;
+  readonly grounds: string;
+  readonly newEvidence?: string;
+};
+
+export type AssignEmployeeGrievanceAppealInput = { readonly grievanceId: string; readonly reviewerPrincipalId: string };
+
+export type EmployeeGrievanceAppealForReview = {
+  readonly grievanceId: string;
+  readonly grounds: string;
+  readonly newEvidence: string | null;
+  readonly originalDecision: GrievanceDecision;
+};
+
 export type EmployeeGrievanceOutcome = {
   readonly decision: GrievanceDecision;
   readonly appealRoute: string | null;
@@ -31,6 +46,9 @@ export type EmployeeGrievanceForAssessment = {
 export interface EmployeeGrievanceRepository {
   submit(context: ExecutionContext, input: SubmitEmployeeGrievanceInput): Promise<string | undefined>;
   findForAssessment(context: ExecutionContext, id: string, canReadSanction: boolean): Promise<EmployeeGrievanceForAssessment | undefined>;
+  submitAppeal(context: ExecutionContext, input: SubmitEmployeeGrievanceAppealInput): Promise<boolean>;
+  assignAppeal(context: ExecutionContext, input: AssignEmployeeGrievanceAppealInput): Promise<boolean>;
+  findAppealForReview(context: ExecutionContext, grievanceId: string): Promise<EmployeeGrievanceAppealForReview | undefined>;
   recordOutcome(context: ExecutionContext, input: RecordEmployeeGrievanceOutcomeInput): Promise<boolean>;
   publishOutcome(context: ExecutionContext, id: string): Promise<boolean>;
   findOwnOutcome(context: ExecutionContext, id: string): Promise<EmployeeGrievanceOutcome | undefined>;
@@ -101,4 +119,39 @@ export async function getOwnEmployeeGrievanceOutcome(context: ExecutionContext, 
   if (typeof id !== 'string' || !UUID.test(id)) return err({ code: 'invalid_input' });
   const outcome = await repository.findOwnOutcome(context, id);
   return outcome ? ok(outcome) : err({ code: 'not_found' });
+}
+
+export async function submitEmployeeGrievanceAppeal(context: ExecutionContext, input: unknown, repository: EmployeeGrievanceRepository): Promise<Result<true>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { grievanceId, grounds: rawGrounds, newEvidence: rawEvidence } = input as Record<string, unknown>;
+  const grounds = readText(rawGrounds);
+  const newEvidence = readText(rawEvidence);
+  if (typeof grievanceId !== 'string' || !UUID.test(grievanceId) || !grounds || (rawEvidence !== undefined && !newEvidence)) {
+    return err({ code: 'invalid_input' });
+  }
+  return await repository.submitAppeal(context, { grievanceId, grounds, newEvidence }) ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function assignEmployeeGrievanceAppeal(context: ExecutionContext, input: unknown, repository: EmployeeGrievanceRepository): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_grievance.appeal.assign')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { grievanceId, reviewerPrincipalId } = input as Record<string, unknown>;
+  if (typeof grievanceId !== 'string' || !UUID.test(grievanceId) || typeof reviewerPrincipalId !== 'string' || !UUID.test(reviewerPrincipalId)) {
+    return err({ code: 'invalid_input' });
+  }
+  return await repository.assignAppeal(context, { grievanceId, reviewerPrincipalId: reviewerPrincipalId.toLowerCase() })
+    ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function getEmployeeGrievanceAppealForReview(context: ExecutionContext, input: unknown, repository: EmployeeGrievanceRepository): Promise<Result<EmployeeGrievanceAppealForReview>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_grievance.appeal.review')) {
+    return err({ code: 'forbidden' });
+  }
+  const id = input && typeof input === 'object' && 'grievanceId' in input ? input.grievanceId : undefined;
+  if (typeof id !== 'string' || !UUID.test(id)) return err({ code: 'invalid_input' });
+  const appeal = await repository.findAppealForReview(context, id);
+  return appeal ? ok(appeal) : err({ code: 'not_found' });
 }
