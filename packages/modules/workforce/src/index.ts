@@ -1,6 +1,6 @@
-import { declineEmployeeAgreement, getOwnEmployeeAgreementDecline, getOwnEmployeeAgreementSignature, signEmployeeAgreement } from './application/employee-agreement-signature.ts';
+import { getOwnEmployeeAgreementSignatureFailure, reportEmployeeAgreementSignatureFailure, declineEmployeeAgreement, getOwnEmployeeAgreementDecline, getOwnEmployeeAgreementSignature, signEmployeeAgreement } from './application/employee-agreement-signature.ts';
 import { PostgresEmployeeAgreementSignatureRepository } from './infrastructure/postgres-employee-agreement-signature-repository.ts';
-export type { EmployeeAgreementDecline, EmployeeAgreementSignature, SignEmployeeAgreementInput } from './application/employee-agreement-signature.ts';
+export type { EmployeeAgreementSignatureFailure, ReportEmployeeAgreementSignatureFailureInput, EmployeeAgreementDecline, EmployeeAgreementSignature, SignEmployeeAgreementInput } from './application/employee-agreement-signature.ts';
 import { sendApprovedEmployeeAgreement, reviewEmployeeAgreementLocation, getOwnEmployeeAgreementTerms, publishEmployeeAgreementTerms, getEmployeeAgreementDraft, recordEmployeeAgreementDraft } from './application/employee-agreement-draft.ts';
 import { PostgresEmployeeAgreementDraftRepository } from './infrastructure/postgres-employee-agreement-draft-repository.ts';
 export type { EmployeeAgreementSignatureRequest, SendApprovedEmployeeAgreementInput, EmployeeAgreementLocationReview, OwnEmployeeAgreementTerms, EmployeeAgreementDraft, RecordEmployeeAgreementDraftInput } from './application/employee-agreement-draft.ts';
@@ -483,6 +483,10 @@ export function createWorkforceModule(): WorkforceModule {
         return reviewEmployeeAgreementLocation(context, input, drafts, async employeeProfileId =>
           (await employees.get(context.organizationId, employeeProfileId, context.now))?.workLocation);
       },
+      reportEmployeeAgreementSignatureFailure: async (context, input, uow) =>
+        reportEmployeeAgreementSignatureFailure(context, input, new PostgresEmployeeAgreementSignatureRepository(uow.transaction as DatabaseTransaction)),
+      getOwnEmployeeAgreementSignatureFailure: async (context, input, uow) =>
+        getOwnEmployeeAgreementSignatureFailure(context, input, new PostgresEmployeeAgreementSignatureRepository(uow.transaction as DatabaseTransaction)),
       declineEmployeeAgreement: async (context, input, uow) =>
         declineEmployeeAgreement(context, input, new PostgresEmployeeAgreementSignatureRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeeAgreementDecline: async (context, input, uow) =>

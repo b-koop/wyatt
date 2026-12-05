@@ -25,6 +25,21 @@ export type EmployeeAgreementDecline = {
   readonly offerConsequences: 'unknown';
 };
 
+export type ReportEmployeeAgreementSignatureFailureInput = {
+  readonly agreementId: string;
+  readonly attemptId: string;
+  readonly failureCode: 'technical_failure' | 'timed_out' | 'unknown';
+};
+
+export type EmployeeAgreementSignatureFailure = ReportEmployeeAgreementSignatureFailureInput & {
+  readonly reportedAt: Date;
+  readonly attemptStatus: 'failed';
+  readonly retryAvailability: 'unknown';
+  readonly alternateSigningRoute: 'unknown';
+};
+
+type RecordedFailure = Pick<EmployeeAgreementSignatureFailure, 'agreementId' | 'attemptId' | 'failureCode' | 'reportedAt'>;
+
 type RecordedResponse = {
   readonly agreementId: string;
   readonly signerPrincipalId: string;
@@ -33,6 +48,8 @@ type RecordedResponse = {
 };
 
 export interface EmployeeAgreementSignatureRepository {
+  reportFailure(context: ExecutionContext, input: ReportEmployeeAgreementSignatureFailureInput): Promise<RecordedFailure | undefined>;
+  findOwnFailure(context: ExecutionContext, agreementId: string, attemptId: string): Promise<RecordedFailure | undefined>;
   recordResponse(context: ExecutionContext, agreementId: string, signatureName: string | null): Promise<RecordedResponse | undefined>;
   findOwn(context: ExecutionContext, agreementId: string): Promise<RecordedResponse | undefined>;
 }
@@ -113,4 +130,44 @@ export async function getOwnEmployeeAgreementDecline(
   if (!id) return err({ code: 'invalid_input' });
   const response = await repository.findOwn(context, id);
   return response?.signatureName === null ? ok(asDecline(response)) : err({ code: 'not_found' });
+}
+
+function readAttemptId(input: unknown): string | undefined {
+  const id = input && typeof input === 'object' && 'attemptId' in input ? input.attemptId : undefined;
+  return typeof id === 'string' && UUID.test(id) ? id : undefined;
+}
+
+function asFailure(record: RecordedFailure): EmployeeAgreementSignatureFailure {
+  return { ...record, attemptStatus: 'failed', retryAvailability: 'unknown', alternateSigningRoute: 'unknown' };
+}
+
+export async function reportEmployeeAgreementSignatureFailure(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeAgreementSignatureRepository,
+): Promise<Result<EmployeeAgreementSignatureFailure>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const agreementId = readAgreementId(input);
+  const attemptId = readAttemptId(input);
+  const failureCode = input && typeof input === 'object' && 'failureCode' in input ? input.failureCode : undefined;
+  if (!agreementId || !attemptId || (failureCode !== 'technical_failure' && failureCode !== 'timed_out' && failureCode !== 'unknown')) {
+    return err({ code: 'invalid_input' });
+  }
+  const failure = await repository.reportFailure(context, { agreementId, attemptId, failureCode })
+    ?? await repository.findOwnFailure(context, agreementId, attemptId);
+  if (!failure) return err({ code: 'not_found' });
+  return failure.failureCode === failureCode ? ok(asFailure(failure)) : err({ code: 'conflict' });
+}
+
+export async function getOwnEmployeeAgreementSignatureFailure(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeAgreementSignatureRepository,
+): Promise<Result<EmployeeAgreementSignatureFailure>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const agreementId = readAgreementId(input);
+  const attemptId = readAttemptId(input);
+  if (!agreementId || !attemptId) return err({ code: 'invalid_input' });
+  const failure = await repository.findOwnFailure(context, agreementId, attemptId);
+  return failure ? ok(asFailure(failure)) : err({ code: 'not_found' });
 }

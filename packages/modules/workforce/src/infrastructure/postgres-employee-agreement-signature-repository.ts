@@ -1,9 +1,18 @@
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import type { EmployeeAgreementSignatureRepository } from '../application/employee-agreement-signature.ts';
+import type { EmployeeAgreementSignatureRepository, ReportEmployeeAgreementSignatureFailureInput } from '../application/employee-agreement-signature.ts';
 
 type ResponseRow = { agreementId: string; signerPrincipalId: string; signatureName: string | null; respondedAt: string | Date };
+
+type FailureRow = ReportEmployeeAgreementSignatureFailureInput & { reportedAt: string | Date };
+
+const failureColumns = sql`failure.agreement_id AS "agreementId", failure.attempt_id AS "attemptId",
+  failure.failure_code AS "failureCode", failure.reported_at AS "reportedAt"`;
+
+function mapFailure(row?: FailureRow) {
+  return row && { ...row, reportedAt: new Date(row.reportedAt) };
+}
 
 const responseColumns = sql`agreement_id AS "agreementId", signer_principal_id AS "signerPrincipalId",
   signature_name AS "signatureName", responded_at AS "respondedAt"`;
@@ -28,6 +37,33 @@ function mapResponse(row?: ResponseRow) {
 
 export class PostgresEmployeeAgreementSignatureRepository implements EmployeeAgreementSignatureRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
+
+  async reportFailure(context: ExecutionContext, input: ReportEmployeeAgreementSignatureFailureInput) {
+    const result = await this.transaction.execute<FailureRow>(sql`
+      INSERT INTO workforce.employee_agreement_signature_failures AS failure
+        (organization_id, agreement_id, attempt_id, signer_principal_id, failure_code, reported_at)
+      SELECT request.organization_id, request.agreement_id, ${input.attemptId}::uuid,
+        request.signer_principal_id, ${input.failureCode}, ${context.now}
+      ${linkedRequest}
+      WHERE ${ownsRequest(context, input.agreementId)}
+      ON CONFLICT (organization_id, agreement_id, attempt_id) DO NOTHING
+      RETURNING ${failureColumns}
+    `);
+    return mapFailure(result.rows[0]);
+  }
+
+  async findOwnFailure(context: ExecutionContext, agreementId: string, attemptId: string) {
+    const result = await this.transaction.execute<FailureRow>(sql`
+      SELECT ${failureColumns}
+      ${linkedRequest}
+      JOIN workforce.employee_agreement_signature_failures failure
+        ON failure.organization_id = request.organization_id AND failure.agreement_id = request.agreement_id
+        AND failure.signer_principal_id = request.signer_principal_id
+      WHERE ${ownsRequest(context, agreementId)} AND failure.attempt_id = ${attemptId}::uuid
+        AND failure.reported_at <= ${context.now}
+    `);
+    return mapFailure(result.rows[0]);
+  }
 
   async recordResponse(context: ExecutionContext, agreementId: string, signatureName: string | null) {
     const result = await this.transaction.execute<ResponseRow>(sql`

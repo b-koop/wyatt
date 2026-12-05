@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee attempts to sign an agreement electronically', async ({}) => {
-  // Step: Given an employee attempts to sign an agreement electronically
-  // From: e2e/features/contracts/employee.feature:50:5
-  throw new Error("Needs implementation");
-});
-
-When('the signature process reports a failure', async ({}) => {
-  // Step: When the signature process reports a failure
-  // From: e2e/features/contracts/employee.feature:51:5
-  throw new Error("Needs implementation");
-});
-
-Then('the employee can distinguish the failed attempt from a completed signature; a retry or alternate signing route is not assumed.', async ({}) => {
-  // Step: Then the employee can distinguish the failed attempt from a completed signature; a retry or alternate signing route is not assumed.
-  // From: e2e/features/contracts/employee.feature:52:5
-  throw new Error("Needs implementation");
-});
-
 Given('an employee receives an offer with a stated response deadline', async ({}) => {
   // Step: Given an employee receives an offer with a stated response deadline
   // From: e2e/features/contracts/employee.feature:57:5

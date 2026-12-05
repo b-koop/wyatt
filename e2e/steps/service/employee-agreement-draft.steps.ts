@@ -246,3 +246,42 @@ Then("the agreement is not presented as signed by that employee; the employer's 
     ok: true, value: { reviewStatus: 'reviewed', responseStatus: 'response_received', revision: 4 },
   });
 });
+
+Given('an employee attempts to sign an agreement electronically', async ({ workforceScenario }) => {
+  await prepareRequestedEmployeeSignature(workforceScenario);
+  expect(await workforceScenario.readOwnEmployeeAgreementSignatureFailure()).toEqual({
+    ok: false, error: { code: 'not_found' },
+  });
+});
+
+When('the signature process reports a failure', async ({ workforceScenario }) => {
+  expect(await workforceScenario.reportEmployeeAgreementSignatureFailure('technical_failure', 'unlinked')).toEqual({
+    ok: false, error: { code: 'not_found' },
+  });
+  expect(await workforceScenario.reportEmployeeAgreementSignatureFailure('technical_failure', 'other_organization')).toEqual({
+    ok: false, error: { code: 'not_found' },
+  });
+  const report = await workforceScenario.reportEmployeeAgreementSignatureFailure('technical_failure');
+  expect(report).toMatchObject({ ok: true, value: { attemptStatus: 'failed' } });
+  expect(await workforceScenario.reportEmployeeAgreementSignatureFailure('technical_failure')).toEqual(report);
+  expect(await workforceScenario.reportEmployeeAgreementSignatureFailure('timed_out')).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+});
+
+Then('the employee can distinguish the failed attempt from a completed signature; a retry or alternate signing route is not assumed.', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readOwnEmployeeAgreementSignatureFailure('unlinked')).toEqual({
+    ok: false, error: { code: 'not_found' },
+  });
+  expect(await workforceScenario.readOwnEmployeeAgreementSignatureFailure()).toEqual({
+    ok: true, value: {
+      agreementId: workforceScenario.employeeAgreementId, attemptId: workforceScenario.employeeSignatureAttemptId,
+      failureCode: 'technical_failure', reportedAt: expect.any(Date), attemptStatus: 'failed',
+      retryAvailability: 'unknown', alternateSigningRoute: 'unknown',
+    },
+  });
+  expect(await workforceScenario.readOwnEmployeeAgreementSignature()).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.readEmployeeAgreementProgress()).toMatchObject({
+    ok: true, value: { responseStatus: 'awaiting_response', revision: 3 },
+  });
+});

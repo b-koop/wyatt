@@ -172,3 +172,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-contracts-send-approved-employee-agreement.md
 !/.feature-tdd/runs/2026-12-05-contracts-complete-employee-agreement-signature.md
 !/.feature-tdd/runs/2026-12-05-contracts-decline-employee-agreement.md
+!/.feature-tdd/runs/2026-12-05-contracts-failed-electronic-signature.md
