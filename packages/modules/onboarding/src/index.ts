@@ -1,3 +1,6 @@
+import { recordContractorStartChangeAgreement, reportOwnContractorStartChange } from './application/contractor-onboarding-start-change.ts';
+import { PostgresContractorOnboardingStartChangeRepository } from './infrastructure/postgres-contractor-onboarding-start-change-repository.ts';
+export type { RecordContractorStartChangeInput, ReportContractorStartChangeInput, ContractorStartChangeFollowup } from './application/contractor-onboarding-start-change.ts';
 import { getOnboardingTriggerOversight, suspendOnboardingTriggerOversight, restoreOnboardingTriggerOversight, configureOnboardingTrigger, evaluateOnboardingTrigger } from './application/onboarding-trigger-condition.ts';
 import { PostgresOnboardingTriggerConditionRepository } from './infrastructure/postgres-onboarding-trigger-condition-repository.ts';
 export type { OnboardingTriggerOversight, OnboardingTriggerConditionInput, SuspendOnboardingTriggerInput, ConfigureOnboardingTriggerInput, EvaluateOnboardingTriggerInput, OnboardingTriggerMatch } from './application/onboarding-trigger-condition.ts';
@@ -75,6 +78,10 @@ export interface ContractorOnboardingPreparation {
 export function createOnboardingModule(options: OnboardingModuleOptions) {
   return {
     operations: {
+      recordContractorStartChangeAgreement: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        recordContractorStartChangeAgreement(context, input, new PostgresContractorOnboardingStartChangeRepository(uow.transaction as DatabaseTransaction)),
+      reportOwnContractorStartChange: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        reportOwnContractorStartChange(context, input, new PostgresContractorOnboardingStartChangeRepository(uow.transaction as DatabaseTransaction)),
       getOnboardingTriggerOversight: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         getOnboardingTriggerOversight(context, input, new PostgresOnboardingTriggerConditionRepository(uow.transaction as DatabaseTransaction)),
       suspendOnboardingTriggerOversight: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

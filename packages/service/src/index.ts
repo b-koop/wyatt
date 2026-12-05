@@ -1,3 +1,4 @@
+import type { RecordContractorStartChangeInput, ReportContractorStartChangeInput, ContractorStartChangeFollowup } from '@wyatt/onboarding';
 import type { ContractorCommercialTermsSubject, ContractorCommercialTermsReadiness, RecordContractorCommercialTermsInput } from '@wyatt/finance';
 import { randomUUID } from 'node:crypto';
 import type { ExecutionContext, OrganizationId, Principal, Result } from '@wyatt/kernel';
@@ -354,6 +355,8 @@ export interface WyattApplication extends Wyatt {
       issueContractorInvitation: PublicOperation<ContractorInvitation, IssueContractorInvitationInput>;
       resendContractorInvitation: PublicOperation<ContractorInvitation, { readonly invitationId: string }>;
       redeemContractorInvitation: PublicOperation<ContractorInvitationRedemption, { readonly token: string }>;
+      recordContractorStartChangeAgreement: PublicOperation<true, RecordContractorStartChangeInput>;
+      reportOwnContractorStartChange: PublicOperation<ContractorStartChangeFollowup, ReportContractorStartChangeInput>;
       startContractorOnboarding: PublicOperation<ContractorOnboarding, StartContractorOnboardingInput>;
       getFormI9Review: PublicOperation<EmployeeI9ReviewStatus, GetEmployeeI9ReviewInput>;
     }>;

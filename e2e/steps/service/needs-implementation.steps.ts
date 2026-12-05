@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('the contractor or organization has agreed to change the engagement start date', async ({}) => {
-  // Step: Given the contractor or organization has agreed to change the engagement start date
-  // From: e2e/features/onboarding/contractor.feature:125:7
-  throw new Error("Needs implementation");
-});
-
-When('the contractor reports the agreed date change', async ({}) => {
-  // Step: When the contractor reports the agreed date change
-  // From: e2e/features/onboarding/contractor.feature:126:7
-  throw new Error("Needs implementation");
-});
-
-Then('the contractor can identify whether updated instructions or an agreement amendment remain outstanding', async ({}) => {
-  // Step: Then the contractor can identify whether updated instructions or an agreement amendment remain outstanding
-  // From: e2e/features/onboarding/contractor.feature:127:7
-  throw new Error("Needs implementation");
-});
-
 Given('the agreed scope requires organization access or equipment', async ({}) => {
   // Step: Given the agreed scope requires organization access or equipment
   // From: e2e/features/onboarding/contractor.feature:132:7

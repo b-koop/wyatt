@@ -1,4 +1,4 @@
-import { PREPARE_CONTRACTOR_ONBOARDING_PERMISSION } from '@wyatt/onboarding';
+import { PREPARE_CONTRACTOR_ONBOARDING_PERMISSION, type ContractorOnboarding } from '@wyatt/onboarding';
 import { randomUUID } from 'node:crypto';
 import { ok } from '@wyatt/kernel';
 import { createDatabase, withOrganization, type Database } from '@wyatt/db';
@@ -34,7 +34,7 @@ export class ContractorStartScenario {
   private workState?: string;
   private startDate?: string;
   private preparation?: Result<unknown>;
-  private result?: Result<unknown>;
+  private result?: Result<ContractorOnboarding>;
 
   async setUpPreapprovedOrganization(): Promise<void> {
     const ownerUrl = process.env.DATABASE_OWNER_URL;
@@ -124,6 +124,12 @@ export class ContractorStartScenario {
     });
   }
 
+
+  startChangeAccounts() {
+    const { wyatt, administratorContext: administrator, contractorContext: contractor, result } = this;
+    if (!wyatt || !administrator || !contractor || !result?.ok) throw new Error('Expected started contractor onboarding');
+    return { onboarding: wyatt.modules.onboarding, administrator, contractor, onboardingId: result.value.id };
+  }
 
   get preparationResult(): Result<unknown> | undefined {
     return this.preparation;
