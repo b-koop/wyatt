@@ -124,3 +124,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-workflow-transfer-group-recovery.md
 !/.feature-tdd/runs/2026-12-05-workflow-transfer-exception.md
 !/.feature-tdd/runs/2026-12-05-workflow-transfer-confirm-retry.md
+!/.feature-tdd/runs/2026-12-05-workflow-transfer-monitoring.md

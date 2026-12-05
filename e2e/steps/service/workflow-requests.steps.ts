@@ -535,3 +535,60 @@ Then('a retry is available only when policy permits it, after the outcome is con
     ok: true, value: { outcome: 'received', status: 'awaiting_acknowledgement', retryAvailable: false },
   });
 });
+
+Given('exchanges are pending acknowledgement or exception review', async ({ workforceScenario }) => {
+  await workforceScenario.setUpAwaitingBusinessDecision();
+  expect(await workforceScenario.authorizeBusinessTransfer(15_000)).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.decideBusinessApproval()).toMatchObject({ ok: true });
+  expect(await workforceScenario.sendBusinessTransfer()).toMatchObject({ ok: true });
+  expect(await workforceScenario.acknowledgeBusinessTransfer(true)).toEqual({ ok: true, value: true });
+  workforceScenario.exchangeRecords.push(workforceScenario.currentBusinessTransferTarget);
+
+  for (const [requestReference, deadline] of [['WORKFLOW-202', 30_000], ['WORKFLOW-203', 45_000]] as const) {
+    await workforceScenario.submitBusinessRequestForApproval(requestReference);
+    expect(await workforceScenario.authorizeBusinessTransfer(deadline)).toEqual({ ok: true, value: true });
+    expect(await workforceScenario.decideBusinessApproval()).toMatchObject({ ok: true });
+    expect(await workforceScenario.sendBusinessTransfer()).toMatchObject({ ok: true });
+    workforceScenario.exchangeRecords.push(workforceScenario.currentBusinessTransferTarget);
+  }
+
+  await workforceScenario.submitBusinessRequestForApproval('WORKFLOW-204');
+  expect(await workforceScenario.authorizeBusinessTransfer()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.decideBusinessApproval()).toMatchObject({ ok: true });
+  expect(await workforceScenario.markBusinessTransferFailed()).toEqual({ ok: true, value: true });
+  workforceScenario.exchangeRecords.push(workforceScenario.currentBusinessTransferTarget);
+});
+
+When('the integration administrator reviews exchange status', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readBusinessTransferMonitoring(30_000)).toMatchObject({ ok: true });
+  expect(await workforceScenario.readBusinessTransferMonitoring(30_000, 'without_permission')).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforceScenario.readBusinessTransferMonitoring(30_000, 'unrelated')).toEqual({ ok: true, value: [] });
+});
+
+Then('overdue exchanges are distinguishable from unresolved exchanges; completed exchanges have a separate status', async ({ workforceScenario }) => {
+  const [completed, overdue, pending, failed] = workforceScenario.exchangeRecords;
+  const ownerPrincipalId = workforceScenario.businessTransferOwnerId;
+  expect(await workforceScenario.readBusinessTransferMonitoring(29_999)).toMatchObject({
+    ok: true,
+    value: expect.arrayContaining([expect.objectContaining({
+      ...overdue, status: 'unresolved', detail: 'awaiting_acknowledgement',
+    })]),
+  });
+  expect(await workforceScenario.readBusinessTransferMonitoring(30_000)).toEqual({
+    ok: true,
+    value: expect.arrayContaining([
+      { ...completed, ownerPrincipalId, status: 'completed', detail: 'acknowledged' },
+      { ...overdue, ownerPrincipalId, status: 'overdue', detail: 'awaiting_acknowledgement' },
+      { ...pending, ownerPrincipalId, status: 'unresolved', detail: 'awaiting_acknowledgement' },
+      { ...failed, ownerPrincipalId, status: 'unresolved', detail: 'failed' },
+    ]),
+  });
+});
+
+Then('the responsible owner can be identified', async ({ workforceScenario }) => {
+  const monitoring = await workforceScenario.readBusinessTransferMonitoring(30_000);
+  if (!monitoring.ok) throw new Error('Expected exchange monitoring entries');
+  expect(monitoring.value).toHaveLength(4);
+  expect(monitoring.value.map(entry => entry.ownerPrincipalId)).toEqual(Array(4).fill(workforceScenario.businessTransferOwnerId));
+  expect(await workforceScenario.readBusinessTransferMonitoring(30_000, 'recipient')).toEqual(monitoring);
+});

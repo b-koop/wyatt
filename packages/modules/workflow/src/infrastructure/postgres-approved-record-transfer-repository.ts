@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import { BUSINESS_REQUEST_APPROVAL_ACTION, type OutstandingRecordTransfer, type RecordTransferBlock, type RecordTransferGroupEntry, type RecordTransferException, type RecordTransferMismatch, type RecordTransferMismatchInput, type ReportRecordTransferMismatchInput, type ResolveRecordTransferMismatchInput, type ReceivedRecordTransfer, type RecordTransferResult, type SendApprovedRecordInput } from '../contracts.js';
+import { BUSINESS_REQUEST_APPROVAL_ACTION, type OutstandingRecordTransfer, type RecordTransferBlock, type RecordTransferGroupEntry, type RecordTransferException, type RecordTransferMonitoringEntry, type RecordTransferMismatch, type RecordTransferMismatchInput, type ReportRecordTransferMismatchInput, type ResolveRecordTransferMismatchInput, type ReceivedRecordTransfer, type RecordTransferResult, type SendApprovedRecordInput } from '../contracts.js';
 import type { ApprovedRecordTransferRepository } from '../application/approved-record-transfer.js';
 
 export class PostgresApprovedRecordTransferRepository implements ApprovedRecordTransferRepository {
@@ -155,6 +155,40 @@ export class PostgresApprovedRecordTransferRepository implements ApprovedRecordT
       RETURNING request_id
     `);
     return result.rows.length > 0;
+  }
+
+  async listMonitoringEntries(context: ExecutionContext): Promise<RecordTransferMonitoringEntry[]> {
+    const result = await this.transaction.execute<RecordTransferMonitoringEntry>(sql`
+      SELECT permission.request_id AS "requestId", permission.recipient_principal_id AS "recipientPrincipalId",
+        CASE
+          WHEN receipt.disposition = 'acknowledged' THEN 'completed'
+          WHEN transfer.id IS NOT NULL AND receipt.disposition IS NULL AND permission.review_by <= ${context.now} THEN 'overdue'
+          ELSE 'unresolved'
+        END AS status,
+        CASE
+          WHEN receipt.disposition IS NOT NULL THEN receipt.disposition
+          WHEN transfer.id IS NOT NULL THEN 'awaiting_acknowledgement'
+          ELSE 'failed'
+        END AS detail,
+        COALESCE(transfer.sender_principal_id, failure.reported_by) AS "ownerPrincipalId"
+      FROM workflow.record_transfer_authorizations permission
+      LEFT JOIN workflow.record_transfers transfer
+        ON (transfer.organization_id, transfer.request_id, transfer.recipient_principal_id)
+          = (permission.organization_id, permission.request_id, permission.recipient_principal_id)
+        AND transfer.sent_at <= ${context.now}
+      LEFT JOIN workflow.record_transfer_acknowledgements receipt
+        ON (receipt.organization_id, receipt.transfer_id) = (transfer.organization_id, transfer.id)
+        AND receipt.acknowledged_at <= ${context.now}
+      LEFT JOIN workflow.record_transfer_failures failure
+        ON (failure.organization_id, failure.request_id, failure.recipient_principal_id)
+          = (permission.organization_id, permission.request_id, permission.recipient_principal_id)
+        AND failure.reported_at <= ${context.now}
+      WHERE permission.organization_id = ${context.organizationId}::uuid
+        AND (transfer.id IS NOT NULL OR failure.request_id IS NOT NULL)
+        AND ${context.principal.id} IN (permission.recipient_principal_id, COALESCE(transfer.sender_principal_id, failure.reported_by))
+      ORDER BY COALESCE(transfer.sent_at, failure.reported_at), permission.request_id, permission.recipient_principal_id
+    `);
+    return result.rows;
   }
 
   async listExceptions(context: ExecutionContext): Promise<RecordTransferException[]> {

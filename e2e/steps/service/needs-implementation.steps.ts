@@ -4882,30 +4882,6 @@ Then('the contractor can see whether the correction was accepted or needs more i
 });
 
 
-Given('exchanges are pending acknowledgement or exception review', async ({}) => {
-  // Step: Given exchanges are pending acknowledgement or exception review
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:73:5
-  throw new Error("Needs implementation");
-});
-
-When('the integration administrator reviews exchange status', async ({}) => {
-  // Step: When the integration administrator reviews exchange status
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:74:5
-  throw new Error("Needs implementation");
-});
-
-Then('overdue exchanges are distinguishable from unresolved exchanges; completed exchanges have a separate status', async ({}) => {
-  // Step: Then overdue exchanges are distinguishable from unresolved exchanges; completed exchanges have a separate status
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:75:5
-  throw new Error("Needs implementation");
-});
-
-Then('the responsible owner can be identified', async ({}) => {
-  // Step: And the responsible owner can be identified
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:76:5
-  throw new Error("Needs implementation");
-});
-
 Given('an approved worker change was entered after its effective date', async ({}) => {
   // Step: Given an approved worker change was entered after its effective date
   // From: e2e/features/workforce-records/administrator.feature:102:5

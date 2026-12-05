@@ -1,5 +1,5 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
-import type { OutstandingRecordTransfer, RecordTransferBlock, RecordTransferGroupEntry, RecordTransferException, RecordTransferPriorOutcome, RecordTransferMismatch, RecordTransferMismatchInput, ReportRecordTransferMismatchInput, ResolveRecordTransferMismatchInput, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from '../contracts.js';
+import type { OutstandingRecordTransfer, RecordTransferBlock, RecordTransferGroupEntry, RecordTransferException, RecordTransferPriorOutcome, RecordTransferMonitoringEntry, RecordTransferMismatch, RecordTransferMismatchInput, ReportRecordTransferMismatchInput, ResolveRecordTransferMismatchInput, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from '../contracts.js';
 
 export interface ApprovedRecordTransferRepository {
   authorize(context: ExecutionContext, requestId: string, validUntil: Date, reviewBy?: Date, businessDeadline?: Date): Promise<boolean>;
@@ -12,6 +12,7 @@ export interface ApprovedRecordTransferRepository {
   findBlock(context: ExecutionContext, input: SendApprovedRecordInput): Promise<RecordTransferBlock | undefined>;
   recordFailure(context: ExecutionContext, input: SendApprovedRecordInput): Promise<boolean>;
   approveRecovery(context: ExecutionContext, input: SendApprovedRecordInput): Promise<boolean>;
+  listMonitoringEntries(context: ExecutionContext): Promise<RecordTransferMonitoringEntry[]>;
   listExceptions(context: ExecutionContext): Promise<RecordTransferException[]>;
   reconcileGroup(context: ExecutionContext, records: readonly SendApprovedRecordInput[]): Promise<RecordTransferGroupEntry[]>;
   send(context: ExecutionContext, input: SendApprovedRecordInput): Promise<string | undefined>;
@@ -277,4 +278,14 @@ export async function reviewRecordTransferPriorOutcome(
   if (record.status === 'pending') return ok({ outcome: 'unconfirmed', retryAvailable: false });
   if (record.status === 'failed') return ok({ outcome: 'unreceived', retryAvailable: record.availableForRecovery });
   return ok({ outcome: 'received', status: record.status, retryAvailable: false });
+}
+
+export async function listRecordTransferMonitoringEntries(
+  context: ExecutionContext,
+  repository: ApprovedRecordTransferRepository,
+): Promise<Result<RecordTransferMonitoringEntry[]>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workflow.record_transfer.result.read')) {
+    return err({ code: 'forbidden' });
+  }
+  return ok(await repository.listMonitoringEntries(context));
 }

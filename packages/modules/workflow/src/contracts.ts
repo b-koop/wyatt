@@ -223,3 +223,9 @@ export type RecordTransferPriorOutcome =
   | { readonly outcome: 'received'; readonly status: RecordTransferResult['status']; readonly retryAvailable: false }
   | { readonly outcome: 'unreceived'; readonly retryAvailable: boolean }
   | { readonly outcome: 'unconfirmed'; readonly retryAvailable: false };
+
+export type RecordTransferMonitoringEntry = Readonly<SendApprovedRecordInput> & {
+  readonly status: 'overdue' | 'unresolved' | 'completed';
+  readonly detail: RecordTransferResult['status'] | 'failed';
+  readonly ownerPrincipalId: string;
+};

@@ -440,6 +440,24 @@ export class WorkforceScenario {
     return this.context.principal.id;
   }
 
+  async readBusinessTransferMonitoring(atOffsetMs: number, reviewer: 'owner' | 'recipient' | 'unrelated' | 'without_permission' = 'owner') {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a requester organization');
+    const ids = {
+      owner: context.principal.id, recipient: this.transferRecipientId,
+      unrelated: this.businessApproverId, without_permission: context.principal.id,
+    };
+    return wyatt.modules.workflow.listRecordTransferMonitoringEntries({
+      ...context,
+      now: new Date(context.now.getTime() + atOffsetMs),
+      principal: {
+        ...context.principal,
+        id: ids[reviewer],
+        permissions: reviewer === 'without_permission' ? [] : ['workflow.record_transfer.result.read'],
+      },
+    }, {});
+  }
+
   async readBusinessTransferExceptions(reviewer: 'owner' | 'recipient' | 'unrelated' | 'without_permission' = 'owner', expired = false) {
     const { wyatt, context } = this;
     if (!wyatt || !context) throw new Error('Expected a requester organization');
