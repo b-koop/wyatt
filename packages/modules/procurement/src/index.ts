@@ -11,7 +11,14 @@ import { PostgresBusinessNeedRequestRepository } from './infrastructure/postgres
 import { getSupplierInvoiceReview, reviewSupplierInvoice } from './application/supplier-invoice-review.ts';
 import { PostgresSupplierInvoiceReviewRepository } from './infrastructure/postgres-supplier-invoice-review-repository.ts';
 
+import { getReceivingOrderStatus, recordGoodsReceipt, registerReceivingOrder } from './application/goods-receipt.ts';
+import { PostgresGoodsReceiptRepository } from './infrastructure/postgres-goods-receipt-repository.ts';
+
 export type {
+  GoodsReceipt,
+  ReceivingOrderStatus,
+  RecordGoodsReceiptInput,
+  RegisterReceivingOrderInput,
   ReviewSupplierInvoiceInput,
   SupplierInvoiceReview,
   BusinessNeedRequest,
@@ -28,6 +35,12 @@ export type {
 export function createProcurementModule() {
   return {
     operations: {
+      registerReceivingOrder: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        registerReceivingOrder(context, input, new PostgresGoodsReceiptRepository(uow.transaction as DatabaseTransaction)),
+      recordGoodsReceipt: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        recordGoodsReceipt(context, input, new PostgresGoodsReceiptRepository(uow.transaction as DatabaseTransaction)),
+      getReceivingOrderStatus: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getReceivingOrderStatus(context, input, new PostgresGoodsReceiptRepository(uow.transaction as DatabaseTransaction)),
       reviewSupplierInvoice: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         reviewSupplierInvoice(context, input, new PostgresSupplierInvoiceReviewRepository(uow.transaction as DatabaseTransaction)),
       getSupplierInvoiceReview: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

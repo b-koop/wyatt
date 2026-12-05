@@ -3621,24 +3621,6 @@ Then('the record identifies expired evidence; purchasing restriction decision re
   throw new Error("Needs implementation");
 });
 
-Given('purchase order PO-{int} specifies {int} safety glasses', async ({}, arg: number, arg1: number) => {
-  // Step: Given purchase order PO-104 specifies 12 safety glasses
-  // From: e2e/features/procurement-and-supply-chain/receiver.feature:10:5
-  throw new Error("Needs implementation");
-});
-
-When('the receiver records delivery of all {int} glasses in acceptable condition', async ({}, arg: number) => {
-  // Step: When the receiver records delivery of all 12 glasses in acceptable condition
-  // From: e2e/features/procurement-and-supply-chain/receiver.feature:11:5
-  throw new Error("Needs implementation");
-});
-
-Then('the receipt is linked to PO-{int}; recorded stock quantity increases by {int}', async ({}, arg: number, arg1: number) => {
-  // Step: Then the receipt is linked to PO-104; recorded stock quantity increases by 12
-  // From: e2e/features/procurement-and-supply-chain/receiver.feature:12:5
-  throw new Error("Needs implementation");
-});
-
 Given('a delivery truck is at a dock; the trailer can move while staff unload', async ({}) => {
   // Step: Given a delivery truck is at a dock; the trailer can move while staff unload
   // From: e2e/features/procurement-and-supply-chain/receiver.feature:18:5

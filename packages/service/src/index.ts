@@ -14,6 +14,10 @@ import type { ApprovalGateInput, ApprovalGateResult, ApprovalRequestSummary, App
 import { createProcurementModule } from '@wyatt/procurement';
 import type {
   BusinessNeedRequest,
+  GoodsReceipt,
+  ReceivingOrderStatus,
+  RecordGoodsReceiptInput,
+  RegisterReceivingOrderInput,
   ReviewSupplierInvoiceInput,
   SupplierInvoiceReview,
   PurchaseRequestApproval,
@@ -223,6 +227,9 @@ export interface WyattApplication extends Wyatt {
       >;
     }>;
     readonly procurement: Readonly<{
+      registerReceivingOrder: PublicOperation<true, RegisterReceivingOrderInput>;
+      recordGoodsReceipt: PublicOperation<GoodsReceipt, RecordGoodsReceiptInput>;
+      getReceivingOrderStatus: PublicOperation<ReceivingOrderStatus, { readonly orderReference: string }>;
       reviewSupplierInvoice: PublicOperation<SupplierInvoiceReview, ReviewSupplierInvoiceInput>;
       getSupplierInvoiceReview: PublicOperation<SupplierInvoiceReview, { readonly reviewId: string }>;
       configurePurchaseApprovalLimit: PublicOperation<ConfigurePurchaseApprovalLimitInput, ConfigurePurchaseApprovalLimitInput>;

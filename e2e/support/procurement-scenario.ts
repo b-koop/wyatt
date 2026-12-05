@@ -61,6 +61,39 @@ export class ProcurementScenario {
   }
 
 
+  private receivingOrderReference?: string;
+  readonly receiptReference = 'DELIVERY-901';
+
+  async setUpReceivingOrder(orderNumber: number, orderedQuantity: number) {
+    await this.setUpRequester('procurement.receiving.order.register');
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a receiving organization');
+    const orderReference = `PO-${orderNumber}`;
+    const result = await wyatt.modules.procurement.registerReceivingOrder(context, {
+      orderReference, itemReference: 'SAFETY-GLASSES', orderedQuantity,
+    });
+    if (!result.ok) throw new Error('Expected the receiving order to be registered');
+    this.receivingOrderReference = orderReference;
+  }
+
+  async receiveGoods(acceptedQuantity: number, receiptReference = this.receiptReference, authorized = true) {
+    const { wyatt, context, receivingOrderReference } = this;
+    if (!wyatt || !context || !receivingOrderReference) throw new Error('An order must be registered before receipt');
+    return wyatt.modules.procurement.recordGoodsReceipt(authorized ? {
+      ...context,
+      principal: { ...context.principal, permissions: ['procurement.receiving.receipt.record'] },
+    } : context, { orderReference: receivingOrderReference, receiptReference, acceptedQuantity });
+  }
+
+  async readReceivingOrder() {
+    const { wyatt, context, receivingOrderReference } = this;
+    if (!wyatt || !context || !receivingOrderReference) throw new Error('Expected a registered receiving order');
+    return wyatt.modules.procurement.getReceivingOrderStatus({
+      ...context,
+      principal: { ...context.principal, permissions: ['procurement.receiving.order.read'] },
+    }, { orderReference: receivingOrderReference });
+  }
+
   private invoiceOrderReference?: string;
   private invoiceReceipt?: { quantity: number; unitPriceMinor: number };
   private invoiceLine?: { quantity: number; unitPriceMinor: number };

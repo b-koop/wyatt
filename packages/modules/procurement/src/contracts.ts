@@ -90,3 +90,25 @@ export interface SupplierInvoiceReview extends ReviewSupplierInvoiceInput {
     readonly invoiced: number;
   }[];
 }
+
+export interface RegisterReceivingOrderInput {
+  readonly orderReference: string;
+  readonly itemReference: string;
+  readonly orderedQuantity: number;
+}
+
+export interface RecordGoodsReceiptInput {
+  readonly orderReference: string;
+  readonly receiptReference: string;
+  readonly acceptedQuantity: number;
+}
+
+export interface GoodsReceipt extends RecordGoodsReceiptInput {
+  readonly receivedAt: Date;
+}
+
+export interface ReceivingOrderStatus extends RegisterReceivingOrderInput {
+  readonly receipts: readonly GoodsReceipt[];
+  readonly outstandingQuantity: number;
+  readonly receivedStockQuantity: string;
+}

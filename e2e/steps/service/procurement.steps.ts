@@ -171,3 +171,41 @@ Then('the review shows mismatches in quantity, unit price; payment approval is n
     },
   });
 });
+
+Given('purchase order PO-{int} specifies {int} safety glasses', async ({ procurementScenario }, orderNumber, quantity) => {
+  await procurementScenario.setUpReceivingOrder(orderNumber, quantity);
+  expect(await procurementScenario.readReceivingOrder()).toMatchObject({
+    ok: true,
+    value: { orderedQuantity: quantity, outstandingQuantity: quantity, receivedStockQuantity: '0', receipts: [] },
+  });
+});
+
+When('the receiver records delivery of all {int} glasses in acceptable condition', async ({ procurementScenario }, quantity) => {
+  expect(await procurementScenario.receiveGoods(quantity, procurementScenario.receiptReference, false)).toEqual({
+    ok: false, error: { code: 'forbidden' },
+  });
+  const attempts = await Promise.all([
+    procurementScenario.receiveGoods(quantity),
+    procurementScenario.receiveGoods(quantity, 'CONCURRENT-DELIVERY'),
+  ]);
+  expect(attempts.filter(result => result.ok)).toHaveLength(1);
+  expect(attempts).toContainEqual({ ok: false, error: { code: 'conflict' } });
+  const winner = attempts.find(result => result.ok);
+  if (!winner?.ok) throw new Error('Expected one accepted receipt');
+  expect(await procurementScenario.receiveGoods(quantity, winner.value.receiptReference)).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+});
+
+Then('the receipt is linked to PO-{int}; recorded stock quantity increases by {int}', async ({ procurementScenario }, orderNumber, quantity) => {
+  expect(await procurementScenario.readReceivingOrder()).toMatchObject({
+    ok: true,
+    value: {
+      orderReference: `PO-${orderNumber}`,
+      orderedQuantity: quantity,
+      outstandingQuantity: 0,
+      receivedStockQuantity: String(quantity),
+      receipts: [{ orderReference: `PO-${orderNumber}`, acceptedQuantity: quantity, receivedAt: expect.any(Date) }],
+    },
+  });
+});
