@@ -360,6 +360,7 @@ export interface WyattApplication extends Wyatt {
       recordCurrentRoleAccessDecision: PublicOperation<CurrentRoleAccessDecision, { readonly changeId: string }>;
       reconcileMoverAccess: PublicOperation<MoverAccessReconciliation, { readonly changeId: string }>;
       authorizeJoinerStart: PublicOperation<true, AuthorizeJoinerStartInput>;
+      requestOwnAssignedRoleAccess: PublicOperation<string, { readonly entitlement: string }>;
       requestJoinerAccess: PublicOperation<string, RequestJoinerAccessInput>;
       approveJoinerAccess: PublicOperation<true, { readonly requestId: string }>;
       provisionJoinerAccess: PublicOperation<'provisioned' | 'start_not_reached', { readonly requestId: string }>;

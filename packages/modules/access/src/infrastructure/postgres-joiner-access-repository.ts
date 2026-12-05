@@ -16,16 +16,19 @@ export class PostgresJoinerAccessRepository implements JoinerAccessRepository, M
   constructor(private readonly transaction: DatabaseTransaction) {}
 
   async authorizeStart(context: ExecutionContext, input: AuthorizeJoinerStartInput) {
+    const { assignedRole } = input;
+    const accessPurposes = assignedRole && Object.fromEntries(assignedRole.access.map(item => [item.entitlement, item.workPurpose]));
     const result = await this.transaction.execute(sql`
-      INSERT INTO access.authorized_joiner_starts (organization_id, joiner_principal_id, starts_at, authorized_by, authorized_at)
-      VALUES (${context.organizationId}::uuid, ${input.joinerPrincipalId}, ${input.startsAt}, ${context.principal.id}, ${context.now})
+      INSERT INTO access.authorized_joiner_starts (organization_id, joiner_principal_id, starts_at, authorized_by, authorized_at, assigned_role, role_access_purposes)
+      VALUES (${context.organizationId}::uuid, ${input.joinerPrincipalId}, ${input.startsAt}, ${context.principal.id}, ${context.now},
+        ${assignedRole?.name ?? null}, ${accessPurposes ? JSON.stringify(accessPurposes) : null}::jsonb)
       ON CONFLICT (organization_id, joiner_principal_id) DO NOTHING
       RETURNING joiner_principal_id
     `);
     return result.rows.length > 0;
   }
 
-  async request(context: ExecutionContext, input: RequestJoinerAccessInput) {
+  async request(context: ExecutionContext, input: RequestJoinerAccessInput, requireAssignedRole = false) {
     const result = await this.transaction.execute<{ id: string }>(sql`
       INSERT INTO access.joiner_access_requests
         (organization_id, joiner_principal_id, requester_principal_id, entitlement, requested_at)
@@ -33,6 +36,7 @@ export class PostgresJoinerAccessRepository implements JoinerAccessRepository, M
       FROM access.authorized_joiner_starts
       WHERE organization_id = ${context.organizationId}::uuid AND joiner_principal_id = ${input.joinerPrincipalId}
         AND authorized_at <= ${context.now}
+        AND ((role_access_purposes IS NULL AND NOT ${requireAssignedRole}) OR role_access_purposes ? ${input.entitlement})
         AND ${workerAccessIsActive(context.organizationId, input.joinerPrincipalId, context.now)}
       RETURNING id
     `);
@@ -91,8 +95,9 @@ export class PostgresJoinerAccessRepository implements JoinerAccessRepository, M
   }
 
   async findOwnRequest(context: ExecutionContext, id: string) {
-    const result = await this.transaction.execute<Omit<JoinerAccessRequest, 'recoveryOwnerPrincipalId' | 'denialReason'> & { recoveryOwnerPrincipalId: string | null; denialReason: string | null }>(sql`
-      SELECT id AS "requestId", entitlement,
+    const result = await this.transaction.execute<Omit<JoinerAccessRequest, 'recoveryOwnerPrincipalId' | 'denialReason' | 'workPurpose'> & { recoveryOwnerPrincipalId: string | null; denialReason: string | null; workPurpose: string | null }>(sql`
+      SELECT request.id AS "requestId", request.entitlement,
+        start.role_access_purposes ->> request.entitlement AS "workPurpose",
         CASE WHEN reviewed_at <= ${context.now} THEN recovery_owner_principal_id END AS "recoveryOwnerPrincipalId",
         CASE WHEN denied_at <= ${context.now} THEN denial_reason END AS "denialReason",
         CASE WHEN EXISTS (SELECT 1 FROM access.current_role_access_revocations revocation
@@ -103,13 +108,15 @@ export class PostgresJoinerAccessRepository implements JoinerAccessRepository, M
           WHEN last_failed_at <= ${context.now} THEN 'start_not_reached'
           WHEN approved_at <= ${context.now} THEN 'approved' ELSE 'pending_approval' END AS status
       FROM access.joiner_access_requests request
-      WHERE organization_id = ${context.organizationId}::uuid AND id = ${id}::uuid
+      JOIN access.authorized_joiner_starts start USING (organization_id, joiner_principal_id)
+      WHERE request.organization_id = ${context.organizationId}::uuid AND request.id = ${id}::uuid
         AND requester_principal_id = ${context.principal.id} AND requested_at <= ${context.now}
     `);
     const row = result.rows[0];
     if (!row) return undefined;
-    const { recoveryOwnerPrincipalId, denialReason, ...request } = row;
-    return { ...request, ...(recoveryOwnerPrincipalId ? { recoveryOwnerPrincipalId } : {}), ...(denialReason ? { denialReason } : {}) };
+    const { recoveryOwnerPrincipalId, denialReason, workPurpose, ...request } = row;
+    return { ...request, ...(recoveryOwnerPrincipalId ? { recoveryOwnerPrincipalId } : {}), ...(denialReason ? { denialReason } : {}),
+      ...(workPurpose ? { workPurpose } : {}) };
   }
 
   async listOwnEntitlements(context: ExecutionContext) {

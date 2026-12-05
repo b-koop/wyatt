@@ -12,7 +12,7 @@ import { PostgresWorkerAccessSeparationRepository } from './infrastructure/postg
 export type { SoftwareAccessSeparationReview, RecordWorkerAccessSeparationInput, ProcessWorkerAccessSeparationInput, WorkerAccessRemoval, WorkerAccessRemovalInventory } from './application/worker-access-separation.ts';
 import { recordCurrentRoleAccessDecision, recordApprovedMoverAccessChange, reconcileMoverAccess } from './application/mover-access.ts';
 export type { CurrentRoleAccessDecision, RecordApprovedMoverAccessChangeInput, MoverAccessReconciliation } from './application/mover-access.ts';
-import { reviewJoinerProvisioningFailure, authorizeJoinerStart, requestJoinerAccess, approveJoinerAccess, provisionJoinerAccess, getOwnJoinerAccessRequest, listOwnJoinerEntitlements } from './application/joiner-access.ts';
+import { reviewJoinerProvisioningFailure, authorizeJoinerStart, requestOwnAssignedRoleAccess, requestJoinerAccess, approveJoinerAccess, provisionJoinerAccess, getOwnJoinerAccessRequest, listOwnJoinerEntitlements } from './application/joiner-access.ts';
 import { PostgresJoinerAccessRepository } from './infrastructure/postgres-joiner-access-repository.ts';
 export type { ReviewJoinerProvisioningFailureInput, AuthorizeJoinerStartInput, RequestJoinerAccessInput, JoinerAccessRequest } from './application/joiner-access.ts';
 import type { ExecutionContext } from '@wyatt/kernel';
@@ -79,6 +79,8 @@ export function createAccessModule() {
         reconcileMoverAccess(context, input, new PostgresJoinerAccessRepository(uow.transaction as DatabaseTransaction)),
       authorizeJoinerStart: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         authorizeJoinerStart(context, input, new PostgresJoinerAccessRepository(uow.transaction as DatabaseTransaction)),
+      requestOwnAssignedRoleAccess: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        requestOwnAssignedRoleAccess(context, input, new PostgresJoinerAccessRepository(uow.transaction as DatabaseTransaction)),
       requestJoinerAccess: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         requestJoinerAccess(context, input, new PostgresJoinerAccessRepository(uow.transaction as DatabaseTransaction)),
       approveJoinerAccess: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

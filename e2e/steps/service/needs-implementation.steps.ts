@@ -2,42 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee has an approved start date', async ({}) => {
-  // Step: Given an employee has an approved start date
-  // From: e2e/features/identity-workplace-technology/employee.feature:10:5
-  throw new Error("Needs implementation");
-});
-
-Given('the employee has an assigned role', async ({}) => {
-  // Step: And the employee has an assigned role
-  // From: e2e/features/identity-workplace-technology/employee.feature:11:5
-  throw new Error("Needs implementation");
-});
-
-When('the employee requests access needed for that role', async ({}) => {
-  // Step: When the employee requests access needed for that role
-  // From: e2e/features/identity-workplace-technology/employee.feature:12:5
-  throw new Error("Needs implementation");
-});
-
-Then('each requested access item has a stated work purpose', async ({}) => {
-  // Step: Then each requested access item has a stated work purpose
-  // From: e2e/features/identity-workplace-technology/employee.feature:13:5
-  throw new Error("Needs implementation");
-});
-
-Then('each requested access item has an approval status', async ({}) => {
-  // Step: And each requested access item has an approval status
-  // From: e2e/features/identity-workplace-technology/employee.feature:14:5
-  throw new Error("Needs implementation");
-});
-
-Then('access outside the approved role remains unavailable', async ({}) => {
-  // Step: And access outside the approved role remains unavailable
-  // From: e2e/features/identity-workplace-technology/employee.feature:15:5
-  throw new Error("Needs implementation");
-});
-
 Given('an equipment item is assigned to the employee', async ({}) => {
   // Step: Given an equipment item is assigned to the employee
   // From: e2e/features/identity-workplace-technology/employee.feature:20:5
