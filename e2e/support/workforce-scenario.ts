@@ -1235,6 +1235,17 @@ export class WorkforceScenario {
     });
   }
 
+  async prepareRetirementEnrollment() {
+    await this.prepareOwnEmployeeProfile();
+    this.retirementEnrollment = true;
+    const offer = await this.publishOwnEmployeeEnrollment(true, false, false);
+    if (!offer.ok) throw new Error('Expected a U.S. retirement plan offer');
+    this.employeeEnrollmentId = offer.value;
+    const election = await this.submitOwnEmployeeEnrollmentElection('salary_deferral');
+    if (!election.ok) throw new Error('Expected a recorded retirement election');
+    this.employeeElectionId = election.value.electionId;
+  }
+
   readonly retirementDeferralPolicyReference = 'U.S. retirement plan administrator limits, 2026-A';
 
   async registerRetirementDeferralTerms(authorized = true) {
@@ -1338,6 +1349,53 @@ export class WorkforceScenario {
       evidence: await wyatt.modules.workforce.getOwnDependentEligibilityEvidence(context, { evidenceId: requested.evidenceId }),
       reviewerEvidence: await wyatt.modules.workforce.getDependentEligibilityEvidenceForReview(context, { evidenceId: requested.evidenceId }),
     };
+  }
+
+  retirementWithholdingId?: string;
+
+  get retirementPayrollPeriod() {
+    const end = new Date(this.employeeElectionEffectiveOn);
+    const start = new Date(end);
+    start.setUTCDate(start.getUTCDate() - 13);
+    return { periodStart: start.toISOString().slice(0, 10), periodEnd: end.toISOString().slice(0, 10) };
+  }
+
+  get retirementWithheldAt() {
+    return new Date(`${this.employeeElectionEffectiveOn}T09:00:00.000Z`);
+  }
+
+  get retirementSegregationReadyAt() {
+    return new Date(`${this.employeeElectionEffectiveOn}T15:00:00.000Z`);
+  }
+
+  async recordRetirementWithholding(authorized = true) {
+    const { wyatt, employeeElectionId } = this;
+    if (!wyatt || !employeeElectionId) throw new Error('Expected a retirement election');
+    return wyatt.modules.workforce.recordRetirementWithholding({
+      ...this.benefitDeductionActor(authorized ? 'workforce.retirement_withholding.record' : undefined),
+      now: this.retirementWithheldAt,
+    }, {
+      electionId: employeeElectionId, effectivePayrollDate: this.employeeElectionEffectiveOn,
+      ...this.retirementPayrollPeriod, payrollReference: 'PAY-DEFERRAL-001', amountMinor: 12_500,
+      segregationReadyAt: this.retirementSegregationReadyAt.toISOString(),
+    });
+  }
+
+  async recordRetirementDeposit(amountMinor = 12_500, depositedAt = this.retirementSegregationReadyAt) {
+    const { wyatt, retirementWithholdingId } = this;
+    if (!wyatt || !retirementWithholdingId) throw new Error('Expected a recorded withholding');
+    return wyatt.modules.workforce.recordRetirementDeposit({
+      ...this.benefitDeductionActor('workforce.retirement_deposit.record'), now: this.retirementSegregationReadyAt,
+    }, { withholdingId: retirementWithholdingId, depositReference: 'DEPOSIT-001', amountMinor, depositedAt: depositedAt.toISOString() });
+  }
+
+  async readRetirementContribution(authorized = true) {
+    const { wyatt, retirementWithholdingId } = this;
+    if (!wyatt || !retirementWithholdingId) throw new Error('Expected a recorded withholding');
+    return wyatt.modules.workforce.getRetirementContribution({
+      ...this.benefitDeductionActor(authorized ? 'workforce.retirement_deposit.read' : undefined),
+      now: this.retirementSegregationReadyAt,
+    }, { withholdingId: retirementWithholdingId });
   }
 
   benefitDeductionInstructionId?: string;

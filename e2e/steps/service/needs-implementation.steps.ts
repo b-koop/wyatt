@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a U.S. retirement plan receives employee salary deferrals through payroll', async ({}) => {
-  // Step: Given a U.S. retirement plan receives employee salary deferrals through payroll
-  // From: e2e/features/benefits-and-retirement/payroll.feature:18:7
-  throw new Error("Needs implementation");
-});
-
-When('payroll withholds an authorized deferral from compensation', async ({}) => {
-  // Step: When payroll withholds an authorized deferral from compensation
-  // From: e2e/features/benefits-and-retirement/payroll.feature:19:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employer deposits the participant contribution as soon as it can reasonably be segregated under applicable rules', async ({}) => {
-  // Step: Then the employer deposits the participant contribution as soon as it can reasonably be segregated under applicable rules
-  // From: e2e/features/benefits-and-retirement/payroll.feature:20:7
-  throw new Error("Needs implementation");
-});
-
-Then('the contribution record can be matched to the participant, including the payroll period', async ({}) => {
-  // Step: And the contribution record can be matched to the participant, including the payroll period
-  // From: e2e/features/benefits-and-retirement/payroll.feature:21:7
-  throw new Error("Needs implementation");
-});
-
 Given('a payroll deduction does not match the plan contribution record', async ({}) => {
   // Step: Given a payroll deduction does not match the plan contribution record
   // From: e2e/features/benefits-and-retirement/payroll.feature:26:7

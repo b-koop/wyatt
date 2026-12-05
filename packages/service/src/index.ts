@@ -148,6 +148,9 @@ import type {
   AuthorizeBenefitDeductionInput,
   BenefitDeductionResult,
   RetirementDeferralChange,
+  RecordRetirementDepositInput,
+  RecordRetirementWithholdingInput,
+  RetirementContribution,
   RegisterRetirementDeferralTermsInput,
   SubmitRetirementDeferralChangeInput,
   DependentEligibilityEvidenceCandidate,
@@ -314,6 +317,9 @@ export interface WyattApplication extends Wyatt {
       authorizeBenefitDeduction: PublicOperation<string, AuthorizeBenefitDeductionInput>;
       applyBenefitDeduction: PublicOperation<BenefitDeductionResult, ApplyBenefitDeductionInput>;
       getBenefitDeductionResult: PublicOperation<BenefitDeductionResult, ApplyBenefitDeductionInput>;
+      recordRetirementWithholding: PublicOperation<string, RecordRetirementWithholdingInput>;
+      recordRetirementDeposit: PublicOperation<true, RecordRetirementDepositInput>;
+      getRetirementContribution: PublicOperation<RetirementContribution, { readonly withholdingId: string }>;
       publishEmployeeEnrollment: PublicOperation<string, PublishEmployeeEnrollmentInput>;
       getOwnEmployeeEnrollment: PublicOperation<EmployeeEnrollment, { readonly enrollmentId: string }>;
       getOwnEmployeeProfile: PublicOperation<EmployeeSelfProfile>;

@@ -1,3 +1,6 @@
+import { getRetirementContribution, recordRetirementDeposit, recordRetirementWithholding } from './application/retirement-deposit.ts';
+import { PostgresRetirementDepositRepository } from './infrastructure/postgres-retirement-deposit-repository.ts';
+export type { RecordRetirementDepositInput, RecordRetirementWithholdingInput, RetirementContribution } from './application/retirement-deposit.ts';
 import { applyBenefitDeduction, authorizeBenefitDeduction, getBenefitDeductionResult } from './application/benefit-deduction.ts';
 import { PostgresBenefitDeductionRepository } from './infrastructure/postgres-benefit-deduction-repository.ts';
 export type { ApplyBenefitDeductionInput, AuthorizeBenefitDeductionInput, BenefitDeductionResult } from './application/benefit-deduction.ts';
@@ -361,6 +364,12 @@ export function createWorkforceModule(): WorkforceModule {
         authorizeBenefitDeduction(context, input, new PostgresBenefitDeductionRepository(uow.transaction as DatabaseTransaction)),
       getBenefitDeductionResult: async (context, input, uow) =>
         getBenefitDeductionResult(context, input, new PostgresBenefitDeductionRepository(uow.transaction as DatabaseTransaction)),
+      getRetirementContribution: async (context, input, uow) =>
+        getRetirementContribution(context, input, new PostgresRetirementDepositRepository(uow.transaction as DatabaseTransaction)),
+      recordRetirementDeposit: async (context, input, uow) =>
+        recordRetirementDeposit(context, input, new PostgresRetirementDepositRepository(uow.transaction as DatabaseTransaction)),
+      recordRetirementWithholding: async (context, input, uow) =>
+        recordRetirementWithholding(context, input, new PostgresRetirementDepositRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeeEnrollment: async (context, input, uow) =>
         getOwnEmployeeEnrollment(context, input, new PostgresEmployeeEnrollmentRepository(uow.transaction as DatabaseTransaction)),
       publishEmployeeEnrollment: async (context, input, uow) =>

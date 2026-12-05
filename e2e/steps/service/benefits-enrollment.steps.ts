@@ -290,14 +290,7 @@ Then('the employee can distinguish the original submission from the correction s
 });
 
 Given('a U.S. employee participates in a retirement plan that permits a deferral change', async ({ workforceScenario }) => {
-  await workforceScenario.prepareOwnEmployeeProfile();
-  workforceScenario.retirementEnrollment = true;
-  const offer = await workforceScenario.publishOwnEmployeeEnrollment(true, false, false);
-  if (!offer.ok) throw new Error('Expected a U.S. retirement plan offer');
-  workforceScenario.employeeEnrollmentId = offer.value;
-  const election = await workforceScenario.submitOwnEmployeeEnrollmentElection('salary_deferral');
-  if (!election.ok) throw new Error('Expected a recorded retirement election');
-  workforceScenario.employeeElectionId = election.value.electionId;
+  await workforceScenario.prepareRetirementEnrollment();
   expect(await workforceScenario.submitOwnRetirementDeferralChange(500)).toEqual({ ok: false, error: { code: 'conflict' } });
   expect(await workforceScenario.registerRetirementDeferralTerms(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
   expect(await workforceScenario.registerRetirementDeferralTerms()).toEqual({ ok: true, value: true });
@@ -402,4 +395,44 @@ Then('payroll can reconcile the election, instruction, result, plus any exceptio
     ok: true, value: { ...instruction, ...workforceScenario.benefitDeductionPeriod(-1), outcome: 'held', holdReason: 'instruction_not_effective' },
   });
   expect(await workforceScenario.readBenefitDeductionResult(0, false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+});
+
+Given('a U.S. retirement plan receives employee salary deferrals through payroll', async ({ workforceScenario }) => {
+  await workforceScenario.prepareRetirementEnrollment();
+  expect(await workforceScenario.registerRetirementDeferralTerms()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.submitOwnRetirementDeferralChange(500)).toMatchObject({ ok: true, value: { status: 'recorded' } });
+});
+
+When('payroll withholds an authorized deferral from compensation', async ({ workforceScenario }) => {
+  expect(await workforceScenario.recordRetirementWithholding(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  const withholding = await workforceScenario.recordRetirementWithholding();
+  if (!withholding.ok) throw new Error('Expected a withholding against the authorized deferral');
+  workforceScenario.retirementWithholdingId = withholding.value;
+  expect(await workforceScenario.recordRetirementWithholding()).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.readRetirementContribution()).toMatchObject({
+    ok: true, value: { status: 'pending_deposit', amountMinor: 12_500 },
+  });
+});
+
+Then('the employer deposits the participant contribution as soon as it can reasonably be segregated under applicable rules', async ({ workforceScenario }) => {
+  expect(await workforceScenario.recordRetirementDeposit(12_500, workforceScenario.retirementWithheldAt)).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  expect(await workforceScenario.recordRetirementDeposit(12_499)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.recordRetirementDeposit()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.recordRetirementDeposit()).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then('the contribution record can be matched to the participant, including the payroll period', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readRetirementContribution(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforceScenario.readRetirementContribution()).toEqual({
+    ok: true,
+    value: {
+      withholdingId: workforceScenario.retirementWithholdingId, electionId: workforceScenario.employeeElectionId,
+      employeeProfileId: workforceScenario.employeeProfileId, effectivePayrollDate: workforceScenario.employeeElectionEffectiveOn,
+      ...workforceScenario.retirementPayrollPeriod, payrollReference: 'PAY-DEFERRAL-001', amountMinor: 12_500, currency: 'USD',
+      withheldAt: workforceScenario.retirementWithheldAt, segregationReadyAt: workforceScenario.retirementSegregationReadyAt,
+      depositReference: 'DEPOSIT-001', depositedAt: workforceScenario.retirementSegregationReadyAt, status: 'deposited',
+    },
+  });
 });
