@@ -1,3 +1,4 @@
+import type { MoverAccessReconciliation, MoverAccessRepository, RecordApprovedMoverAccessChangeInput } from '../application/mover-access.ts';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
@@ -5,7 +6,7 @@ import type {
   AuthorizeJoinerStartInput, JoinerAccessRepository, JoinerAccessRequest, RequestJoinerAccessInput, ReviewJoinerProvisioningFailureInput,
 } from '../application/joiner-access.ts';
 
-export class PostgresJoinerAccessRepository implements JoinerAccessRepository {
+export class PostgresJoinerAccessRepository implements JoinerAccessRepository, MoverAccessRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
 
   async authorizeStart(context: ExecutionContext, input: AuthorizeJoinerStartInput) {
@@ -100,12 +101,58 @@ export class PostgresJoinerAccessRepository implements JoinerAccessRepository {
   }
 
   async listOwnEntitlements(context: ExecutionContext) {
+    return this.listEntitlements(context, context.principal.id);
+  }
+
+  private async listEntitlements(context: ExecutionContext, workerPrincipalId: string) {
     const result = await this.transaction.execute<{ entitlement: string }>(sql`
       SELECT DISTINCT entitlement FROM access.joiner_access_requests
-      WHERE organization_id = ${context.organizationId}::uuid AND joiner_principal_id = ${context.principal.id}
+      WHERE organization_id = ${context.organizationId}::uuid AND joiner_principal_id = ${workerPrincipalId}
         AND provisioned_at <= ${context.now}
       ORDER BY entitlement
     `);
     return result.rows.map(row => row.entitlement);
+  }
+
+  async recordMoverChange(context: ExecutionContext, input: RecordApprovedMoverAccessChangeInput) {
+    const result = await this.transaction.execute<{ id: string }>(sql`
+      INSERT INTO access.approved_mover_access_changes
+        (organization_id, worker_principal_id, approval_reference, authorized_entitlements, approved_by, approved_at)
+      VALUES (${context.organizationId}::uuid, ${input.workerPrincipalId}, ${input.approvalReference},
+        ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(input.authorizedEntitlements)}::jsonb)),
+        ${context.principal.id}, ${context.now})
+      ON CONFLICT (organization_id, worker_principal_id, approval_reference) DO NOTHING
+      RETURNING id
+    `);
+    return result.rows[0]?.id;
+  }
+
+  async reconcileMoverChange(context: ExecutionContext, id: string) {
+    const result = await this.transaction.execute<{
+      workerPrincipalId: string; authorized: string[]; reconciliation: MoverAccessReconciliation | null;
+    }>(sql`
+      SELECT worker_principal_id AS "workerPrincipalId", authorized_entitlements AS authorized, reconciliation
+      FROM access.approved_mover_access_changes
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${id}::uuid
+        AND approved_at <= ${context.now} AND (reviewed_at IS NULL OR reviewed_at <= ${context.now})
+      FOR UPDATE
+    `);
+    const approved = result.rows[0];
+    if (!approved) return undefined;
+    if (approved.reconciliation) return approved.reconciliation;
+    const existing = await this.listEntitlements(context, approved.workerPrincipalId);
+    const existingSet = new Set(existing);
+    const authorized = new Set(approved.authorized);
+    const review: MoverAccessReconciliation = {
+      newlyAuthorized: approved.authorized.filter(entitlement => !existingSet.has(entitlement)),
+      retained: existing.filter(entitlement => authorized.has(entitlement)),
+      pendingRemoval: existing.filter(entitlement => !authorized.has(entitlement))
+        .map(entitlement => ({ entitlement, responsiblePrincipalId: context.principal.id })),
+    };
+    await this.transaction.execute(sql`
+      UPDATE access.approved_mover_access_changes SET reconciliation = ${JSON.stringify(review)}::jsonb, reviewed_at = ${context.now}
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${id}::uuid
+    `);
+    return review;
   }
 }

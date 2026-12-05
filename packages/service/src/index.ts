@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { ExecutionContext, OrganizationId, Principal, Result } from '@wyatt/kernel';
-import { CONTRACTOR_MEMBERSHIP_GRANT_PERMISSION, createAccessModule, type ReviewJoinerProvisioningFailureInput, type AuthorizeJoinerStartInput, type RequestJoinerAccessInput, type JoinerAccessRequest } from '@wyatt/access';
+import { CONTRACTOR_MEMBERSHIP_GRANT_PERMISSION, createAccessModule, type RecordApprovedMoverAccessChangeInput, type MoverAccessReconciliation, type ReviewJoinerProvisioningFailureInput, type AuthorizeJoinerStartInput, type RequestJoinerAccessInput, type JoinerAccessRequest } from '@wyatt/access';
 import type { ContractorMembership, RecordContractorMembershipFromInvitationInput } from '@wyatt/access/contracts';
 import { withOrganization, type Database, type DatabaseTransaction } from '@wyatt/db';
 import { createOrganizationModule } from '@wyatt/organization';
@@ -334,6 +334,8 @@ export interface WyattApplication extends Wyatt {
     }>;
     readonly access: Readonly<{
       getContractorMembership: PublicOperation<ContractorMembership>;
+      recordApprovedMoverAccessChange: PublicOperation<string, RecordApprovedMoverAccessChangeInput>;
+      reconcileMoverAccess: PublicOperation<MoverAccessReconciliation, { readonly changeId: string }>;
       authorizeJoinerStart: PublicOperation<true, AuthorizeJoinerStartInput>;
       requestJoinerAccess: PublicOperation<string, RequestJoinerAccessInput>;
       approveJoinerAccess: PublicOperation<true, { readonly requestId: string }>;

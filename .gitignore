@@ -205,3 +205,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-global-workforce-mobility-status-help.md
 !/.feature-tdd/runs/2026-12-05-identity-joiner-approved-access.md
 !/.feature-tdd/runs/2026-12-05-identity-resolve-failed-provisioning.md
+!/.feature-tdd/runs/2026-12-05-identity-reconcile-mover-access.md

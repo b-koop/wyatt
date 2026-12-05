@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee or contractor has an approved role or location change', async ({}) => {
-  // Step: Given an employee or contractor has an approved role or location change
-  // From: e2e/features/identity-workplace-technology/administrator.feature:28:5
-  throw new Error("Needs implementation");
-});
-
-When('the administrator reviews the changed access needs', async ({}) => {
-  // Step: When the administrator reviews the changed access needs
-  // From: e2e/features/identity-workplace-technology/administrator.feature:29:5
-  throw new Error("Needs implementation");
-});
-
-Then('newly authorized access is distinguished from existing access', async ({}) => {
-  // Step: Then newly authorized access is distinguished from existing access
-  // From: e2e/features/identity-workplace-technology/administrator.feature:30:5
-  throw new Error("Needs implementation");
-});
-
-Then('access no longer needed is removed or tracked for removal', async ({}) => {
-  // Step: And access no longer needed is removed or tracked for removal
-  // From: e2e/features/identity-workplace-technology/administrator.feature:31:5
-  throw new Error("Needs implementation");
-});
-
 Given('an employee or contractor separation is effective', async ({}) => {
   // Step: Given an employee or contractor separation is effective
   // From: e2e/features/identity-workplace-technology/administrator.feature:36:5

@@ -1,3 +1,5 @@
+import { recordApprovedMoverAccessChange, reconcileMoverAccess } from './application/mover-access.ts';
+export type { RecordApprovedMoverAccessChangeInput, MoverAccessReconciliation } from './application/mover-access.ts';
 import { reviewJoinerProvisioningFailure, authorizeJoinerStart, requestJoinerAccess, approveJoinerAccess, provisionJoinerAccess, getOwnJoinerAccessRequest, listOwnJoinerEntitlements } from './application/joiner-access.ts';
 import { PostgresJoinerAccessRepository } from './infrastructure/postgres-joiner-access-repository.ts';
 export type { ReviewJoinerProvisioningFailureInput, AuthorizeJoinerStartInput, RequestJoinerAccessInput, JoinerAccessRequest } from './application/joiner-access.ts';
@@ -13,6 +15,10 @@ export type { ContractorMembership, RecordContractorMembershipFromInvitationInpu
 export function createAccessModule() {
   return {
     operations: {
+      recordApprovedMoverAccessChange: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        recordApprovedMoverAccessChange(context, input, new PostgresJoinerAccessRepository(uow.transaction as DatabaseTransaction)),
+      reconcileMoverAccess: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        reconcileMoverAccess(context, input, new PostgresJoinerAccessRepository(uow.transaction as DatabaseTransaction)),
       authorizeJoinerStart: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         authorizeJoinerStart(context, input, new PostgresJoinerAccessRepository(uow.transaction as DatabaseTransaction)),
       requestJoinerAccess: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
