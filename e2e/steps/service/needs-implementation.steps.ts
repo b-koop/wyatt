@@ -500,42 +500,6 @@ Then('the deliverable remains pending acceptance until an authorized resolution 
   throw new Error("Needs implementation");
 });
 
-Given('a project proposal names its intended outcome, deliverables, owner, milestones', async ({}) => {
-  // Step: Given a project proposal names its intended outcome, deliverables, owner, milestones
-  // From: e2e/features/projects-assets-operations/project-lead.feature:8:5
-  throw new Error("Needs implementation");
-});
-
-Given('the proposal includes a cost estimate', async ({}) => {
-  // Step: And the proposal includes a cost estimate
-  // From: e2e/features/projects-assets-operations/project-lead.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-When('the project lead submits the plan for approval', async ({}) => {
-  // Step: When the project lead submits the plan for approval
-  // From: e2e/features/projects-assets-operations/project-lead.feature:10:5
-  throw new Error("Needs implementation");
-});
-
-Then('the approver can review the scope, schedule, resource needs, cost', async ({}) => {
-  // Step: Then the approver can review the scope, schedule, resource needs, cost
-  // From: e2e/features/projects-assets-operations/project-lead.feature:11:5
-  throw new Error("Needs implementation");
-});
-
-Then('the approver can review the assumptions', async ({}) => {
-  // Step: And the approver can review the assumptions
-  // From: e2e/features/projects-assets-operations/project-lead.feature:12:5
-  throw new Error("Needs implementation");
-});
-
-Then('the project remains unapproved until an authorized approver records a decision', async ({}) => {
-  // Step: And the project remains unapproved until an authorized approver records a decision
-  // From: e2e/features/projects-assets-operations/project-lead.feature:13:5
-  throw new Error("Needs implementation");
-});
-
 Given('an approved project has a baseline scope', async ({}) => {
   // Step: Given an approved project has a baseline scope
   // From: e2e/features/projects-assets-operations/project-lead.feature:18:5

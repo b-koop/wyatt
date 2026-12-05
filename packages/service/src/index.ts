@@ -1,3 +1,5 @@
+import { APPLY_PROJECT_PLAN_WORKFLOW_DECISION, PROJECT_PLAN_APPROVAL_ACTION, applyProjectPlanDecisionInTransaction, createProjectsModule,
+  type ProjectPlan, type ProjectPlanDecisionInput, type SubmitProjectPlanInput } from '@wyatt/projects';
 import { createCommerceModule, type AppliedCustomerOrderChange, type CheckOrderAvailabilityInput, type ConfirmCustomerOrderInput, type ConfirmedCustomerOrder, type ConfirmedOrderForFulfillment, type CustomerOrder, type CustomerOrderChangeReceipt, type CustomerOrderChangeReview, type FailedDeliveryAttempt, type FailedDeliveryAttemptInput, type OrderAvailability, type OrderCapacityReview, type PublishOrderOfferInput, type ReportOrderCapacityConstraintInput, type RequestCustomerOrderChangeInput } from '@wyatt/commerce';
 import type { ApproveOfferingRevisionInput, OfferingDescriptionVersions } from '@wyatt/commerce';
 import type { CollectOfferingReviewEvidenceInput, OfferingReview, RecordOfferingReviewDecisionInput } from '@wyatt/commerce';
@@ -746,6 +748,10 @@ export interface WyattApplication extends Wyatt {
       getOfferingDescriptionVersions: PublicOperation<OfferingDescriptionVersions, { offerId: string }>;
       getConfirmedCustomerOrder: PublicOperation<CustomerOrder, { orderReference: string }>;
     }>;
+    readonly projects: Readonly<{
+      submitProjectPlan: PublicOperation<true, SubmitProjectPlanInput>;
+      getProjectPlanForReview: PublicOperation<ProjectPlan, { planId: string }>;
+    }>;
     readonly procurement: Readonly<{
       submitDeliveredGoodsInvoice: PublicOperation<string, SubmitDeliveredGoodsInvoiceInput>;
       getDeliveredGoodsInvoiceForReview: PublicOperation<DeliveredGoodsInvoice, { readonly invoiceId: string }>;
@@ -938,6 +944,9 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
   if (adapters.modules?.commerce) {
     throw new Error('commerce is registered by createWyattApplication');
   }
+  if (adapters.modules?.projects) {
+    throw new Error('projects is registered by createWyattApplication');
+  }
   if (adapters.modules?.procurement) {
     throw new Error('procurement is registered by createWyattApplication');
   }
@@ -966,7 +975,7 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
   const organization = createOrganizationModule({ baseDomain: organizationBaseDomain });
   const access = createAccessModule();
   const recruiting = createRecruitingModule();
-  const workflow = createWorkflowModule();
+  const workflow = createWorkflowModule([PROJECT_PLAN_APPROVAL_ACTION]);
   const workforce = createWorkforceModule();
   const procurement = createProcurementModule();
   const finance = createFinanceModule();
@@ -1001,6 +1010,7 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
       access,
       recruiting,
       commerce: createCommerceModule(),
+      projects: createProjectsModule(),
       procurement,
       finance,
       timekeeping,
@@ -1051,6 +1061,20 @@ export function applyWorkflowApprovalDecisionToWorkforce(
     { transaction, context: workerContext },
   );
 }
+export { PROJECT_PLAN_APPROVAL_ACTION };
+
+export function applyWorkflowApprovalDecisionToProjects(
+  context: ExecutionContext,
+  input: ProjectPlanDecisionInput,
+  transaction: unknown,
+): Promise<Result<unknown>> {
+  const workerContext: ExecutionContext = {
+    ...context,
+    principal: { ...context.principal, permissions: [APPLY_PROJECT_PLAN_WORKFLOW_DECISION] },
+  };
+  return applyProjectPlanDecisionInTransaction(workerContext, input, transaction);
+}
+
 export function applyWorkflowApprovalDecisionToFinance(
   context: ExecutionContext,
   input: DecideExpenseClaimWorkflowInput,

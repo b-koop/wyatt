@@ -1,0 +1,117 @@
+import { err, ok, type ExecutionContext } from '@wyatt/kernel';
+
+export const PROJECT_PLAN_APPROVAL_ACTION = 'projects.plan.approve';
+export const APPLY_PROJECT_PLAN_WORKFLOW_DECISION = 'projects.plan.workflow.apply';
+
+type PlanProposal = {
+  outcome: string;
+  deliverables: string[];
+  ownerPrincipalId: string;
+  milestones: { name: string; targetDate: string }[];
+  resourceNeeds: string[];
+  costEstimate: { amountMinor: number; currency: string };
+  assumptions: string[];
+};
+
+export type SubmitProjectPlanInput = PlanProposal & { planId: string };
+export type ProjectPlanDecisionInput = { planId: string; outcome: 'approved' | 'rejected'; reasons: readonly string[] };
+export type ProjectPlan = SubmitProjectPlanInput & {
+  submittedAt: Date;
+  status: 'pending_approval' | ProjectPlanDecisionInput['outcome'];
+  decision: { reasons: readonly string[]; recordedAt: Date } | null;
+};
+
+export interface ProjectPlansRepository {
+  submit(context: ExecutionContext, input: SubmitProjectPlanInput): Promise<'created' | 'retry' | 'conflict'>;
+  read(context: ExecutionContext, planId: string): Promise<ProjectPlan | undefined>;
+  applyDecision(context: ExecutionContext, input: ProjectPlanDecisionInput): Promise<boolean>;
+}
+
+type ApprovalInput = { action: string; subjectId: string };
+export type ProjectPlanApproval = {
+  approvalGate?: (input: ApprovalInput) => Promise<unknown>;
+  workflowApprovalRequest?: (input: ApprovalInput) => Promise<void>;
+};
+
+function fields(input: unknown): Record<string, unknown> {
+  return input && typeof input === 'object' ? input as Record<string, unknown> : {};
+}
+
+function readId(value: unknown) {
+  return typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value) ? value.toLowerCase() : undefined;
+}
+
+function readText(value: unknown) {
+  return typeof value === 'string' && value.length <= 4000 && !value.includes('\0') ? value.trim() : undefined;
+}
+
+function readTextList(value: unknown) {
+  if (!Array.isArray(value)) return undefined;
+  const result = value.map(readText);
+  return result.every((item): item is string => !!item) ? result : undefined;
+}
+
+function readMilestone(value: unknown) {
+  const data = fields(value);
+  const name = readText(data.name);
+  const { targetDate } = data;
+  if (!name || typeof targetDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(targetDate)
+    || targetDate.startsWith('0000')) return undefined;
+  const date = new Date(`${targetDate}T00:00:00Z`);
+  if (Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === targetDate) return { name, targetDate };
+}
+
+function readProposal(data: Record<string, unknown>): PlanProposal | undefined {
+  const outcome = readText(data.outcome);
+  const ownerPrincipalId = readText(data.ownerPrincipalId);
+  const deliverables = readTextList(data.deliverables);
+  const resourceNeeds = readTextList(data.resourceNeeds);
+  const assumptions = readTextList(data.assumptions);
+  const milestones = Array.isArray(data.milestones) ? data.milestones.map(readMilestone) : [];
+  const { amountMinor, currency } = fields(data.costEstimate);
+  if (!outcome || !ownerPrincipalId || !deliverables?.length || !resourceNeeds || !assumptions || !milestones.length
+    || !milestones.every((milestone): milestone is NonNullable<typeof milestone> => !!milestone)
+    || typeof amountMinor !== 'number' || !Number.isSafeInteger(amountMinor) || amountMinor < 0
+    || typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency)) return undefined;
+  return { outcome, ownerPrincipalId, deliverables, resourceNeeds, assumptions, milestones, costEstimate: { amountMinor, currency } };
+}
+
+export async function submitProjectPlan(context: ExecutionContext, input: unknown, repository: ProjectPlansRepository, workflow: ProjectPlanApproval) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('projects.plan.submit')) return err({ code: 'forbidden' });
+  const data = fields(input);
+  const planId = readId(data.planId);
+  const proposal = readProposal(data);
+  if (!planId || !proposal) return err({ code: 'invalid_input' });
+
+  const approval = { action: PROJECT_PLAN_APPROVAL_ACTION, subjectId: planId };
+  const gate = fields(await workflow.approvalGate?.(approval));
+  if (gate.configured !== true || !workflow.workflowApprovalRequest) {
+    return err({ code: 'conflict', details: { reason: 'approval_policy_missing' } });
+  }
+  const result = await repository.submit(context, { planId, ...proposal });
+  if (result === 'conflict') return err({ code: 'conflict' });
+  if (result === 'created') await workflow.workflowApprovalRequest(approval);
+  return ok(true as const);
+}
+
+export async function getProjectPlanForReview(context: ExecutionContext, input: unknown, repository: ProjectPlansRepository) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('projects.plan.review')) return err({ code: 'forbidden' });
+  const planId = readId(fields(input).planId);
+  if (!planId) return err({ code: 'invalid_input' });
+
+  const plan = await repository.read(context, planId);
+  return plan ? ok(plan) : err({ code: 'not_found' });
+}
+
+export async function applyProjectPlanDecision(context: ExecutionContext, input: unknown, repository: ProjectPlansRepository) {
+  if (context.principal.kind !== 'client' || !context.principal.permissions.includes(APPLY_PROJECT_PLAN_WORKFLOW_DECISION)) {
+    return err({ code: 'forbidden' });
+  }
+  const data = fields(input);
+  const planId = readId(data.planId);
+  const reasons = readTextList(data.reasons);
+  const { outcome } = data;
+  if (!planId || !reasons?.length || (outcome !== 'approved' && outcome !== 'rejected')) return err({ code: 'invalid_input' });
+
+  return await repository.applyDecision(context, { planId, outcome, reasons }) ? ok(true as const) : err({ code: 'conflict' });
+}

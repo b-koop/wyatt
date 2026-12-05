@@ -17,3 +17,5 @@ Approved in self-review using nivoset/skills Vette revision `77790f3bb6eb384feaa
 - Approval fixes the description and date. Publication requires separate authority and the original publisher's identity. It reads the approved record, and a conflicting approval cannot replace the approved terms.
 - Ownership and access are workspace-scoped. The focused test verifies an authorized sales read and another workspace's denial.
 - A future revision is visible as scheduled, and the original description remains current until the effective date. Both dates use the service's UTC date convention. Prior offers without a stored description use the existing product label for their baseline version. Concurrent publication retries preserve one publication.
+
+The hosted PR run passed build and unit tests, 295 service scenarios, and 19 browser scenarios. The two browser failures were the expected contractor reminder placeholders. [Playwright results, traces, and videos](https://github.com/nivoset/wyatt/actions/runs/47537048659/artifacts/15939603020)

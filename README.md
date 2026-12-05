@@ -127,7 +127,7 @@ There are no cross-module database joins or foreign keys. Modules refer to each 
 | `payables` | Supplier and contractor invoices (one owner for both) | invoice scenarios in `finance-and-spend`, `pay-and-benefits`, `procurement-and-supply-chain` |
 | `procurement` | Purchase requisitions, purchase orders, suppliers, receipts | `procurement-and-supply-chain` |
 | `commerce` | Product offers, confirmed customer orders and supply reservations | `product-sales-customer-delivery` |
-| `projects-assets` | Projects, assignments, assets and equipment | `projects-assets-operations` |
+| `projects` | Project plans and approval state. Assignment and asset workflows are planned. | `projects-assets-operations` |
 | `workplace-access` | Provisioning and removing access to external workplace systems; reacts to workforce events | `identity-workplace-technology` |
 | `analytics` | Read models only, never writes to other modules | `people-analytics` |
 

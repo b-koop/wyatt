@@ -23,7 +23,7 @@ export { DECIDE_APPROVAL_PERMISSION, REQUEST_APPROVAL_PERMISSION } from './appli
 export type { ApprovalGate, ApprovalGateInput, ApprovalGateResult, ApprovalRule, ApprovalGroup, ApprovalPolicy, ConfigureApprovalGroupInput, ConfigureApprovalPolicyInput, ApprovalRequestSummary, RequestDecidedEvent, RequestApprovalInput, DecideApprovalRequestInput } from './contracts.ts';
 export type { PolicyApprovalAssignment } from './application/approval-policy-request.ts';
 
-export function createWorkflowModule() {
+export function createWorkflowModule(subjectManagedActions: readonly string[] = []) {
   return {
     operations: {
       acknowledgeRecordTransfer: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
@@ -91,7 +91,7 @@ export function createWorkflowModule() {
       configureApprovalPolicy: async (context: Parameters<typeof configureApprovalPolicy>[0], input: unknown, uow: { readonly transaction: unknown }) =>
         configureApprovalPolicy(context, input, new PostgresApprovalPolicyRepository(uow.transaction as DatabaseTransaction)),
       requestApproval: async (context: Parameters<typeof requestPolicyApproval>[0], input: unknown, uow: { readonly transaction: unknown }) =>
-        requestPolicyApproval(context, input, new PostgresPolicyApprovalRequestRepository(uow.transaction as DatabaseTransaction)),
+        requestPolicyApproval(context, input, new PostgresPolicyApprovalRequestRepository(uow.transaction as DatabaseTransaction), subjectManagedActions),
       listApprovalRequestsForSubject: async (context: Parameters<typeof listApprovalRequestsForSubject>[0], input: unknown, uow: { readonly transaction: unknown }) =>
         listApprovalRequestsForSubject(context, input, new PostgresPolicyApprovalRequestRepository(uow.transaction as DatabaseTransaction)),
       decideApprovalRequest: async (context: Parameters<typeof decidePolicyApprovalRequest>[0], input: unknown, uow: { readonly transaction: unknown; readonly outbox: (event: unknown) => Promise<void> }) =>

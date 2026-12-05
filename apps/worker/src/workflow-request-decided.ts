@@ -1,7 +1,7 @@
 import { FINANCE_EXPENSE_CLAIM_REVIEW_ACTION } from '@wyatt/finance';
 import type { ClaimedWork, DatabaseTransaction, OrganizationClient } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import { applyWorkflowApprovalDecisionToFinance, applyWorkflowApprovalDecisionToWorkforce } from '@wyatt/service';
+import { PROJECT_PLAN_APPROVAL_ACTION, applyWorkflowApprovalDecisionToFinance, applyWorkflowApprovalDecisionToProjects, applyWorkflowApprovalDecisionToWorkforce } from '@wyatt/service';
 import type { RequestDecidedEvent } from '@wyatt/workflow';
 import type { WorkHandler } from './main.js';
 
@@ -23,6 +23,15 @@ export const applyWorkflowRequestDecision: WorkHandler = async (
     if (!result.ok && result.error.code !== 'conflict') {
       throw new Error(`Could not apply finance expense claim decision: ${result.error.code}`);
     }
+    return;
+  }
+  if (work.payload.action === PROJECT_PLAN_APPROVAL_ACTION) {
+    const result = await applyWorkflowApprovalDecisionToProjects(context, {
+      planId: work.payload.subjectId,
+      outcome: work.payload.decision,
+      reasons: work.payload.reasons,
+    }, transaction);
+    if (!result.ok) throw new Error(`Could not apply project plan decision: ${result.error.code}`);
     return;
   }
   if (work.payload.action !== EMPLOYEE_PROFILE_CORRECTION_ACTION) return;
