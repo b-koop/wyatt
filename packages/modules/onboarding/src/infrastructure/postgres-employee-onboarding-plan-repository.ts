@@ -2,8 +2,17 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  EmployeeOnboardingInstructions, EmployeeOnboardingPlanRepository, PrepareEmployeeOnboardingInput,
+  ApproveEmployeeOnboardingStartChangeInput, EmployeeOnboardingStartChange, EmployeeOnboardingInstructions, EmployeeOnboardingPlanRepository, PrepareEmployeeOnboardingInput,
 } from '../application/employee-onboarding-plan.ts';
+
+const latestStartChange = sql`
+  SELECT id, revised_start, recorded_at
+  FROM onboarding.employee_onboarding_start_changes change
+  WHERE change.organization_id = plan.organization_id AND change.employee_principal_id = plan.employee_principal_id
+    AND change.recorded_at IS NOT NULL
+  ORDER BY change.recorded_at DESC
+  LIMIT 1
+`;
 
 export class PostgresEmployeeOnboardingPlanRepository implements EmployeeOnboardingPlanRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
@@ -20,12 +29,70 @@ export class PostgresEmployeeOnboardingPlanRepository implements EmployeeOnboard
     return result.rows.length > 0;
   }
 
+  async approveStartChange(context: ExecutionContext, input: ApproveEmployeeOnboardingStartChangeInput) {
+    const result = await this.transaction.execute<{ id: string }>(sql`
+      INSERT INTO onboarding.employee_onboarding_start_changes
+        (organization_id, employee_principal_id, previous_start, previous_change_id, revised_start, approval_reference, approved_at, approved_by)
+      SELECT plan.organization_id, plan.employee_principal_id, ${input.previousStart}::date, latest.id,
+        ${input.revisedStart}::date, ${input.approvalReference}, ${context.now}, ${context.principal.id}
+      FROM onboarding.employee_onboarding_plans plan
+      LEFT JOIN LATERAL (${latestStartChange}) latest ON true
+      WHERE plan.organization_id = ${context.organizationId}::uuid AND plan.employee_principal_id = ${input.employeePrincipalId}
+        AND plan.prepared_at <= ${context.now} AND (latest.id IS NULL OR latest.recorded_at <= ${context.now})
+        AND coalesce(latest.revised_start, plan.starts_on) = ${input.previousStart}::date
+      ON CONFLICT (organization_id, employee_principal_id, approval_reference) DO NOTHING
+      RETURNING id
+    `);
+    return result.rows[0]?.id;
+  }
+
+  async recordStartChange(context: ExecutionContext, changeId: string) {
+    const target = await this.transaction.execute<{ employeePrincipalId: string }>(sql`
+      SELECT employee_principal_id AS "employeePrincipalId"
+      FROM onboarding.employee_onboarding_start_changes
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${changeId}::uuid AND approved_at <= ${context.now}
+    `);
+    const employee = target.rows[0];
+    if (!employee) return undefined;
+    const lockKey = JSON.stringify([context.organizationId, employee.employeePrincipalId, 'employee_onboarding_start']);
+    await this.transaction.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
+    const result = await this.transaction.execute<EmployeeOnboardingStartChange>(sql`
+      WITH recorded AS (
+        UPDATE onboarding.employee_onboarding_start_changes approved
+        SET recorded_at = ${context.now}, recorded_by = ${context.principal.id}
+        FROM onboarding.employee_onboarding_plans plan
+        LEFT JOIN LATERAL (${latestStartChange}) latest ON true
+        WHERE approved.organization_id = ${context.organizationId}::uuid AND approved.id = ${changeId}::uuid
+          AND plan.organization_id = approved.organization_id AND plan.employee_principal_id = approved.employee_principal_id
+          AND approved.recorded_at IS NULL AND approved.previous_change_id IS NOT DISTINCT FROM latest.id
+          AND (latest.id IS NULL OR latest.recorded_at < ${context.now})
+        RETURNING approved.id
+      )
+      SELECT to_char(approved.previous_start, 'YYYY-MM-DD') AS "previousStart",
+        to_char(approved.revised_start, 'YYYY-MM-DD') AS "revisedStart",
+        ARRAY(SELECT action ->> 'name' FROM jsonb_array_elements(plan.required_actions) WITH ORDINALITY AS actions(action, position)
+          WHERE action -> 'dependsOnStartDate' IS DISTINCT FROM 'false'::jsonb ORDER BY position) AS "actionsNeedingReview"
+      FROM onboarding.employee_onboarding_start_changes approved
+      JOIN onboarding.employee_onboarding_plans plan USING (organization_id, employee_principal_id)
+      WHERE approved.organization_id = ${context.organizationId}::uuid AND approved.id = ${changeId}::uuid
+        AND (approved.recorded_at <= ${context.now} OR EXISTS (SELECT 1 FROM recorded))
+    `);
+    return result.rows[0];
+  }
+
   async findOwnInstructions(context: ExecutionContext) {
     const result = await this.transaction.execute<EmployeeOnboardingInstructions>(sql`
-      SELECT to_char(starts_on, 'YYYY-MM-DD') AS "startsOn", required_actions -> 0 AS "nextRequiredAction"
-      FROM onboarding.employee_onboarding_plans
-      WHERE organization_id = ${context.organizationId}::uuid AND employee_principal_id = ${context.principal.id}
-        AND prepared_at <= ${context.now}
+      SELECT to_char(coalesce(latest.revised_start, plan.starts_on), 'YYYY-MM-DD') AS "startsOn",
+        (plan.required_actions -> 0) - 'dependsOnStartDate' AS "nextRequiredAction"
+      FROM onboarding.employee_onboarding_plans plan
+      LEFT JOIN LATERAL (
+        SELECT revised_start FROM onboarding.employee_onboarding_start_changes change
+        WHERE change.organization_id = plan.organization_id AND change.employee_principal_id = plan.employee_principal_id
+          AND change.recorded_at <= ${context.now}
+        ORDER BY change.recorded_at DESC LIMIT 1
+      ) latest ON true
+      WHERE plan.organization_id = ${context.organizationId}::uuid AND plan.employee_principal_id = ${context.principal.id}
+        AND plan.prepared_at <= ${context.now}
     `);
     return result.rows[0];
   }

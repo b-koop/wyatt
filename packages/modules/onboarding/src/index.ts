@@ -1,6 +1,6 @@
-import { getOwnEmployeeOnboardingInstructions, prepareEmployeeOnboarding } from './application/employee-onboarding-plan.ts';
+import { approveEmployeeOnboardingStartChange, recordEmployeeOnboardingStartChange, getOwnEmployeeOnboardingInstructions, prepareEmployeeOnboarding } from './application/employee-onboarding-plan.ts';
 import { PostgresEmployeeOnboardingPlanRepository } from './infrastructure/postgres-employee-onboarding-plan-repository.ts';
-export type { EmployeeOnboardingInstructions, PrepareEmployeeOnboardingInput } from './application/employee-onboarding-plan.ts';
+export type { ApproveEmployeeOnboardingStartChangeInput, EmployeeOnboardingStartChange, EmployeeOnboardingInstructions, PrepareEmployeeOnboardingInput } from './application/employee-onboarding-plan.ts';
 import { err, type ExecutionContext, type Result } from '@wyatt/kernel';
 import type { DatabaseTransaction } from '@wyatt/db';
 import { recordContractingBusinessIdentity } from './application/record-contracting-business-identity.ts';
@@ -69,6 +69,10 @@ export interface ContractorOnboardingPreparation {
 export function createOnboardingModule(options: OnboardingModuleOptions) {
   return {
     operations: {
+      approveEmployeeOnboardingStartChange: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        approveEmployeeOnboardingStartChange(context, input, new PostgresEmployeeOnboardingPlanRepository(uow.transaction as DatabaseTransaction)),
+      recordEmployeeOnboardingStartChange: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        recordEmployeeOnboardingStartChange(context, input, new PostgresEmployeeOnboardingPlanRepository(uow.transaction as DatabaseTransaction)),
       prepareEmployeeOnboarding: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         prepareEmployeeOnboarding(context, input, new PostgresEmployeeOnboardingPlanRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeeOnboardingInstructions: async (context: ExecutionContext, _input: unknown, uow: { readonly transaction: unknown }) =>

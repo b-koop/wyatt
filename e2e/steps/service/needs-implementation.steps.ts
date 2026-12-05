@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an authorized approver has confirmed a changed employee start date', async ({}) => {
-  // Step: Given an authorized approver has confirmed a changed employee start date
-  // From: e2e/features/onboarding/admin.feature:29:7
-  throw new Error("Needs implementation");
-});
-
-When('the administrator records the approved date', async ({}) => {
-  // Step: When the administrator records the approved date
-  // From: e2e/features/onboarding/admin.feature:30:7
-  throw new Error("Needs implementation");
-});
-
-Then('the administrator can identify which instructions, tasks, or dependent arrangements need review', async ({}) => {
-  // Step: Then the administrator can identify which instructions, tasks, or dependent arrangements need review
-  // From: e2e/features/onboarding/admin.feature:31:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employee\'s role or start date is approved; the administrator can request access or equipment', async ({}) => {
   // Step: Given an employee's role or start date is approved; the administrator can request access or equipment
   // From: e2e/features/onboarding/admin.feature:36:7

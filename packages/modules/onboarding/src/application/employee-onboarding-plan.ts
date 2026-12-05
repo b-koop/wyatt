@@ -1,6 +1,6 @@
 import { err, ok, type ExecutionContext } from '@wyatt/kernel';
 
-type RequiredAction = { name: string; instructions: string };
+type RequiredAction = { name: string; instructions: string; dependsOnStartDate?: boolean };
 export type PrepareEmployeeOnboardingInput = {
   employeePrincipalId: string;
   employmentApprovalReference: string;
@@ -9,7 +9,17 @@ export type PrepareEmployeeOnboardingInput = {
 };
 export type EmployeeOnboardingInstructions = { startsOn: string; nextRequiredAction: RequiredAction };
 
+export type ApproveEmployeeOnboardingStartChangeInput = {
+  employeePrincipalId: string; previousStart: string; revisedStart: string; approvalReference: string;
+};
+
+export type EmployeeOnboardingStartChange = {
+  previousStart: string; revisedStart: string; actionsNeedingReview: readonly string[];
+};
+
 export interface EmployeeOnboardingPlanRepository {
+  approveStartChange(context: ExecutionContext, input: ApproveEmployeeOnboardingStartChangeInput): Promise<string | undefined>;
+  recordStartChange(context: ExecutionContext, changeId: string): Promise<EmployeeOnboardingStartChange | undefined>;
   prepare(context: ExecutionContext, plan: PrepareEmployeeOnboardingInput): Promise<boolean>;
   findOwnInstructions(context: ExecutionContext): Promise<EmployeeOnboardingInstructions | undefined>;
 }
@@ -42,8 +52,11 @@ export async function prepareEmployeeOnboarding(context: ExecutionContext, input
     if (!action || typeof action !== 'object') return err({ code: 'invalid_input' });
     const name = text(action.name, 200);
     const instructions = text(action.instructions, 1000);
-    if (!name || !instructions) return err({ code: 'invalid_input' });
-    requiredActions.push({ name, instructions });
+    const { dependsOnStartDate } = action;
+    if (!name || !instructions || (dependsOnStartDate !== undefined && typeof dependsOnStartDate !== 'boolean')) {
+      return err({ code: 'invalid_input' });
+    }
+    requiredActions.push({ name, instructions, dependsOnStartDate });
   }
   return await repository.prepare(context, { employeePrincipalId, employmentApprovalReference, startsOn, requiredActions })
     ? ok(true as const) : err({ code: 'conflict' });
@@ -53,4 +66,31 @@ export async function getOwnEmployeeOnboardingInstructions(context: ExecutionCon
   if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
   const instructions = await repository.findOwnInstructions(context);
   return instructions ? ok(instructions) : err({ code: 'not_found' });
+}
+
+export async function approveEmployeeOnboardingStartChange(context: ExecutionContext, input: unknown, repository: EmployeeOnboardingPlanRepository) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('onboarding.employee.start_change.approve')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const data = input as Record<string, unknown>;
+  const employeePrincipalId = text(data.employeePrincipalId, 200);
+  const approvalReference = text(data.approvalReference, 200);
+  const previousStart = readDate(data.previousStart);
+  const revisedStart = readDate(data.revisedStart);
+  if (!employeePrincipalId || !approvalReference || !previousStart || !revisedStart || previousStart === revisedStart) {
+    return err({ code: 'invalid_input' });
+  }
+  const id = await repository.approveStartChange(context, { employeePrincipalId, approvalReference, previousStart, revisedStart });
+  return id ? ok(id) : err({ code: 'conflict' });
+}
+
+export async function recordEmployeeOnboardingStartChange(context: ExecutionContext, input: unknown, repository: EmployeeOnboardingPlanRepository) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('onboarding.employee.start_change.record')) {
+    return err({ code: 'forbidden' });
+  }
+  const id = input && typeof input === 'object' && 'changeId' in input ? input.changeId : undefined;
+  if (typeof id !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return err({ code: 'invalid_input' });
+  const change = await repository.recordStartChange(context, id);
+  return change ? ok(change) : err({ code: 'conflict' });
 }
