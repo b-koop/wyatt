@@ -5,7 +5,7 @@ import type { ContractorMembership, RecordContractorMembershipFromInvitationInpu
 import { withOrganization, type Database, type DatabaseTransaction } from '@wyatt/db';
 import { createOrganizationModule } from '@wyatt/organization';
 import type { ConfigureContractorInvitationExpiryInput, ContractorInvitationExpiry, CreateWorkspaceInput, Workspace } from '@wyatt/organization/contracts';
-import { createOnboardingModule, type EmployeeOnboardingInstructions, type RecordEmployeeOnboardingProgressInput, type EmployeeOnboardingProgress, type EmployeeOnboardingFulfillment, type SubmitEmployeeOnboardingFulfillmentInput, type ApproveEmployeeOnboardingStartChangeInput, type EmployeeOnboardingStartChange, type PrepareEmployeeOnboardingInput } from '@wyatt/onboarding';
+import { createOnboardingModule, type EmployeeOnboardingInstructions, type EmployeeOnboardingReminder, type SendEmployeeOnboardingReminderInput, type RecordEmployeeOnboardingProgressInput, type EmployeeOnboardingProgress, type EmployeeOnboardingFulfillment, type SubmitEmployeeOnboardingFulfillmentInput, type ApproveEmployeeOnboardingStartChangeInput, type EmployeeOnboardingStartChange, type PrepareEmployeeOnboardingInput } from '@wyatt/onboarding';
 import type { ContractorOnboardingPreparation, ContractingBusinessIdentity, IssueContractorInvitationInput, ContractorInvitation, ContractorInvitationRedemption, RecordContractingBusinessIdentityInput, WorkspaceAdministratorReader, ContractorInvitationExpiryReader, WorkspaceProfileReader, EmployeeI9ReviewStatus, GetEmployeeI9ReviewInput, RecordEmployeeI9ReviewInput, RecordEmployeeI9ReviewOutput, ContractorOnboarding, StartContractorOnboardingInput } from '@wyatt/onboarding';
 import { createRecruitingModule, RECRUITING_RECORD_PURGE_PERMISSION, RECRUITING_RETENTION_PURGE_JOB_NAME } from '@wyatt/recruiting';
 import type { AccommodationAssignment, AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, ApprovedRequisitionInput, AssessmentDecision, AssessmentDecisionInput, CandidateApplication, CandidateOffer, CreateOfferTermsInput, GetOfferResponseStatusInput, OfferResponseStatus, OfferTerms, PublicationInput, PublishedVacancy, RecordSelectionDecisionInput, Requisition, RespondToOfferInput, ReviewCandidateOfferInput, SelectionDecision, SendOfferInput, ShortlistDecision, ShortlistDecisionInput, SubmitCandidateApplicationInput, RecruitingLegalHold, RecruitingRecordPurgeResult, RecruitingRecordType } from '@wyatt/recruiting';
@@ -331,6 +331,8 @@ export interface WyattApplication extends Wyatt {
       getEmployeeOnboardingFulfillment: PublicOperation<EmployeeOnboardingFulfillment, { readonly requestId: string }>;
       recordEmployeeOnboardingProgress: PublicOperation<true, RecordEmployeeOnboardingProgressInput>;
       getEmployeeOnboardingProgress: PublicOperation<EmployeeOnboardingProgress, { readonly employeePrincipalId: string }>;
+      sendEmployeeOnboardingReminder: PublicOperation<EmployeeOnboardingReminder, SendEmployeeOnboardingReminderInput>;
+      listOwnEmployeeOnboardingReminders: PublicOperation<readonly EmployeeOnboardingReminder[], Record<string, never>>;
       prepareEmployeeOnboarding: PublicOperation<true, PrepareEmployeeOnboardingInput>;
       getOwnEmployeeOnboardingInstructions: PublicOperation<EmployeeOnboardingInstructions, Record<string, never>>;
       prepareContractorOnboarding: PublicOperation<ContractorOnboardingPreparation, Record<string, never>>;

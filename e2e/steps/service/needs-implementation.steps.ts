@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a worker has outstanding onboarding tasks; the administrator has authority to contact the worker', async ({}) => {
-  // Step: Given a worker has outstanding onboarding tasks; the administrator has authority to contact the worker
-  // From: e2e/features/onboarding/admin.feature:74:7
-  throw new Error("Needs implementation");
-});
-
-When('the administrator sends a reminder', async ({}) => {
-  // Step: When the administrator sends a reminder
-  // From: e2e/features/onboarding/admin.feature:75:7
-  throw new Error("Needs implementation");
-});
-
-Then('the administrator can confirm the reminder\'s recipient or delivery status', async ({}) => {
-  // Step: Then the administrator can confirm the reminder's recipient or delivery status
-  // From: e2e/features/onboarding/admin.feature:76:7
-  throw new Error("Needs implementation");
-});
-
 Given('an administrator has permission to report onboarding information', async ({}) => {
   // Step: Given an administrator has permission to report onboarding information
   // From: e2e/features/onboarding/admin.feature:82:7

@@ -231,3 +231,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-onboarding-unauthorized-change.md
 !/.feature-tdd/runs/2026-12-05-onboarding-engagement-approval.md
 !/.feature-tdd/runs/2026-12-05-onboarding-review-progress.md
+!/.feature-tdd/runs/2026-12-05-onboarding-remind-outstanding.md

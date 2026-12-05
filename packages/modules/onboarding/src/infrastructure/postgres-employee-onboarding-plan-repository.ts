@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  ApproveEmployeeOnboardingStartChangeInput, EmployeeOnboardingStartChange, EmployeeOnboardingInstructions, EmployeeOnboardingPlanRepository, PrepareEmployeeOnboardingInput, EmployeeOnboardingFulfillment, EmployeeOnboardingProgress, RecordEmployeeOnboardingProgressInput, SubmitEmployeeOnboardingFulfillmentInput,
+  ApproveEmployeeOnboardingStartChangeInput, EmployeeOnboardingStartChange, EmployeeOnboardingInstructions, EmployeeOnboardingPlanRepository, PrepareEmployeeOnboardingInput, EmployeeOnboardingFulfillment, EmployeeOnboardingProgress, EmployeeOnboardingReminder, SendEmployeeOnboardingReminderInput, RecordEmployeeOnboardingProgressInput, SubmitEmployeeOnboardingFulfillmentInput,
 } from '../application/employee-onboarding-plan.ts';
 
 const latestStartChange = sql`
@@ -22,6 +22,9 @@ function latestActionStatus(now: Date) {
     ORDER BY progress.recorded_at DESC LIMIT 1
   `;
 }
+
+const reminderFields = sql`id AS "reminderId", employee_principal_id AS "employeePrincipalId",
+  outstanding_actions AS "outstandingActions", 'available_in_app' AS status`;
 
 export class PostgresEmployeeOnboardingPlanRepository implements EmployeeOnboardingPlanRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
@@ -48,6 +51,46 @@ export class PostgresEmployeeOnboardingPlanRepository implements EmployeeOnboard
       WHERE organization_id = ${context.organizationId}::uuid AND id = ${id}::uuid AND submitted_at <= ${context.now}
     `);
     return result.rows[0];
+  }
+
+  async sendReminder(context: ExecutionContext, input: SendEmployeeOnboardingReminderInput) {
+    const sent = await this.transaction.execute<EmployeeOnboardingReminder>(sql`
+      WITH snapshot AS (
+        SELECT plan.organization_id, plan.employee_principal_id, array_agg(actions.action ->> 'name' ORDER BY actions.position) AS names
+        FROM onboarding.employee_onboarding_plans plan
+        CROSS JOIN LATERAL jsonb_array_elements(plan.required_actions) WITH ORDINALITY AS actions(action, position)
+        LEFT JOIN LATERAL (${latestActionStatus(context.now)}) progress ON true
+        WHERE plan.organization_id = ${context.organizationId}::uuid AND plan.employee_principal_id = ${input.employeePrincipalId}
+          AND plan.prepared_at <= ${context.now} AND coalesce(progress.status, 'outstanding') = 'outstanding'
+        GROUP BY plan.organization_id, plan.employee_principal_id
+      )
+      INSERT INTO onboarding.employee_onboarding_reminders
+        (organization_id, id, employee_principal_id, outstanding_actions, sent_at, sent_by)
+      SELECT organization_id, ${input.reminderId}::uuid, employee_principal_id, names, ${context.now}, ${context.principal.id}
+      FROM snapshot
+      ON CONFLICT (organization_id, id) DO NOTHING
+      RETURNING ${reminderFields}
+    `);
+    if (sent.rows[0]) return sent.rows[0];
+    const existing = await this.transaction.execute<EmployeeOnboardingReminder>(sql`
+      SELECT ${reminderFields}
+      FROM onboarding.employee_onboarding_reminders
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${input.reminderId}::uuid
+        AND employee_principal_id = ${input.employeePrincipalId} AND sent_by = ${context.principal.id}
+        AND sent_at <= ${context.now}
+    `);
+    return existing.rows[0];
+  }
+
+  async listOwnReminders(context: ExecutionContext) {
+    const result = await this.transaction.execute<EmployeeOnboardingReminder>(sql`
+      SELECT ${reminderFields}
+      FROM onboarding.employee_onboarding_reminders
+      WHERE organization_id = ${context.organizationId}::uuid AND employee_principal_id = ${context.principal.id}
+        AND sent_at <= ${context.now}
+      ORDER BY sent_at DESC, id
+    `);
+    return result.rows;
   }
 
   async recordProgress(context: ExecutionContext, input: RecordEmployeeOnboardingProgressInput) {

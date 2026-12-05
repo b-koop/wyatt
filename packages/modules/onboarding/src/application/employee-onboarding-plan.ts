@@ -41,7 +41,15 @@ export type EmployeeOnboardingProgress = {
   actions: readonly { actionNumber: number; name: string; status: OnboardingActionStatus }[];
 };
 
+export type SendEmployeeOnboardingReminderInput = { reminderId: string; employeePrincipalId: string };
+export type EmployeeOnboardingReminder = SendEmployeeOnboardingReminderInput & {
+  outstandingActions: readonly string[];
+  status: 'available_in_app';
+};
+
 export interface EmployeeOnboardingPlanRepository {
+  sendReminder(context: ExecutionContext, input: SendEmployeeOnboardingReminderInput): Promise<EmployeeOnboardingReminder | undefined>;
+  listOwnReminders(context: ExecutionContext): Promise<readonly EmployeeOnboardingReminder[]>;
   recordProgress(context: ExecutionContext, input: RecordEmployeeOnboardingProgressInput): Promise<boolean>;
   findProgress(context: ExecutionContext, employeePrincipalId: string): Promise<EmployeeOnboardingProgress | undefined>;
   submitFulfillment(context: ExecutionContext, input: SubmitEmployeeOnboardingFulfillmentInput): Promise<string | undefined>;
@@ -176,4 +184,24 @@ export async function getEmployeeOnboardingProgress(context: ExecutionContext, i
   if (!employeePrincipalId) return err({ code: 'invalid_input' });
   const progress = await repository.findProgress(context, employeePrincipalId);
   return progress ? ok(progress) : err({ code: 'not_found' });
+}
+
+export async function sendEmployeeOnboardingReminder(context: ExecutionContext, input: unknown, repository: EmployeeOnboardingPlanRepository) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('onboarding.employee.reminder.send')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const data = input as Record<string, unknown>;
+  const { reminderId } = data;
+  const employeePrincipalId = text(data.employeePrincipalId, 200);
+  if (!employeePrincipalId || typeof reminderId !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(reminderId)) {
+    return err({ code: 'invalid_input' });
+  }
+  const reminder = await repository.sendReminder(context, { reminderId, employeePrincipalId });
+  return reminder ? ok(reminder) : err({ code: 'conflict' });
+}
+
+export async function listOwnEmployeeOnboardingReminders(context: ExecutionContext, repository: EmployeeOnboardingPlanRepository) {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  return ok(await repository.listOwnReminders(context));
 }
