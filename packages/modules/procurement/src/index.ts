@@ -20,7 +20,12 @@ import { PostgresSupplierEvaluationRepository } from './infrastructure/postgres-
 import { escalateSupplierRiskFinding, getAssignedSupplierRiskFinding } from './application/supplier-risk-finding.ts';
 import { PostgresSupplierRiskFindingRepository } from './infrastructure/postgres-supplier-risk-finding-repository.ts';
 
+import { getSupplierDeliveryFailure, recordSupplierDeliveryFailure } from './application/supplier-delivery-failure.ts';
+import { PostgresSupplierDeliveryFailureRepository } from './infrastructure/postgres-supplier-delivery-failure-repository.ts';
+
 export type {
+  RecordSupplierDeliveryFailureInput,
+  SupplierDeliveryFailure,
   EscalateSupplierRiskFindingInput,
   SupplierRiskFinding,
   RecordSupplierEvaluationInput,
@@ -51,6 +56,10 @@ export type {
 export function createProcurementModule() {
   return {
     operations: {
+      recordSupplierDeliveryFailure: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        recordSupplierDeliveryFailure(context, input, new PostgresSupplierDeliveryFailureRepository(uow.transaction as DatabaseTransaction)),
+      getSupplierDeliveryFailure: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getSupplierDeliveryFailure(context, input, new PostgresSupplierDeliveryFailureRepository(uow.transaction as DatabaseTransaction)),
       escalateSupplierRiskFinding: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         escalateSupplierRiskFinding(context, input, new PostgresSupplierRiskFindingRepository(uow.transaction as DatabaseTransaction)),
       getAssignedSupplierRiskFinding: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

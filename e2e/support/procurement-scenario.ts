@@ -3,7 +3,7 @@ import { createDatabase, withOrganization, type Database } from '@wyatt/db';
 import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { organizationMigrations } from '@wyatt/organization/migrations';
-import type { EscalateSupplierRiskFindingInput, RecordSupplierEvaluationInput } from '@wyatt/procurement';
+import type { EscalateSupplierRiskFindingInput, RecordSupplierDeliveryFailureInput, RecordSupplierEvaluationInput } from '@wyatt/procurement';
 import { procurementMigrations } from '@wyatt/procurement/migrations';
 import { createWyattApplication, type WyattApplication } from '@wyatt/service';
 
@@ -61,6 +61,45 @@ export class ProcurementScenario {
     await this.setUpRequester('procurement.supplier.propose');
   }
 
+
+  supplierDeliveryFailure?: RecordSupplierDeliveryFailureInput;
+
+  async setUpSupplierDeliveryFailure() {
+    await this.setUpReceivingOrder(104, 12);
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected the affected receiving order');
+    const proposal = await wyatt.modules.procurement.proposeSupplier({
+      ...context,
+      principal: { ...context.principal, permissions: ['procurement.supplier.propose'] },
+    }, this.supplierProposal);
+    if (!proposal.ok) throw new Error('Expected the supplier to be recorded');
+    this.supplierDeliveryFailure = {
+      failureReference: 'DELIVERY-ISSUE-104',
+      orderReference: 'PO-104',
+      supplierId: proposal.value.id,
+      agreedDeliveryDate: '2025-12-30',
+      operationalImpact: 'North Plant inspection work needs the ordered safety equipment',
+      supplierResponse: 'Supplier reported a carrier delay and is checking the replacement date',
+    };
+  }
+
+  async recordSupplierDeliveryFailure(authorized = true, overrides: Partial<RecordSupplierDeliveryFailureInput> = {}) {
+    const { wyatt, context, supplierDeliveryFailure } = this;
+    if (!wyatt || !context || !supplierDeliveryFailure) throw new Error('Expected the affected delivery');
+    return wyatt.modules.procurement.recordSupplierDeliveryFailure(authorized ? {
+      ...context,
+      principal: { ...context.principal, permissions: ['procurement.supplier_delivery_failure.record'] },
+    } : context, { ...supplierDeliveryFailure, ...overrides });
+  }
+
+  async readSupplierDeliveryFailure() {
+    const { wyatt, context, supplierDeliveryFailure } = this;
+    if (!wyatt || !context || !supplierDeliveryFailure) throw new Error('Expected the affected delivery');
+    return wyatt.modules.procurement.getSupplierDeliveryFailure({
+      ...context,
+      principal: { ...context.principal, permissions: ['procurement.supplier_delivery_failure.read'] },
+    }, { failureReference: supplierDeliveryFailure.failureReference });
+  }
 
   supplierRiskFinding?: EscalateSupplierRiskFindingInput;
 

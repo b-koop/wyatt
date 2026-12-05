@@ -388,3 +388,30 @@ Then('the finding, supporting evidence, the planned assessment or response are v
     value: { ...procurementScenario.supplierRiskFinding, status: 'pending_due_diligence', recordedAt: expect.any(Date) },
   });
 });
+
+Given('a supplier has missed an agreed delivery date; the goods are needed for operations', async ({ procurementScenario }) => {
+  await procurementScenario.setUpSupplierDeliveryFailure();
+});
+
+When('the buyer records the supplier failure', async ({ procurementScenario }) => {
+  expect(await procurementScenario.recordSupplierDeliveryFailure(false)).toEqual({
+    ok: false, error: { code: 'forbidden' },
+  });
+  expect(await procurementScenario.recordSupplierDeliveryFailure(true, { agreedDeliveryDate: '2026-01-01' })).toEqual({
+    ok: false, error: { code: 'invalid_input' },
+  });
+  expect(await procurementScenario.recordSupplierDeliveryFailure(true, { orderReference: 'UNKNOWN-ORDER' })).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  expect(await procurementScenario.recordSupplierDeliveryFailure()).toEqual({ ok: true, value: true });
+  expect(await procurementScenario.recordSupplierDeliveryFailure(true, { supplierResponse: 'Replacement response' })).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+});
+
+Then('the affected order, operational impact, supplier response, the unresolved recovery decision are visible', async ({ procurementScenario }) => {
+  expect(await procurementScenario.readSupplierDeliveryFailure()).toEqual({
+    ok: true,
+    value: { ...procurementScenario.supplierDeliveryFailure, recoveryDecision: 'unresolved', recordedAt: expect.any(Date) },
+  });
+});

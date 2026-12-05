@@ -3549,24 +3549,6 @@ Then('the record distinguishes the missed deadline from any documented context o
 });
 
 
-Given('a supplier has missed an agreed delivery date; the goods are needed for operations', async ({}) => {
-  // Step: Given a supplier has missed an agreed delivery date; the goods are needed for operations
-  // From: e2e/features/procurement-and-supply-chain/buyer.feature:34:5
-  throw new Error("Needs implementation");
-});
-
-When('the buyer records the supplier failure', async ({}) => {
-  // Step: When the buyer records the supplier failure
-  // From: e2e/features/procurement-and-supply-chain/buyer.feature:35:5
-  throw new Error("Needs implementation");
-});
-
-Then('the affected order, operational impact, supplier response, the unresolved recovery decision are visible', async ({}) => {
-  // Step: Then the affected order, operational impact, supplier response, the unresolved recovery decision are visible
-  // From: e2e/features/procurement-and-supply-chain/buyer.feature:36:5
-  throw new Error("Needs implementation");
-});
-
 Given('a supplier\'s required insurance evidence has expired', async ({}) => {
   // Step: Given a supplier's required insurance evidence has expired
   // From: e2e/features/procurement-and-supply-chain/buyer.feature:41:5

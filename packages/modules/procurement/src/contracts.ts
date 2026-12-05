@@ -188,3 +188,17 @@ export interface SupplierRiskFinding extends EscalateSupplierRiskFindingInput {
   readonly status: 'pending_due_diligence';
   readonly recordedAt: Date;
 }
+
+export interface RecordSupplierDeliveryFailureInput {
+  readonly failureReference: string;
+  readonly orderReference: string;
+  readonly supplierId: string;
+  readonly agreedDeliveryDate: string;
+  readonly operationalImpact: string;
+  readonly supplierResponse: string;
+}
+
+export interface SupplierDeliveryFailure extends RecordSupplierDeliveryFailureInput {
+  readonly recoveryDecision: 'unresolved';
+  readonly recordedAt: Date;
+}
