@@ -210,8 +210,16 @@ export interface SubmitTimeAwayRequestInput {
   readonly endDate: string;
 }
 
+export interface DecideTimeAwayRequestInput {
+  readonly requestId: string;
+  readonly decision: 'approved' | 'declined';
+  readonly reason?: string;
+}
+
 export interface TimeAwayRequest extends SubmitTimeAwayRequestInput {
   readonly id: string;
-  readonly status: 'pending';
+  readonly status: 'pending' | 'approved' | 'declined';
   readonly submittedAt: Date;
+  readonly decidedAt?: Date;
+  readonly decisionReason?: string;
 }

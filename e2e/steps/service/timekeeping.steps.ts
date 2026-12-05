@@ -341,3 +341,36 @@ Then('the employee can see the request status, including any decision or request
     value: { ...timekeepingScenario.timeAwayRequest, id: expect.any(String), status: 'pending', submittedAt: expect.any(Date) },
   });
 });
+
+Given('a leave request is awaiting an authorized decision', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.setUpTimeAwayRequest();
+  expect(await timekeepingScenario.submitTimeAwayRequest()).toMatchObject({ ok: true });
+  expect(await timekeepingScenario.readTimeAwayRequest(true)).toMatchObject({ ok: true, value: { status: 'pending' } });
+});
+
+When('an authorized approver approves or declines the request', async ({ timekeepingScenario }) => {
+  expect(await timekeepingScenario.decideTimeAwayRequest('approved', 'unprivileged')).toEqual({
+    ok: false, error: { code: 'forbidden' },
+  });
+  expect(await timekeepingScenario.decideTimeAwayRequest('approved', 'requester')).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  expect(await timekeepingScenario.decideTimeAwayRequest('approved')).toEqual({ ok: true, value: true });
+  expect(await timekeepingScenario.decideTimeAwayRequest('declined')).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+});
+
+Then('the worker can see the decision, including relevant dates', async ({ timekeepingScenario }) => {
+  expect(await timekeepingScenario.readTimeAwayRequest(false)).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await timekeepingScenario.readTimeAwayRequest(true)).toEqual({
+    ok: true,
+    value: {
+      ...timekeepingScenario.timeAwayRequest,
+      id: expect.any(String),
+      status: 'approved',
+      submittedAt: expect.any(Date),
+      decidedAt: expect.any(Date),
+    },
+  });
+});

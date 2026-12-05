@@ -42,4 +42,8 @@ export const timekeepingMigrations = [
     version: '0010-timekeeping-time-away-requests',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0010-timekeeping-time-away-requests.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0011-timekeeping-time-away-decisions',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0011-timekeeping-time-away-decisions.sql', import.meta.url)), 'utf8'),
+  },
 ];

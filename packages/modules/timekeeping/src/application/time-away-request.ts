@@ -1,10 +1,11 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
-import type { SubmitTimeAwayRequestInput, TimeAwayRequest } from '../contracts.js';
+import type { DecideTimeAwayRequestInput, SubmitTimeAwayRequestInput, TimeAwayRequest } from '../contracts.js';
 import { isCalendarDate } from './schedule-input.ts';
 
 export interface TimeAwayRequestRepository {
   registerPolicy(context: ExecutionContext, policyReference: string): Promise<boolean>;
   submit(context: ExecutionContext, input: SubmitTimeAwayRequestInput): Promise<string | undefined>;
+  decide(context: ExecutionContext, input: DecideTimeAwayRequestInput): Promise<boolean>;
   findOwn(context: ExecutionContext, id: string): Promise<TimeAwayRequest | undefined>;
 }
 
@@ -47,6 +48,26 @@ export async function submitTimeAwayRequest(
   return id ? ok(id) : err({ code: 'conflict' });
 }
 
+function isRequestId(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+}
+
+export async function decideTimeAwayRequest(
+  context: ExecutionContext,
+  input: unknown,
+  repository: TimeAwayRequestRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('timekeeping.time_away.decide')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { requestId, decision, reason } = input as Record<string, unknown>;
+  if (!isRequestId(requestId) || (decision !== 'approved' && decision !== 'declined') ||
+      (reason !== undefined && !isReference(reason))) return err({ code: 'invalid_input' });
+  const recorded = await repository.decide(context, { requestId, decision, reason: reason?.trim() });
+  return recorded ? ok(true) : err({ code: 'conflict' });
+}
+
 export async function getOwnTimeAwayRequest(
   context: ExecutionContext,
   input: unknown,
@@ -56,7 +77,7 @@ export async function getOwnTimeAwayRequest(
     return err({ code: 'forbidden' });
   }
   const id = input && typeof input === 'object' && 'requestId' in input ? input.requestId : undefined;
-  if (typeof id !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return err({ code: 'invalid_input' });
+  if (!isRequestId(id)) return err({ code: 'invalid_input' });
   const request = await repository.findOwn(context, id);
   return request ? ok(request) : err({ code: 'not_found' });
 }

@@ -16,10 +16,11 @@ import { PostgresWorkedShiftRepository } from './infrastructure/postgres-worked-
 import { PostgresPublishedScheduleRepository } from './infrastructure/postgres-published-schedule-repository.ts';
 import { PostgresTimeRecordExceptionRepository } from './infrastructure/postgres-time-record-exception-repository.ts';
 
-import { getOwnTimeAwayRequest, registerTimeAwayPolicy, submitTimeAwayRequest } from './application/time-away-request.ts';
+import { decideTimeAwayRequest, getOwnTimeAwayRequest, registerTimeAwayPolicy, submitTimeAwayRequest } from './application/time-away-request.ts';
 import { PostgresTimeAwayRequestRepository } from './infrastructure/postgres-time-away-request-repository.ts';
 
 export type {
+  DecideTimeAwayRequestInput,
   SubmitTimeAwayRequestInput,
   TimeAwayRequest,
   ConfigureWorkedShiftApprovalRouteInput,
@@ -56,6 +57,8 @@ export type {
 export function createTimekeepingModule() {
   return {
     operations: {
+      decideTimeAwayRequest: async (context: Parameters<typeof decideTimeAwayRequest>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        decideTimeAwayRequest(context, input, new PostgresTimeAwayRequestRepository(uow.transaction as DatabaseTransaction)),
       registerTimeAwayPolicy: async (context: Parameters<typeof registerTimeAwayPolicy>[0], input: unknown, uow: { readonly transaction: unknown }) =>
         registerTimeAwayPolicy(context, input, new PostgresTimeAwayRequestRepository(uow.transaction as DatabaseTransaction)),
       submitTimeAwayRequest: async (context: Parameters<typeof submitTimeAwayRequest>[0], input: unknown, uow: { readonly transaction: unknown }) =>

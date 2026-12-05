@@ -3,7 +3,7 @@ import { createDatabase, type Database } from '@wyatt/db';
 import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { withOrganization } from '@wyatt/db';
-import type { ConfigureWorkedShiftApprovalRouteInput, PublishScheduleInput, ReviewScheduleConflictsInput, SubmitTimeAwayRequestInput } from '@wyatt/timekeeping';
+import type { ConfigureWorkedShiftApprovalRouteInput, DecideTimeAwayRequestInput, PublishScheduleInput, ReviewScheduleConflictsInput, SubmitTimeAwayRequestInput } from '@wyatt/timekeeping';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { createWyattApplication, type WyattApplication } from '@wyatt/service';
 import { timekeepingMigrations } from '@wyatt/timekeeping/migrations';
@@ -122,6 +122,23 @@ export class TimekeepingScenario {
     const result = await wyatt.modules.timekeeping.submitTimeAwayRequest(context, { ...this.timeAwayRequest, ...overrides });
     if (result.ok) this.timeAwayRequestId = result.value;
     return result;
+  }
+
+  async decideTimeAwayRequest(
+    decision: DecideTimeAwayRequestInput['decision'],
+    actor: 'approver' | 'requester' | 'unprivileged' = 'approver',
+    reason?: string,
+  ) {
+    const { wyatt, context, timeAwayRequestId } = this;
+    if (!wyatt || !context || !timeAwayRequestId) throw new Error('Expected a submitted time-away request');
+    return wyatt.modules.timekeeping.decideTimeAwayRequest({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: actor === 'requester' ? context.principal.id : randomUUID() as ExecutionContext['principal']['id'],
+        permissions: actor === 'unprivileged' ? [] : ['timekeeping.time_away.decide'],
+      },
+    }, { requestId: timeAwayRequestId, decision, reason });
   }
 
   async readTimeAwayRequest(owner: boolean) {

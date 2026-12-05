@@ -4827,24 +4827,6 @@ Then('any outstanding required final notice remains visible as an obligation', a
   throw new Error("Needs implementation");
 });
 
-Given('a leave request is awaiting an authorized decision', async ({}) => {
-  // Step: Given a leave request is awaiting an authorized decision
-  // From: e2e/features/time-and-attendance/admin.feature:93:5
-  throw new Error("Needs implementation");
-});
-
-When('an authorized approver approves or declines the request', async ({}) => {
-  // Step: When an authorized approver approves or declines the request
-  // From: e2e/features/time-and-attendance/admin.feature:94:5
-  throw new Error("Needs implementation");
-});
-
-Then('the worker can see the decision, including relevant dates', async ({}) => {
-  // Step: Then the worker can see the decision, including relevant dates
-  // From: e2e/features/time-and-attendance/admin.feature:95:5
-  throw new Error("Needs implementation");
-});
-
 Given('approved time records are prepared for a pay period', async ({}) => {
   // Step: Given approved time records are prepared for a pay period
   // From: e2e/features/time-and-attendance/admin.feature:100:5
