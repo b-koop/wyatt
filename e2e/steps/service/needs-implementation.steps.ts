@@ -4882,24 +4882,6 @@ Then('the contractor can see whether the correction was accepted or needs more i
 });
 
 
-Given('a contractor has an active workforce profile', async ({}) => {
-  // Step: Given a contractor has an active workforce profile
-  // From: e2e/features/workforce-records/contractor.feature:8:5
-  throw new Error("Needs implementation");
-});
-
-When('the contractor reviews the profile', async ({}) => {
-  // Step: When the contractor reviews the profile
-  // From: e2e/features/workforce-records/contractor.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-Then('the contractor can see the profile information available to them; any information needing correction is identifiable.', async ({}) => {
-  // Step: Then the contractor can see the profile information available to them; any information needing correction is identifiable.
-  // From: e2e/features/workforce-records/contractor.feature:10:5
-  throw new Error("Needs implementation");
-});
-
 Given('a contractor believes a personal detail in the workforce profile is inaccurate', async ({}) => {
   // Step: Given a contractor believes a personal detail in the workforce profile is inaccurate
   // From: e2e/features/workforce-records/contractor.feature:16:5

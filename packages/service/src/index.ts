@@ -140,6 +140,8 @@ import type {
   EmployeeProfileCorrectionRequestSubmission,
   EmployeeProfileAccountLink,
   EmployeeSelfProfile,
+  ContractorSelfProfile,
+  LinkContractorProfileAccountInput,
   EmployeeProfileStatusChange,
   EmployeeProfileStatusChangeInput,
   LinkEmployeeProfileAccountInput,
@@ -258,6 +260,8 @@ export interface WyattApplication extends Wyatt {
     readonly workforce: Readonly<{
       createEmployeeProfile: PublicOperation<EmployeeProfile, CreateEmployeeProfileInput>;
       linkEmployeeProfileAccount: PublicOperation<EmployeeProfileAccountLink, LinkEmployeeProfileAccountInput>;
+      getOwnContractorProfile: PublicOperation<ContractorSelfProfile>;
+      linkContractorProfileAccount: PublicOperation<true, LinkContractorProfileAccountInput>;
       getOwnEmployeeProfile: PublicOperation<EmployeeSelfProfile>;
       submitEmployeeProfileCorrectionRequest: PublicOperation<
         EmployeeProfileCorrectionRequestSubmission,

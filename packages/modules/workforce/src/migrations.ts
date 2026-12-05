@@ -61,4 +61,8 @@ export const workforceMigrations = [
     version: '0015-workforce-late-status-change-evidence',
     sql: readFileSync(new URL('../migrations/0015-workforce-late-status-change-evidence.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0016-workforce-contractor-profile-account-links',
+    sql: readFileSync(new URL('../migrations/0016-workforce-contractor-profile-account-links.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

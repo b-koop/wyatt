@@ -1,4 +1,6 @@
 import { sql } from 'drizzle-orm';
+import type { ExecutionContext } from '@wyatt/kernel';
+import type { ContractorSelfProfileRepository, LinkContractorProfileAccountInput } from '../application/contractor-self-profile.ts';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { CreateContractorProfileInput, ContractorProfile, ContractorClassificationReview } from '../index.js';
 import type { ContractorProfileRepository } from '../application/create-contractor-profile.js';
@@ -17,7 +19,7 @@ interface ContractorClassificationReviewRow extends Record<string, unknown> {
   readonly status: 'pending';
 }
 
-export class PostgresContractorProfileRepository implements ContractorProfileRepository {
+export class PostgresContractorProfileRepository implements ContractorProfileRepository, ContractorSelfProfileRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
 
   async create(organizationId: string, input: CreateContractorProfileInput): Promise<ContractorProfile> {
@@ -40,6 +42,39 @@ export class PostgresContractorProfileRepository implements ContractorProfileRep
       legalClassification: null,
       classificationReviewStatus: 'pending',
     };
+  }
+
+  async linkAccount(context: ExecutionContext, input: LinkContractorProfileAccountInput): Promise<'linked' | 'not_found' | 'conflict'> {
+    const result = await this.transaction.execute<{ profileExists: boolean; linked: boolean }>(sql`
+      WITH profile AS (
+        SELECT organization_id, id FROM workforce.contractor_profiles
+        WHERE organization_id = ${context.organizationId}::uuid AND id = ${input.contractorProfileId}::uuid
+      ), inserted AS (
+        INSERT INTO workforce.contractor_profile_account_links
+          (organization_id, contractor_profile_id, contractor_principal_id, linked_by_principal_id, linked_at)
+        SELECT organization_id, id, ${input.contractorPrincipalId}, ${context.principal.id}, ${context.now}
+        FROM profile
+        ON CONFLICT DO NOTHING
+        RETURNING contractor_profile_id
+      )
+      SELECT EXISTS (SELECT 1 FROM profile) AS "profileExists", EXISTS (SELECT 1 FROM inserted) AS linked
+    `);
+    const outcome = result.rows[0];
+    if (outcome.linked) return 'linked';
+    return outcome.profileExists ? 'conflict' : 'not_found';
+  }
+
+  async getOwnProfile(context: ExecutionContext): Promise<{ workDetails: string; occupation: string } | undefined> {
+    const result = await this.transaction.execute<{ workDetails: string; occupation: string }>(sql`
+      SELECT profile.work_details AS "workDetails", profile.occupation
+      FROM workforce.contractor_profile_account_links link
+      JOIN workforce.contractor_profiles profile
+        ON profile.organization_id = link.organization_id AND profile.id = link.contractor_profile_id
+      WHERE link.organization_id = ${context.organizationId}::uuid
+        AND link.contractor_principal_id = ${context.principal.id}
+        AND link.linked_at <= ${context.now}
+    `);
+    return result.rows[0];
   }
 
   async listPending(organizationId: string): Promise<readonly ContractorClassificationReview[]> {

@@ -861,6 +861,31 @@ export class WorkforceScenario {
     }
   }
 
+  private readonly contractorPrincipalId = randomUUID() as ExecutionContext['principal']['id'];
+
+  async linkContractorAccount(authorized = true) {
+    const { wyatt, context, contractorProfileId } = this;
+    if (!wyatt || !context || !contractorProfileId) throw new Error('Expected a contractor profile');
+    return wyatt.modules.workforce.linkContractorProfileAccount({
+      ...context,
+      principal: { ...context.principal, permissions: authorized ? ['workforce.contractor_profile.account_link'] : [] },
+    }, { contractorProfileId, contractorPrincipalId: this.contractorPrincipalId });
+  }
+
+  async readOwnContractorProfile(viewer: 'contractor' | 'unlinked' | 'other_organization' | 'client' = 'contractor') {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a contractor organization');
+    return wyatt.modules.workforce.getOwnContractorProfile({
+      ...context,
+      organizationId: viewer === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : context.organizationId,
+      principal: {
+        kind: viewer === 'client' ? 'client' : 'user',
+        id: viewer === 'unlinked' ? context.principal.id : this.contractorPrincipalId,
+        permissions: [],
+      },
+    });
+  }
+
   async pendingClassificationReviews(): Promise<Result<unknown>> {
     if (!this.wyatt || !this.context) throw new Error('Given step must initialize the workforce scenario first');
     const reviewerContext: ExecutionContext = {

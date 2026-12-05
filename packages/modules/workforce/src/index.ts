@@ -8,6 +8,8 @@ import {
   createContractorProfile as createContractor,
   listPendingContractorClassificationReviews as listPendingContractorReviews,
 } from './application/create-contractor-profile.ts';
+import { getOwnContractorProfile, linkContractorProfileAccount } from './application/contractor-self-profile.ts';
+export type { ContractorSelfProfile, LinkContractorProfileAccountInput } from './application/contractor-self-profile.ts';
 import { PostgresContractorProfileRepository } from './infrastructure/postgres-contractor-profile-repository.ts';
 import { getEmployeeProfile as getProfile } from './application/get-employee-profile.ts';
 import {
@@ -324,6 +326,10 @@ export function createWorkforceModule(): WorkforceModule {
         const repository = new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction);
         return getOwnCorrectionRequest(context, input.requestId, repository, repository);
       },
+      getOwnContractorProfile: async (context, _input, uow) =>
+        getOwnContractorProfile(context, new PostgresContractorProfileRepository(uow.transaction as DatabaseTransaction)),
+      linkContractorProfileAccount: async (context, input, uow) =>
+        linkContractorProfileAccount(context, input, new PostgresContractorProfileRepository(uow.transaction as DatabaseTransaction)),
       createContractorProfile: async (context, input, uow) => {
         if (!isCreateContractorProfileInput(input)) return err({ code: 'invalid_input' });
         return createContractor(context, input, new PostgresContractorProfileRepository(uow.transaction as DatabaseTransaction));

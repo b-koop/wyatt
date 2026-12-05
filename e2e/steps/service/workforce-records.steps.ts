@@ -524,3 +524,28 @@ Then('the record shows the decision date alongside the effective date; it identi
   expect(workforceScenario.workerStatusChangeResult).toEqual({ ok: false, error: { code: 'conflict' } });
   expect(await workforceScenario.workerStatusHistory()).toMatchObject({ ok: true, value: [{ decisionDate }] });
 });
+
+Given('a contractor has an active workforce profile', async ({ workforceScenario }) => {
+  await workforceScenario.confirmContractorEngagementDetails();
+  await workforceScenario.createContractorProfile();
+  expect(workforceScenario.contractorProfileResult).toMatchObject({ ok: true });
+  expect(await workforceScenario.readOwnContractorProfile()).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.linkContractorAccount(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforceScenario.linkContractorAccount()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.linkContractorAccount()).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+When('the contractor reviews the profile', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readOwnContractorProfile()).toMatchObject({ ok: true });
+  expect(await workforceScenario.readOwnContractorProfile('unlinked')).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.readOwnContractorProfile('other_organization')).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.readOwnContractorProfile('client')).toEqual({ ok: false, error: { code: 'forbidden' } });
+});
+
+Then('the contractor can see the profile information available to them; any information needing correction is identifiable.', async ({ workforceScenario }) => {
+  const { workDetails, occupation } = workforceScenario.contractorProfileDetails;
+  expect(await workforceScenario.readOwnContractorProfile()).toEqual({
+    ok: true,
+    value: { workDetails, occupation, engagementCategory: 'contractor', correctionFields: ['workDetails', 'occupation'] },
+  });
+});
