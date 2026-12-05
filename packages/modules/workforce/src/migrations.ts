@@ -317,4 +317,8 @@ export const workforceMigrations = [
     version: '0079-aggregate-action-reviews',
     sql: readFileSync(new URL('../migrations/0079-aggregate-action-reviews.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0080-aggregate-decision-review-context',
+    sql: readFileSync(new URL('../migrations/0080-aggregate-decision-review-context.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

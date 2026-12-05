@@ -436,3 +436,77 @@ Then('the manager sees that the detail is unavailable because disclosure risk re
     ok: true, value: { disclosure: 'suppressed_small_team' },
   });
 });
+
+const proposedDecisionReview = {
+  source: 'automated_score',
+  scope: 'Team staffing scorecard for the current planning period',
+  limitations: 'The score summarizes staffing patterns and does not assess individual performance.',
+} as const;
+
+Given('a manager proposes to use a workforce trend or automated score to make an individual employment decision', async ({ workforceScenario }) => {
+  const fixture = await workforceScenario.prepareStaffingReportAccounts();
+  const { administrator } = fixture;
+  const manager = {
+    ...administrator, principal: {
+      ...administrator.principal,
+      id: workforceScenario.employeeProfileDetails.managerId as ExecutionContext['principal']['id'],
+      permissions: ['workforce.aggregate_trend.present'],
+    },
+  };
+  accounts.set(workforceScenario, { ...fixture, analyst: manager });
+  aggregateReports.set(workforceScenario, randomUUID());
+});
+
+When('the manager submits the proposed use for review', async ({ workforceScenario }) => {
+  const { workforce, analyst: manager, employee } = reportAccounts(workforceScenario);
+  const input = {
+    reportId: aggregateReportId(workforceScenario),
+    proposalReference: 'Employment decision request 42',
+    decisionReview: proposedDecisionReview,
+  };
+  expect(await workforce.presentAggregateTrend(employee, input)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforce.presentAggregateTrend(manager, {
+    ...input, decisionReview: { ...proposedDecisionReview, limitations: '' },
+  })).toEqual({ ok: false, error: { code: 'invalid_input' } });
+  expect(await workforce.presentAggregateTrend(manager, input)).toMatchObject({
+    ok: true, value: { individualAction: {
+      proposalReference: input.proposalReference, humanReviewReference: null, legalReviewReference: null,
+    } },
+  });
+  expect(await workforce.presentAggregateTrend(manager, {
+    ...input, decisionReview: { ...proposedDecisionReview, source: 'workforce_trend' },
+  })).toEqual({ ok: false, error: { code: 'conflict' } });
+  const reviewer = {
+    ...manager, principal: {
+      ...manager.principal, id: randomUUID() as ExecutionContext['principal']['id'],
+      permissions: ['workforce.aggregate_trend.review.human'],
+    },
+  };
+  const review = { reportId: input.reportId, forReview: true } as const;
+  expect(await workforce.presentAggregateTrend(manager, review)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforce.presentAggregateTrend({
+    ...reviewer, organizationId: randomUUID() as ExecutionContext['organizationId'],
+  }, review)).toMatchObject({ ok: true, value: { individualAction: null } });
+  aggregatePresentations.set(workforceScenario, await workforce.presentAggregateTrend(reviewer, review));
+});
+
+Then("the report's scope is considered with its limitations before the decision", async ({ workforceScenario }) => {
+  expect(aggregatePresentations.get(workforceScenario)).toMatchObject({
+    ok: true, value: {
+      use: 'group_decision_support',
+      individualAction: { humanReviewReference: null, legalReviewReference: null },
+      decisionReview: proposedDecisionReview,
+    },
+  });
+});
+
+Then('any applicable discrimination or automated-decision safeguards are identified', async ({ workforceScenario }) => {
+  expect(aggregatePresentations.get(workforceScenario)).toMatchObject({
+    ok: true, value: { decisionReview: { safeguards: ['discrimination_review', 'automated_decision_review'] } },
+  });
+  const { workforce, analyst: manager } = reportAccounts(workforceScenario);
+  expect(await workforce.presentAggregateTrend(manager, {
+    reportId: randomUUID(), proposalReference: 'Employment decision request 43',
+    decisionReview: { ...proposedDecisionReview, source: 'workforce_trend' },
+  })).toMatchObject({ ok: true, value: { decisionReview: { safeguards: ['discrimination_review'] } } });
+});

@@ -218,30 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('a manager proposes to use a workforce trend or automated score to make an individual employment decision', async ({}) => {
-  // Step: Given a manager proposes to use a workforce trend or automated score to make an individual employment decision
-  // From: e2e/features/people-analytics/manager.feature:24:5
-  throw new Error("Needs implementation");
-});
-
-When('the manager submits the proposed use for review', async ({}) => {
-  // Step: When the manager submits the proposed use for review
-  // From: e2e/features/people-analytics/manager.feature:25:5
-  throw new Error("Needs implementation");
-});
-
-Then('the report\'s scope is considered with its limitations before the decision', async ({}) => {
-  // Step: Then the report's scope is considered with its limitations before the decision
-  // From: e2e/features/people-analytics/manager.feature:26:5
-  throw new Error("Needs implementation");
-});
-
-Then('any applicable discrimination or automated-decision safeguards are identified', async ({}) => {
-  // Step: And any applicable discrimination or automated-decision safeguards are identified
-  // From: e2e/features/people-analytics/manager.feature:27:5
-  throw new Error("Needs implementation");
-});
-
 Given('a workforce report includes personal data when a user requests access', async ({}) => {
   // Step: Given a workforce report includes personal data when a user requests access
   // From: e2e/features/people-analytics/people-ops.feature:8:5

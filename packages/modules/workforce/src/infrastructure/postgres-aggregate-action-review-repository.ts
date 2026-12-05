@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  AggregateActionReview, AggregateActionReviewRepository, RecordAggregateActionReviewInput,
+  AggregateActionReviewRepository, PresentAggregateTrendInput, RecordAggregateActionReviewInput, StoredAggregateActionReview,
 } from '../application/aggregate-action-review.ts';
 
 function scope(context: ExecutionContext, reportId: string) {
@@ -12,24 +12,29 @@ function scope(context: ExecutionContext, reportId: string) {
 export class PostgresAggregateActionReviewRepository implements AggregateActionReviewRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
 
-  async submit(context: ExecutionContext, reportId: string, reference: string) {
+  async submit(context: ExecutionContext, reportId: string, reference: string, decisionReview?: PresentAggregateTrendInput['decisionReview']) {
+    const reviewContext = decisionReview ? JSON.stringify(decisionReview) : null;
     const result = await this.transaction.execute(sql`
-      INSERT INTO workforce.aggregate_action_reviews (organization_id, report_id, proposal_reference, submitted_by, submitted_at)
-      VALUES (${context.organizationId}::uuid, ${reportId}::uuid, ${reference}, ${context.principal.id}, ${context.now})
+      INSERT INTO workforce.aggregate_action_reviews (organization_id, report_id, proposal_reference, submitted_by, submitted_at, decision_context)
+      VALUES (${context.organizationId}::uuid, ${reportId}::uuid, ${reference}, ${context.principal.id}, ${context.now}, ${reviewContext}::jsonb)
       ON CONFLICT (organization_id, report_id) DO NOTHING RETURNING report_id
     `);
     if (result.rows.length > 0) return true;
     const existing = await this.transaction.execute(sql`
       SELECT 1 FROM workforce.aggregate_action_reviews
       WHERE ${scope(context, reportId)} AND submitted_by = ${context.principal.id} AND proposal_reference = ${reference}
+        AND decision_context IS NOT DISTINCT FROM ${reviewContext}::jsonb
     `);
     return existing.rows.length > 0;
   }
 
-  async read(context: ExecutionContext, reportId: string) {
-    const result = await this.transaction.execute<AggregateActionReview>(sql`
-      SELECT proposal_reference AS "proposalReference", human_review_reference AS "humanReviewReference", legal_review_reference AS "legalReviewReference"
-      FROM workforce.aggregate_action_reviews WHERE ${scope(context, reportId)} AND submitted_by = ${context.principal.id}
+  async read(context: ExecutionContext, reportId: string, forReview: boolean) {
+    const submitterScope = forReview
+      ? sql`submitted_by <> ${context.principal.id} AND decision_context IS NOT NULL`
+      : sql`submitted_by = ${context.principal.id}`;
+    const result = await this.transaction.execute<StoredAggregateActionReview>(sql`
+      SELECT proposal_reference AS "proposalReference", human_review_reference AS "humanReviewReference", legal_review_reference AS "legalReviewReference", decision_context AS "decisionReview"
+      FROM workforce.aggregate_action_reviews WHERE ${scope(context, reportId)} AND ${submitterScope}
     `);
     return result.rows[0];
   }
