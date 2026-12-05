@@ -75,3 +75,79 @@ Then('electronic furnishing follows applicable consent rules, plus access rules'
   expect(await finance.getOwnUsWageStatementDelivery({ ...employee, now: new Date('2026-10-16T00:00:00Z') }, {}))
     .toMatchObject({ ok: true, value: { documentReference: null } });
 });
+
+const wageIssues = new WeakMap<WorkforceScenario, { issueId: string; correctionId: string }>();
+const issue = 'The wages in box 1 are lower than the amount shown in the employer payroll records.';
+const forbidden = { ok: false, error: { code: 'forbidden' } };
+
+function issueFor(scenario: WorkforceScenario) {
+  const identifiers = wageIssues.get(scenario);
+  if (!identifiers) throw new Error('Expected a wage statement issue');
+  return identifiers;
+}
+
+Given('an employee finds a possible error on a filed U.S. Form W-{int}', async ({ workforceScenario }, formNumber: number) => {
+  expect(formNumber).toBe(2);
+  const fixture = await workforceScenario.prepareEmployeePayStatementAccounts();
+  const { finance, administrator, employee } = fixture;
+  const filer = {
+    ...administrator, now: new Date('2026-02-01T16:00:00Z'),
+    principal: { ...administrator.principal, permissions: [
+      'finance.payroll.wage_statement.furnish', 'finance.payroll.wage_correction.file', 'finance.payroll.wage_correction.read',
+    ] },
+  };
+  const recipient = { ...employee, now: filer.now };
+  const employeePrincipalId = employee.principal.id;
+  const documentReference = randomUUID();
+  const issueId = randomUUID();
+  expect(await finance.reportOwnUsWageStatementIssue(recipient, { issueId, issue })).toEqual(conflict);
+  expect(await finance.prepareUsWageStatementDelivery(filer, { employeePrincipalId, disclosureReference, accessThrough }))
+    .toEqual({ ok: true, value: true });
+  expect(await finance.setOwnUsWageStatementConsent(recipient, expectedConsent)).toEqual({ ok: true, value: true });
+  expect(await finance.furnishUsWageStatement(filer, { employeePrincipalId, documentReference, noticeReference: 'Availability notice 81' }))
+    .toEqual({ ok: true, value: true });
+  deliveries.set(workforceScenario, { finance, administrator: filer, employee: recipient, documentReference });
+  wageIssues.set(workforceScenario, { issueId, correctionId: randomUUID() });
+});
+
+When('the employee contacts the employer or payer', async ({ workforceScenario }) => {
+  const { finance, employee } = deliveryFor(workforceScenario);
+  const { issueId } = issueFor(workforceScenario);
+  expect(await finance.reportOwnUsWageStatementIssue(employee, { issueId, issue })).toEqual({ ok: true, value: true });
+  expect(await finance.reportOwnUsWageStatementIssue(employee, { issueId, issue })).toEqual({ ok: true, value: true });
+  expect(await finance.getOwnUsWageStatementIssue(employee, { issueId })).toMatchObject({
+    ok: true, value: { issueId, issue, decision: 'pending_review', correctionId: null },
+  });
+});
+
+Then('the responsible filer reviews whether correction is required', async ({ workforceScenario }) => {
+  const { finance, administrator, employee, documentReference } = deliveryFor(workforceScenario);
+  const { issueId, correctionId } = issueFor(workforceScenario);
+  const decision = { issueId, decision: 'correction_required' as const, correctionId };
+  expect(await finance.listPendingUsWageStatementIssues(employee, {})).toEqual(forbidden);
+  expect(await finance.listPendingUsWageStatementIssues(administrator, {})).toEqual({
+    ok: true, value: [{ issueId, issue, employeePrincipalId: employee.principal.id, decision: 'pending_review', correctionId: null }],
+  });
+  const otherOrganization = { ...administrator, organizationId: randomUUID() as ExecutionContext['organizationId'] };
+  expect(await finance.listPendingUsWageStatementIssues(otherOrganization, {})).toEqual({ ok: true, value: [] });
+  expect(await finance.reviewUsWageStatementIssue(administrator, decision)).toEqual(conflict);
+  expect(await finance.confirmUsWageStatementCorrection(administrator, {
+    correctionId, taxYear: 2025, filedStatementReference: documentReference, previouslyReportedMinor: 4000000, correctedMinor: 4050000,
+  })).toEqual({ ok: true, value: true });
+  expect(await finance.reviewUsWageStatementIssue(administrator, decision)).toEqual({ ok: true, value: true });
+  expect(await finance.reviewUsWageStatementIssue(administrator, { issueId, decision: 'no_correction' })).toEqual(conflict);
+});
+
+Then('any correction follows applicable IRS instructions', async ({ workforceScenario }) => {
+  const { finance, administrator, employee, documentReference } = deliveryFor(workforceScenario);
+  const { issueId, correctionId } = issueFor(workforceScenario);
+  expect(await finance.getOwnUsWageStatementIssue(employee, { issueId })).toMatchObject({
+    ok: true, value: { decision: 'correction_required', correctionId },
+  });
+  expect(await finance.getUsWageStatementCorrection(administrator, { correctionId })).toMatchObject({
+    ok: true, value: {
+      filedStatementReference: documentReference, taxYear: 2025, form: 'W-2c',
+      instructionsUrl: 'https://www.irs.gov/pub/irs-prior/iw2w3--2025.pdf', approval: null, filing: null,
+    },
+  });
+});

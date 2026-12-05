@@ -1,3 +1,6 @@
+import { reportOwnUsWageStatementIssue, getOwnUsWageStatementIssue, listPendingUsWageStatementIssues, reviewUsWageStatementIssue } from './application/us-wage-statement-issue.ts';
+import { PostgresUsWageStatementIssueRepository } from './infrastructure/postgres-us-wage-statement-issue-repository.ts';
+export type { ReportUsWageStatementIssueInput, ReviewUsWageStatementIssueInput, UsWageStatementIssue } from './application/us-wage-statement-issue.ts';
 import { prepareUsWageStatementDelivery, setOwnUsWageStatementConsent, furnishUsWageStatement, getOwnUsWageStatementDelivery } from './application/us-wage-statement-delivery.ts';
 import { PostgresUsWageStatementDeliveryRepository } from './infrastructure/postgres-us-wage-statement-delivery-repository.ts';
 export type { PrepareUsWageStatementDeliveryInput, SetUsWageStatementConsentInput, FurnishUsWageStatementInput, UsWageStatementDelivery } from './application/us-wage-statement-delivery.ts';
@@ -97,6 +100,14 @@ export function createFinanceModule() {
       getOwnEmployeePayStatement: async (context: Parameters<typeof getOwnEmployeePayStatement>[0], input: unknown, uow: FinanceUnitOfWork) =>
         getOwnEmployeePayStatement(context, input, new PostgresEmployeePayStatementRepository(uow.transaction as DatabaseTransaction)),
       reviewUsWageReporting,
+      reportOwnUsWageStatementIssue: async (context: Parameters<typeof reportOwnUsWageStatementIssue>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        reportOwnUsWageStatementIssue(context, input, new PostgresUsWageStatementIssueRepository(uow.transaction as DatabaseTransaction)),
+      getOwnUsWageStatementIssue: async (context: Parameters<typeof getOwnUsWageStatementIssue>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        getOwnUsWageStatementIssue(context, input, new PostgresUsWageStatementIssueRepository(uow.transaction as DatabaseTransaction)),
+      listPendingUsWageStatementIssues: async (context: Parameters<typeof listPendingUsWageStatementIssues>[0], _input: unknown, uow: FinanceUnitOfWork) =>
+        listPendingUsWageStatementIssues(context, new PostgresUsWageStatementIssueRepository(uow.transaction as DatabaseTransaction)),
+      reviewUsWageStatementIssue: async (context: Parameters<typeof reviewUsWageStatementIssue>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        reviewUsWageStatementIssue(context, input, new PostgresUsWageStatementIssueRepository(uow.transaction as DatabaseTransaction)),
       prepareUsWageStatementDelivery: async (context: Parameters<typeof prepareUsWageStatementDelivery>[0], input: unknown, uow: FinanceUnitOfWork) =>
         prepareUsWageStatementDelivery(context, input, new PostgresUsWageStatementDeliveryRepository(uow.transaction as DatabaseTransaction)),
       setOwnUsWageStatementConsent: async (context: Parameters<typeof setOwnUsWageStatementConsent>[0], input: unknown, uow: FinanceUnitOfWork) =>

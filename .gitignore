@@ -270,3 +270,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-pay-benefits-contractor-us-information-reporting.md
 !/.feature-tdd/runs/2026-12-05-pay-benefits-employee-pay-statement.md
 !/.feature-tdd/runs/2026-12-05-pay-benefits-employee-us-wage-statement.md
+!/.feature-tdd/runs/2026-12-05-pay-benefits-employee-wage-statement-error.md

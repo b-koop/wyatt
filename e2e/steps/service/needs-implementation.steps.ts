@@ -218,30 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('an employee finds a possible error on a filed U.S. Form W-{int}', async ({}, arg: number) => {
-  // Step: Given an employee finds a possible error on a filed U.S. Form W-2
-  // From: e2e/features/pay-and-benefits/employee.feature:27:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee contacts the employer or payer', async ({}) => {
-  // Step: When the employee contacts the employer or payer
-  // From: e2e/features/pay-and-benefits/employee.feature:28:7
-  throw new Error("Needs implementation");
-});
-
-Then('the responsible filer reviews whether correction is required', async ({}) => {
-  // Step: Then the responsible filer reviews whether correction is required
-  // From: e2e/features/pay-and-benefits/employee.feature:29:7
-  throw new Error("Needs implementation");
-});
-
-Then('any correction follows applicable IRS instructions', async ({}) => {
-  // Step: And any correction follows applicable IRS instructions
-  // From: e2e/features/pay-and-benefits/employee.feature:30:7
-  throw new Error("Needs implementation");
-});
-
 Given('a people analyst prepares a workforce report for a defined staffing question', async ({}) => {
   // Step: Given a people analyst prepares a workforce report for a defined staffing question
   // From: e2e/features/people-analytics/analyst.feature:8:5

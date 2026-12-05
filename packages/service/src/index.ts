@@ -1,3 +1,4 @@
+import type { ReportUsWageStatementIssueInput, ReviewUsWageStatementIssueInput, UsWageStatementIssue } from '@wyatt/finance';
 import type { PrepareUsWageStatementDeliveryInput, SetUsWageStatementConsentInput, FurnishUsWageStatementInput, UsWageStatementDelivery } from '@wyatt/finance';
 import type { EmployeePayStatement, PublishEmployeePayStatementInput } from '@wyatt/finance';
 import type { ReviewUsContractorReportingInput, UsContractorReportingReview } from '@wyatt/finance';
@@ -721,6 +722,10 @@ export interface WyattApplication extends Wyatt {
       setOwnUsWageStatementConsent: PublicOperation<true, SetUsWageStatementConsentInput>;
       furnishUsWageStatement: PublicOperation<true, FurnishUsWageStatementInput>;
       getOwnUsWageStatementDelivery: PublicOperation<UsWageStatementDelivery, Record<string, never>>;
+      reportOwnUsWageStatementIssue: PublicOperation<true, ReportUsWageStatementIssueInput>;
+      getOwnUsWageStatementIssue: PublicOperation<UsWageStatementIssue, { issueId: string }>;
+      listPendingUsWageStatementIssues: PublicOperation<readonly UsWageStatementIssue[], Record<string, never>>;
+      reviewUsWageStatementIssue: PublicOperation<true, ReviewUsWageStatementIssueInput>;
       reviewUsWageReporting: PublicOperation<UsWageReportingReview, ReviewUsWageReportingInput>;
       publishEmployeePayStatement: PublicOperation<true, PublishEmployeePayStatementInput>;
       getOwnEmployeePayStatement: PublicOperation<EmployeePayStatement, { payrollId: string }>;
