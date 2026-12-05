@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an equipment item is assigned to the employee', async ({}) => {
-  // Step: Given an equipment item is assigned to the employee
-  // From: e2e/features/identity-workplace-technology/employee.feature:20:5
-  throw new Error("Needs implementation");
-});
-
-When('the employee confirms receipt', async ({}) => {
-  // Step: When the employee confirms receipt
-  // From: e2e/features/identity-workplace-technology/employee.feature:21:5
-  throw new Error("Needs implementation");
-});
-
-Then('the assignment records the employee plus the item', async ({}) => {
-  // Step: Then the assignment records the employee plus the item
-  // From: e2e/features/identity-workplace-technology/employee.feature:22:5
-  throw new Error("Needs implementation");
-});
-
-Then('the assignment records the custody date', async ({}) => {
-  // Step: And the assignment records the custody date
-  // From: e2e/features/identity-workplace-technology/employee.feature:23:5
-  throw new Error("Needs implementation");
-});
-
 Given('an employee has an approved role or work-location change', async ({}) => {
   // Step: Given an employee has an approved role or work-location change
   // From: e2e/features/identity-workplace-technology/employee.feature:28:5
