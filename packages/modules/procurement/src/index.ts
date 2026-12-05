@@ -17,7 +17,12 @@ import { PostgresGoodsReceiptRepository } from './infrastructure/postgres-goods-
 import { getSupplierEvaluation, recordSupplierEvaluation } from './application/supplier-evaluation.ts';
 import { PostgresSupplierEvaluationRepository } from './infrastructure/postgres-supplier-evaluation-repository.ts';
 
+import { escalateSupplierRiskFinding, getAssignedSupplierRiskFinding } from './application/supplier-risk-finding.ts';
+import { PostgresSupplierRiskFindingRepository } from './infrastructure/postgres-supplier-risk-finding-repository.ts';
+
 export type {
+  EscalateSupplierRiskFindingInput,
+  SupplierRiskFinding,
   RecordSupplierEvaluationInput,
   SupplierEvaluation,
   ClearReceivingSafetyHoldInput,
@@ -46,6 +51,10 @@ export type {
 export function createProcurementModule() {
   return {
     operations: {
+      escalateSupplierRiskFinding: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        escalateSupplierRiskFinding(context, input, new PostgresSupplierRiskFindingRepository(uow.transaction as DatabaseTransaction)),
+      getAssignedSupplierRiskFinding: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getAssignedSupplierRiskFinding(context, input, new PostgresSupplierRiskFindingRepository(uow.transaction as DatabaseTransaction)),
       recordSupplierEvaluation: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         recordSupplierEvaluation(context, input, new PostgresSupplierEvaluationRepository(uow.transaction as DatabaseTransaction)),
       getSupplierEvaluation: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

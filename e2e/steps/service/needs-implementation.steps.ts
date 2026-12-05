@@ -3549,24 +3549,6 @@ Then('the record distinguishes the missed deadline from any documented context o
 });
 
 
-Given('a supplier review identifies a credible labor-risk allegation in its supply chain', async ({}) => {
-  // Step: Given a supplier review identifies a credible labor-risk allegation in its supply chain
-  // From: e2e/features/procurement-and-supply-chain/buyer.feature:26:5
-  throw new Error("Needs implementation");
-});
-
-When('the buyer records the finding for due-diligence review', async ({}) => {
-  // Step: When the buyer records the finding for due-diligence review
-  // From: e2e/features/procurement-and-supply-chain/buyer.feature:27:5
-  throw new Error("Needs implementation");
-});
-
-Then('the finding, supporting evidence, the planned assessment or response are visible to the responsible reviewer', async ({}) => {
-  // Step: Then the finding, supporting evidence, the planned assessment or response are visible to the responsible reviewer
-  // From: e2e/features/procurement-and-supply-chain/buyer.feature:28:5
-  throw new Error("Needs implementation");
-});
-
 Given('a supplier has missed an agreed delivery date; the goods are needed for operations', async ({}) => {
   // Step: Given a supplier has missed an agreed delivery date; the goods are needed for operations
   // From: e2e/features/procurement-and-supply-chain/buyer.feature:34:5

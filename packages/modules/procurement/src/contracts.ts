@@ -174,3 +174,17 @@ export interface RecordSupplierEvaluationInput {
 export interface SupplierEvaluation extends RecordSupplierEvaluationInput {
   readonly recordedAt: Date;
 }
+
+export interface EscalateSupplierRiskFindingInput {
+  readonly findingReference: string;
+  readonly supplierId: string;
+  readonly reviewerPrincipalId: string;
+  readonly allegation: string;
+  readonly evidenceReferences: readonly string[];
+  readonly plannedAssessment: string;
+}
+
+export interface SupplierRiskFinding extends EscalateSupplierRiskFindingInput {
+  readonly status: 'pending_due_diligence';
+  readonly recordedAt: Date;
+}

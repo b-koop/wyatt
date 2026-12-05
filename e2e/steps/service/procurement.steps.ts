@@ -367,3 +367,24 @@ Then('the evaluation shows each response, its evidence; the resulting recommenda
     value: { ...procurementScenario.supplierEvaluation, recordedAt: expect.any(Date) },
   });
 });
+
+Given('a supplier review identifies a credible labor-risk allegation in its supply chain', async ({ procurementScenario }) => {
+  await procurementScenario.setUpSupplierRiskFinding();
+});
+
+When('the buyer records the finding for due-diligence review', async ({ procurementScenario }) => {
+  expect(await procurementScenario.escalateSupplierRisk(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await procurementScenario.escalateSupplierRisk(true, [])).toEqual({ ok: false, error: { code: 'invalid_input' } });
+  expect(await procurementScenario.escalateSupplierRisk()).toEqual({ ok: true, value: true });
+  expect(await procurementScenario.escalateSupplierRisk(true, ['REPLACEMENT-REPORT'])).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+});
+
+Then('the finding, supporting evidence, the planned assessment or response are visible to the responsible reviewer', async ({ procurementScenario }) => {
+  expect(await procurementScenario.readSupplierRiskFinding(false)).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await procurementScenario.readSupplierRiskFinding(true)).toEqual({
+    ok: true,
+    value: { ...procurementScenario.supplierRiskFinding, status: 'pending_due_diligence', recordedAt: expect.any(Date) },
+  });
+});

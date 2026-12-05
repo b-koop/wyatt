@@ -3,7 +3,7 @@ import { createDatabase, withOrganization, type Database } from '@wyatt/db';
 import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { organizationMigrations } from '@wyatt/organization/migrations';
-import type { RecordSupplierEvaluationInput } from '@wyatt/procurement';
+import type { EscalateSupplierRiskFindingInput, RecordSupplierEvaluationInput } from '@wyatt/procurement';
 import { procurementMigrations } from '@wyatt/procurement/migrations';
 import { createWyattApplication, type WyattApplication } from '@wyatt/service';
 
@@ -61,6 +61,46 @@ export class ProcurementScenario {
     await this.setUpRequester('procurement.supplier.propose');
   }
 
+
+  supplierRiskFinding?: EscalateSupplierRiskFindingInput;
+
+  async setUpSupplierRiskFinding() {
+    await this.setUpBuyer();
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a supplier organization');
+    const proposal = await wyatt.modules.procurement.proposeSupplier(context, this.supplierProposal);
+    if (!proposal.ok) throw new Error('Expected a supplier record for due diligence');
+    this.supplierRiskFinding = {
+      findingReference: 'SUPPLIER-RISK-201',
+      supplierId: proposal.value.id,
+      reviewerPrincipalId: randomUUID(),
+      allegation: 'A supplier review identified a credible allegation of unpaid overtime',
+      evidenceReferences: ['DUE-DILIGENCE-REPORT-201'],
+      plannedAssessment: 'Assess the report with the responsible due-diligence team',
+    };
+  }
+
+  async escalateSupplierRisk(authorized = true, evidenceReferences = this.supplierRiskFinding?.evidenceReferences) {
+    const { wyatt, context, supplierRiskFinding } = this;
+    if (!wyatt || !context || !supplierRiskFinding || !evidenceReferences) throw new Error('Expected a supplier risk finding');
+    return wyatt.modules.procurement.escalateSupplierRiskFinding(authorized ? {
+      ...context,
+      principal: { ...context.principal, permissions: ['procurement.supplier_risk.escalate'] },
+    } : context, { ...supplierRiskFinding, evidenceReferences });
+  }
+
+  async readSupplierRiskFinding(assigned: boolean) {
+    const { wyatt, context, supplierRiskFinding } = this;
+    if (!wyatt || !context || !supplierRiskFinding) throw new Error('Expected a supplier risk finding');
+    return wyatt.modules.procurement.getAssignedSupplierRiskFinding({
+      ...context,
+      principal: {
+        id: (assigned ? supplierRiskFinding.reviewerPrincipalId : randomUUID()) as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['procurement.supplier_risk.review'],
+      },
+    }, { findingReference: supplierRiskFinding.findingReference });
+  }
 
   readonly supplierEvaluation: RecordSupplierEvaluationInput = {
     evaluationReference: 'EVAL-410',
