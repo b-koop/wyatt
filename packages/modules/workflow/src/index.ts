@@ -1,3 +1,6 @@
+import { configureBusinessRequestRoute, getOwnBusinessRequest, submitBusinessRequest } from './application/business-request.ts';
+import { PostgresBusinessRequestRepository } from './infrastructure/postgres-business-request-repository.ts';
+export type { BusinessRequestReceipt, ConfigureBusinessRequestRouteInput, SubmitBusinessRequestInput } from './contracts.ts';
 import { sql } from 'drizzle-orm';
 import type { ApprovalGateInput, ApprovalGateResult, ApprovalRule, RequestDecidedEvent } from './contracts.ts';
 import { configureApprovalGroup, configureApprovalPolicy } from './application/configure-approval-policy.ts';
@@ -16,6 +19,12 @@ export type { PolicyApprovalAssignment } from './application/approval-policy-req
 export function createWorkflowModule() {
   return {
     operations: {
+      configureBusinessRequestRoute: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        configureBusinessRequestRoute(context, input, new PostgresBusinessRequestRepository(uow.transaction as DatabaseTransaction)),
+      submitBusinessRequest: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        submitBusinessRequest(context, input, new PostgresBusinessRequestRepository(uow.transaction as DatabaseTransaction)),
+      getOwnBusinessRequest: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getOwnBusinessRequest(context, input, new PostgresBusinessRequestRepository(uow.transaction as DatabaseTransaction)),
       configureApprovalGroup: async (context: Parameters<typeof configureApprovalGroup>[0], input: unknown, uow: { readonly transaction: unknown }) =>
         configureApprovalGroup(context, input, new PostgresApprovalPolicyRepository(uow.transaction as DatabaseTransaction)),
       configureApprovalPolicy: async (context: Parameters<typeof configureApprovalPolicy>[0], input: unknown, uow: { readonly transaction: unknown }) =>

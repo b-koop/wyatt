@@ -5140,24 +5140,6 @@ Then('the responsible owner can be identified', async ({}) => {
   throw new Error("Needs implementation");
 });
 
-Given('a worker needs an action from another business area', async ({}) => {
-  // Step: Given a worker needs an action from another business area
-  // From: e2e/features/workflow-and-integrations/requester.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-When('the worker submits the request with its supporting information', async ({}) => {
-  // Step: When the worker submits the request with its supporting information
-  // From: e2e/features/workflow-and-integrations/requester.feature:10:5
-  throw new Error("Needs implementation");
-});
-
-Then('the worker can see that the request was received, along with the owner of the next step', async ({}) => {
-  // Step: Then the worker can see that the request was received, along with the owner of the next step
-  // From: e2e/features/workflow-and-integrations/requester.feature:11:5
-  throw new Error("Needs implementation");
-});
-
 Given('a worker has submitted a request that needs review', async ({}) => {
   // Step: Given a worker has submitted a request that needs review
   // From: e2e/features/workflow-and-integrations/requester.feature:16:5

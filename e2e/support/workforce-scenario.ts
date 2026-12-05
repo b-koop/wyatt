@@ -114,6 +114,54 @@ export class WorkforceScenario {
   };
   private workerStatusChangeCommandResult?: Result<unknown>;
 
+  readonly businessRequest = {
+    requestReference: 'WORKFLOW-201',
+    businessArea: 'Workplace Operations',
+    description: 'Request a replacement access badge for the North Plant',
+    supportingInformation: 'The current badge stopped working at the North Plant entrance',
+  };
+  readonly businessRequestNextStepOwner = 'Workplace Operations Intake';
+  private businessRequestId?: string;
+
+  async setUpBusinessRequestRoute() {
+    await this.confirmOrganizationDetails();
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected an organization for the request route');
+    const configured = await wyatt.modules.workflow.configureBusinessRequestRoute({
+      ...context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['workflow.business_request.route.configure'],
+      },
+    }, { businessArea: this.businessRequest.businessArea, nextStepOwner: this.businessRequestNextStepOwner });
+    if (!configured.ok) throw new Error('Expected a configured business request route');
+  }
+
+  async submitBusinessRequest(overrides: Partial<typeof this.businessRequest> = {}) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a worker with a business request');
+    const result = await wyatt.modules.workflow.submitBusinessRequest({
+      ...context,
+      principal: { ...context.principal, permissions: ['workflow.business_request.submit.own'] },
+    }, { ...this.businessRequest, ...overrides });
+    if (result.ok) this.businessRequestId = result.value;
+    return result;
+  }
+
+  async readBusinessRequest(owner = true) {
+    const { wyatt, context, businessRequestId } = this;
+    if (!wyatt || !context || !businessRequestId) throw new Error('Expected a submitted business request');
+    return wyatt.modules.workflow.getOwnBusinessRequest({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: owner ? context.principal.id : randomUUID() as ExecutionContext['principal']['id'],
+        permissions: ['workflow.business_request.read.own'],
+      },
+    }, { requestId: businessRequestId });
+  }
+
   async confirmOrganizationDetails(): Promise<void> {
     const ownerUrl = process.env.DATABASE_OWNER_URL;
     const appUrl = process.env.DATABASE_APP_URL;

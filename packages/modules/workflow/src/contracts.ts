@@ -82,3 +82,22 @@ export interface DecideApprovalRequestInput {
 }
 
 export type ApprovalGate = (input: ApprovalGateInput) => Promise<ApprovalGateResult>;
+
+export interface ConfigureBusinessRequestRouteInput {
+  readonly businessArea: string;
+  readonly nextStepOwner: string;
+}
+
+export interface SubmitBusinessRequestInput {
+  readonly requestReference: string;
+  readonly businessArea: string;
+  readonly description: string;
+  readonly supportingInformation: string;
+}
+
+export interface BusinessRequestReceipt extends SubmitBusinessRequestInput {
+  readonly id: string;
+  readonly nextStepOwner: string;
+  readonly status: 'received';
+  readonly receivedAt: Date;
+}
