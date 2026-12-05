@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('the organization requests evidence for the engagement', async ({}) => {
-  // Step: Given the organization requests evidence for the engagement
-  // From: e2e/features/onboarding/contractor.feature:109:7
-  throw new Error("Needs implementation");
-});
-
-When('the contractor submits the requested documents', async ({}) => {
-  // Step: When the contractor submits the requested documents
-  // From: e2e/features/onboarding/contractor.feature:110:7
-  throw new Error("Needs implementation");
-});
-
-Then('the reviewer can identify whether the evidence is complete or needs correction', async ({}) => {
-  // Step: Then the reviewer can identify whether the evidence is complete or needs correction
-  // From: e2e/features/onboarding/contractor.feature:111:7
-  throw new Error("Needs implementation");
-});
-
 Given('the agreed payment terms do not define a rate or payment basis', async ({}) => {
   // Step: Given the agreed payment terms do not define a rate or payment basis
   // From: e2e/features/onboarding/contractor.feature:117:7
