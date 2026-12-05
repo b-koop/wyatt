@@ -362,30 +362,6 @@ Then('the customer receives the confirmed order details, including the latest kn
   throw new Error("Needs implementation");
 });
 
-Given('a customer has an order that is awaiting fulfillment', async ({}) => {
-  // Step: Given a customer has an order that is awaiting fulfillment
-  // From: e2e/features/product-sales-customer-delivery/customer.feature:14:5
-  throw new Error("Needs implementation");
-});
-
-When('the customer requests a change to the order', async ({}) => {
-  // Step: When the customer requests a change to the order
-  // From: e2e/features/product-sales-customer-delivery/customer.feature:15:5
-  throw new Error("Needs implementation");
-});
-
-Then('the customer receives confirmation that the request is pending review', async ({}) => {
-  // Step: Then the customer receives confirmation that the request is pending review
-  // From: e2e/features/product-sales-customer-delivery/customer.feature:16:5
-  throw new Error("Needs implementation");
-});
-
-Then('the original order remains distinguishable from any approved change', async ({}) => {
-  // Step: And the original order remains distinguishable from any approved change
-  // From: e2e/features/product-sales-customer-delivery/customer.feature:17:5
-  throw new Error("Needs implementation");
-});
-
 Given('a customer needs to ask about an order using assistive technology', async ({}) => {
   // Step: Given a customer needs to ask about an order using assistive technology
   // From: e2e/features/product-sales-customer-delivery/customer.feature:22:5

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect } from '@playwright/test';
+import type { CustomerOrderChangeReceipt } from '@wyatt/commerce';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type { CommerceScenario } from '../../support/commerce-scenario';
 import { Given, When, Then } from '../../support/fixtures';
@@ -8,6 +9,7 @@ const scenarios = new WeakMap<CommerceScenario, Awaited<ReturnType<CommerceScena
   orderReference: string;
   requestReference: string;
   requester: ExecutionContext;
+  customerReceipt?: CustomerOrderChangeReceipt;
 }>();
 const deliveryDate = '2026-01-27';
 const requestedDeliveryDate = '2026-01-29';
@@ -22,7 +24,7 @@ function requestFor(scenario: CommerceScenario) {
   return change;
 }
 
-Given('a customer has an accepted order that has not yet been fulfilled', async ({ commerceScenario }) => {
+async function prepareOrderChange({ commerceScenario }: { commerceScenario: CommerceScenario }) {
   const actors = await commerceScenario.prepareAccounts();
   const { commerce, publisher, sales, customer } = actors;
   const orderReference = randomUUID();
@@ -39,7 +41,10 @@ Given('a customer has an accepted order that has not yet been fulfilled', async 
     ...customer, principal: { ...customer.principal, permissions: ['commerce.order.change.request'] },
   };
   scenarios.set(commerceScenario, { ...actors, requester, orderReference, requestReference });
-});
+}
+
+Given('a customer has an accepted order that has not yet been fulfilled', prepareOrderChange);
+Given('a customer has an order that is awaiting fulfillment', prepareOrderChange);
 
 When('the customer requests a change to quantity or delivery timing', async ({ commerceScenario }) => {
   const { commerce, customer, requester, orderReference, requestReference } = requestFor(commerceScenario);
@@ -104,6 +109,34 @@ Then('the order owner can review the request against accepted terms, including f
       acceptedOrder: {
         orderReference, product, quantity: 2, unitPriceMinor: 12_500, currency: 'USD', deliveryDate, status: 'fulfillment_started',
       },
+    },
+  });
+});
+
+When('the customer requests a change to the order', async ({ commerceScenario }) => {
+  const change = requestFor(commerceScenario);
+  const { commerce, requester, orderReference, requestReference } = change;
+  const result = await commerce.requestCustomerOrderChange(requester, { orderReference, requestReference, requestedDeliveryDate });
+  if (!result.ok) throw new Error(`Expected the customer change request to be recorded, received ${result.error.code}`);
+  change.customerReceipt = result.value;
+});
+
+Then('the customer receives confirmation that the request is pending review', async ({ commerceScenario }) => {
+  const { customerReceipt, orderReference, requestReference } = requestFor(commerceScenario);
+  expect(customerReceipt).toEqual({ orderReference, requestReference, status: 'pending_review' });
+});
+
+Then('the original order remains distinguishable from any approved change', async ({ commerceScenario }) => {
+  const { commerce, sales, customer, orderReference, requestReference } = requestFor(commerceScenario);
+  const owner = { ...sales, principal: { ...sales.principal, permissions: ['commerce.order.change.review'] } };
+  const acceptedOrder = {
+    orderReference, product, quantity: 2, unitPriceMinor: 12_500, currency: 'USD', deliveryDate, status: 'confirmed',
+  };
+  expect(await commerce.getConfirmedCustomerOrder(customer, { orderReference })).toEqual({ ok: true, value: acceptedOrder });
+  expect(await commerce.getCustomerOrderChangeForReview(owner, { requestReference })).toEqual({
+    ok: true, value: {
+      orderReference, requestReference, requestedQuantity: null, requestedDeliveryDate, requestedAt: customer.now,
+      status: 'pending_review', acceptedOrder,
     },
   });
 });
