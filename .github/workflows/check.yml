@@ -2,9 +2,26 @@ name: Check
 on:
   push:
   pull_request:
+permissions:
+  contents: read
 jobs:
   check:
+    name: ${{ matrix.check }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [Build and unit tests, Playwright]
+    env:
+      DATABASE_URL: postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt
+      DATABASE_APP_URL: postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt
+      DATABASE_OWNER_URL: postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt
+      DATABASE_AUTH_URL: postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyatt
+      WORKER_DATABASE_URL: postgres://wyatt_worker:wyatt_worker_local@localhost:5432/wyatt
+      BETTER_AUTH_URL: http://auth.localtest.me:3101
+      WYATT_ORGANIZATION_BASE_DOMAIN: localtest.me
+      BETTER_AUTH_SECRET: wyatt-local-development-secret-for-auth-testing-32chars
+      WYATT_AUTH_DEV_PROVIDER: "true"
     services:
       postgres:
         image: postgres:17
@@ -38,18 +55,33 @@ jobs:
         env:
           DATABASE_URL: postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt
           DATABASE_OWNER_URL: postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt
-      - name: Check
+      - name: Build, lint, type-check, and run unit tests
+        if: matrix.check == 'Build and unit tests'
         run: pnpm check
+      - name: Install Chromium
+        if: matrix.check == 'Playwright'
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Generate Playwright scenarios
+        id: browser_setup
+        if: matrix.check == 'Playwright'
+        run: pnpm exec bddgen test
+      - name: Run browser UI scenarios
+        if: matrix.check == 'Playwright'
         env:
-          DATABASE_URL: postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt
-          DATABASE_APP_URL: postgres://wyatt_app:wyatt_app_local@localhost:5432/wyatt
-          DATABASE_OWNER_URL: postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt
-          DATABASE_AUTH_URL: postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyatt
-          WORKER_DATABASE_URL: postgres://wyatt_worker:wyatt_worker_local@localhost:5432/wyatt
-          BETTER_AUTH_URL: http://auth.localtest.me:3101
-          WYATT_ORGANIZATION_BASE_DOMAIN: localtest.me
-          BETTER_AUTH_SECRET: wyatt-local-development-secret-for-auth-testing-32chars
-          WYATT_AUTH_DEV_PROVIDER: "true"
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/ui
+        run: pnpm exec playwright test --project=ui --retries=0
+      - name: Run implemented service scenarios
+        if: ${{ !cancelled() && matrix.check == 'Playwright' && steps.browser_setup.outcome == 'success' }}
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/service
+        run: node scripts/run-service-e2e.mjs
+      - name: Upload Playwright reports
+        if: ${{ !cancelled() && matrix.check == 'Playwright' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-reports
+          path: playwright-report/
+          if-no-files-found: ignore
       - name: PostgreSQL logs
         if: ${{ failure() }}
         run: docker logs "${{ job.services.postgres.id }}"
