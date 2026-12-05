@@ -855,6 +855,37 @@ export class TimekeepingScenario {
   readonly contractorTimeDates = { incorrect: '2026-01-12', missing: '2026-01-13' };
   contractorTimeCorrectionIds?: readonly [string, string];
 
+  readonly contractorScheduleRange = { startDate: '2026-01-12', endDate: '2026-01-15' };
+  readonly contractorAssignedPeriods = [
+    { label: 'Inventory count', startsAtLocalTime: '08:00', endsAtLocalTime: '11:00', effectiveFrom: '2026-01-12', effectiveThrough: '2026-01-12' },
+    { label: 'Reconciliation', startsAtLocalTime: '13:00', endsAtLocalTime: '15:00', effectiveFrom: '2026-01-14', effectiveThrough: '2026-01-15' },
+  ];
+
+  async publishAgreedContractorSchedule() {
+    await this.setUpEmployee(['timekeeping.schedule.publish']);
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a schedule publisher');
+    const assigned = this.contractorAssignedPeriods.map(period => ({
+      ...period, employeePrincipalId: this.contractorTimePrincipalId,
+    }));
+    return wyatt.modules.timekeeping.publishSchedule(context, {
+      shifts: [
+        ...assigned,
+        { ...assigned[0], label: 'Earlier assignment', effectiveFrom: '2026-01-10', effectiveThrough: '2026-01-11' },
+        { ...assigned[0], label: 'Another contractor assignment', employeePrincipalId: randomUUID() as ExecutionContext['principal']['id'] },
+      ],
+    });
+  }
+
+  async readAgreedContractorSchedule(authorized = true) {
+    if (!this.wyatt) throw new Error('Expected a published contractor schedule');
+    const owner = this.contractorTimeActor();
+    return this.wyatt.modules.timekeeping.getOwnSchedule({
+      ...owner,
+      principal: { ...owner.principal, permissions: authorized ? ['timekeeping.schedule.read.own'] : [] },
+    }, this.contractorScheduleRange);
+  }
+
   async setUpContractorTimeEngagement() {
     await this.setUpEmployee([
       'timekeeping.contractor_time.engagement.register', 'timekeeping.contractor_time.correction.review',

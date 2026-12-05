@@ -4826,21 +4826,3 @@ Then('any outstanding required final notice remains visible as an obligation', a
   // From: e2e/features/recruiting/recruiter.feature:70:5
   throw new Error("Needs implementation");
 });
-
-Given('a contractor has an agreed work schedule or availability window', async ({}) => {
-  // Step: Given a contractor has an agreed work schedule or availability window
-  // From: e2e/features/time-and-attendance/contractor.feature:8:5
-  throw new Error("Needs implementation");
-});
-
-When('the contractor reviews the current schedule', async ({}) => {
-  // Step: When the contractor reviews the current schedule
-  // From: e2e/features/time-and-attendance/contractor.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-Then('the contractor can see the applicable dates, including assigned work periods', async ({}) => {
-  // Step: Then the contractor can see the applicable dates, including assigned work periods
-  // From: e2e/features/time-and-attendance/contractor.feature:10:5
-  throw new Error("Needs implementation");
-});

@@ -588,3 +588,23 @@ Then('the contractor can see its review status, including any requested correcti
     value: { engagementId: expect.any(String), workDate, minutes: 420, status: 'correction_requested', reviewReason: reason },
   });
 });
+
+Given('a contractor has an agreed work schedule or availability window', async ({ timekeepingScenario }) => {
+  expect(await timekeepingScenario.publishAgreedContractorSchedule()).toMatchObject({
+    ok: true, value: { publishedShiftCount: 4 },
+  });
+});
+
+When('the contractor reviews the current schedule', async ({ timekeepingScenario }) => {
+  expect(await timekeepingScenario.readAgreedContractorSchedule(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await timekeepingScenario.readAgreedContractorSchedule()).toMatchObject({ ok: true });
+});
+
+Then('the contractor can see the applicable dates, including assigned work periods', async ({ timekeepingScenario }) => {
+  expect(await timekeepingScenario.readAgreedContractorSchedule()).toEqual({
+    ok: true,
+    value: {
+      shifts: timekeepingScenario.contractorAssignedPeriods.map(period => ({ id: expect.any(String), ...period })),
+    },
+  });
+});
