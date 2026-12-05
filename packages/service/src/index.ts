@@ -5,7 +5,7 @@ import type { TeamPlanningReport } from '@wyatt/workforce';
 import type { AggregateTrendPresentation, PresentAggregateTrendInput, RecordAggregateActionReviewInput } from '@wyatt/workforce';
 import type { PrepareWorkforceReportExportInput, WorkforceReportExport } from '@wyatt/workforce';
 import type { PrepareTurnoverDefinitionDisputeInput, TurnoverDefinitionDispute } from '@wyatt/workforce';
-import type { OccupationStaffingReport } from '@wyatt/workforce';
+import type { OccupationSourceDisputeReview, OccupationStaffingReport } from '@wyatt/workforce';
 import type { PrepareWorkforceTableForSharingInput, WorkforceTableSharingDraft } from '@wyatt/workforce';
 import type { PrepareStaffingReportInput, StaffingReport } from '@wyatt/workforce';
 import type { ReportUsWageStatementIssueInput, ReviewUsWageStatementIssueInput, UsWageStatementIssue } from '@wyatt/finance';
@@ -509,6 +509,7 @@ export interface WyattApplication extends Wyatt {
     readonly workforce: Readonly<{
       prepareWorkforceReportExport: PublicOperation<WorkforceReportExport, PrepareWorkforceReportExportInput>;
       prepareWorkforceTableForSharing: PublicOperation<WorkforceTableSharingDraft, PrepareWorkforceTableForSharingInput>;
+      reviewOccupationSourceDisputes: PublicOperation<OccupationSourceDisputeReview, { profileId: string }>;
       prepareOccupationStaffingReport: PublicOperation<OccupationStaffingReport, Record<string, never>>;
       prepareTurnoverDefinitionDispute: PublicOperation<TurnoverDefinitionDispute, PrepareTurnoverDefinitionDisputeInput>;
       listAssignedTurnoverDefinitionDisputes: PublicOperation<readonly TurnoverDefinitionDispute[], Record<string, never>>;

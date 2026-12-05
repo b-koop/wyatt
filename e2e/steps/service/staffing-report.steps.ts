@@ -614,3 +614,94 @@ Then('the access decision is recorded for later review', async ({ workforceScena
     });
   }
 });
+
+const sourceDisputes = new WeakMap<WorkforceScenario, {
+  profileId: string;
+  requestId: string;
+}>();
+const disputeReviews = new WeakMap<WorkforceScenario, Awaited<ReturnType<Accounts['workforce']['reviewOccupationSourceDisputes']>>>();
+
+function sourceDispute(scenario: WorkforceScenario) {
+  const dispute = sourceDisputes.get(scenario);
+  if (!dispute) throw new Error('Expected an occupation correction request');
+  return dispute;
+}
+
+Given('a worker disputes information that feeds a workforce report', async ({ workforceScenario }) => {
+  const fixture = await workforceScenario.prepareStaffingReportAccounts();
+  const { workforce, employee, administrator } = fixture;
+  const profileId = workforceScenario.employeeProfileId;
+  if (!profileId) throw new Error('Expected a linked employee profile');
+  const analyst = {
+    ...administrator, principal: { ...administrator.principal, permissions: ['workforce.staffing_report.prepare'] },
+  };
+  const unrelated = await workforce.submitEmployeeProfileCorrectionRequest(employee, { field: 'jobTitle', proposedValue: 'Team Lead' });
+  expect(unrelated).toMatchObject({ ok: true, value: { status: 'pending' } });
+  const before = await workforce.prepareOccupationStaffingReport(analyst, {});
+  expect(before).toMatchObject({ ok: true, value: { source: 'employee_profiles' } });
+  if (before.ok) expect(before.value.dataQuality).toBeUndefined();
+
+  const request = await workforce.submitEmployeeProfileCorrectionRequest(employee, workforceScenario.employeeCorrectionRequestDetails);
+  if (!request.ok) throw new Error('Expected the worker’s occupation dispute to be submitted');
+  accounts.set(workforceScenario, { ...fixture, analyst });
+  sourceDisputes.set(workforceScenario, { profileId, requestId: request.value.requestId });
+});
+
+When('the people operations owner reviews the dispute', async ({ workforceScenario }) => {
+  const { workforce, administrator, employee } = reportAccounts(workforceScenario);
+  const { profileId } = sourceDispute(workforceScenario);
+  const owner = {
+    ...administrator, principal: { ...administrator.principal, permissions: ['workforce.employee_profile.correct'] },
+  };
+  expect(await workforce.reviewOccupationSourceDisputes(employee, { profileId }))
+    .toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforce.reviewOccupationSourceDisputes({
+    ...owner, organizationId: randomUUID() as ExecutionContext['organizationId'],
+  }, { profileId })).toMatchObject({ ok: true, value: { pendingRequestIds: [] } });
+  disputeReviews.set(workforceScenario, await workforce.reviewOccupationSourceDisputes(owner, { profileId }));
+});
+
+Then('the owner identifies the responsible source-record owner', async ({ workforceScenario }) => {
+  expect(disputeReviews.get(workforceScenario)).toEqual({
+    ok: true, value: {
+      source: 'employee_profiles',
+      sourceRecordOwnerPermission: 'workforce.employee_profile.correct',
+      pendingRequestIds: [sourceDispute(workforceScenario).requestId],
+    },
+  });
+});
+
+Then('affected reports are marked for refresh or review while the dispute remains unresolved', async ({ workforceScenario }) => {
+  const { workforce, administrator, analyst } = reportAccounts(workforceScenario);
+  expect(await workforce.prepareOccupationStaffingReport(analyst, {})).toEqual({
+    ok: true, value: {
+      period: { kind: 'snapshot', asOf: analyst.now },
+      source: 'employee_profiles',
+      measures: [{ occupation: workforceScenario.employeeProfileDetails.occupation, employeeProfileCount: 1 }],
+      dataQuality: 'review_required_source_dispute',
+    },
+  });
+  const otherOrganization = await workforce.prepareOccupationStaffingReport({
+    ...analyst, organizationId: randomUUID() as ExecutionContext['organizationId'],
+  }, {});
+  expect(otherOrganization).toMatchObject({ ok: true, value: { measures: [] } });
+  if (otherOrganization.ok) expect(otherOrganization.value.dataQuality).toBeUndefined();
+
+  const owner = {
+    ...administrator, principal: { ...administrator.principal, permissions: ['workforce.employee_profile.correct'] },
+    now: new Date(administrator.now.getTime() + 1000),
+  };
+  expect(await workforce.decideEmployeeProfileCorrectionRequest(owner, {
+    requestId: sourceDispute(workforceScenario).requestId,
+    outcome: 'corrected',
+    reason: 'The source-record owner verified the worker’s occupation.',
+  })).toMatchObject({ ok: true, value: { outcome: 'corrected' } });
+
+  const refreshed = await workforce.prepareOccupationStaffingReport({ ...analyst, now: owner.now }, {});
+  expect(refreshed).toMatchObject({
+    ok: true, value: { measures: [
+      { occupation: workforceScenario.employeeCorrectionRequestDetails.proposedValue, employeeProfileCount: 1 },
+    ] },
+  });
+  if (refreshed.ok) expect(refreshed.value.dataQuality).toBeUndefined();
+});

@@ -218,30 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('a worker disputes information that feeds a workforce report', async ({}) => {
-  // Step: Given a worker disputes information that feeds a workforce report
-  // From: e2e/features/people-analytics/people-ops.feature:16:5
-  throw new Error("Needs implementation");
-});
-
-When('the people operations owner reviews the dispute', async ({}) => {
-  // Step: When the people operations owner reviews the dispute
-  // From: e2e/features/people-analytics/people-ops.feature:17:5
-  throw new Error("Needs implementation");
-});
-
-Then('the owner identifies the responsible source-record owner', async ({}) => {
-  // Step: Then the owner identifies the responsible source-record owner
-  // From: e2e/features/people-analytics/people-ops.feature:18:5
-  throw new Error("Needs implementation");
-});
-
-Then('affected reports are marked for refresh or review while the dispute remains unresolved', async ({}) => {
-  // Step: And affected reports are marked for refresh or review while the dispute remains unresolved
-  // From: e2e/features/people-analytics/people-ops.feature:19:5
-  throw new Error("Needs implementation");
-});
-
 Given('a workforce analytics dataset has a defined purpose, with a retention rule', async ({}) => {
   // Step: Given a workforce analytics dataset has a defined purpose, with a retention rule
   // From: e2e/features/people-analytics/people-ops.feature:24:5

@@ -15,8 +15,8 @@ export type { PrepareWorkforceReportExportInput, WorkforceReportExport } from '.
 import { prepareTurnoverDefinitionDispute, listAssignedTurnoverDefinitionDisputes } from './application/turnover-definition-dispute.ts';
 import { PostgresTurnoverDefinitionDisputeRepository } from './infrastructure/postgres-turnover-definition-dispute-repository.ts';
 export type { PrepareTurnoverDefinitionDisputeInput, TurnoverDefinitionDispute } from './application/turnover-definition-dispute.ts';
-import { prepareOccupationStaffingReport } from './application/occupation-staffing-report.ts';
-export type { OccupationStaffingReport } from './application/occupation-staffing-report.ts';
+import { prepareOccupationStaffingReport, reviewOccupationSourceDisputes } from './application/occupation-staffing-report.ts';
+export type { OccupationSourceDisputeReview, OccupationStaffingReport } from './application/occupation-staffing-report.ts';
 import { prepareWorkforceTableForSharing } from './application/workforce-table-sharing.ts';
 export type { PrepareWorkforceTableForSharingInput, WorkforceTableSharingDraft } from './application/workforce-table-sharing.ts';
 import { prepareStaffingReport } from './application/staffing-report.ts';
@@ -372,6 +372,8 @@ export function createWorkforceModule(): WorkforceModule {
       prepareWorkforceReportExport,
       getOwnTeamPlanningReport: async (context, _input, uow) =>
         getOwnTeamPlanningReport(context, new PostgresStaffingReportReader(uow.transaction as DatabaseTransaction)),
+      reviewOccupationSourceDisputes: async (context, input, uow) =>
+        reviewOccupationSourceDisputes(context, input, new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction)),
       prepareOccupationStaffingReport: async (context, _input, uow) =>
         prepareOccupationStaffingReport(context, new PostgresStaffingReportReader(uow.transaction as DatabaseTransaction)),
       prepareStaffingReport: async (context, input, uow) =>
