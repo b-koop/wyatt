@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee wants to make a formal grievance', async ({}) => {
-  // Step: Given an employee wants to make a formal grievance
-  // From: e2e/features/employee-service-relations/employee.feature:27:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee sends a description of the issue with any available evidence', async ({}) => {
-  // Step: When the employee sends a description of the issue with any available evidence
-  // From: e2e/features/employee-service-relations/employee.feature:28:7
-  throw new Error("Needs implementation");
-});
-
-Then('the grievance is available for assessment', async ({}) => {
-  // Step: Then the grievance is available for assessment
-  // From: e2e/features/employee-service-relations/employee.feature:29:7
-  throw new Error("Needs implementation");
-});
-
-Then('missing evidence does not silently change the grievance into a resolved case', async ({}) => {
-  // Step: And missing evidence does not silently change the grievance into a resolved case
-  // From: e2e/features/employee-service-relations/employee.feature:30:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employee has an open concern, then later finds a relevant message', async ({}) => {
   // Step: Given an employee has an open concern, then later finds a relevant message
   // From: e2e/features/employee-service-relations/employee.feature:35:7

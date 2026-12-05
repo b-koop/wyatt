@@ -1,3 +1,6 @@
+import { getEmployeeGrievanceForAssessment, submitEmployeeGrievance } from './application/employee-grievance.ts';
+import { PostgresEmployeeGrievanceRepository } from './infrastructure/postgres-employee-grievance-repository.ts';
+export type { EmployeeGrievanceForAssessment, SubmitEmployeeGrievanceInput } from './application/employee-grievance.ts';
 import { designateEmployeeConcernContact, getEmployeeManagerConcernForTriage, getOwnEmployeeManagerConcern, submitEmployeeManagerConcern } from './application/employee-manager-concern.ts';
 import { PostgresEmployeeManagerConcernRepository } from './infrastructure/postgres-employee-manager-concern-repository.ts';
 export type { DesignateEmployeeConcernContactInput, EmployeeManagerConcernForTriage, EmployeeManagerConcernReceipt, SubmitEmployeeManagerConcernInput } from './application/employee-manager-concern.ts';
@@ -492,6 +495,10 @@ export function createWorkforceModule(): WorkforceModule {
         getOwnEmployeeAgreementAmendment(context, input, new PostgresEmployeeAgreementAmendmentRepository(uow.transaction as DatabaseTransaction)),
       designateEmployeeConcernContact: async (context, input, uow) =>
         designateEmployeeConcernContact(context, input, new PostgresEmployeeManagerConcernRepository(uow.transaction as DatabaseTransaction)),
+      submitEmployeeGrievance: async (context, input, uow) =>
+        submitEmployeeGrievance(context, input, new PostgresEmployeeGrievanceRepository(uow.transaction as DatabaseTransaction)),
+      getEmployeeGrievanceForAssessment: async (context, input, uow) =>
+        getEmployeeGrievanceForAssessment(context, input, new PostgresEmployeeGrievanceRepository(uow.transaction as DatabaseTransaction)),
       submitEmployeeManagerConcern: async (context, input, uow) => {
         const transaction = uow.transaction as DatabaseTransaction;
         const concerns = new PostgresEmployeeManagerConcernRepository(transaction);

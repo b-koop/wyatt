@@ -1604,6 +1604,28 @@ export class WorkforceScenario {
     }, { contactPrincipalId, contactName: this.employeeConcernContact.name });
   }
 
+  async submitEmployeeGrievance(description: string, evidence?: string) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected an employee reporter');
+    return wyatt.modules.workforce.submitEmployeeGrievance(context, {
+      contactPrincipalId: this.employeeConcernContact.principalId, description, evidence,
+    });
+  }
+
+  async readEmployeeGrievance(grievanceId: string, viewer: 'contact' | 'manager' | 'other_organization' = 'contact', authorized = true) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected an employee relations fixture');
+    return wyatt.modules.workforce.getEmployeeGrievanceForAssessment({
+      ...context,
+      organizationId: viewer === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : context.organizationId,
+      principal: {
+        ...context.principal,
+        id: (viewer === 'manager' ? this.employeeProfileDetails.managerId : this.employeeConcernContact.principalId) as ExecutionContext['principal']['id'],
+        permissions: authorized ? ['workforce.employee_grievance.assess'] : [],
+      },
+    }, { grievanceId });
+  }
+
   async submitEmployeeManagerConcern(concernText: string, contactPrincipalId = this.employeeConcernContact.principalId) {
     const { wyatt, context } = this;
     if (!wyatt || !context) throw new Error('Expected an employee reporter');
@@ -2595,6 +2617,7 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.employee_agreement_publications WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_agreement_drafts WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_agreement_progress WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_grievances WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_manager_concerns WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_concern_contacts WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profiles WHERE organization_id=$1', [context.organizationId]);

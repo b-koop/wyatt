@@ -174,6 +174,8 @@ import type {
   RecordAgreementTermInput,
   ReviewAgreementRenewalInput,
   DesignateEmployeeConcernContactInput,
+  EmployeeGrievanceForAssessment,
+  SubmitEmployeeGrievanceInput,
   EmployeeManagerConcernForTriage,
   EmployeeManagerConcernReceipt,
   SubmitEmployeeManagerConcernInput,
@@ -415,6 +417,8 @@ export interface WyattApplication extends Wyatt {
       publishEmployeeAgreementAmendment: PublicOperation<true, { readonly amendmentId: string }>;
       getOwnEmployeeAgreementAmendment: PublicOperation<OwnEmployeeAgreementAmendment, { readonly amendmentId: string }>;
       designateEmployeeConcernContact: PublicOperation<true, DesignateEmployeeConcernContactInput>;
+      submitEmployeeGrievance: PublicOperation<string, SubmitEmployeeGrievanceInput>;
+      getEmployeeGrievanceForAssessment: PublicOperation<EmployeeGrievanceForAssessment, { readonly grievanceId: string }>;
       submitEmployeeManagerConcern: PublicOperation<string, SubmitEmployeeManagerConcernInput>;
       getOwnEmployeeManagerConcern: PublicOperation<EmployeeManagerConcernReceipt, { readonly concernId: string }>;
       getEmployeeManagerConcernForTriage: PublicOperation<EmployeeManagerConcernForTriage, { readonly concernId: string }>;
