@@ -1700,6 +1700,15 @@ export class WorkforceScenario {
     return { talent: wyatt.modules.talent, employee, administrator };
   }
 
+  async prepareEmployeePayStatementAccounts() {
+    await this.prepareOwnEmployeeProfile();
+    const ownerUrl = process.env.DATABASE_OWNER_URL;
+    const { wyatt, context: employee, employeeRecordOwnerContext: administrator } = this;
+    if (!ownerUrl || !wyatt || !employee || !administrator) throw new Error('Expected linked employee pay statement accounts');
+    await migrateModule(ownerUrl, 'finance', financeMigrations);
+    return { finance: wyatt.modules.finance, employee, administrator };
+  }
+
   async prepareEmployeeOnboardingAccounts() {
     await this.prepareOwnEmployeeProfile();
     const ownerUrl = process.env.DATABASE_OWNER_URL;

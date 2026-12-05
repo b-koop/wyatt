@@ -218,30 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('an employee has a completed payroll period', async ({}) => {
-  // Step: Given an employee has a completed payroll period
-  // From: e2e/features/pay-and-benefits/employee.feature:11:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee reviews the available pay statement', async ({}) => {
-  // Step: When the employee reviews the available pay statement
-  // From: e2e/features/pay-and-benefits/employee.feature:12:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee can compare listed earnings, deductions, plus net pay', async ({}) => {
-  // Step: Then the employee can compare listed earnings, deductions, plus net pay
-  // From: e2e/features/pay-and-benefits/employee.feature:13:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employer\'s process determines which statement details are available', async ({}) => {
-  // Step: And the employer's process determines which statement details are available
-  // From: e2e/features/pay-and-benefits/employee.feature:14:7
-  throw new Error("Needs implementation");
-});
-
 Given('a person is an employee for U.S. federal tax reporting for tax year {int}', async ({}, arg: number) => {
   // Step: Given a person is an employee for U.S. federal tax reporting for tax year 2025
   // From: e2e/features/pay-and-benefits/employee.feature:19:7

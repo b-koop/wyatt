@@ -1,3 +1,6 @@
+import { getOwnEmployeePayStatement, publishEmployeePayStatement } from './application/employee-pay-statement.ts';
+import { PostgresEmployeePayStatementRepository } from './infrastructure/postgres-employee-pay-statement-repository.ts';
+export type { EmployeePayStatement, PublishEmployeePayStatementInput } from './application/employee-pay-statement.ts';
 import { reviewUsContractorReporting } from './application/us-contractor-reporting-review.ts';
 export type { ReviewUsContractorReportingInput, UsContractorReportingReview } from './application/us-contractor-reporting-review.ts';
 import { confirmUsWageStatementCorrection, approveUsWageStatementCorrection, recordUsWageStatementCorrectionFiling, getUsWageStatementCorrection } from './application/us-wage-statement-correction.ts';
@@ -86,6 +89,10 @@ export function createFinanceModule() {
   return {
     operations: {
       reviewPayrollInputs,
+      publishEmployeePayStatement: async (context: Parameters<typeof publishEmployeePayStatement>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        publishEmployeePayStatement(context, input, new PostgresEmployeePayStatementRepository(uow.transaction as DatabaseTransaction)),
+      getOwnEmployeePayStatement: async (context: Parameters<typeof getOwnEmployeePayStatement>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        getOwnEmployeePayStatement(context, input, new PostgresEmployeePayStatementRepository(uow.transaction as DatabaseTransaction)),
       reviewUsWageReporting,
       reviewUsContractorReporting,
       confirmUsWageStatementCorrection: async (context: Parameters<typeof confirmUsWageStatementCorrection>[0], input: unknown, uow: FinanceUnitOfWork) =>
