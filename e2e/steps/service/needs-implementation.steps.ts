@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee is engaged in Great Britain', async ({}) => {
-  // Step: Given an employee is engaged in Great Britain
-  // From: e2e/features/contracts/employee.feature:71:5
-  throw new Error("Needs implementation");
-});
-
-When('a people operations administrator checks the employment documents', async ({}) => {
-  // Step: When a people operations administrator checks the employment documents
-  // From: e2e/features/contracts/employee.feature:72:5
-  throw new Error("Needs implementation");
-});
-
-Then('the administrator can identify whether the written particulars duty needs to be met by the first day; the agreement workflow does not itself establish legal compliance.', async ({}) => {
-  // Step: Then the administrator can identify whether the written particulars duty needs to be met by the first day; the agreement workflow does not itself establish legal compliance.
-  // From: e2e/features/contracts/employee.feature:73:5
-  throw new Error("Needs implementation");
-});
-
 Given('an employee needs clarification about a workplace policy', async ({}) => {
   // Step: Given an employee needs clarification about a workplace policy
   // From: e2e/features/employee-service-relations/employee.feature:10:7

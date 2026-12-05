@@ -1,3 +1,5 @@
+import { reviewEmployeeWrittenParticulars } from './application/employee-written-particulars-review.ts';
+export type { EmployeeWrittenParticularsReview, ReviewEmployeeWrittenParticularsInput } from './application/employee-written-particulars-review.ts';
 import { getOwnEmployeeAgreementAmendment, proposeEmployeeAgreementAmendment, publishEmployeeAgreementAmendment } from './application/employee-agreement-amendment.ts';
 import { PostgresEmployeeAgreementAmendmentRepository } from './infrastructure/postgres-employee-agreement-amendment-repository.ts';
 export type { OwnEmployeeAgreementAmendment, ProposeEmployeeAgreementAmendmentInput } from './application/employee-agreement-amendment.ts';
@@ -485,6 +487,8 @@ export function createWorkforceModule(): WorkforceModule {
         publishEmployeeAgreementAmendment(context, input, new PostgresEmployeeAgreementAmendmentRepository(uow.transaction as DatabaseTransaction), uow.approvalGate),
       getOwnEmployeeAgreementAmendment: async (context, input, uow) =>
         getOwnEmployeeAgreementAmendment(context, input, new PostgresEmployeeAgreementAmendmentRepository(uow.transaction as DatabaseTransaction)),
+      reviewEmployeeWrittenParticulars: async (context, input, uow) =>
+        reviewEmployeeWrittenParticulars(context, input, new PostgresEmployeeAgreementDraftRepository(uow.transaction as DatabaseTransaction)),
       reviewEmployeeAgreementLocation: async (context, input, uow) => {
         const transaction = uow.transaction as DatabaseTransaction;
         const drafts = new PostgresEmployeeAgreementDraftRepository(transaction);

@@ -5,7 +5,7 @@ import { migrate, migrateModule } from '@wyatt/db/migrate';
 import { createWyattApplication, type Wyatt } from '@wyatt/service';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { workflowMigrations } from '@wyatt/workflow/migrations';
-import type { ReportEmployeeAgreementSignatureFailureInput, RecordEmployeeAgreementDraftInput, CompareContractorAgreementAmendmentsInput, ProposeContractorAgreementAmendmentInput, RecordContractorAgreementDraftInput, ScheduleAgreementRetentionInput, RecordAgreementDocumentInput, ProposeAgreementTerminationInput, RecordAgreementTermInput, ReviewAgreementRenewalInput, ProposeEmployeeAgreementCorrectionInput, RecordEmployeeAgreementProgressInput, ReviewHealthContinuationInput } from '@wyatt/workforce';
+import type { ReviewEmployeeWrittenParticularsInput, ReportEmployeeAgreementSignatureFailureInput, RecordEmployeeAgreementDraftInput, CompareContractorAgreementAmendmentsInput, ProposeContractorAgreementAmendmentInput, RecordContractorAgreementDraftInput, ScheduleAgreementRetentionInput, RecordAgreementDocumentInput, ProposeAgreementTerminationInput, RecordAgreementTermInput, ReviewAgreementRenewalInput, ProposeEmployeeAgreementCorrectionInput, RecordEmployeeAgreementProgressInput, ReviewHealthContinuationInput } from '@wyatt/workforce';
 import { workforceMigrations } from '@wyatt/workforce/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { handlers } from '../../apps/worker/src/handlers.js';
@@ -1559,6 +1559,19 @@ export class WorkforceScenario {
       ...actor,
       organizationId: viewer === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : actor.organizationId,
     }, { amendmentId });
+  }
+
+  async reviewEmployeeWrittenParticulars(
+    facts: Omit<ReviewEmployeeWrittenParticularsInput, 'agreementId'>,
+    access: 'authorized' | 'unauthorized' | 'other_organization' = 'authorized',
+  ) {
+    const { wyatt, employeeRecordOwnerContext: administrator, employeeAgreementId: agreementId } = this;
+    if (!wyatt || !administrator || !agreementId) throw new Error('Expected a recorded employee agreement draft');
+    return wyatt.modules.workforce.reviewEmployeeWrittenParticulars({
+      ...administrator,
+      organizationId: access === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : administrator.organizationId,
+      principal: { ...administrator.principal, permissions: access === 'unauthorized' ? [] : ['workforce.employee_written_particulars.review'] },
+    }, { agreementId, ...facts });
   }
 
   get employeeProfileId(): string | undefined {
