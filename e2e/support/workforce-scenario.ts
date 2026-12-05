@@ -1398,6 +1398,49 @@ export class WorkforceScenario {
     }, { withholdingId: retirementWithholdingId });
   }
 
+  readonly retirementInvestigatorId = randomUUID() as ExecutionContext['principal']['id'];
+
+  async openRetirementContributionDiscrepancy(observedAmountMinor: number | null) {
+    const { wyatt, retirementWithholdingId } = this;
+    if (!wyatt || !retirementWithholdingId) throw new Error('Expected a recorded withholding');
+    return wyatt.modules.workforce.openRetirementContributionDiscrepancy(this.retirementReconciler(false), {
+      withholdingId: retirementWithholdingId, observedAmountMinor,
+      observationReference: 'PLAN-STATEMENT-001', investigatorPrincipalId: this.retirementInvestigatorId,
+    });
+  }
+
+  async readRetirementContributionDiscrepancy() {
+    const { wyatt, retirementWithholdingId } = this;
+    if (!wyatt || !retirementWithholdingId) throw new Error('Expected a recorded withholding');
+    return wyatt.modules.workforce.getRetirementContributionDiscrepancy(this.retirementReconciler(false), {
+      withholdingId: retirementWithholdingId,
+    });
+  }
+
+  async confirmRetirementContributionCorrection(assigned = true) {
+    const { wyatt, retirementWithholdingId } = this;
+    if (!wyatt || !retirementWithholdingId) throw new Error('Expected a recorded withholding');
+    return wyatt.modules.workforce.confirmRetirementContributionCorrection(this.retirementReconciler(assigned), {
+      withholdingId: retirementWithholdingId,
+    });
+  }
+
+  private retirementReconciler(assigned: boolean): ExecutionContext {
+    const actor = this.benefitDeductionActor('workforce.retirement_deposit.reconcile');
+    return {
+      ...actor, now: this.retirementSegregationReadyAt,
+      principal: { ...actor.principal, id: assigned ? this.retirementInvestigatorId : actor.principal.id },
+    };
+  }
+
+  async readOwnRetirementCorrection(owner = true) {
+    const { wyatt, context, employeeRecordOwnerContext, retirementWithholdingId } = this;
+    if (!wyatt || !context || !employeeRecordOwnerContext || !retirementWithholdingId) throw new Error('Expected a recorded withholding');
+    return wyatt.modules.workforce.getOwnRetirementContributionCorrection({
+      ...(owner ? context : employeeRecordOwnerContext), now: this.retirementSegregationReadyAt,
+    }, { withholdingId: retirementWithholdingId });
+  }
+
   benefitDeductionInstructionId?: string;
 
   benefitDeductionPeriod(offset = 0) {

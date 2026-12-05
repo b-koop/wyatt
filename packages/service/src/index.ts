@@ -151,6 +151,9 @@ import type {
   RecordRetirementDepositInput,
   RecordRetirementWithholdingInput,
   RetirementContribution,
+  OpenRetirementContributionDiscrepancyInput,
+  RetirementContributionCorrectionStatus,
+  RetirementContributionDiscrepancy,
   RegisterRetirementDeferralTermsInput,
   SubmitRetirementDeferralChangeInput,
   DependentEligibilityEvidenceCandidate,
@@ -320,6 +323,10 @@ export interface WyattApplication extends Wyatt {
       recordRetirementWithholding: PublicOperation<string, RecordRetirementWithholdingInput>;
       recordRetirementDeposit: PublicOperation<true, RecordRetirementDepositInput>;
       getRetirementContribution: PublicOperation<RetirementContribution, { readonly withholdingId: string }>;
+      openRetirementContributionDiscrepancy: PublicOperation<true, OpenRetirementContributionDiscrepancyInput>;
+      confirmRetirementContributionCorrection: PublicOperation<true, { readonly withholdingId: string }>;
+      getRetirementContributionDiscrepancy: PublicOperation<RetirementContributionDiscrepancy, { readonly withholdingId: string }>;
+      getOwnRetirementContributionCorrection: PublicOperation<RetirementContributionCorrectionStatus, { readonly withholdingId: string }>;
       publishEmployeeEnrollment: PublicOperation<string, PublishEmployeeEnrollmentInput>;
       getOwnEmployeeEnrollment: PublicOperation<EmployeeEnrollment, { readonly enrollmentId: string }>;
       getOwnEmployeeProfile: PublicOperation<EmployeeSelfProfile>;

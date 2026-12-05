@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a payroll deduction does not match the plan contribution record', async ({}) => {
-  // Step: Given a payroll deduction does not match the plan contribution record
-  // From: e2e/features/benefits-and-retirement/payroll.feature:26:7
-  throw new Error("Needs implementation");
-});
-
-When('payroll identifies the discrepancy during reconciliation', async ({}) => {
-  // Step: When payroll identifies the discrepancy during reconciliation
-  // From: e2e/features/benefits-and-retirement/payroll.feature:27:7
-  throw new Error("Needs implementation");
-});
-
-Then('the discrepancy is assigned for investigation, followed by correction', async ({}) => {
-  // Step: Then the discrepancy is assigned for investigation, followed by correction
-  // From: e2e/features/benefits-and-retirement/payroll.feature:28:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee is not told that a correction or tax treatment is complete until confirmed', async ({}) => {
-  // Step: And the employee is not told that a correction or tax treatment is complete until confirmed
-  // From: e2e/features/benefits-and-retirement/payroll.feature:29:7
-  throw new Error("Needs implementation");
-});
-
 Given('a deduction instruction is missing authorization or conflicts with its effective date', async ({}) => {
   // Step: Given a deduction instruction is missing authorization or conflicts with its effective date
   // From: e2e/features/benefits-and-retirement/payroll.feature:34:7

@@ -436,3 +436,46 @@ Then('the contribution record can be matched to the participant, including the p
     },
   });
 });
+
+Given('a payroll deduction does not match the plan contribution record', async ({ workforceScenario }) => {
+  await workforceScenario.prepareRetirementEnrollment();
+  expect(await workforceScenario.registerRetirementDeferralTerms()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.submitOwnRetirementDeferralChange(500)).toMatchObject({ ok: true });
+  const withholding = await workforceScenario.recordRetirementWithholding();
+  if (!withholding.ok) throw new Error('Expected a withholding to reconcile against the plan statement');
+  workforceScenario.retirementWithholdingId = withholding.value;
+});
+
+When('payroll identifies the discrepancy during reconciliation', async ({ workforceScenario }) => {
+  expect(await workforceScenario.openRetirementContributionDiscrepancy(12_500)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.openRetirementContributionDiscrepancy(11_500)).toEqual({ ok: true, value: true });
+});
+
+Then('the discrepancy is assigned for investigation, followed by correction', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readRetirementContributionDiscrepancy()).toEqual({
+    ok: true, value: {
+      withholdingId: workforceScenario.retirementWithholdingId,
+      observedAmountMinor: 11_500, expectedAmountMinor: 12_500, observationReference: 'PLAN-STATEMENT-001',
+      investigatorPrincipalId: workforceScenario.retirementInvestigatorId, status: 'investigation_pending',
+    },
+  });
+  expect(await workforceScenario.confirmRetirementContributionCorrection()).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.recordRetirementDeposit()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.confirmRetirementContributionCorrection(false)).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then('the employee is not told that a correction or tax treatment is complete until confirmed', async ({ workforceScenario }) => {
+  const withholdingId = workforceScenario.retirementWithholdingId;
+  expect(await workforceScenario.readOwnRetirementCorrection()).toEqual({
+    ok: true, value: { withholdingId, status: 'investigation_pending' },
+  });
+  expect(await workforceScenario.readOwnRetirementCorrection(false)).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.confirmRetirementContributionCorrection()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.confirmRetirementContributionCorrection()).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.readRetirementContributionDiscrepancy()).toMatchObject({
+    ok: true, value: { status: 'correction_confirmed', confirmedDepositReference: 'DEPOSIT-001' },
+  });
+  expect(await workforceScenario.readOwnRetirementCorrection()).toEqual({
+    ok: true, value: { withholdingId, status: 'correction_confirmed' },
+  });
+});

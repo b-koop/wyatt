@@ -109,4 +109,8 @@ export const workforceMigrations = [
     version: '0027-workforce-retirement-deposits',
     sql: readFileSync(new URL('../migrations/0027-workforce-retirement-deposits.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0028-workforce-retirement-contribution-discrepancies',
+    sql: readFileSync(new URL('../migrations/0028-workforce-retirement-contribution-discrepancies.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

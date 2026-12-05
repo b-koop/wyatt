@@ -143,3 +143,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-benefits-personal-information-access.md
 !/.feature-tdd/runs/2026-12-05-benefits-approved-deduction.md
 !/.feature-tdd/runs/2026-12-05-benefits-retirement-deposit.md
+!/.feature-tdd/runs/2026-12-05-benefits-retirement-contribution-mismatch.md

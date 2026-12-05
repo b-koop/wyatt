@@ -1,3 +1,11 @@
+import {
+  confirmRetirementContributionCorrection, getOwnRetirementContributionCorrection,
+  getRetirementContributionDiscrepancy, openRetirementContributionDiscrepancy,
+} from './application/retirement-contribution-reconciliation.ts';
+import { PostgresRetirementContributionReconciliationRepository } from './infrastructure/postgres-retirement-contribution-reconciliation-repository.ts';
+export type {
+  OpenRetirementContributionDiscrepancyInput, RetirementContributionCorrectionStatus, RetirementContributionDiscrepancy,
+} from './application/retirement-contribution-reconciliation.ts';
 import { getRetirementContribution, recordRetirementDeposit, recordRetirementWithholding } from './application/retirement-deposit.ts';
 import { PostgresRetirementDepositRepository } from './infrastructure/postgres-retirement-deposit-repository.ts';
 export type { RecordRetirementDepositInput, RecordRetirementWithholdingInput, RetirementContribution } from './application/retirement-deposit.ts';
@@ -370,6 +378,14 @@ export function createWorkforceModule(): WorkforceModule {
         recordRetirementDeposit(context, input, new PostgresRetirementDepositRepository(uow.transaction as DatabaseTransaction)),
       recordRetirementWithholding: async (context, input, uow) =>
         recordRetirementWithholding(context, input, new PostgresRetirementDepositRepository(uow.transaction as DatabaseTransaction)),
+      confirmRetirementContributionCorrection: async (context, input, uow) =>
+        confirmRetirementContributionCorrection(context, input, new PostgresRetirementContributionReconciliationRepository(uow.transaction as DatabaseTransaction)),
+      getOwnRetirementContributionCorrection: async (context, input, uow) =>
+        getOwnRetirementContributionCorrection(context, input, new PostgresRetirementContributionReconciliationRepository(uow.transaction as DatabaseTransaction)),
+      getRetirementContributionDiscrepancy: async (context, input, uow) =>
+        getRetirementContributionDiscrepancy(context, input, new PostgresRetirementContributionReconciliationRepository(uow.transaction as DatabaseTransaction)),
+      openRetirementContributionDiscrepancy: async (context, input, uow) =>
+        openRetirementContributionDiscrepancy(context, input, new PostgresRetirementContributionReconciliationRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeeEnrollment: async (context, input, uow) =>
         getOwnEmployeeEnrollment(context, input, new PostgresEmployeeEnrollmentRepository(uow.transaction as DatabaseTransaction)),
       publishEmployeeEnrollment: async (context, input, uow) =>
