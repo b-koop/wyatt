@@ -196,3 +196,47 @@ Then('the result does not expose more record information than those teams are au
     },
   });
 });
+
+Given('a sent record has no acknowledgement by the agreed review point', async ({ workforceScenario }) => {
+  await workforceScenario.setUpAwaitingBusinessDecision();
+  expect(await workforceScenario.authorizeBusinessTransfer(30_000)).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.decideBusinessApproval()).toMatchObject({ ok: true });
+  expect(await workforceScenario.sendBusinessTransfer()).toMatchObject({ ok: true });
+  expect(await workforceScenario.readOutstandingBusinessTransfers(false)).toEqual({ ok: true, value: [] });
+});
+
+When('the integration administrator reviews outstanding transfers', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readOutstandingBusinessTransfers(true)).toEqual({
+    ok: true,
+    value: [expect.objectContaining({ reviewBy: workforceScenario.transferReviewBy })],
+  });
+});
+
+Then('the record is visible as unresolved rather than confirmed complete', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readOutstandingBusinessTransfers(true)).toMatchObject({
+    ok: true,
+    value: [{ status: 'unresolved' }],
+  });
+});
+
+Then('the responsible team can identify the next recovery action', async ({ workforceScenario }) => {
+  const result = await workforceScenario.readBusinessTransferResult();
+  if (!result.ok) throw new Error('Expected a visible transfer result');
+  expect(await workforceScenario.readOutstandingBusinessTransfers(true)).toEqual({
+    ok: true,
+    value: [{
+      transferId: result.value.transferId,
+      status: 'unresolved',
+      sentAt: result.value.sentAt,
+      reviewBy: workforceScenario.transferReviewBy,
+      nextAction: 'confirm_receipt_with_recipient',
+    }],
+  });
+  expect(await workforceScenario.acknowledgeBusinessTransfer(false)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.acknowledgeBusinessTransfer(true)).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.readOutstandingBusinessTransfers(true)).toEqual({ ok: true, value: [] });
+  expect(await workforceScenario.readBusinessTransferResult()).toMatchObject({
+    ok: true,
+    value: { status: 'acknowledged', acknowledgedAt: workforceScenario.transferReviewBy },
+  });
+});

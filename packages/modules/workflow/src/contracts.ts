@@ -141,6 +141,7 @@ export type RestrictedBusinessReview =
 export interface AuthorizeRecordTransferInput {
   readonly requestId: string;
   readonly validUntil: string;
+  readonly reviewBy?: string;
 }
 
 export interface SendApprovedRecordInput {
@@ -150,7 +151,8 @@ export interface SendApprovedRecordInput {
 
 export interface RecordTransferResult {
   readonly transferId: string;
-  readonly status: 'awaiting_acknowledgement';
+  readonly status: 'awaiting_acknowledgement' | 'acknowledged';
+  readonly acknowledgedAt?: Date;
   readonly sentAt: Date;
 }
 
@@ -160,4 +162,12 @@ export interface ReceivedRecordTransfer extends RecordTransferResult {
     readonly businessArea: string;
     readonly description: string;
   };
+}
+
+export interface OutstandingRecordTransfer {
+  readonly transferId: string;
+  readonly status: 'unresolved';
+  readonly sentAt: Date;
+  readonly reviewBy: Date;
+  readonly nextAction: 'confirm_receipt_with_recipient';
 }

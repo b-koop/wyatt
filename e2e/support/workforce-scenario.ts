@@ -296,13 +296,16 @@ export class WorkforceScenario {
   private readonly transferRecipientId = randomUUID() as ExecutionContext['principal']['id'];
   private transferId?: string;
 
-  async authorizeBusinessTransfer() {
+  transferReviewBy?: Date;
+
+  async authorizeBusinessTransfer(reviewAfterMs?: number) {
     const { wyatt, context, businessRequestId } = this;
     if (!wyatt || !context || !businessRequestId) throw new Error('Expected a business request for transfer');
+    this.transferReviewBy = reviewAfterMs === undefined ? undefined : new Date(context.now.getTime() + reviewAfterMs);
     return wyatt.modules.workflow.authorizeRecordTransfer({
       ...context,
       principal: { id: this.transferRecipientId, kind: 'user', permissions: ['workflow.record_transfer.authorize.own'] },
-    }, { requestId: businessRequestId, validUntil: new Date(context.now.getTime() + 60_000).toISOString() });
+    }, { requestId: businessRequestId, validUntil: new Date(context.now.getTime() + 60_000).toISOString(), reviewBy: this.transferReviewBy?.toISOString() });
   }
 
   async sendBusinessTransfer(correctRecipient = true, expired = false) {
@@ -326,6 +329,30 @@ export class WorkforceScenario {
         ...context.principal,
         id: recipient ? this.transferRecipientId : context.principal.id,
         permissions: ['workflow.record_transfer.result.read'],
+      },
+    }, { transferId });
+  }
+
+  async readOutstandingBusinessTransfers(atReviewPoint: boolean) {
+    const { wyatt, context, transferReviewBy } = this;
+    if (!wyatt || !context || !transferReviewBy) throw new Error('Expected a transfer review deadline');
+    return wyatt.modules.workflow.listOutstandingRecordTransfers({
+      ...context,
+      now: atReviewPoint ? transferReviewBy : context.now,
+      principal: { ...context.principal, permissions: ['workflow.record_transfer.result.read'] },
+    }, {});
+  }
+
+  async acknowledgeBusinessTransfer(recipient: boolean) {
+    const { wyatt, context, transferId, transferReviewBy } = this;
+    if (!wyatt || !context || !transferId || !transferReviewBy) throw new Error('Expected a transfer review deadline');
+    return wyatt.modules.workflow.acknowledgeRecordTransfer({
+      ...context,
+      now: transferReviewBy,
+      principal: {
+        ...context.principal,
+        id: recipient ? this.transferRecipientId : context.principal.id,
+        permissions: ['workflow.record_transfer.acknowledge.own'],
       },
     }, { transferId });
   }

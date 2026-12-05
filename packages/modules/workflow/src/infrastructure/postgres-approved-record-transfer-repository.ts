@@ -2,17 +2,17 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import { BUSINESS_REQUEST_APPROVAL_ACTION, type ReceivedRecordTransfer, type RecordTransferResult, type SendApprovedRecordInput } from '../contracts.js';
+import { BUSINESS_REQUEST_APPROVAL_ACTION, type OutstandingRecordTransfer, type ReceivedRecordTransfer, type RecordTransferResult, type SendApprovedRecordInput } from '../contracts.js';
 import type { ApprovedRecordTransferRepository } from '../application/approved-record-transfer.js';
 
 export class PostgresApprovedRecordTransferRepository implements ApprovedRecordTransferRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
 
-  async authorize(context: ExecutionContext, requestId: string, validUntil: Date): Promise<boolean> {
+  async authorize(context: ExecutionContext, requestId: string, validUntil: Date, reviewBy?: Date): Promise<boolean> {
     const result = await this.transaction.execute(sql`
       INSERT INTO workflow.record_transfer_authorizations
-        (organization_id, request_id, recipient_principal_id, authorized_at, valid_until)
-      SELECT organization_id, id, ${context.principal.id}, ${context.now}, ${validUntil}
+        (organization_id, request_id, recipient_principal_id, authorized_at, valid_until, review_by)
+      SELECT organization_id, id, ${context.principal.id}, ${context.now}, ${validUntil}, ${reviewBy ?? null}
       FROM workflow.business_requests
       WHERE organization_id = ${context.organizationId}::uuid AND id = ${requestId}::uuid
       ON CONFLICT DO NOTHING
@@ -45,25 +45,75 @@ export class PostgresApprovedRecordTransferRepository implements ApprovedRecordT
     return result.rows.length ? id : undefined;
   }
 
-  async findResult(context: ExecutionContext, transferId: string): Promise<RecordTransferResult | undefined> {
-    const result = await this.transaction.execute<{ sentAt: string }>(sql`
-      SELECT sent_at AS "sentAt"
+  async acknowledge(context: ExecutionContext, transferId: string): Promise<boolean> {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO workflow.record_transfer_acknowledgements (organization_id, transfer_id, acknowledged_at)
+      SELECT organization_id, id, ${context.now}
       FROM workflow.record_transfers
       WHERE organization_id = ${context.organizationId}::uuid AND id = ${transferId}::uuid
-        AND ${context.principal.id} IN (sender_principal_id, recipient_principal_id)
+        AND recipient_principal_id = ${context.principal.id} AND sent_at <= ${context.now}
+      ON CONFLICT DO NOTHING
+      RETURNING transfer_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async listOutstanding(context: ExecutionContext): Promise<OutstandingRecordTransfer[]> {
+    const result = await this.transaction.execute<{ transferId: string; sentAt: string; reviewBy: string }>(sql`
+      SELECT transfer.id AS "transferId", transfer.sent_at AS "sentAt", permission.review_by AS "reviewBy"
+      FROM workflow.record_transfers transfer
+      JOIN workflow.record_transfer_authorizations permission
+        ON permission.organization_id = transfer.organization_id AND permission.request_id = transfer.request_id
+        AND permission.recipient_principal_id = transfer.recipient_principal_id
+      LEFT JOIN workflow.record_transfer_acknowledgements ack
+        ON ack.organization_id = transfer.organization_id AND ack.transfer_id = transfer.id
+      WHERE transfer.organization_id = ${context.organizationId}::uuid
+        AND ${context.principal.id} IN (transfer.sender_principal_id, transfer.recipient_principal_id)
+        AND permission.review_by <= ${context.now} AND ack.transfer_id IS NULL
+      ORDER BY permission.review_by, transfer.id
+    `);
+    return result.rows.map(row => ({
+      transferId: row.transferId,
+      status: 'unresolved',
+      sentAt: new Date(row.sentAt),
+      reviewBy: new Date(row.reviewBy),
+      nextAction: 'confirm_receipt_with_recipient',
+    }));
+  }
+
+  async findResult(context: ExecutionContext, transferId: string): Promise<RecordTransferResult | undefined> {
+    const result = await this.transaction.execute<{ sentAt: string; acknowledgedAt: string | null }>(sql`
+      SELECT transfer.sent_at AS "sentAt", ack.acknowledged_at AS "acknowledgedAt"
+      FROM workflow.record_transfers transfer
+      LEFT JOIN workflow.record_transfer_acknowledgements ack
+        ON ack.organization_id = transfer.organization_id AND ack.transfer_id = transfer.id
+      WHERE transfer.organization_id = ${context.organizationId}::uuid AND transfer.id = ${transferId}::uuid
+        AND ${context.principal.id} IN (transfer.sender_principal_id, transfer.recipient_principal_id)
     `);
     const row = result.rows[0];
-    return row && { transferId, status: 'awaiting_acknowledgement', sentAt: new Date(row.sentAt) };
+    return row && this.toTransferResult(transferId, row);
   }
 
   async findReceived(context: ExecutionContext, transferId: string): Promise<ReceivedRecordTransfer | undefined> {
-    const result = await this.transaction.execute<{ record: ReceivedRecordTransfer['record']; sentAt: string }>(sql`
-      SELECT payload AS record, sent_at AS "sentAt"
-      FROM workflow.record_transfers
-      WHERE organization_id = ${context.organizationId}::uuid AND id = ${transferId}::uuid
-        AND recipient_principal_id = ${context.principal.id}
+    const result = await this.transaction.execute<{
+      record: ReceivedRecordTransfer['record']; sentAt: string; acknowledgedAt: string | null;
+    }>(sql`
+      SELECT transfer.payload AS record, transfer.sent_at AS "sentAt", ack.acknowledged_at AS "acknowledgedAt"
+      FROM workflow.record_transfers transfer
+      LEFT JOIN workflow.record_transfer_acknowledgements ack
+        ON ack.organization_id = transfer.organization_id AND ack.transfer_id = transfer.id
+      WHERE transfer.organization_id = ${context.organizationId}::uuid AND transfer.id = ${transferId}::uuid
+        AND transfer.recipient_principal_id = ${context.principal.id}
     `);
     const row = result.rows[0];
-    return row && { transferId, status: 'awaiting_acknowledgement', record: row.record, sentAt: new Date(row.sentAt) };
+    return row && { ...this.toTransferResult(transferId, row), record: row.record };
+  }
+
+  private toTransferResult(transferId: string, row: { sentAt: string; acknowledgedAt: string | null }): RecordTransferResult {
+    return {
+      transferId, sentAt: new Date(row.sentAt),
+      status: row.acknowledgedAt ? 'acknowledged' : 'awaiting_acknowledgement',
+      ...(row.acknowledgedAt ? { acknowledgedAt: new Date(row.acknowledgedAt) } : {}),
+    };
   }
 }

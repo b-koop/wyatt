@@ -1,8 +1,10 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
-import type { ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from '../contracts.js';
+import type { OutstandingRecordTransfer, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from '../contracts.js';
 
 export interface ApprovedRecordTransferRepository {
-  authorize(context: ExecutionContext, requestId: string, validUntil: Date): Promise<boolean>;
+  authorize(context: ExecutionContext, requestId: string, validUntil: Date, reviewBy?: Date): Promise<boolean>;
+  acknowledge(context: ExecutionContext, transferId: string): Promise<boolean>;
+  listOutstanding(context: ExecutionContext): Promise<OutstandingRecordTransfer[]>;
   send(context: ExecutionContext, input: SendApprovedRecordInput): Promise<string | undefined>;
   findResult(context: ExecutionContext, transferId: string): Promise<RecordTransferResult | undefined>;
   findReceived(context: ExecutionContext, transferId: string): Promise<ReceivedRecordTransfer | undefined>;
@@ -10,6 +12,13 @@ export interface ApprovedRecordTransferRepository {
 
 function isUuid(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+}
+
+function readFutureInstant(value: unknown, now: Date): Date | undefined {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value)) return undefined;
+  const instant = new Date(value);
+  const normalized = value.length === 20 ? value.replace('Z', '.000Z') : value;
+  return Number.isFinite(instant.getTime()) && instant.toISOString() === normalized && instant > now ? instant : undefined;
 }
 
 export async function authorizeRecordTransfer(
@@ -21,15 +30,11 @@ export async function authorizeRecordTransfer(
     return err({ code: 'forbidden' });
   }
   if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
-  const { requestId, validUntil } = input as Record<string, unknown>;
-  if (!isUuid(requestId) || typeof validUntil !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(validUntil)) return err({ code: 'invalid_input' });
-  const expiry = new Date(validUntil);
-  const submittedExpiry = validUntil.length === 20 ? validUntil.replace('Z', '.000Z') : validUntil;
-  if (!Number.isFinite(expiry.getTime()) || expiry.toISOString() !== submittedExpiry || expiry <= context.now) {
-    return err({ code: 'invalid_input' });
-  }
-  const authorized = await repository.authorize(context, requestId, expiry);
+  const { requestId, validUntil, reviewBy } = input as Record<string, unknown>;
+  const expiry = readFutureInstant(validUntil, context.now);
+  const reviewPoint = readFutureInstant(reviewBy, context.now);
+  if (!isUuid(requestId) || !expiry || (reviewBy !== undefined && !reviewPoint)) return err({ code: 'invalid_input' });
+  const authorized = await repository.authorize(context, requestId, expiry, reviewPoint);
   return authorized ? ok(true) : err({ code: 'conflict' });
 }
 
@@ -75,4 +80,28 @@ export async function getReceivedRecordTransfer(
   if (!isUuid(id)) return err({ code: 'invalid_input' });
   const result = await repository.findReceived(context, id);
   return result ? ok(result) : err({ code: 'not_found' });
+}
+
+export async function acknowledgeRecordTransfer(
+  context: ExecutionContext,
+  input: unknown,
+  repository: ApprovedRecordTransferRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workflow.record_transfer.acknowledge.own')) {
+    return err({ code: 'forbidden' });
+  }
+  const id = input && typeof input === 'object' && 'transferId' in input ? input.transferId : undefined;
+  if (!isUuid(id)) return err({ code: 'invalid_input' });
+  const acknowledged = await repository.acknowledge(context, id);
+  return acknowledged ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function listOutstandingRecordTransfers(
+  context: ExecutionContext,
+  repository: ApprovedRecordTransferRepository,
+): Promise<Result<OutstandingRecordTransfer[]>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workflow.record_transfer.result.read')) {
+    return err({ code: 'forbidden' });
+  }
+  return ok(await repository.listOutstanding(context));
 }

@@ -46,4 +46,8 @@ export const workflowMigrations = [
     version: '0011-workflow-approved-record-transfers',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0011-workflow-approved-record-transfers.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0012-workflow-transfer-acknowledgements',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0012-workflow-transfer-acknowledgements.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;

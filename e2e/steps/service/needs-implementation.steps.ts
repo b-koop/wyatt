@@ -4882,30 +4882,6 @@ Then('the contractor can see whether the correction was accepted or needs more i
 });
 
 
-Given('a sent record has no acknowledgement by the agreed review point', async ({}) => {
-  // Step: Given a sent record has no acknowledgement by the agreed review point
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:17:5
-  throw new Error("Needs implementation");
-});
-
-When('the integration administrator reviews outstanding transfers', async ({}) => {
-  // Step: When the integration administrator reviews outstanding transfers
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:18:5
-  throw new Error("Needs implementation");
-});
-
-Then('the record is visible as unresolved rather than confirmed complete', async ({}) => {
-  // Step: Then the record is visible as unresolved rather than confirmed complete
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:19:5
-  throw new Error("Needs implementation");
-});
-
-Then('the responsible team can identify the next recovery action', async ({}) => {
-  // Step: And the responsible team can identify the next recovery action
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:20:5
-  throw new Error("Needs implementation");
-});
-
 Given('a transfer may have been received already or arrives after its business deadline', async ({}) => {
   // Step: Given a transfer may have been received already or arrives after its business deadline
   // From: e2e/features/workflow-and-integrations/integration-admin.feature:25:5

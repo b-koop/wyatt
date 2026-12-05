@@ -1,6 +1,6 @@
-import { authorizeRecordTransfer, getReceivedRecordTransfer, getRecordTransferResult, sendApprovedRecord } from './application/approved-record-transfer.ts';
+import { acknowledgeRecordTransfer, authorizeRecordTransfer, getReceivedRecordTransfer, getRecordTransferResult, listOutstandingRecordTransfers, sendApprovedRecord } from './application/approved-record-transfer.ts';
 import { PostgresApprovedRecordTransferRepository } from './infrastructure/postgres-approved-record-transfer-repository.ts';
-export type { AuthorizeRecordTransferInput, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from './contracts.ts';
+export type { AuthorizeRecordTransferInput, OutstandingRecordTransfer, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from './contracts.ts';
 import { configureBusinessRequestRoute, getOwnBusinessRequest, getRestrictedBusinessReview, manageRestrictedBusinessReview, recordRestrictedBusinessRequestInformation, requestBusinessInformation, submitBusinessRequest, supplyBusinessInformation } from './application/business-request.ts';
 import { PostgresBusinessRequestRepository } from './infrastructure/postgres-business-request-repository.ts';
 export { BUSINESS_REQUEST_APPROVAL_ACTION } from './contracts.ts';
@@ -23,6 +23,10 @@ export type { PolicyApprovalAssignment } from './application/approval-policy-req
 export function createWorkflowModule() {
   return {
     operations: {
+      acknowledgeRecordTransfer: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        acknowledgeRecordTransfer(context, input, new PostgresApprovedRecordTransferRepository(uow.transaction as DatabaseTransaction)),
+      listOutstandingRecordTransfers: async (context: ExecutionContext, _input: unknown, uow: { readonly transaction: unknown }) =>
+        listOutstandingRecordTransfers(context, new PostgresApprovedRecordTransferRepository(uow.transaction as DatabaseTransaction)),
       authorizeRecordTransfer: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         authorizeRecordTransfer(context, input, new PostgresApprovedRecordTransferRepository(uow.transaction as DatabaseTransaction)),
       sendApprovedRecord: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
