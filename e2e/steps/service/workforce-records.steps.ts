@@ -618,3 +618,48 @@ Then("the other person's profile information is not disclosed; an unavailable me
   expect(await workforceScenario.reviewContractorProfile(workforceScenario.otherContractorProfileId)).toEqual(unavailable);
   expect(await workforceScenario.reviewContractorProfile(randomUUID())).toEqual(unavailable);
 });
+
+const requestedEmployeeInformation = 'The identifier used for my reporting manager';
+
+Given('an employee cannot see a personal-data item they believe the organization holds', async ({ workforceScenario }) => {
+  await workforceScenario.prepareOwnEmployeeProfile();
+  await workforceScenario.reviewOwnEmployeeProfile();
+  expect(workforceScenario.employeeOwnProfileResult).toMatchObject({ ok: true });
+  expect(JSON.stringify(workforceScenario.employeeOwnProfileResult)).not.toContain(workforceScenario.employeeProfileDetails.managerId);
+});
+
+When('the employee submits a request for access to that data', async ({ workforceScenario }) => {
+  expect(await workforceScenario.submitOwnEmployeeInformationRequest(requestedEmployeeInformation, true)).toEqual({
+    ok: false, error: { code: 'not_found' },
+  });
+  const result = await workforceScenario.submitOwnEmployeeInformationRequest(requestedEmployeeInformation);
+  if (!result.ok) throw new Error('Expected a routed employee information request');
+  workforceScenario.employeeInformationRequestId = result.value.requestId;
+  expect(result.value).toEqual({
+    requestId: expect.any(String), route: 'personal_data_access_review', status: 'pending',
+  });
+});
+
+Then("the request is routed under the applicable access process; the employee receives an outcome without exposing another person's data.", async ({ workforceScenario }) => {
+  const requestId = workforceScenario.employeeInformationRequestId;
+  expect(await workforceScenario.reviewEmployeeInformationQueue()).toEqual({
+    ok: true,
+    value: [{
+      requestId, employeeProfileId: workforceScenario.employeeProfileId,
+      requestedInformation: requestedEmployeeInformation, submittedAt: expect.any(Date),
+    }],
+  });
+  expect(await workforceScenario.reviewEmployeeInformationQueue(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforceScenario.reviewEmployeeInformationQueue(true, false)).toEqual({ ok: true, value: [] });
+  expect(await workforceScenario.readOwnEmployeeInformationRequest()).toEqual({
+    ok: true, value: { requestId, route: 'personal_data_access_review', status: 'pending' },
+  });
+  expect(await workforceScenario.decideEmployeeInformationRequest('provided_separately', true)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.decideEmployeeInformationRequest('unavailable')).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.decideEmployeeInformationRequest('provided_separately')).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.reviewEmployeeInformationQueue()).toEqual({ ok: true, value: [] });
+  expect(await workforceScenario.readOwnEmployeeInformationRequest(true)).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.readOwnEmployeeInformationRequest()).toEqual({
+    ok: true, value: { requestId, route: 'personal_data_access_review', status: 'decided', outcome: 'unavailable' },
+  });
+});

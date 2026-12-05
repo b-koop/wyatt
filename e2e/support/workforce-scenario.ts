@@ -1059,6 +1059,53 @@ export class WorkforceScenario {
     return this.employeeOwnProfileCommandResult;
   }
 
+  employeeInformationRequestId?: string;
+
+  async submitOwnEmployeeInformationRequest(requestedInformation: string, asUnlinkedUser = false) {
+    const { wyatt, context, employeeRecordOwnerContext } = this;
+    if (!wyatt || !context || !employeeRecordOwnerContext) throw new Error('Expected a linked employee');
+    return wyatt.modules.workforce.submitEmployeeInformationRequest(
+      asUnlinkedUser ? employeeRecordOwnerContext : context,
+      { requestedInformation },
+    );
+  }
+
+  async readOwnEmployeeInformationRequest(asUnlinkedUser = false) {
+    const { wyatt, context, employeeRecordOwnerContext, employeeInformationRequestId } = this;
+    if (!wyatt || !context || !employeeRecordOwnerContext || !employeeInformationRequestId) {
+      throw new Error('Expected a submitted employee information request');
+    }
+    return wyatt.modules.workforce.getOwnEmployeeInformationRequest(
+      asUnlinkedUser ? employeeRecordOwnerContext : context,
+      { requestId: employeeInformationRequestId },
+    );
+  }
+
+  async reviewEmployeeInformationQueue(authorized = true, sameOrganization = true) {
+    const { wyatt, employeeRecordOwnerContext } = this;
+    if (!wyatt || !employeeRecordOwnerContext) throw new Error('Expected an employee record owner');
+    return wyatt.modules.workforce.listEmployeeInformationRequestsForReview({
+      ...employeeRecordOwnerContext,
+      organizationId: sameOrganization ? employeeRecordOwnerContext.organizationId : randomUUID() as ExecutionContext['organizationId'],
+      principal: {
+        ...employeeRecordOwnerContext.principal,
+        permissions: authorized ? ['workforce.employee_information_request.review'] : [],
+      },
+    }, {});
+  }
+
+  async decideEmployeeInformationRequest(outcome: 'unavailable' | 'provided_separately', asRequester = false) {
+    const { wyatt, context, employeeRecordOwnerContext, employeeInformationRequestId } = this;
+    if (!wyatt || !context || !employeeRecordOwnerContext || !employeeInformationRequestId) {
+      throw new Error('Expected a submitted employee information request');
+    }
+    const actor = asRequester ? context : employeeRecordOwnerContext;
+    return wyatt.modules.workforce.decideEmployeeInformationRequest({
+      ...actor,
+      principal: { ...actor.principal, permissions: ['workforce.employee_information_request.review'] },
+    }, { requestId: employeeInformationRequestId, outcome });
+  }
+
   async prepareOwnProfileCorrectionRequest(): Promise<void> {
     await this.prepareOwnEmployeeProfile();
   }

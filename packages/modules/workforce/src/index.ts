@@ -10,6 +10,15 @@ import {
 } from './application/create-contractor-profile.ts';
 import { getOwnContractorProfile, linkContractorProfileAccount, submitContractorProfileCorrectionRequest, getOwnContractorProfileCorrectionRequest, listContractorProfileCorrectionRequests, reviewContractorProfile } from './application/contractor-self-profile.ts';
 export type { ContractorSelfProfile, ContractorProfileReview, LinkContractorProfileAccountInput, ContractorProfileCorrectionRequest, SubmitContractorProfileCorrectionRequestInput } from './application/contractor-self-profile.ts';
+import {
+  decideEmployeeInformationRequest, getOwnEmployeeInformationRequest,
+  listEmployeeInformationRequestsForReview, submitEmployeeInformationRequest,
+} from './application/employee-information-request.ts';
+import { PostgresEmployeeInformationRequestRepository } from './infrastructure/postgres-employee-information-request-repository.ts';
+export type {
+  DecideEmployeeInformationRequestInput, EmployeeInformationRequest, PendingEmployeeInformationRequest,
+  SubmitEmployeeInformationRequestInput,
+} from './application/employee-information-request.ts';
 import { PostgresContractorProfileRepository } from './infrastructure/postgres-contractor-profile-repository.ts';
 import { getEmployeeProfile as getProfile } from './application/get-employee-profile.ts';
 import {
@@ -292,6 +301,14 @@ export function createWorkforceModule(): WorkforceModule {
       },
       linkEmployeeProfileAccount: async (context, input, uow) =>
         linkProfileAccount(context, input, new PostgresEmployeeProfileAccountRepository(uow.transaction as DatabaseTransaction)),
+      decideEmployeeInformationRequest: async (context, input, uow) =>
+        decideEmployeeInformationRequest(context, input, new PostgresEmployeeInformationRequestRepository(uow.transaction as DatabaseTransaction)),
+      getOwnEmployeeInformationRequest: async (context, input, uow) =>
+        getOwnEmployeeInformationRequest(context, input, new PostgresEmployeeInformationRequestRepository(uow.transaction as DatabaseTransaction)),
+      listEmployeeInformationRequestsForReview: async (context, _input, uow) =>
+        listEmployeeInformationRequestsForReview(context, new PostgresEmployeeInformationRequestRepository(uow.transaction as DatabaseTransaction)),
+      submitEmployeeInformationRequest: async (context, input, uow) =>
+        submitEmployeeInformationRequest(context, input, new PostgresEmployeeInformationRequestRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeeProfile: async (context, _input, uow) =>
         getOwnProfile(context, new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction)),
       submitEmployeeProfileCorrectionRequest: async (context, input, uow) => {

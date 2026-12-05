@@ -140,6 +140,10 @@ import type {
   EmployeeProfileCorrectionRequestSubmission,
   EmployeeProfileAccountLink,
   EmployeeSelfProfile,
+  DecideEmployeeInformationRequestInput,
+  EmployeeInformationRequest,
+  PendingEmployeeInformationRequest,
+  SubmitEmployeeInformationRequestInput,
   ContractorSelfProfile,
   ContractorProfileReview,
   ContractorProfileCorrectionRequest,
@@ -269,6 +273,10 @@ export interface WyattApplication extends Wyatt {
       reviewContractorProfile: PublicOperation<ContractorProfileReview, { readonly profileId: string }>;
       getOwnContractorProfile: PublicOperation<ContractorSelfProfile>;
       linkContractorProfileAccount: PublicOperation<true, LinkContractorProfileAccountInput>;
+      submitEmployeeInformationRequest: PublicOperation<EmployeeInformationRequest, SubmitEmployeeInformationRequestInput>;
+      getOwnEmployeeInformationRequest: PublicOperation<EmployeeInformationRequest, { readonly requestId: string }>;
+      listEmployeeInformationRequestsForReview: PublicOperation<readonly PendingEmployeeInformationRequest[], Record<string, never>>;
+      decideEmployeeInformationRequest: PublicOperation<true, DecideEmployeeInformationRequestInput>;
       getOwnEmployeeProfile: PublicOperation<EmployeeSelfProfile>;
       submitEmployeeProfileCorrectionRequest: PublicOperation<
         EmployeeProfileCorrectionRequestSubmission,

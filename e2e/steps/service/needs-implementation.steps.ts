@@ -4880,22 +4880,3 @@ Then('the contractor can see whether the correction was accepted or needs more i
   // From: e2e/features/time-and-attendance/contractor.feature:25:5
   throw new Error("Needs implementation");
 });
-
-
-Given('an employee cannot see a personal-data item they believe the organization holds', async ({}) => {
-  // Step: Given an employee cannot see a personal-data item they believe the organization holds
-  // From: e2e/features/workforce-records/employee.feature:42:5
-  throw new Error("Needs implementation");
-});
-
-When('the employee submits a request for access to that data', async ({}) => {
-  // Step: When the employee submits a request for access to that data
-  // From: e2e/features/workforce-records/employee.feature:43:5
-  throw new Error("Needs implementation");
-});
-
-Then('the request is routed under the applicable access process; the employee receives an outcome without exposing another person\'s data.', async ({}) => {
-  // Step: Then the request is routed under the applicable access process; the employee receives an outcome without exposing another person's data.
-  // From: e2e/features/workforce-records/employee.feature:44:5
-  throw new Error("Needs implementation");
-});
