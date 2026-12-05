@@ -433,36 +433,6 @@ Then('the deliverable remains pending acceptance until an authorized resolution 
   throw new Error("Needs implementation");
 });
 
-Given('a project risk exceeds the recorded tolerance or the lead\'s decision authority', async ({}) => {
-  // Step: Given a project risk exceeds the recorded tolerance or the lead's decision authority
-  // From: e2e/features/projects-assets-operations/project-lead.feature:28:5
-  throw new Error("Needs implementation");
-});
-
-When('the project lead escalates the risk', async ({}) => {
-  // Step: When the project lead escalates the risk
-  // From: e2e/features/projects-assets-operations/project-lead.feature:29:5
-  throw new Error("Needs implementation");
-});
-
-Then('the responsible governance role receives the risk, impact, owner', async ({}) => {
-  // Step: Then the responsible governance role receives the risk, impact, owner
-  // From: e2e/features/projects-assets-operations/project-lead.feature:30:5
-  throw new Error("Needs implementation");
-});
-
-Then('the role receives the requested decision', async ({}) => {
-  // Step: And the role receives the requested decision
-  // From: e2e/features/projects-assets-operations/project-lead.feature:31:5
-  throw new Error("Needs implementation");
-});
-
-Then('the risk remains open until an authorized disposition is recorded', async ({}) => {
-  // Step: And the risk remains open until an authorized disposition is recorded
-  // From: e2e/features/projects-assets-operations/project-lead.feature:32:5
-  throw new Error("Needs implementation");
-});
-
 Given('forecast project cost exceeds the approved budget', async ({}) => {
   // Step: Given forecast project cost exceeds the approved budget
   // From: e2e/features/projects-assets-operations/project-lead.feature:37:5

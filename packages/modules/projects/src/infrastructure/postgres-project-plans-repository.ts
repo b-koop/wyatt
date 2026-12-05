@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  ProjectPlan, ProjectPlanDecisionInput, ProjectPlansRepository, ProjectScopeChange, ProposeScopeChangeInput, SubmitProjectPlanInput,
+  ProjectPlan, ProjectPlanDecisionInput, ProjectPlansRepository, ProjectScopeChange, ProposeScopeChangeInput, SubmitProjectPlanInput, ProjectRiskRecord, RecordProjectRiskInput,
 } from '../application/project-plans.ts';
 
 export class PostgresProjectPlansRepository implements ProjectPlansRepository {
@@ -24,6 +24,51 @@ export class PostgresProjectPlansRepository implements ProjectPlansRepository {
         AND submitted_at <= ${context.now}
     `);
     return existing.rows.length ? 'retry' : 'conflict';
+  }
+
+  async recordRisk(context: ExecutionContext, input: RecordProjectRiskInput): Promise<boolean> {
+    const { riskId, planId, ...details } = input;
+    const encoded = JSON.stringify(details);
+    const inserted = await this.transaction.execute(sql`
+      INSERT INTO projects.project_risks (organization_id, id, plan_id, details, recorded_at)
+      VALUES (${context.organizationId}, ${riskId}, ${planId}, ${encoded}::jsonb, ${context.now})
+      ON CONFLICT (organization_id, id) DO NOTHING RETURNING id
+    `);
+    if (inserted.rows.length) return true;
+    const retry = await this.transaction.execute(sql`
+      SELECT 1 FROM projects.project_risks
+      WHERE organization_id = ${context.organizationId} AND id = ${riskId}
+        AND plan_id = ${planId} AND details = ${encoded}::jsonb AND recorded_at <= ${context.now}
+    `);
+    return retry.rows.length > 0;
+  }
+
+  async readRisk(context: ExecutionContext, riskId: string): Promise<ProjectRiskRecord | undefined> {
+    const result = await this.transaction.execute<{
+      planId: string;
+      details: Omit<RecordProjectRiskInput, 'riskId' | 'planId'>;
+      recordedAt: Date | string;
+      escalatedAt: Date | string | null;
+    }>(sql`
+      SELECT plan_id AS "planId", details, recorded_at AS "recordedAt",
+        escalated_at AS "escalatedAt"
+      FROM projects.project_risks
+      WHERE organization_id = ${context.organizationId} AND id = ${riskId} AND recorded_at <= ${context.now}
+    `);
+    const row = result.rows[0];
+    if (row) return {
+      ...row.details, riskId, planId: row.planId, recordedAt: new Date(row.recordedAt),
+      escalatedAt: row.escalatedAt ? new Date(row.escalatedAt) : null,
+    };
+  }
+
+  async markRiskEscalated(context: ExecutionContext, riskId: string): Promise<boolean> {
+    const updated = await this.transaction.execute(sql`
+      UPDATE projects.project_risks SET escalated_at = ${context.now}
+      WHERE organization_id = ${context.organizationId} AND id = ${riskId} AND escalated_at IS NULL
+      RETURNING id
+    `);
+    return updated.rows.length > 0;
   }
 
   async proposeChange(context: ExecutionContext, input: ProposeScopeChangeInput): ReturnType<ProjectPlansRepository['proposeChange']> {

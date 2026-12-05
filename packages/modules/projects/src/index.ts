@@ -1,16 +1,22 @@
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import { applyProjectPlanDecision, getProjectPlanForReview, getScopeChangeForReview, proposeScopeChange, submitProjectPlan, type ProjectPlanApproval } from './application/project-plans.ts';
+import { applyProjectPlanDecision, escalateProjectRisk, getProjectRiskForReview, recordProjectRisk, getProjectPlanForReview, getScopeChangeForReview, proposeScopeChange, submitProjectPlan, type ProjectPlanApproval } from './application/project-plans.ts';
 import { PostgresProjectPlansRepository } from './infrastructure/postgres-project-plans-repository.ts';
 
-export { APPLY_PROJECT_PLAN_WORKFLOW_DECISION, PROJECT_PLAN_APPROVAL_ACTION, PROJECT_SCOPE_CHANGE_REVIEW_ACTION } from './application/project-plans.ts';
-export type { ProjectPlan, ProjectPlanDecisionInput, ProjectScopeChange, ProposeScopeChangeInput, SubmitProjectPlanInput } from './application/project-plans.ts';
+export { APPLY_PROJECT_PLAN_WORKFLOW_DECISION, PROJECT_PLAN_APPROVAL_ACTION, PROJECT_RISK_DISPOSITION_ACTION, PROJECT_SCOPE_CHANGE_REVIEW_ACTION } from './application/project-plans.ts';
+export type { ProjectPlan, ProjectPlanDecisionInput, ProjectRiskReview, RecordProjectRiskInput, ProjectScopeChange, ProposeScopeChangeInput, SubmitProjectPlanInput } from './application/project-plans.ts';
 
 type UnitOfWork = ProjectPlanApproval & { transaction: unknown };
 
 export function createProjectsModule() {
   return {
     operations: {
+      recordProjectRisk: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        recordProjectRisk(context, input, new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
+      escalateProjectRisk: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        escalateProjectRisk(context, input, new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction), uow),
+      getProjectRiskForReview: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        getProjectRiskForReview(context, input, new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction), uow),
       proposeScopeChange: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         proposeScopeChange(context, input, new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction), uow),
       getScopeChangeForReview: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>

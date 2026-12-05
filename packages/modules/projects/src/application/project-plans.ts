@@ -1,5 +1,6 @@
 import { err, ok, type ExecutionContext } from '@wyatt/kernel';
 
+export const PROJECT_RISK_DISPOSITION_ACTION = 'projects.risk.disposition';
 export const PROJECT_SCOPE_CHANGE_REVIEW_ACTION = 'projects.scope_change.review';
 export const PROJECT_PLAN_APPROVAL_ACTION = 'projects.plan.approve';
 export const APPLY_PROJECT_PLAN_WORKFLOW_DECISION = 'projects.plan.workflow.apply';
@@ -39,7 +40,29 @@ export type ProposeScopeChangeInput = {
 
 export type ProjectScopeChange = ProposeScopeChangeInput & { submittedAt: Date };
 
+export type RecordProjectRiskInput = {
+  planId: string;
+  riskId: string;
+  risk: string;
+  impact: string;
+  ownerPrincipalId: string;
+  requestedDecision: string;
+  exposure: number;
+  tolerance: number;
+  leadAuthority: number;
+};
+
+export type ProjectRiskRecord = RecordProjectRiskInput & { recordedAt: Date; escalatedAt: Date | null };
+
+export type ProjectRiskReview = ProjectRiskRecord & (
+  | { status: 'open'; disposition: null }
+  | { status: 'disposed'; disposition: { outcome: 'approved' | 'rejected'; reasons: readonly string[] } }
+);
+
 export interface ProjectPlansRepository {
+  recordRisk(context: ExecutionContext, input: RecordProjectRiskInput): Promise<boolean>;
+  readRisk(context: ExecutionContext, riskId: string): Promise<ProjectRiskRecord | undefined>;
+  markRiskEscalated(context: ExecutionContext, riskId: string): Promise<boolean>;
   submit(context: ExecutionContext, input: SubmitProjectPlanInput): Promise<'created' | 'retry' | 'conflict'>;
   proposeChange(context: ExecutionContext, input: ProposeScopeChangeInput): Promise<'created' | 'retry' | 'conflict'>;
   readChange(context: ExecutionContext, changeId: string): Promise<ProjectScopeChange | undefined>;
@@ -175,4 +198,69 @@ export async function getScopeChangeForReview(context: ExecutionContext, input: 
 
   const change = await repository.readChange(context, changeId);
   return change ? ok(change) : err({ code: 'not_found' });
+}
+
+function readRiskScore(value: unknown) {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+}
+
+export async function recordProjectRisk(context: ExecutionContext, input: unknown, repository: ProjectPlansRepository) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('projects.plan.submit')) return err({ code: 'forbidden' });
+  const data = fields(input);
+  const planId = readId(data.planId);
+  const riskId = readId(data.riskId);
+  const risk = readText(data.risk);
+  const impact = readText(data.impact);
+  const ownerPrincipalId = readText(data.ownerPrincipalId);
+  const requestedDecision = readText(data.requestedDecision);
+  const exposure = readRiskScore(data.exposure);
+  const tolerance = readRiskScore(data.tolerance);
+  const leadAuthority = readRiskScore(data.leadAuthority);
+  if (!planId || !riskId || !risk || !impact || !ownerPrincipalId || !requestedDecision
+    || exposure === undefined || tolerance === undefined || leadAuthority === undefined) {
+    return err({ code: 'invalid_input' });
+  }
+
+  const plan = await repository.read(context, planId);
+  if (!plan) return err({ code: 'not_found' });
+  if (plan.ownerPrincipalId !== context.principal.id) return err({ code: 'forbidden' });
+  const recorded = await repository.recordRisk(context, {
+    planId, riskId, risk, impact, ownerPrincipalId, requestedDecision, exposure, tolerance, leadAuthority,
+  });
+  return recorded ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function escalateProjectRisk(context: ExecutionContext, input: unknown, repository: ProjectPlansRepository, workflow: ProjectPlanApproval) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('projects.plan.submit')) return err({ code: 'forbidden' });
+  const riskId = readId(fields(input).riskId);
+  if (!riskId) return err({ code: 'invalid_input' });
+  const risk = await repository.readRisk(context, riskId);
+  if (!risk) return err({ code: 'not_found' });
+  const plan = await repository.read(context, risk.planId);
+  if (plan?.ownerPrincipalId !== context.principal.id) return err({ code: 'forbidden' });
+  if (risk.exposure <= risk.tolerance && risk.exposure <= risk.leadAuthority) return err({ code: 'conflict' });
+  if (risk.escalatedAt) return risk.escalatedAt <= context.now ? ok(true as const) : err({ code: 'conflict' });
+
+  const review = { action: PROJECT_RISK_DISPOSITION_ACTION, subjectId: riskId };
+  const gate = fields(await workflow.approvalGate?.(review));
+  if (gate.configured !== true || !workflow.workflowApprovalRequest) {
+    return err({ code: 'conflict', details: { reason: 'approval_policy_missing' } });
+  }
+  if (await repository.markRiskEscalated(context, riskId)) await workflow.workflowApprovalRequest(review);
+  return ok(true as const);
+}
+
+export async function getProjectRiskForReview(context: ExecutionContext, input: unknown, repository: ProjectPlansRepository, workflow: ProjectPlanApproval) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('projects.plan.review')) return err({ code: 'forbidden' });
+  const riskId = readId(fields(input).riskId);
+  if (!riskId) return err({ code: 'invalid_input' });
+  const risk = await repository.readRisk(context, riskId);
+  if (!risk?.escalatedAt || risk.escalatedAt > context.now) return err({ code: 'not_found' });
+  const gate = fields(await workflow.approvalGate?.({ action: PROJECT_RISK_DISPOSITION_ACTION, subjectId: riskId }));
+  const outcome = gate.status;
+  const reasons = readTextList(gate.reasons);
+  const review: ProjectRiskReview = (outcome === 'approved' || outcome === 'rejected') && reasons
+    ? { ...risk, status: 'disposed', disposition: { outcome, reasons } }
+    : { ...risk, status: 'open', disposition: null };
+  return ok(review);
 }

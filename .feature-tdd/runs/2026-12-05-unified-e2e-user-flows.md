@@ -15,3 +15,5 @@ A combined run discovered 373 cases across the three projects. The service proje
 The full browser and real-auth run on `localhost` passed 23 of 25 cases. The two failures were the expected contractor reminder placeholders. The combined run also exposed an implemented contractor onboarding scenario whose steps were stored in the placeholder file. Moving those unchanged definitions into the implemented service suite brought the service selector to 298 runnable cases, 37 placeholders, and 13 drafts.
 
 Two consecutive corrected service regression runs each passed all 298 runnable cases with retries disabled.
+
+The subsequent hosted run passed build and unit tests, 298 service cases, and 16 browser cases. The two hosted browser failures were the contractor reminder placeholders. [Playwright reports, traces, and browser videos](https://github.com/nivoset/wyatt/actions/runs/47540060604/artifacts/15941242557)
