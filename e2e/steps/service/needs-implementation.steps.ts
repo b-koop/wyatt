@@ -218,24 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('a submitted contractor invoice has no unresolved discrepancy', async ({}) => {
-  // Step: Given a submitted contractor invoice has no unresolved discrepancy
-  // From: e2e/features/pay-and-benefits/contractor.feature:18:7
-  throw new Error("Needs implementation");
-});
-
-When('an authorized payer approves the invoice', async ({}) => {
-  // Step: When an authorized payer approves the invoice
-  // From: e2e/features/pay-and-benefits/contractor.feature:19:7
-  throw new Error("Needs implementation");
-});
-
-Then('invoice approval is distinguishable from payment transfer or receipt', async ({}) => {
-  // Step: Then invoice approval is distinguishable from payment transfer or receipt
-  // From: e2e/features/pay-and-benefits/contractor.feature:20:7
-  throw new Error("Needs implementation");
-});
-
 Given('a payer identifies a discrepancy in a contractor invoice', async ({}) => {
   // Step: Given a payer identifies a discrepancy in a contractor invoice
   // From: e2e/features/pay-and-benefits/contractor.feature:25:7

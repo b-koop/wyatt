@@ -57,7 +57,7 @@ Then('the parties can identify which terms need agreement before payment process
 const agreedTerms = { rateMinor: 25000, paymentBasis: 'Fixed price on acceptance of the delivery report' };
 const submittedInvoiceIds = new WeakMap<WorkforceScenario, string>();
 
-Given('a contractor agreement requires an invoice for completed work', async ({ workforceScenario }) => {
+async function prepareContractorInvoiceTerms(workforceScenario: WorkforceScenario) {
   const { finance, administrator, contractor } = await workforceScenario.prepareContractorCommercialTermsAccounts();
   const payer = {
     ...administrator,
@@ -68,6 +68,10 @@ Given('a contractor agreement requires an invoice for completed work', async ({ 
   })).toEqual({ ok: true, value: true });
   const submitter = { ...contractor, principal: { ...contractor.principal, permissions: ['finance.invoice.submit.own'] } };
   engagements.set(workforceScenario, { finance, administrator: payer, contractor: submitter });
+}
+
+Given('a contractor agreement requires an invoice for completed work', async ({ workforceScenario }) => {
+  await prepareContractorInvoiceTerms(workforceScenario);
 });
 
 When('the contractor submits an invoice under the agreement', async ({ workforceScenario }) => {
@@ -94,4 +98,51 @@ Then('the payer can review the claimed amount against the agreed terms', async (
   expect(await finance.getContractorInvoiceForReview({
     ...later, organizationId: randomUUID() as ExecutionContext['organizationId'],
   }, { invoiceId })).toEqual({ ok: false, error: { code: 'not_found' } });
+});
+
+Given('a submitted contractor invoice has no unresolved discrepancy', async ({ workforceScenario }) => {
+  await prepareContractorInvoiceTerms(workforceScenario);
+  const { finance, administrator, contractor } = engagementFor(workforceScenario);
+  const claim = await finance.submitContractorInvoice(contractor, invoice);
+  if (!claim.ok) throw new Error('Expected a submitted contractor invoice');
+  const invoiceId = claim.value.id;
+  submittedInvoiceIds.set(workforceScenario, invoiceId);
+  expect(await finance.getContractorInvoiceForReview(administrator, { invoiceId })).toEqual({
+    ok: true, value: {
+      invoice: { ...invoice, id: invoiceId, status: 'pending_review', receivedAt: contractor.now },
+      commercialTerms: agreedTerms,
+    },
+  });
+});
+
+When('an authorized payer approves the invoice', async ({ workforceScenario }) => {
+  const { finance, administrator, contractor } = engagementFor(workforceScenario);
+  const invoiceId = submittedInvoiceIds.get(workforceScenario);
+  if (!invoiceId) throw new Error('Expected a submitted invoice identifier');
+  expect(await finance.approveContractorInvoice(contractor, { invoiceId })).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await finance.approveContractorInvoice({
+    ...contractor, principal: { ...contractor.principal, permissions: ['finance.invoice.review'] },
+  }, { invoiceId })).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await finance.approveContractorInvoice(administrator, { invoiceId })).toEqual({ ok: true, value: true });
+});
+
+Then('invoice approval is distinguishable from payment transfer or receipt', async ({ workforceScenario }) => {
+  const { finance, administrator, contractor } = engagementFor(workforceScenario);
+  const invoiceId = submittedInvoiceIds.get(workforceScenario);
+  if (!invoiceId) throw new Error('Expected an approved invoice identifier');
+  const approvedInvoice = { ...invoice, id: invoiceId, status: 'approved', receivedAt: contractor.now };
+  expect(await finance.getContractorInvoiceForReview(administrator, { invoiceId })).toEqual({
+    ok: true, value: { invoice: approvedInvoice, commercialTerms: agreedTerms },
+  });
+  const recorder = {
+    ...administrator, now: new Date(administrator.now.getTime() + 1000),
+    principal: { ...administrator.principal, permissions: ['finance.invoice.payment.record'] },
+  };
+  expect(await finance.recordContractorInvoicePaymentRejection(recorder, { invoiceId })).toEqual({ ok: true, value: true });
+  expect(await finance.getContractorInvoiceForReview({ ...administrator, now: recorder.now }, { invoiceId })).toEqual({
+    ok: true, value: {
+      invoice: { ...approvedInvoice, payment: { status: 'rejected', recordedAt: recorder.now } },
+      commercialTerms: agreedTerms,
+    },
+  });
 });
