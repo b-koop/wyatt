@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('the agreed payment terms do not define a rate or payment basis', async ({}) => {
-  // Step: Given the agreed payment terms do not define a rate or payment basis
-  // From: e2e/features/onboarding/contractor.feature:117:7
-  throw new Error("Needs implementation");
-});
-
-When('the contractor attempts to submit work for payment', async ({}) => {
-  // Step: When the contractor attempts to submit work for payment
-  // From: e2e/features/onboarding/contractor.feature:118:7
-  throw new Error("Needs implementation");
-});
-
-Then('the parties can identify which terms need agreement before payment processing', async ({}) => {
-  // Step: Then the parties can identify which terms need agreement before payment processing
-  // From: e2e/features/onboarding/contractor.feature:119:7
-  throw new Error("Needs implementation");
-});
-
 Given('the contractor or organization has agreed to change the engagement start date', async ({}) => {
   // Step: Given the contractor or organization has agreed to change the engagement start date
   // From: e2e/features/onboarding/contractor.feature:125:7

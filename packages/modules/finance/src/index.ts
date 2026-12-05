@@ -1,4 +1,5 @@
-import { approveContractorInvoice, correctOwnContractorInvoice, getOwnContractorInvoice, recordContractorInvoicePaymentRejection, returnContractorInvoiceForCorrection, submitContractorInvoice } from './application/contractor-invoice.ts';
+export type { ContractorCommercialTermsSubject, ContractorCommercialTermsReadiness, RecordContractorCommercialTermsInput } from './application/contractor-invoice.ts';
+import { getContractorCommercialTermsReadiness, recordContractorCommercialTerms, approveContractorInvoice, correctOwnContractorInvoice, getOwnContractorInvoice, recordContractorInvoicePaymentRejection, returnContractorInvoiceForCorrection, submitContractorInvoice } from './application/contractor-invoice.ts';
 import { PostgresContractorInvoiceRepository } from './infrastructure/postgres-contractor-invoice-repository.ts';
 import type { DatabaseTransaction } from '@wyatt/db';
 import { submitExpenseClaim } from './application/submit-expense-claim.ts';
@@ -69,6 +70,10 @@ interface FinanceUnitOfWork {
 export function createFinanceModule() {
   return {
     operations: {
+      recordContractorCommercialTerms: async (context: Parameters<typeof recordContractorCommercialTerms>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        recordContractorCommercialTerms(context, input, new PostgresContractorInvoiceRepository(uow.transaction as DatabaseTransaction)),
+      getContractorCommercialTermsReadiness: async (context: Parameters<typeof getContractorCommercialTermsReadiness>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        getContractorCommercialTermsReadiness(context, input, new PostgresContractorInvoiceRepository(uow.transaction as DatabaseTransaction)),
       submitContractorInvoice: async (context: Parameters<typeof submitContractorInvoice>[0], input: unknown, uow: FinanceUnitOfWork) =>
         submitContractorInvoice(context, input, new PostgresContractorInvoiceRepository(uow.transaction as DatabaseTransaction)),
       returnContractorInvoiceForCorrection: async (context: Parameters<typeof returnContractorInvoiceForCorrection>[0], input: unknown, uow: FinanceUnitOfWork) =>

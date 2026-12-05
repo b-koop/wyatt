@@ -1,3 +1,4 @@
+import type { ContractorCommercialTermsSubject, ContractorCommercialTermsReadiness, RecordContractorCommercialTermsInput } from '@wyatt/finance';
 import { randomUUID } from 'node:crypto';
 import type { ExecutionContext, OrganizationId, Principal, Result } from '@wyatt/kernel';
 import { type ContractorEngagementAccessReview, type SubmitContractorEngagementAccessReviewInput, type ApproveContractorEngagementScopeInput, type ContractorEngagementAccessRequest, type RequestContractorEngagementAccessInput, CONTRACTOR_MEMBERSHIP_GRANT_PERMISSION, createAccessModule, type ReceiveWorkplaceDeviceInput, type WorkplaceDeviceReturnStatus, type WorkplaceDeviceInventory, type RegisterWorkplaceDeviceInput, type AssessWorkplaceDeviceIncidentInput, type WorkplaceDeviceIncident, type WorkplaceDeviceIncidentStatus, type CreateSharedAccountGroupInput, type RemoveSharedAccountGroupMemberInput, type SharedAccountGroupCreated, type SharedAccountGroupDeparture, type SoftwareAccessSeparationReview, type RecordWorkerAccessSeparationInput, type ProcessWorkerAccessSeparationInput, type WorkerAccessRemoval, type WorkerAccessRemovalInventory, type RecordApprovedMoverAccessChangeInput, type MoverAccessReconciliation, type RequestOwnMoverAccessInput, type CurrentRoleAccessDecision, type ReviewJoinerProvisioningFailureInput, type AuthorizeJoinerStartInput, type RequestJoinerAccessInput, type JoinerAccessRequest } from '@wyatt/access';
@@ -663,6 +664,8 @@ export interface WyattApplication extends Wyatt {
       proposeSupplier: PublicOperation<ProposedSupplier, ProposeSupplierInput>;
     }>;
     readonly finance: Readonly<{
+      recordContractorCommercialTerms: PublicOperation<true, RecordContractorCommercialTermsInput>;
+      getContractorCommercialTermsReadiness: PublicOperation<ContractorCommercialTermsReadiness, ContractorCommercialTermsSubject>;
       submitContractorInvoice: PublicOperation<ContractorInvoice, SubmitContractorInvoiceInput>;
       returnContractorInvoiceForCorrection: PublicOperation<true, ReturnContractorInvoiceInput>;
       correctOwnContractorInvoice: PublicOperation<true, CorrectContractorInvoiceInput>;

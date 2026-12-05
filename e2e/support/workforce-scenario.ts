@@ -1,3 +1,4 @@
+import { financeMigrations } from '@wyatt/finance/migrations';
 import { talentMigrations } from '@wyatt/talent/migrations';
 import { onboardingMigrations } from '@wyatt/onboarding/migrations';
 import { accessMigrations } from '@wyatt/access/migrations';
@@ -1717,6 +1718,15 @@ export class WorkforceScenario {
     const { wyatt, context: joiner } = this;
     if (!wyatt || !joiner) throw new Error('Expected a linked joiner account');
     return { access: wyatt.modules.access, joiner };
+  }
+
+  async prepareContractorCommercialTermsAccounts() {
+    const { administrator, contractor } = await this.prepareContractorDetailAccounts();
+    const { wyatt } = this;
+    const ownerUrl = process.env.DATABASE_OWNER_URL;
+    if (!wyatt || !ownerUrl) throw new Error('Expected linked contractor payment accounts');
+    await migrateModule(ownerUrl, 'finance', financeMigrations);
+    return { finance: wyatt.modules.finance, administrator, contractor };
   }
 
   async prepareContractorDetailAccounts() {

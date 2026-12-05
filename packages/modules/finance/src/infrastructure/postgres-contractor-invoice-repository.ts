@@ -3,10 +3,38 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type { ContractorInvoice, CorrectContractorInvoiceInput, RecordContractorInvoicePaymentRejectionInput, ReturnContractorInvoiceInput, SubmitContractorInvoiceInput } from '../contracts.js';
-import type { ContractorInvoiceRepository } from '../application/contractor-invoice.js';
+import type { ContractorInvoiceRepository, ContractorCommercialTermsSubject, ContractorCommercialTermsReadiness, RecordContractorCommercialTermsInput } from '../application/contractor-invoice.js';
 
 export class PostgresContractorInvoiceRepository implements ContractorInvoiceRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
+
+  async lockCommercialTerms(context: ExecutionContext, input: ContractorCommercialTermsSubject) {
+    const lockKey = JSON.stringify([context.organizationId, input.contractorPrincipalId, input.agreementReference, 'contractor_commercial_terms']);
+    await this.transaction.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
+  }
+
+  async recordCommercialTerms(context: ExecutionContext, input: RecordContractorCommercialTermsInput) {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO finance.contractor_commercial_terms
+        (organization_id, contractor_principal_id, agreement_reference, rate_minor, payment_basis, recorded_at, recorded_by)
+      VALUES (${context.organizationId}::uuid, ${input.contractorPrincipalId}, ${input.agreementReference},
+        ${input.rateMinor}::bigint, ${input.paymentBasis}, ${context.now}, ${context.principal.id})
+      ON CONFLICT DO NOTHING RETURNING agreement_reference
+    `);
+    return result.rows.length > 0;
+  }
+
+  async findCommercialTermsReadiness(context: ExecutionContext, input: ContractorCommercialTermsSubject) {
+    const result = await this.transaction.execute<ContractorCommercialTermsReadiness>(sql`
+      SELECT array_remove(ARRAY[CASE WHEN rate_minor IS NULL THEN 'rate' END,
+        CASE WHEN payment_basis IS NULL THEN 'payment_basis' END], NULL) AS "missingTerms"
+      FROM finance.contractor_commercial_terms
+      WHERE organization_id = ${context.organizationId}::uuid AND contractor_principal_id = ${input.contractorPrincipalId}
+        AND agreement_reference = ${input.agreementReference} AND recorded_at <= ${context.now}
+      ORDER BY recorded_at DESC LIMIT 1
+    `);
+    return result.rows[0];
+  }
 
   async submit(context: ExecutionContext, input: SubmitContractorInvoiceInput): Promise<ContractorInvoice | undefined> {
     const id = randomUUID();

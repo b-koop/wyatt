@@ -1,7 +1,18 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
 import type { ContractorInvoice, CorrectContractorInvoiceInput, RecordContractorInvoicePaymentRejectionInput, ReturnContractorInvoiceInput, SubmitContractorInvoiceInput } from '../contracts.js';
 
+export type ContractorCommercialTermsSubject = { contractorPrincipalId: string; agreementReference: string };
+export type RecordContractorCommercialTermsInput = ContractorCommercialTermsSubject & {
+  rateMinor: number | null;
+  paymentBasis: string | null;
+};
+type MissingCommercialTerm = 'rate' | 'payment_basis';
+export type ContractorCommercialTermsReadiness = { missingTerms: readonly MissingCommercialTerm[] };
+
 export interface ContractorInvoiceRepository {
+  recordCommercialTerms(context: ExecutionContext, input: RecordContractorCommercialTermsInput): Promise<boolean>;
+  findCommercialTermsReadiness(context: ExecutionContext, input: ContractorCommercialTermsSubject): Promise<ContractorCommercialTermsReadiness | undefined>;
+  lockCommercialTerms(context: ExecutionContext, input: ContractorCommercialTermsSubject): Promise<void>;
   submit(context: ExecutionContext, input: SubmitContractorInvoiceInput): Promise<ContractorInvoice | undefined>;
   returnForCorrection(context: ExecutionContext, input: ReturnContractorInvoiceInput): Promise<boolean>;
   correctOwn(context: ExecutionContext, input: CorrectContractorInvoiceInput): Promise<boolean>;
@@ -31,6 +42,10 @@ export async function submitContractorInvoice(
     typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency)
   ) return err({ code: 'invalid_input' });
 
+  const subject = { contractorPrincipalId: context.principal.id, agreementReference: agreementReference.trim() };
+  await repository.lockCommercialTerms(context, subject);
+  const readiness = await repository.findCommercialTermsReadiness(context, subject);
+  if (readiness?.missingTerms.length) return err({ code: 'conflict', details: readiness });
   const invoice = await repository.submit(context, {
     invoiceReference: invoiceReference.trim(),
     agreementReference: agreementReference.trim(),
@@ -121,4 +136,38 @@ export async function recordContractorInvoicePaymentRejection(
   }
   const recorded = await repository.recordPaymentRejection(context, { invoiceId, nextAction: nextAction?.trim() });
   return recorded ? ok(true) : err({ code: 'conflict' });
+}
+
+function canManageCommercialTerms(context: ExecutionContext) {
+  return context.principal.kind === 'user' && context.principal.permissions.includes('finance.contractor_commercial_terms.manage');
+}
+
+function commercialTermsSubject(input: unknown): ContractorCommercialTermsSubject | undefined {
+  if (!input || typeof input !== 'object') return undefined;
+  const { contractorPrincipalId, agreementReference } = input as Record<string, unknown>;
+  if (!isInvoiceText(contractorPrincipalId) || !isInvoiceText(agreementReference)
+      || contractorPrincipalId.length > 200 || agreementReference.length > 200) return undefined;
+  return { contractorPrincipalId: contractorPrincipalId.trim(), agreementReference: agreementReference.trim() };
+}
+
+export async function recordContractorCommercialTerms(context: ExecutionContext, input: unknown, repository: ContractorInvoiceRepository) {
+  if (!canManageCommercialTerms(context)) return err({ code: 'forbidden' });
+  const subject = commercialTermsSubject(input);
+  if (!subject) return err({ code: 'invalid_input' });
+  const { rateMinor, paymentBasis } = input as Record<string, unknown>;
+  if ((rateMinor !== null && (typeof rateMinor !== 'number' || !Number.isSafeInteger(rateMinor) || rateMinor < 0))
+      || (paymentBasis !== null && (!isInvoiceText(paymentBasis) || paymentBasis.length > 1000))) {
+    return err({ code: 'invalid_input' });
+  }
+  await repository.lockCommercialTerms(context, subject);
+  return await repository.recordCommercialTerms(context, { ...subject, rateMinor, paymentBasis: paymentBasis?.trim() ?? null })
+    ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function getContractorCommercialTermsReadiness(context: ExecutionContext, input: unknown, repository: ContractorInvoiceRepository) {
+  if (!canManageCommercialTerms(context)) return err({ code: 'forbidden' });
+  const subject = commercialTermsSubject(input);
+  if (!subject) return err({ code: 'invalid_input' });
+  const readiness = await repository.findCommercialTermsReadiness(context, subject);
+  return readiness ? ok(readiness) : err({ code: 'not_found' });
 }
