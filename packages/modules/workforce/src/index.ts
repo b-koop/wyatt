@@ -1,3 +1,6 @@
+import { getOwnEmployeeAgreementAmendment, proposeEmployeeAgreementAmendment, publishEmployeeAgreementAmendment } from './application/employee-agreement-amendment.ts';
+import { PostgresEmployeeAgreementAmendmentRepository } from './infrastructure/postgres-employee-agreement-amendment-repository.ts';
+export type { OwnEmployeeAgreementAmendment, ProposeEmployeeAgreementAmendmentInput } from './application/employee-agreement-amendment.ts';
 import { getOwnEmployeeAgreementSignatureFailure, reportEmployeeAgreementSignatureFailure, declineEmployeeAgreement, getOwnEmployeeAgreementDecline, getOwnEmployeeAgreementSignature, signEmployeeAgreement } from './application/employee-agreement-signature.ts';
 import { PostgresEmployeeAgreementSignatureRepository } from './infrastructure/postgres-employee-agreement-signature-repository.ts';
 export type { EmployeeAgreementSignatureFailure, ReportEmployeeAgreementSignatureFailureInput, EmployeeAgreementDecline, EmployeeAgreementSignature, SignEmployeeAgreementInput } from './application/employee-agreement-signature.ts';
@@ -476,6 +479,12 @@ export function createWorkforceModule(): WorkforceModule {
         getOwnContractorRenewalProposal(context, input, new PostgresAgreementRenewalRepository(uow.transaction as DatabaseTransaction)),
       reviewAgreementRenewal: async (context, input, uow) =>
         reviewAgreementRenewal(context, input, new PostgresAgreementRenewalRepository(uow.transaction as DatabaseTransaction)),
+      proposeEmployeeAgreementAmendment: async (context, input, uow) =>
+        proposeEmployeeAgreementAmendment(context, input, new PostgresEmployeeAgreementAmendmentRepository(uow.transaction as DatabaseTransaction)),
+      publishEmployeeAgreementAmendment: async (context, input, uow) =>
+        publishEmployeeAgreementAmendment(context, input, new PostgresEmployeeAgreementAmendmentRepository(uow.transaction as DatabaseTransaction), uow.approvalGate),
+      getOwnEmployeeAgreementAmendment: async (context, input, uow) =>
+        getOwnEmployeeAgreementAmendment(context, input, new PostgresEmployeeAgreementAmendmentRepository(uow.transaction as DatabaseTransaction)),
       reviewEmployeeAgreementLocation: async (context, input, uow) => {
         const transaction = uow.transaction as DatabaseTransaction;
         const drafts = new PostgresEmployeeAgreementDraftRepository(transaction);

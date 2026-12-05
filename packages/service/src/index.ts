@@ -181,6 +181,8 @@ import type {
   SignEmployeeAgreementInput,
   EmployeeAgreementSignatureRequest,
   SendApprovedEmployeeAgreementInput,
+  OwnEmployeeAgreementAmendment,
+  ProposeEmployeeAgreementAmendmentInput,
   OwnEmployeeAgreementTerms,
   EmployeeAgreementDraft,
   RecordEmployeeAgreementDraftInput,
@@ -402,6 +404,9 @@ export interface WyattApplication extends Wyatt {
       publishContractorRenewalProposal: PublicOperation<true, { readonly reviewId: string }>;
       getOwnContractorRenewalProposal: PublicOperation<OwnContractorRenewalProposal, { readonly reviewId: string }>;
       reviewAgreementRenewal: PublicOperation<AgreementRenewalReview, ReviewAgreementRenewalInput>;
+      proposeEmployeeAgreementAmendment: PublicOperation<string, ProposeEmployeeAgreementAmendmentInput>;
+      publishEmployeeAgreementAmendment: PublicOperation<true, { readonly amendmentId: string }>;
+      getOwnEmployeeAgreementAmendment: PublicOperation<OwnEmployeeAgreementAmendment, { readonly amendmentId: string }>;
       reviewEmployeeAgreementLocation: PublicOperation<EmployeeAgreementLocationReview, { readonly agreementId: string }>;
       reportEmployeeAgreementSignatureFailure: PublicOperation<EmployeeAgreementSignatureFailure, ReportEmployeeAgreementSignatureFailureInput>;
       getOwnEmployeeAgreementSignatureFailure: PublicOperation<EmployeeAgreementSignatureFailure, { readonly agreementId: string; readonly attemptId: string }>;

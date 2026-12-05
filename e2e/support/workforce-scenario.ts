@@ -1435,8 +1435,8 @@ export class WorkforceScenario {
     return this.targetEmployeePrincipalId;
   }
 
-  async approveEmployeeAgreementVersion() {
-    const { wyatt, employeeRecordOwnerContext: administrator, employeeAgreementId: subjectId } = this;
+  async approveEmployeeAgreementVersion(subjectId = this.employeeAgreementId) {
+    const { wyatt, employeeRecordOwnerContext: administrator } = this;
     if (!wyatt || !administrator || !subjectId) throw new Error('Expected a reviewed employee agreement');
     const action = 'contracts.employee_agreement.send';
     const request = await wyatt.modules.workflow.requestApproval({
@@ -1527,6 +1527,38 @@ export class WorkforceScenario {
     const deadline = new Date(this.employeeRecordOwnerContext.now);
     deadline.setUTCDate(deadline.getUTCDate() + 7);
     return deadline.toISOString().slice(0, 10);
+  }
+
+  employeeAgreementAmendmentId?: string;
+
+  async proposeEmployeeAgreementAmendment(proposedTerms: string, authorized = true) {
+    const { wyatt, employeeRecordOwnerContext: administrator, employeeAgreementId: agreementId } = this;
+    if (!wyatt || !administrator || !agreementId) throw new Error('Expected an employee agreement');
+    const result = await wyatt.modules.workforce.proposeEmployeeAgreementAmendment({
+      ...administrator,
+      principal: { ...administrator.principal, permissions: authorized ? ['workforce.employee_agreement_amendment.propose'] : [] },
+    }, { agreementId, proposedTerms });
+    if (result.ok) this.employeeAgreementAmendmentId = result.value;
+    return result;
+  }
+
+  async publishEmployeeAgreementAmendment(authorized = true) {
+    const { wyatt, employeeRecordOwnerContext: administrator, employeeAgreementAmendmentId: amendmentId } = this;
+    if (!wyatt || !administrator || !amendmentId) throw new Error('Expected an employee agreement amendment');
+    return wyatt.modules.workforce.publishEmployeeAgreementAmendment({
+      ...administrator,
+      principal: { ...administrator.principal, permissions: authorized ? ['workforce.employee_agreement_amendment.publish'] : [] },
+    }, { amendmentId });
+  }
+
+  async readOwnEmployeeAgreementAmendment(viewer: 'employee' | 'unlinked' | 'other_organization' = 'employee') {
+    const { wyatt, context, employeeRecordOwnerContext, employeeAgreementAmendmentId: amendmentId } = this;
+    if (!wyatt || !context || !employeeRecordOwnerContext || !amendmentId) throw new Error('Expected a linked employee and amendment');
+    const actor = viewer === 'unlinked' ? employeeRecordOwnerContext : context;
+    return wyatt.modules.workforce.getOwnEmployeeAgreementAmendment({
+      ...actor,
+      organizationId: viewer === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : actor.organizationId,
+    }, { amendmentId });
   }
 
   get employeeProfileId(): string | undefined {
@@ -2478,6 +2510,8 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.employee_profile_account_links WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profile_correction_requests WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_agreement_corrections WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_amendment_publications WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_agreement_amendments WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_agreement_responses WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_agreement_signature_failures WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_agreement_signature_requests WHERE organization_id=$1', [context.organizationId]);

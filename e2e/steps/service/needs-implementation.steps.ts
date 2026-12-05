@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee has an existing agreement alongside a proposed amendment', async ({}) => {
-  // Step: Given an employee has an existing agreement alongside a proposed amendment
-  // From: e2e/features/contracts/employee.feature:64:5
-  throw new Error("Needs implementation");
-});
-
-When('the employee reviews the amendment', async ({}) => {
-  // Step: When the employee reviews the amendment
-  // From: e2e/features/contracts/employee.feature:65:5
-  throw new Error("Needs implementation");
-});
-
-Then('the proposed terms are distinguishable from the existing agreement; the amendment is not presented as effective solely because it was prepared.', async ({}) => {
-  // Step: Then the proposed terms are distinguishable from the existing agreement; the amendment is not presented as effective solely because it was prepared.
-  // From: e2e/features/contracts/employee.feature:66:5
-  throw new Error("Needs implementation");
-});
-
 Given('an employee is engaged in Great Britain', async ({}) => {
   // Step: Given an employee is engaged in Great Britain
   // From: e2e/features/contracts/employee.feature:71:5
