@@ -142,7 +142,7 @@ import type {
   ReviewWorkedShiftInput,
   WorkedShiftReview,
 } from '@wyatt/timekeeping';
-import type { CriticalSuccessionRole, SuccessionCoverage, SuccessionEvidence } from '@wyatt/talent';
+import type { CriticalSuccessionRole, SuccessionCoverage, SuccessionEvidence, PerformanceHandoff, PerformanceHandoffInput, RecordPerformanceFeedbackInput } from '@wyatt/talent';
 import { createTalentModule } from '@wyatt/talent';
 import type {
   LearningAccessBarrierReport,
@@ -161,7 +161,7 @@ import type {
   RecordPerformanceRecordCorrectionInput,
   ReportOwnLearningAccessBarrierInput,
 } from '@wyatt/talent';
-import { APPLY_WORKFLOW_PROFILE_CORRECTION_PERMISSION, createWorkforceModule } from '@wyatt/workforce';
+import { APPLY_WORKFLOW_PROFILE_CORRECTION_PERMISSION, createWorkforceModule, isCurrentReportingManager } from '@wyatt/workforce';
 import type {
   ApplyWorkflowEmployeeProfileCorrectionDecisionInput,
   CreateEmployeeProfileInput,
@@ -841,6 +841,8 @@ export interface WyattApplication extends Wyatt {
       >;
     }>;
     readonly talent: Readonly<{
+      recordPerformanceFeedback: PublicOperation<true, RecordPerformanceFeedbackInput>;
+      reviewPerformanceHandoff: PublicOperation<PerformanceHandoff, PerformanceHandoffInput>;
       recordCriticalSuccessionRole: PublicOperation<true, CriticalSuccessionRole>;
       recordSuccessionEvidence: PublicOperation<true, SuccessionEvidence>;
       reviewSuccessionCoverage: PublicOperation<readonly SuccessionCoverage[], Record<string, never>>;
@@ -915,7 +917,8 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
   const procurement = createProcurementModule();
   const finance = createFinanceModule();
   const timekeeping = createTimekeepingModule();
-  const talent = createTalentModule();
+  const talent = createTalentModule((context, workerPrincipalId, transaction) =>
+    isCurrentReportingManager(context, workerPrincipalId, transaction as DatabaseTransaction));
   const workspaceAdministrator: WorkspaceAdministratorReader = {
     isInitialAdministrator: async (context, transaction) => {
       const result = await organization.operations.getWorkspace(context, {}, { context, transaction: transaction as DatabaseTransaction });

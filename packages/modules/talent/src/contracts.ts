@@ -156,3 +156,27 @@ export type SuccessionCoverage = CriticalSuccessionRole & {
   readinessAssessments: readonly string[];
   confirmedAppointments: readonly string[];
 };
+
+export type PerformanceHandoffInput = { workerPrincipalId: string };
+export type RecordPerformanceFeedbackInput = PerformanceHandoffInput & {
+  objectiveId: string;
+  feedback: string;
+  feedbackDate: string;
+};
+export type PerformanceHandoff = {
+  objectives: readonly {
+    id: string;
+    objective: string;
+    successMeasure: string;
+    reviewDate: string;
+    authorPrincipalId: string;
+    recordedAt: Date;
+  }[];
+  feedback: readonly {
+    objectiveId: string;
+    feedback: string;
+    feedbackDate: string;
+    authorPrincipalId: string;
+    recordedAt: Date;
+  }[];
+};

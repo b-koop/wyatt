@@ -38,4 +38,8 @@ export const talentMigrations = [
     version: '0009-talent-succession-coverage',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0009-talent-succession-coverage.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0010-talent-performance-feedback',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0010-talent-performance-feedback.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;

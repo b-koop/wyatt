@@ -1700,6 +1700,12 @@ export class WorkforceScenario {
     return { talent: wyatt.modules.talent, employee, administrator };
   }
 
+  async preparePerformanceHandoffAccounts() {
+    const accounts = await this.prepareEmployeeOrientationAccounts();
+    if (!this.wyatt || !this.employeeProfileId) throw new Error('Expected a linked performance review profile');
+    return { ...accounts, workforce: this.wyatt.modules.workforce, profileId: this.employeeProfileId };
+  }
+
   async prepareStaffingReportAccounts() {
     await this.prepareOwnEmployeeProfile();
     const { wyatt, context: employee, employeeRecordOwnerContext: administrator } = this;

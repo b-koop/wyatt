@@ -1,3 +1,4 @@
+export { isCurrentReportingManager } from './infrastructure/is-current-reporting-manager.ts';
 import { getAnalyticsRetentionReview, recordAnalyticsRetentionDecision, registerAnalyticsRetention } from './application/analytics-retention.ts';
 import { PostgresAnalyticsRetentionRepository } from './infrastructure/postgres-analytics-retention-repository.ts';
 export type { AnalyticsRetentionDecisionInput, AnalyticsRetentionReview, AnalyticsRetentionRule } from './application/analytics-retention.ts';

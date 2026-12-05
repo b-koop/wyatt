@@ -1,3 +1,5 @@
+import type { ExecutionContext } from '@wyatt/kernel';
+import type { WorkforceScenario } from '../../support/workforce-scenario';
 import { randomUUID } from 'node:crypto';
 import type { TalentScenario } from '../../support/talent-scenario';
 import { expect } from '@playwright/test';
@@ -225,5 +227,94 @@ Then('the administrator can distinguish recorded readiness assessments from conf
       { ...assessed, readinessAssessments: [talentScenario.readinessReference], confirmedAppointments: [] },
       { ...appointed, readinessAssessments: [], confirmedAppointments: [talentScenario.appointmentReference] },
     ],
+  });
+});
+
+const handoffs = new WeakMap<WorkforceScenario, {
+  talent: Awaited<ReturnType<WorkforceScenario['preparePerformanceHandoffAccounts']>>['talent'];
+  incoming: ExecutionContext;
+  workerPrincipalId: string;
+  objective: { id: string; objective: string; successMeasure: string; reviewDate: string; recordedAt: Date };
+  expectedFeedback: { objectiveId: string; feedback: string; feedbackDate: string; authorPrincipalId: string; recordedAt: Date };
+}>();
+const handoffReviews = new WeakMap<WorkforceScenario, Awaited<ReturnType<NonNullable<ReturnType<typeof handoffs.get>>['talent']['reviewPerformanceHandoff']>>>();
+
+function performanceHandoff(scenario: WorkforceScenario) {
+  const handoff = handoffs.get(scenario);
+  if (!handoff) throw new Error('Expected a linked employee and a recorded reporting change');
+  return handoff;
+}
+
+Given("a worker's reporting manager changes before the review is complete", async ({ workforceScenario }) => {
+  const { talent, workforce, administrator, employee, profileId } = await workforceScenario.preparePerformanceHandoffAccounts();
+  const permissions = ['talent.performance.feedback.record', 'talent.performance.handoff.read'];
+  const previousManager = {
+    ...employee, principal: {
+      ...employee.principal, id: workforceScenario.employeeProfileDetails.managerId as ExecutionContext['principal']['id'], permissions,
+    },
+  };
+  const incomingId = randomUUID() as ExecutionContext['principal']['id'];
+  const incomingBeforeChange = { ...previousManager, principal: { ...previousManager.principal, id: incomingId } };
+  const effectiveDate = new Date(employee.now.getTime() + 2 * 86_400_000).toISOString().slice(0, 10);
+  const incoming = { ...incomingBeforeChange, now: new Date(effectiveDate) };
+  const workerPrincipalId = employee.principal.id;
+  const objective = await talent.recordOwnPerformanceObjective({
+    ...employee, principal: { ...employee.principal, permissions: ['talent.objective.record.own'] },
+  }, {
+    objective: 'Improve shift handoffs',
+    successMeasure: 'Confirm ten complete handoffs',
+    reviewDate: effectiveDate,
+  });
+  if (!objective.ok) throw new Error('Expected a recorded worker objective');
+
+  const feedback = {
+    workerPrincipalId, objectiveId: objective.value.id,
+    feedback: 'Reviewed the handoff checklist with the worker.',
+    feedbackDate: employee.now.toISOString().slice(0, 10),
+  };
+  expect(await talent.recordPerformanceFeedback(previousManager, feedback)).toEqual({ ok: true, value: true });
+  const scheduler = {
+    ...administrator, principal: { ...administrator.principal, permissions: ['workforce.employee_profile.future_assignment.schedule'] },
+  };
+  expect(await workforce.scheduleFutureEmployeeAssignment(scheduler, {
+    profileId, managerId: incomingId, effectiveDate, workLocation: workforceScenario.employeeProfileDetails.workLocation,
+  })).toMatchObject({ ok: true });
+  const forbidden = { ok: false, error: { code: 'forbidden' } };
+  expect(await talent.reviewPerformanceHandoff(incomingBeforeChange, { workerPrincipalId })).toEqual(forbidden);
+  expect(await talent.reviewPerformanceHandoff({ ...previousManager, now: incoming.now }, { workerPrincipalId })).toEqual(forbidden);
+  expect(await talent.recordPerformanceFeedback({ ...previousManager, now: incoming.now }, feedback)).toEqual(forbidden);
+
+  handoffs.set(workforceScenario, {
+    talent, incoming, workerPrincipalId, objective: objective.value,
+    expectedFeedback: {
+      objectiveId: feedback.objectiveId, feedback: feedback.feedback, feedbackDate: feedback.feedbackDate,
+      authorPrincipalId: previousManager.principal.id, recordedAt: previousManager.now,
+    },
+  });
+});
+
+When("the new manager reviews the worker's objectives, along with prior feedback", async ({ workforceScenario }) => {
+  const { talent, incoming, workerPrincipalId } = performanceHandoff(workforceScenario);
+  const request = { workerPrincipalId };
+  const forbidden = { ok: false, error: { code: 'forbidden' } };
+  expect(await talent.reviewPerformanceHandoff({
+    ...incoming, principal: { ...incoming.principal, permissions: [] },
+  }, request)).toEqual(forbidden);
+  expect(await talent.reviewPerformanceHandoff({
+    ...incoming, organizationId: randomUUID() as ExecutionContext['organizationId'],
+  }, request)).toEqual(forbidden);
+  handoffReviews.set(workforceScenario, await talent.reviewPerformanceHandoff(incoming, request));
+});
+
+Then("the worker's review remains available. The review shows its authors, with dates", async ({ workforceScenario }) => {
+  const { workerPrincipalId, objective, expectedFeedback } = performanceHandoff(workforceScenario);
+  expect(handoffReviews.get(workforceScenario)).toEqual({
+    ok: true, value: {
+      objectives: [{
+        id: objective.id, objective: objective.objective, successMeasure: objective.successMeasure,
+        reviewDate: objective.reviewDate, authorPrincipalId: workerPrincipalId, recordedAt: objective.recordedAt,
+      }],
+      feedback: [expectedFeedback],
+    },
   });
 });

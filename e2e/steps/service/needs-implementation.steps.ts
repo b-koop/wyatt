@@ -218,24 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('a worker\'s reporting manager changes before the review is complete', async ({}) => {
-  // Step: Given a worker's reporting manager changes before the review is complete
-  // From: e2e/features/performance-talent-learning/manager.feature:16:5
-  throw new Error("Needs implementation");
-});
-
-When('the new manager reviews the worker\'s objectives, along with prior feedback', async ({}) => {
-  // Step: When the new manager reviews the worker's objectives, along with prior feedback
-  // From: e2e/features/performance-talent-learning/manager.feature:17:5
-  throw new Error("Needs implementation");
-});
-
-Then('the worker\'s review remains available. The review shows its authors, with dates', async ({}) => {
-  // Step: Then the worker's review remains available. The review shows its authors, with dates
-  // From: e2e/features/performance-talent-learning/manager.feature:18:5
-  throw new Error("Needs implementation");
-});
-
 Given('a worker has not met an objective deadline', async ({}) => {
   // Step: Given a worker has not met an objective deadline
   // From: e2e/features/performance-talent-learning/manager.feature:23:5
