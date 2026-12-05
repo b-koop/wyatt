@@ -40,6 +40,30 @@ export class PostgresEmployeeManagerConcernRepository implements EmployeeManager
     return result.rows[0]?.id;
   }
 
+  async sendConfidentialityNotice(context: ExecutionContext, concernId: string, message: string) {
+    const result = await this.transaction.execute(sql`
+      UPDATE workforce.employee_manager_concerns
+      SET confidentiality_notice_sent_at = coalesce(confidentiality_notice_sent_at, ${context.now}),
+        confidentiality_notice_message = coalesce(confidentiality_notice_message, ${message})
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${concernId}::uuid
+        AND routed_by = ${context.principal.id} AND received_at <= ${context.now}
+        AND (confidentiality_notice_sent_at IS NULL OR confidentiality_notice_sent_at <= ${context.now})
+      RETURNING id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async findOwnConfidentialityNotice(context: ExecutionContext, concernId: string) {
+    const result = await this.transaction.execute<{ sentAt: Date | string; message: string }>(sql`
+      SELECT confidentiality_notice_sent_at AS "sentAt", confidentiality_notice_message AS message
+      FROM workforce.employee_manager_concerns
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${concernId}::uuid
+        AND reporter_principal_id = ${context.principal.id} AND confidentiality_notice_sent_at <= ${context.now}
+    `);
+    const row = result.rows[0];
+    return row && { message: row.message, sentAt: new Date(row.sentAt) };
+  }
+
   async route(context: ExecutionContext, input: RouteEmployeeManagerConcernInput) {
     const result = await this.transaction.execute<{ id: string }>(sql`
       WITH RECURSIVE reporting_chain (origin, principal_id) AS (

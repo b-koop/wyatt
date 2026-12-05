@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee reports sensitive conduct to a manager', async ({}) => {
-  // Step: Given an employee reports sensitive conduct to a manager
-  // From: e2e/features/employee-service-relations/manager.feature:26:7
-  throw new Error("Needs implementation");
-});
-
-When('the manager explains how the report will be handled', async ({}) => {
-  // Step: When the manager explains how the report will be handled
-  // From: e2e/features/employee-service-relations/manager.feature:27:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee is told that information will be limited to people who need it where possible', async ({}) => {
-  // Step: Then the employee is told that information will be limited to people who need it where possible
-  // From: e2e/features/employee-service-relations/manager.feature:28:7
-  throw new Error("Needs implementation");
-});
-
-Then('the manager does not promise absolute secrecy', async ({}) => {
-  // Step: And the manager does not promise absolute secrecy
-  // From: e2e/features/employee-service-relations/manager.feature:29:7
-  throw new Error("Needs implementation");
-});
-
 Given('an authorized handler has received a routine policy question', async ({}) => {
   // Step: Given an authorized handler has received a routine policy question
   // From: e2e/features/employee-service-relations/people-operations.feature:10:7

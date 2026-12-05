@@ -10,6 +10,15 @@ export type SubmitEmployeeManagerConcernInput = {
   readonly concernText: string;
 };
 
+export type EmployeeConcernConfidentialityNotice = {
+  readonly message: string;
+  readonly sentAt: Date;
+};
+
+const confidentialityNotice = 'We will limit sharing to people who need the information wherever possible. ' +
+  'We may need to share information to review the report, respond to it, or meet legal obligations. ' +
+  'We cannot promise absolute confidentiality.';
+
 export type RouteEmployeeManagerConcernInput = SubmitEmployeeManagerConcernInput & {
   readonly employeePrincipalId: string;
   readonly implicatedManagerId: string;
@@ -61,6 +70,8 @@ export interface EmployeeManagerConcernRepository {
   submit(context: ExecutionContext, input: SubmitEmployeeManagerConcernInput & { employeeProfileId: string; managerId: string }): Promise<string | undefined>;
   reportPossibleRetaliation(context: ExecutionContext, input: ReportPossibleRetaliationInput): Promise<string | undefined>;
   findRetaliationReports(context: ExecutionContext, concernId: string): Promise<readonly Omit<EmployeeRetaliationReport, 'assessmentStatus'>[] | undefined>;
+  sendConfidentialityNotice(context: ExecutionContext, concernId: string, message: string): Promise<boolean>;
+  findOwnConfidentialityNotice(context: ExecutionContext, concernId: string): Promise<EmployeeConcernConfidentialityNotice | undefined>;
   route(context: ExecutionContext, input: RouteEmployeeManagerConcernInput): Promise<string | undefined>;
   addEvidence(context: ExecutionContext, input: AddEmployeeManagerConcernEvidenceInput): Promise<EmployeeManagerConcernEvidenceReceipt | undefined>;
   findOwn(context: ExecutionContext, concernId: string): Promise<RecordedReceipt | undefined>;
@@ -207,4 +218,30 @@ export async function routeEmployeeManagerConcern(
     employeePrincipalId: employee, implicatedManagerId: implicated, contactPrincipalId: contact, concernText,
   });
   return id ? ok(id) : err({ code: 'not_found' });
+}
+
+export async function sendEmployeeConcernConfidentialityNotice(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeManagerConcernRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_manager_concern.route')) {
+    return err({ code: 'forbidden' });
+  }
+  const concernId = readConcernId(input);
+  if (!concernId) return err({ code: 'invalid_input' });
+  return await repository.sendConfidentialityNotice(context, concernId, confidentialityNotice)
+    ? ok(true) : err({ code: 'not_found' });
+}
+
+export async function getOwnEmployeeConcernConfidentialityNotice(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeManagerConcernRepository,
+): Promise<Result<EmployeeConcernConfidentialityNotice>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const concernId = readConcernId(input);
+  if (!concernId) return err({ code: 'invalid_input' });
+  const notice = await repository.findOwnConfidentialityNotice(context, concernId);
+  return notice ? ok(notice) : err({ code: 'not_found' });
 }

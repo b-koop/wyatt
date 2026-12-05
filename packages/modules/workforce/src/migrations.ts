@@ -237,4 +237,8 @@ export const workforceMigrations = [
     version: '0059-workforce-urgent-safety-escalation',
     sql: readFileSync(new URL('../migrations/0059-workforce-urgent-safety-escalation.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0060-workforce-concern-confidentiality-notice',
+    sql: readFileSync(new URL('../migrations/0060-workforce-concern-confidentiality-notice.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

@@ -186,6 +186,7 @@ import type {
   DesignateUrgentSafetyResponderInput,
   EscalateUrgentSafetyConcernInput,
   UrgentSafetyAlert,
+  EmployeeConcernConfidentialityNotice,
   RouteEmployeeManagerConcernInput,
   EmployeeRetaliationReport,
   ReportPossibleRetaliationInput,
@@ -445,6 +446,8 @@ export interface WyattApplication extends Wyatt {
       designateUrgentSafetyResponder: PublicOperation<true, DesignateUrgentSafetyResponderInput>;
       escalateUrgentSafetyConcern: PublicOperation<string, EscalateUrgentSafetyConcernInput>;
       listUrgentSafetyAlerts: PublicOperation<readonly UrgentSafetyAlert[], Record<string, never>>;
+      sendEmployeeConcernConfidentialityNotice: PublicOperation<true, { readonly concernId: string }>;
+      getOwnEmployeeConcernConfidentialityNotice: PublicOperation<EmployeeConcernConfidentialityNotice, { readonly concernId: string }>;
       routeEmployeeManagerConcern: PublicOperation<string, RouteEmployeeManagerConcernInput>;
       reportPossibleRetaliation: PublicOperation<string, ReportPossibleRetaliationInput>;
       listRetaliationReportsForAssessment: PublicOperation<readonly EmployeeRetaliationReport[], { readonly concernId: string }>;
