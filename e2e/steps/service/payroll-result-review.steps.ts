@@ -61,3 +61,62 @@ Then('the decision is distinguishable from payment execution', async ({ financeS
     ...approver, organizationId: randomUUID() as ExecutionContext['organizationId'],
   }, { payrollId })).toEqual(notFound);
 });
+
+const paymentStatuses = new WeakMap<FinanceScenario, Awaited<ReturnType<Accounts['finance']['getPayrollPaymentStatus']>>>();
+
+Given('approved payroll is awaiting payment confirmation', async ({ financeScenario }) => {
+  const accounts = await financeScenario.preparePayrollResultAccounts();
+  const { finance, reviewer, approver } = accounts;
+  const payrollId = randomUUID();
+  const observer = { ...reviewer, principal: { ...reviewer.principal, permissions: ['finance.payroll.payment.observe'] } };
+  expect(await finance.recordPayrollResultReview(reviewer, { payrollId, resultReference })).toEqual({ ok: true, value: true });
+  expect(await finance.recordPayrollPaymentObservation(observer, {
+    payrollId, outcome: 'completed', sourceReference: 'Unapproved payroll observation',
+  })).toEqual(conflict);
+  expect(await finance.decidePayrollResult(approver, { payrollId, decision: 'approved' })).toEqual({ ok: true, value: true });
+  reviews.set(financeScenario, { ...accounts, payrollId });
+});
+
+When('an administrator checks its payment status', async ({ financeScenario }) => {
+  const { finance, reviewer, approver, payrollId } = reviewFor(financeScenario);
+  const reader = { ...approver, principal: { ...approver.principal, permissions: ['finance.payroll.payment.read'] } };
+  expect(await finance.getPayrollPaymentStatus(reviewer, { payrollId })).toEqual(forbidden);
+  expect(await finance.getPayrollPaymentStatus({
+    ...reader, organizationId: randomUUID() as ExecutionContext['organizationId'],
+  }, { payrollId })).toEqual(notFound);
+  paymentStatuses.set(financeScenario, await finance.getPayrollPaymentStatus(reader, { payrollId }));
+});
+
+Then('the status distinguishes pending, completed, unresolved payment outcomes', async ({ financeScenario }) => {
+  const { finance, reviewer, approver, payrollId } = reviewFor(financeScenario);
+  expect(paymentStatuses.get(financeScenario)).toEqual({ ok: true, value: { payrollId, status: 'pending' } });
+  const observer = { ...reviewer, principal: { ...reviewer.principal, permissions: ['finance.payroll.payment.observe'] } };
+  const unresolved = { payrollId, outcome: 'unresolved' as const, sourceReference: 'Provider notice 71' };
+  expect(await finance.recordPayrollPaymentObservation(approver, unresolved)).toEqual(forbidden);
+  expect(await finance.recordPayrollPaymentObservation(observer, unresolved)).toEqual({ ok: true, value: true });
+  const reader = { ...approver, principal: { ...approver.principal, permissions: ['finance.payroll.payment.read'] } };
+  expect(await finance.getPayrollPaymentStatus(reader, { payrollId })).toEqual({
+    ok: true, value: { payrollId, status: 'unresolved', sourceReference: unresolved.sourceReference, observedAt: observer.now },
+  });
+
+  const later = new Date(observer.now.getTime() + 60000);
+  const completed = { payrollId, outcome: 'completed' as const, sourceReference: 'Provider confirmation 72' };
+  expect(await finance.recordPayrollPaymentObservation({ ...observer, now: later }, completed)).toEqual({ ok: true, value: true });
+  expect(await finance.recordPayrollPaymentObservation({ ...observer, now: later }, completed)).toEqual({ ok: true, value: true });
+  expect(await finance.recordPayrollPaymentObservation({ ...observer, now: later }, { ...completed, sourceReference: 'Different confirmation' }))
+    .toEqual(conflict);
+  expect(await finance.getPayrollPaymentStatus({ ...reader, now: later }, { payrollId })).toEqual({
+    ok: true, value: { payrollId, status: 'completed', sourceReference: completed.sourceReference, observedAt: later },
+  });
+});
+
+Then('no transfer or recovery behavior is assumed', async ({ financeScenario }) => {
+  const { finance, approver, reviewer, payrollId } = reviewFor(financeScenario);
+  expect(paymentStatuses.get(financeScenario)).toEqual({ ok: true, value: { payrollId, status: 'pending' } });
+  expect(await finance.getPayrollResultReview(approver, { payrollId })).toEqual({
+    ok: true, value: {
+      payrollId, resultReference, reviewedBy: reviewer.principal.id, reviewedAt: reviewer.now,
+      decision: { outcome: 'approved', decidedBy: approver.principal.id, decidedAt: approver.now },
+    },
+  });
+});

@@ -261,3 +261,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-onboarding-employee-blocked-task.md
 !/.feature-tdd/runs/2026-12-05-payroll-input-review.md
 !/.feature-tdd/runs/2026-12-05-payroll-approve-reviewed-results.md
+!/.feature-tdd/runs/2026-12-05-payroll-payment-status.md

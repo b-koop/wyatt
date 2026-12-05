@@ -66,4 +66,8 @@ export const financeMigrations = [
     version: '0016-payroll-result-reviews',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0016-payroll-result-reviews.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0017-payroll-payment-observations',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0017-payroll-payment-observations.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;

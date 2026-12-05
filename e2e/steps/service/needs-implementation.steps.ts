@@ -218,30 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('approved payroll is awaiting payment confirmation', async ({}) => {
-  // Step: Given approved payroll is awaiting payment confirmation
-  // From: e2e/features/pay-and-benefits/admin.feature:25:7
-  throw new Error("Needs implementation");
-});
-
-When('an administrator checks its payment status', async ({}) => {
-  // Step: When an administrator checks its payment status
-  // From: e2e/features/pay-and-benefits/admin.feature:26:7
-  throw new Error("Needs implementation");
-});
-
-Then('the status distinguishes pending, completed, unresolved payment outcomes', async ({}) => {
-  // Step: Then the status distinguishes pending, completed, unresolved payment outcomes
-  // From: e2e/features/pay-and-benefits/admin.feature:27:7
-  throw new Error("Needs implementation");
-});
-
-Then('no transfer or recovery behavior is assumed', async ({}) => {
-  // Step: And no transfer or recovery behavior is assumed
-  // From: e2e/features/pay-and-benefits/admin.feature:28:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employer has U.S. payroll reporting duties for tax year {int}', async ({}, arg: number) => {
   // Step: Given an employer has U.S. payroll reporting duties for tax year 2025
   // From: e2e/features/pay-and-benefits/admin.feature:33:7

@@ -1,3 +1,4 @@
+import type { PayrollPaymentStatus, RecordPayrollPaymentObservationInput } from '@wyatt/finance';
 import type { DecidePayrollResultInput, PayrollResultReview, RecordPayrollResultReviewInput } from '@wyatt/finance';
 import type { PayrollInputReview, ReviewPayrollInputsInput } from '@wyatt/finance';
 import type { OnboardingTaskBlocker, ReportOnboardingTaskBlockerInput, RespondToOnboardingTaskBlockerInput } from '@wyatt/onboarding';
@@ -703,6 +704,8 @@ export interface WyattApplication extends Wyatt {
       recordPayrollResultReview: PublicOperation<true, RecordPayrollResultReviewInput>;
       decidePayrollResult: PublicOperation<true, DecidePayrollResultInput>;
       getPayrollResultReview: PublicOperation<PayrollResultReview, { payrollId: string }>;
+      recordPayrollPaymentObservation: PublicOperation<true, RecordPayrollPaymentObservationInput>;
+      getPayrollPaymentStatus: PublicOperation<PayrollPaymentStatus, { payrollId: string }>;
       reviewPayrollInputs: PublicOperation<PayrollInputReview, ReviewPayrollInputsInput>;
       recordContractorCommercialTerms: PublicOperation<true, RecordContractorCommercialTermsInput>;
       getContractorCommercialTermsReadiness: PublicOperation<ContractorCommercialTermsReadiness, ContractorCommercialTermsSubject>;

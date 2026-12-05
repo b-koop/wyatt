@@ -1,3 +1,6 @@
+import { getPayrollPaymentStatus, recordPayrollPaymentObservation } from './application/payroll-payment-status.ts';
+import { PostgresPayrollPaymentStatusRepository } from './infrastructure/postgres-payroll-payment-status-repository.ts';
+export type { PayrollPaymentStatus, RecordPayrollPaymentObservationInput } from './application/payroll-payment-status.ts';
 import { decidePayrollResult, getPayrollResultReview, recordPayrollResultReview } from './application/payroll-result-review.ts';
 import { PostgresPayrollResultReviewRepository } from './infrastructure/postgres-payroll-result-review-repository.ts';
 export type { DecidePayrollResultInput, PayrollResultReview, RecordPayrollResultReviewInput } from './application/payroll-result-review.ts';
@@ -76,6 +79,10 @@ export function createFinanceModule() {
   return {
     operations: {
       reviewPayrollInputs,
+      recordPayrollPaymentObservation: async (context: Parameters<typeof recordPayrollPaymentObservation>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        recordPayrollPaymentObservation(context, input, new PostgresPayrollPaymentStatusRepository(uow.transaction as DatabaseTransaction)),
+      getPayrollPaymentStatus: async (context: Parameters<typeof getPayrollPaymentStatus>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        getPayrollPaymentStatus(context, input, new PostgresPayrollPaymentStatusRepository(uow.transaction as DatabaseTransaction)),
       recordPayrollResultReview: async (context: Parameters<typeof recordPayrollResultReview>[0], input: unknown, uow: FinanceUnitOfWork) =>
         recordPayrollResultReview(context, input, new PostgresPayrollResultReviewRepository(uow.transaction as DatabaseTransaction)),
       decidePayrollResult: async (context: Parameters<typeof decidePayrollResult>[0], input: unknown, uow: FinanceUnitOfWork) =>
