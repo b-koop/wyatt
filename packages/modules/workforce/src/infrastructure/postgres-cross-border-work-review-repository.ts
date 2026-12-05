@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import {
-  type CrossBorderWorkProposalInput, type CrossBorderWorkReviewRepository, type LocalWorkReviewQuestion, type RecordCrossBorderWorkApprovalInput, type RecordWorkerMobilityArrangementInput, type OverdueLocalWorkReview, type UpdateLocalWorkReviewHandoffInput,
+  type CrossBorderWorkProposalInput, type CrossBorderWorkReviewRepository, type LocalWorkReviewQuestion, type RecordCrossBorderWorkApprovalInput, type WorkerMobilityFollowup, type RecordWorkerMobilityArrangementInput, type OverdueLocalWorkReview, type UpdateLocalWorkReviewHandoffInput,
   type DesignateLocalWorkReviewOwnerInput, type LocalWorkReviewTask,
 } from '../application/cross-border-work-review.ts';
 
@@ -116,6 +116,42 @@ export class PostgresCrossBorderWorkReviewRepository implements CrossBorderWorkR
       facts: row.facts, ...(row.approvalReference ? { approvalReference: row.approvalReference } : {}),
       ...(row.reassessmentId ? { reassessmentId: row.reassessmentId } : {}),
     };
+  }
+
+  async requestWorkerFollowup(context: ExecutionContext, proposalId: string) {
+    await this.transaction.execute(sql`
+      INSERT INTO workforce.worker_mobility_followups (organization_id, proposal_id, intake_owner_principal_id, requested_at)
+      SELECT proposal.organization_id, proposal.id, proposal.recorded_by, ${context.now}
+      FROM workforce.cross_border_work_proposals proposal
+      WHERE proposal.organization_id = ${context.organizationId}::uuid AND proposal.id = ${proposalId}::uuid
+        AND proposal.worker_principal_id = ${context.principal.id} AND proposal.recorded_at <= ${context.now}
+        AND proposal.approval_recorded_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM workforce.cross_border_work_proposals newer
+          WHERE newer.organization_id = proposal.organization_id AND newer.supersedes_id = proposal.id)
+      ON CONFLICT (organization_id, proposal_id) DO NOTHING
+    `);
+    const result = await this.transaction.execute<Omit<WorkerMobilityFollowup, 'requestedAt'> & { requestedAt: Date | string }>(sql`
+      SELECT followup.proposal_id AS "proposalId", followup.intake_owner_principal_id AS "intakeOwnerPrincipalId",
+        followup.requested_at AS "requestedAt"
+      FROM workforce.worker_mobility_followups followup
+      JOIN workforce.cross_border_work_proposals proposal
+        ON proposal.organization_id = followup.organization_id AND proposal.id = followup.proposal_id
+      WHERE followup.organization_id = ${context.organizationId}::uuid AND followup.proposal_id = ${proposalId}::uuid
+        AND proposal.worker_principal_id = ${context.principal.id} AND followup.requested_at <= ${context.now}
+    `);
+    const row = result.rows[0];
+    return row && { ...row, requestedAt: new Date(row.requestedAt) };
+  }
+
+  async listWorkerFollowups(context: ExecutionContext) {
+    const result = await this.transaction.execute<Omit<WorkerMobilityFollowup, 'requestedAt'> & { requestedAt: Date | string }>(sql`
+      SELECT proposal_id AS "proposalId", intake_owner_principal_id AS "intakeOwnerPrincipalId", requested_at AS "requestedAt"
+      FROM workforce.worker_mobility_followups
+      WHERE organization_id = ${context.organizationId}::uuid AND intake_owner_principal_id = ${context.principal.id}
+        AND requested_at <= ${context.now}
+      ORDER BY requested_at, proposal_id
+    `);
+    return result.rows.map(row => ({ ...row, requestedAt: new Date(row.requestedAt) }));
   }
 
   async updateHandoff(context: ExecutionContext, input: UpdateLocalWorkReviewHandoffInput) {

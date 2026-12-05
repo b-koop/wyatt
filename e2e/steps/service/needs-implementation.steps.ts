@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a worker has submitted a cross-border work request, with no status update received', async ({}) => {
-  // Step: Given a worker has submitted a cross-border work request, with no status update received
-  // From: e2e/features/global-workforce/worker.feature:22:5
-  throw new Error("Needs implementation");
-});
-
-When('the worker asks for an update', async ({}) => {
-  // Step: When the worker asks for an update
-  // From: e2e/features/global-workforce/worker.feature:23:5
-  throw new Error("Needs implementation");
-});
-
-Then('the request is linked to a responsible organizational contact for follow-up; no legal conclusion or approval is implied by the status request.', async ({}) => {
-  // Step: Then the request is linked to a responsible organizational contact for follow-up; no legal conclusion or approval is implied by the status request.
-  // From: e2e/features/global-workforce/worker.feature:24:5
-  throw new Error("Needs implementation");
-});
-
 Given('an employee or contractor has an authorized start', async ({}) => {
   // Step: Given an employee or contractor has an authorized start
   // From: e2e/features/identity-workplace-technology/administrator.feature:10:5

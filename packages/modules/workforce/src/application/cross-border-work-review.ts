@@ -93,12 +93,20 @@ export type WorkerMobilityRequest = {
 };
 type RecordedWorkerMobilityArrangement = Omit<RecordWorkerMobilityArrangementInput, 'workerPrincipalId'> & { workerReference: string };
 
+export type WorkerMobilityFollowup = {
+  readonly proposalId: string;
+  readonly intakeOwnerPrincipalId: string;
+  readonly requestedAt: Date;
+};
+
 export interface CrossBorderWorkReviewRepository {
   designate(context: ExecutionContext, input: DesignateLocalWorkReviewOwnerInput): Promise<boolean>;
   record(context: ExecutionContext, input: CrossBorderWorkProposalInput, questions: readonly LocalWorkReviewQuestion[], supersedesId?: string, workerRequest?: { intakeOwnerPrincipalId: string }): Promise<string | undefined>;
   recordWorkerArrangement(context: ExecutionContext, input: RecordWorkerMobilityArrangementInput): Promise<boolean>;
   findOwnWorkerArrangement(context: ExecutionContext): Promise<RecordedWorkerMobilityArrangement | undefined>;
   findOwnMobilityRequest(context: ExecutionContext, proposalId: string): Promise<Pick<RecordedCrossBorderReview, 'facts' | 'approvalReference' | 'reassessmentId'> | undefined>;
+  requestWorkerFollowup(context: ExecutionContext, proposalId: string): Promise<WorkerMobilityFollowup | undefined>;
+  listWorkerFollowups(context: ExecutionContext): Promise<readonly WorkerMobilityFollowup[]>;
   updateHandoff(context: ExecutionContext, input: UpdateLocalWorkReviewHandoffInput): Promise<boolean>;
   listOverdueHandoffs(context: ExecutionContext): Promise<readonly OverdueLocalWorkReview[]>;
   recordApproval(context: ExecutionContext, input: RecordCrossBorderWorkApprovalInput): Promise<boolean>;
@@ -297,4 +305,17 @@ export async function correctWorkerMobilityRequest(context: ExecutionContext, in
   const id = await repository.record(context, facts, reviewQuestions(facts, before.destinationCountry), proposalId,
     { intakeOwnerPrincipalId: arrangement.intakeOwnerPrincipalId });
   return id ? ok(id) : err({ code: 'conflict' });
+}
+
+export async function requestWorkerMobilityFollowup(context: ExecutionContext, input: unknown, repository: CrossBorderWorkReviewRepository) {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const id = input && typeof input === 'object' && 'proposalId' in input ? input.proposalId : undefined;
+  if (typeof id !== 'string' || !uuid.test(id)) return err({ code: 'invalid_input' });
+  const followup = await repository.requestWorkerFollowup(context, id);
+  return followup ? ok(followup) : err({ code: 'not_found' });
+}
+
+export async function listWorkerMobilityFollowups(context: ExecutionContext, repository: CrossBorderWorkReviewRepository) {
+  if (!hasPermission(context, 'intake')) return err({ code: 'forbidden' });
+  return ok(await repository.listWorkerFollowups(context));
 }
