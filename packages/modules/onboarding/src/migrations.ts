@@ -81,4 +81,8 @@ export const onboardingMigrations = [
     version: '0020-employee-i9-section-one-submissions',
     sql: readFileSync(new URL('../migrations/0020-employee-i9-section-one-submissions.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0021-employee-onboarding-start-change-reports',
+    sql: readFileSync(new URL('../migrations/0021-employee-onboarding-start-change-reports.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

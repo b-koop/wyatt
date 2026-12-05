@@ -1,3 +1,6 @@
+import { reportOwnEmployeeStartChange, getOwnEmployeeStartChangeReport, listAssignedEmployeeStartChangeReports } from './application/employee-start-change-report.ts';
+import { PostgresEmployeeStartChangeReportRepository } from './infrastructure/postgres-employee-start-change-report-repository.ts';
+export type { AssignedEmployeeStartChangeReport, EmployeeStartChangeReport, ReportEmployeeStartChangeInput } from './application/employee-start-change-report.ts';
 import { submitOwnEmployeeI9SectionOne, getOwnEmployeeI9SectionOne } from './application/employee-i9-section-one.ts';
 import { PostgresEmployeeI9SectionOneRepository } from './infrastructure/postgres-employee-i9-section-one-repository.ts';
 export type { EmployeeI9SectionOneReceipt, SubmitEmployeeI9SectionOneInput } from './application/employee-i9-section-one.ts';
@@ -124,6 +127,12 @@ export function createOnboardingModule(options: OnboardingModuleOptions) {
         configureStartDateReminder(context, input, new PostgresStartDateReminderDraftRepository(uow.transaction as DatabaseTransaction)),
       getStartDateReminderDraft: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         getStartDateReminderDraft(context, input, new PostgresStartDateReminderDraftRepository(uow.transaction as DatabaseTransaction)),
+      reportOwnEmployeeStartChange: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        reportOwnEmployeeStartChange(context, input, new PostgresEmployeeStartChangeReportRepository(uow.transaction as DatabaseTransaction)),
+      getOwnEmployeeStartChangeReport: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getOwnEmployeeStartChangeReport(context, input, new PostgresEmployeeStartChangeReportRepository(uow.transaction as DatabaseTransaction)),
+      listAssignedEmployeeStartChangeReports: async (context: ExecutionContext, _input: unknown, uow: { readonly transaction: unknown }) =>
+        listAssignedEmployeeStartChangeReports(context, new PostgresEmployeeStartChangeReportRepository(uow.transaction as DatabaseTransaction)),
       approveEmployeeOnboardingStartChange: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         approveEmployeeOnboardingStartChange(context, input, new PostgresEmployeeOnboardingPlanRepository(uow.transaction as DatabaseTransaction)),
       recordEmployeeOnboardingStartChange: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

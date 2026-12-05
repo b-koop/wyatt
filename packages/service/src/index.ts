@@ -1,3 +1,4 @@
+import type { AssignedEmployeeStartChangeReport, EmployeeStartChangeReport, ReportEmployeeStartChangeInput } from '@wyatt/onboarding';
 import type { EmployeeI9SectionOneReceipt, SubmitEmployeeI9SectionOneInput } from '@wyatt/onboarding';
 import type { EmployeePayrollInformationStatus, RequestEmployeePayrollInformationInput, SubmitEmployeePayrollInformationInput } from '@wyatt/onboarding';
 import type { EmployeeEvidenceReview, RequestEmployeeEvidenceInput, ReviewEmployeeEvidenceInput, SubmitEmployeeEvidenceInput } from '@wyatt/onboarding';
@@ -338,6 +339,9 @@ export interface WyattApplication extends Wyatt {
       getContractorInvitationExpiry: PublicOperation<ContractorInvitationExpiry>;
     }>;
     readonly onboarding: Readonly<{
+      reportOwnEmployeeStartChange: PublicOperation<EmployeeStartChangeReport, ReportEmployeeStartChangeInput>;
+      getOwnEmployeeStartChangeReport: PublicOperation<EmployeeStartChangeReport, { reportId: string }>;
+      listAssignedEmployeeStartChangeReports: PublicOperation<readonly AssignedEmployeeStartChangeReport[], Record<string, never>>;
       approveEmployeeOnboardingStartChange: PublicOperation<string, ApproveEmployeeOnboardingStartChangeInput>;
       recordEmployeeOnboardingStartChange: PublicOperation<EmployeeOnboardingStartChange, { readonly changeId: string }>;
       submitEmployeeOnboardingFulfillment: PublicOperation<string, SubmitEmployeeOnboardingFulfillmentInput>;

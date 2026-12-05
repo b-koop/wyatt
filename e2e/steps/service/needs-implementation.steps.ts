@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('the employee\'s agreed start date has changed', async ({}) => {
-  // Step: Given the employee's agreed start date has changed
-  // From: e2e/features/onboarding/employee.feature:90:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee reports the new date to the employer', async ({}) => {
-  // Step: When the employee reports the new date to the employer
-  // From: e2e/features/onboarding/employee.feature:91:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee can identify whether the change was received; who will confirm updated instructions', async ({}) => {
-  // Step: Then the employee can identify whether the change was received; who will confirm updated instructions
-  // From: e2e/features/onboarding/employee.feature:92:7
-  throw new Error("Needs implementation");
-});
-
 Given('the employee finds an error in personal information submitted during onboarding', async ({}) => {
   // Step: Given the employee finds an error in personal information submitted during onboarding
   // From: e2e/features/onboarding/employee.feature:97:7
