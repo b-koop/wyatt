@@ -5,7 +5,7 @@ import { migrate, migrateModule } from '@wyatt/db/migrate';
 import { createWyattApplication, type Wyatt } from '@wyatt/service';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { workflowMigrations } from '@wyatt/workflow/migrations';
-import type { ReviewHealthContinuationInput } from '@wyatt/workforce';
+import type { RecordEmployeeAgreementProgressInput, ReviewHealthContinuationInput } from '@wyatt/workforce';
 import { workforceMigrations } from '@wyatt/workforce/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { handlers } from '../../apps/worker/src/handlers.js';
@@ -1027,6 +1027,29 @@ export class WorkforceScenario {
     return this.context?.now;
   }
 
+  employeeAgreementId?: string;
+
+  async recordEmployeeAgreementProgress(input: RecordEmployeeAgreementProgressInput, authorized = true) {
+    const { wyatt, employeeRecordOwnerContext: administrator } = this;
+    if (!wyatt || !administrator) throw new Error('Expected an agreement administrator');
+    return wyatt.modules.workforce.recordEmployeeAgreementProgress({
+      ...administrator,
+      principal: { ...administrator.principal, permissions: authorized ? ['workforce.employee_agreement_progress.record'] : [] },
+    }, input);
+  }
+
+  async readEmployeeAgreementProgress(access: 'authorized' | 'unauthorized' | 'other_organization' = 'authorized') {
+    const { wyatt, employeeRecordOwnerContext: administrator, employeeAgreementId } = this;
+    if (!wyatt || !administrator || !employeeAgreementId) throw new Error('Expected a recorded agreement');
+    return wyatt.modules.workforce.getEmployeeAgreementProgress({
+      ...administrator,
+      organizationId: access === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : administrator.organizationId,
+      principal: {
+        ...administrator.principal, permissions: access === 'unauthorized' ? [] : ['workforce.employee_agreement_progress.read'],
+      },
+    }, { agreementId: employeeAgreementId });
+  }
+
   get employeeProfileId(): string | undefined {
     return this.employeeProfileValue?.id;
   }
@@ -1964,6 +1987,7 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.future_employee_assignments WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profile_account_links WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profile_correction_requests WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_agreement_progress WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profiles WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.positions WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.organization_units WHERE organization_id=$1', [context.organizationId]);

@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee agreement is being prepared or reviewed', async ({}) => {
-  // Step: Given an employee agreement is being prepared or reviewed
-  // From: e2e/features/contracts/admin.feature:8:5
-  throw new Error("Needs implementation");
-});
-
-When('a people operations administrator checks its recorded progress', async ({}) => {
-  // Step: When a people operations administrator checks its recorded progress
-  // From: e2e/features/contracts/admin.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-Then('the administrator can distinguish known review or response status from unknown steps', async ({}) => {
-  // Step: Then the administrator can distinguish known review or response status from unknown steps
-  // From: e2e/features/contracts/admin.feature:10:5
-  throw new Error("Needs implementation");
-});
-
 Given('an administrator prepares a proposed contractor agreement', async ({}) => {
   // Step: Given an administrator prepares a proposed contractor agreement
   // From: e2e/features/contracts/admin.feature:15:5

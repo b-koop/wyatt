@@ -1,3 +1,6 @@
+import { getEmployeeAgreementProgress, recordEmployeeAgreementProgress } from './application/employee-agreement-progress.ts';
+import { PostgresEmployeeAgreementProgressRepository } from './infrastructure/postgres-employee-agreement-progress-repository.ts';
+export type { EmployeeAgreementProgress, RecordEmployeeAgreementProgressInput } from './application/employee-agreement-progress.ts';
 import { reviewHealthContinuation } from './application/health-continuation-review.ts';
 export type { ReviewHealthContinuationInput, HealthContinuationReview } from './application/health-continuation-review.ts';
 import { decideBenefitElectionDispute, getBenefitElectionDispute, submitBenefitElectionDispute } from './application/benefit-election-dispute.ts';
@@ -402,6 +405,10 @@ export function createWorkforceModule(): WorkforceModule {
         openRetirementContributionDiscrepancy(context, input, new PostgresRetirementContributionReconciliationRepository(uow.transaction as DatabaseTransaction)),
       getBenefitEligibilityReview: async (context, input, uow) =>
         getBenefitEligibilityReview(context, input, new PostgresBenefitEligibilityReviewRepository(uow.transaction as DatabaseTransaction)),
+      recordEmployeeAgreementProgress: async (context, input, uow) =>
+        recordEmployeeAgreementProgress(context, input, new PostgresEmployeeAgreementProgressRepository(uow.transaction as DatabaseTransaction)),
+      getEmployeeAgreementProgress: async (context, input, uow) =>
+        getEmployeeAgreementProgress(context, input, new PostgresEmployeeAgreementProgressRepository(uow.transaction as DatabaseTransaction)),
       reviewHealthContinuation: async (context, input, uow) => {
         const repository = new PostgresBenefitEligibilityReviewRepository(uow.transaction as DatabaseTransaction);
         return reviewHealthContinuation(context, input, (ctx, target) => repository.findHealthContinuationEvent(ctx, target));

@@ -125,4 +125,8 @@ export const workforceMigrations = [
     version: '0031-workforce-benefit-election-disputes',
     sql: readFileSync(new URL('../migrations/0031-workforce-benefit-election-disputes.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0032-workforce-employee-agreement-progress',
+    sql: readFileSync(new URL('../migrations/0032-workforce-employee-agreement-progress.sql', import.meta.url), 'utf8'),
+  },
 ] as const;
