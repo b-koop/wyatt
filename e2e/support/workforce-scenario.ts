@@ -1626,6 +1626,20 @@ export class WorkforceScenario {
     }, { grievanceId });
   }
 
+  grievanceMeetingActors() {
+    const { wyatt, context: employee } = this;
+    if (!wyatt || !employee) throw new Error('Expected an employee relations fixture');
+    const assessor = {
+      ...employee,
+      principal: {
+        ...employee.principal,
+        id: this.employeeConcernContact.principalId as ExecutionContext['principal']['id'],
+        permissions: ['workforce.employee_grievance.assess'],
+      },
+    };
+    return { workforce: wyatt.modules.workforce, employee, assessor };
+  }
+
   async submitEmployeeManagerConcern(concernText: string, contactPrincipalId = this.employeeConcernContact.principalId) {
     const { wyatt, context } = this;
     if (!wyatt || !context) throw new Error('Expected an employee reporter');
@@ -2654,6 +2668,7 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.employee_agreement_publications WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_agreement_drafts WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_agreement_progress WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.grievance_meetings WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_grievances WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_manager_concern_evidence WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_retaliation_reports WHERE organization_id=$1', [context.organizationId]);

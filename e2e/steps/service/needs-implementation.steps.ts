@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee has been invited to a grievance meeting in Great Britain', async ({}) => {
-  // Step: Given an employee has been invited to a grievance meeting in Great Britain
-  // From: e2e/features/employee-service-relations/employee.feature:51:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee asks to bring a workplace companion', async ({}) => {
-  // Step: When the employee asks to bring a workplace companion
-  // From: e2e/features/employee-service-relations/employee.feature:52:7
-  throw new Error("Needs implementation");
-});
-
-Then('the request is recorded for consideration under the applicable right, subject to policy', async ({}) => {
-  // Step: Then the request is recorded for consideration under the applicable right, subject to policy
-  // From: e2e/features/employee-service-relations/employee.feature:53:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee receives a clear response before the meeting', async ({}) => {
-  // Step: And the employee receives a clear response before the meeting
-  // From: e2e/features/employee-service-relations/employee.feature:54:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employee cannot use the standard reporting format', async ({}) => {
   // Step: Given an employee cannot use the standard reporting format
   // From: e2e/features/employee-service-relations/employee.feature:59:7

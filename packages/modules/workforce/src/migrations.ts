@@ -221,4 +221,8 @@ export const workforceMigrations = [
     version: '0055-workforce-employee-retaliation-reports',
     sql: readFileSync(new URL('../migrations/0055-workforce-employee-retaliation-reports.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0056-workforce-grievance-meeting-companions',
+    sql: readFileSync(new URL('../migrations/0056-workforce-grievance-meeting-companions.sql', import.meta.url), 'utf8'),
+  },
 ] as const;
