@@ -248,7 +248,13 @@ export class WorkforceScenario {
       action: BUSINESS_REQUEST_APPROVAL_ACTION, expression: { groupId: group.value.id, mode: 'allOf' },
     });
     if (!policy.ok) throw new Error('Expected the business request approval policy');
-    const submitted = await this.submitBusinessRequest();
+    await this.submitBusinessRequestForApproval();
+  }
+
+  async submitBusinessRequestForApproval(requestReference = this.businessRequest.requestReference) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a requester organization');
+    const submitted = await this.submitBusinessRequest({ requestReference });
     if (!submitted.ok) throw new Error('Expected a business request awaiting review');
     const approval = await wyatt.modules.workflow.requestApproval({
       ...context,
@@ -256,6 +262,7 @@ export class WorkforceScenario {
     }, { action: BUSINESS_REQUEST_APPROVAL_ACTION, subjectId: submitted.value });
     if (!approval.ok || !approval.value[0]) throw new Error('Expected an assigned approval request');
     this.businessApprovalId = approval.value[0].requestId;
+    return submitted.value;
   }
 
   async requestBusinessInformation(assigned = true, question = this.businessInformationQuestion) {
@@ -310,8 +317,8 @@ export class WorkforceScenario {
     });
   }
 
-  async sendBusinessTransfer(correctRecipient = true, expired = false, delayMs = 0) {
-    const { wyatt, context, businessRequestId } = this;
+  async sendBusinessTransfer(correctRecipient = true, expired = false, delayMs = 0, businessRequestId = this.businessRequestId) {
+    const { wyatt, context } = this;
     if (!wyatt || !context || !businessRequestId) throw new Error('Expected a business request for transfer');
     const result = await wyatt.modules.workflow.sendApprovedRecord({
       ...context,
@@ -382,6 +389,49 @@ export class WorkforceScenario {
       ...context,
       principal: { ...context.principal, id: ids[reviewer], permissions: ['workflow.record_transfer.result.read'] },
     }, { requestId: businessRequestId, recipientPrincipalId: this.transferRecipientId });
+  }
+
+  get currentBusinessTransferTarget() {
+    if (!this.businessRequestId) throw new Error('Expected a business request for transfer');
+    return { requestId: this.businessRequestId, recipientPrincipalId: this.transferRecipientId };
+  }
+
+  exchangeRecords: Array<WorkforceScenario['currentBusinessTransferTarget']> = [];
+
+  async markBusinessTransferFailed() {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a requester organization');
+    return wyatt.modules.workflow.reportRecordTransferFailure({
+      ...context,
+      principal: { ...context.principal, permissions: ['workflow.record_transfer.failure.record'] },
+    }, this.currentBusinessTransferTarget);
+  }
+
+  async approveBusinessTransferRecovery(target: WorkforceScenario['currentBusinessTransferTarget'], recipient = true) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a requester organization');
+    return wyatt.modules.workflow.approveRecordTransferRecovery({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: recipient ? this.transferRecipientId : context.principal.id,
+        permissions: ['workflow.record_transfer.recovery.approve.own'],
+      },
+    }, target);
+  }
+
+  async reconcileBusinessTransferGroup(outsider = false, expired = false) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a requester organization');
+    return wyatt.modules.workflow.reconcileRecordTransferGroup({
+      ...context,
+      now: expired ? new Date(context.now.getTime() + 60_000) : context.now,
+      principal: {
+        ...context.principal,
+        id: outsider ? this.businessApproverId : context.principal.id,
+        permissions: ['workflow.record_transfer.result.read'],
+      },
+    }, { records: this.exchangeRecords });
   }
 
   async reportBusinessTransferMismatch(recipient = true) {

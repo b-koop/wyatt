@@ -1,5 +1,5 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
-import type { OutstandingRecordTransfer, RecordTransferBlock, RecordTransferMismatch, RecordTransferMismatchInput, ReportRecordTransferMismatchInput, ResolveRecordTransferMismatchInput, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from '../contracts.js';
+import type { OutstandingRecordTransfer, RecordTransferBlock, RecordTransferGroupEntry, RecordTransferMismatch, RecordTransferMismatchInput, ReportRecordTransferMismatchInput, ResolveRecordTransferMismatchInput, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from '../contracts.js';
 
 export interface ApprovedRecordTransferRepository {
   authorize(context: ExecutionContext, requestId: string, validUntil: Date, reviewBy?: Date, businessDeadline?: Date): Promise<boolean>;
@@ -10,6 +10,9 @@ export interface ApprovedRecordTransferRepository {
   listOutstanding(context: ExecutionContext): Promise<OutstandingRecordTransfer[]>;
   revokePermission(context: ExecutionContext, input: SendApprovedRecordInput): Promise<boolean>;
   findBlock(context: ExecutionContext, input: SendApprovedRecordInput): Promise<RecordTransferBlock | undefined>;
+  recordFailure(context: ExecutionContext, input: SendApprovedRecordInput): Promise<boolean>;
+  approveRecovery(context: ExecutionContext, input: SendApprovedRecordInput): Promise<boolean>;
+  reconcileGroup(context: ExecutionContext, records: readonly SendApprovedRecordInput[]): Promise<RecordTransferGroupEntry[]>;
   send(context: ExecutionContext, input: SendApprovedRecordInput): Promise<string | undefined>;
   findResult(context: ExecutionContext, transferId: string): Promise<RecordTransferResult | undefined>;
   findReceived(context: ExecutionContext, transferId: string): Promise<ReceivedRecordTransfer | undefined>;
@@ -199,4 +202,51 @@ export async function getRecordTransferMismatch(
   if (!mismatch) return err({ code: 'invalid_input' });
   const result = await repository.findMismatch(context, mismatch);
   return result ? ok(result) : err({ code: 'not_found' });
+}
+
+export async function reportRecordTransferFailure(
+  context: ExecutionContext,
+  input: unknown,
+  repository: ApprovedRecordTransferRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workflow.record_transfer.failure.record')) {
+    return err({ code: 'forbidden' });
+  }
+  const transfer = readTransferTarget(input);
+  if (!transfer) return err({ code: 'invalid_input' });
+  return await repository.recordFailure(context, transfer) ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function approveRecordTransferRecovery(
+  context: ExecutionContext,
+  input: unknown,
+  repository: ApprovedRecordTransferRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workflow.record_transfer.recovery.approve.own')) {
+    return err({ code: 'forbidden' });
+  }
+  const transfer = readTransferTarget(input);
+  if (!transfer) return err({ code: 'invalid_input' });
+  return await repository.approveRecovery(context, transfer) ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function reconcileRecordTransferGroup(
+  context: ExecutionContext,
+  input: unknown,
+  repository: ApprovedRecordTransferRepository,
+): Promise<Result<RecordTransferGroupEntry[]>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workflow.record_transfer.result.read')) {
+    return err({ code: 'forbidden' });
+  }
+  const targets = input && typeof input === 'object' && 'records' in input ? input.records : undefined;
+  if (!Array.isArray(targets) || targets.length === 0 || targets.length > 100) return err({ code: 'invalid_input' });
+
+  const records = new Map<string, SendApprovedRecordInput>();
+  for (const target of targets) {
+    const record = readTransferTarget(target);
+    if (!record) return err({ code: 'invalid_input' });
+    records.set(JSON.stringify([record.requestId.toLowerCase(), record.recipientPrincipalId]), record);
+  }
+  const entries = await repository.reconcileGroup(context, [...records.values()]);
+  return entries.length === records.size ? ok(entries) : err({ code: 'not_found' });
 }

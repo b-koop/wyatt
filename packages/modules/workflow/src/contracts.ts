@@ -202,3 +202,12 @@ export interface RecordTransferBlock {
   readonly revokedAt: Date;
   readonly accessReviewerPrincipalId: string;
 }
+
+export interface RecordTransferGroupInput {
+  readonly records: readonly SendApprovedRecordInput[];
+}
+
+export type RecordTransferGroupEntry = Readonly<SendApprovedRecordInput> & {
+  readonly status: RecordTransferResult['status'] | 'failed' | 'pending';
+  readonly availableForRecovery: boolean;
+};

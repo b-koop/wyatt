@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import { BUSINESS_REQUEST_APPROVAL_ACTION, type OutstandingRecordTransfer, type RecordTransferBlock, type RecordTransferMismatch, type RecordTransferMismatchInput, type ReportRecordTransferMismatchInput, type ResolveRecordTransferMismatchInput, type ReceivedRecordTransfer, type RecordTransferResult, type SendApprovedRecordInput } from '../contracts.js';
+import { BUSINESS_REQUEST_APPROVAL_ACTION, type OutstandingRecordTransfer, type RecordTransferBlock, type RecordTransferGroupEntry, type RecordTransferMismatch, type RecordTransferMismatchInput, type ReportRecordTransferMismatchInput, type ResolveRecordTransferMismatchInput, type ReceivedRecordTransfer, type RecordTransferResult, type SendApprovedRecordInput } from '../contracts.js';
 import type { ApprovedRecordTransferRepository } from '../application/approved-record-transfer.js';
 
 export class PostgresApprovedRecordTransferRepository implements ApprovedRecordTransferRepository {
@@ -45,6 +45,17 @@ export class PostgresApprovedRecordTransferRepository implements ApprovedRecordT
           WHERE revoked.organization_id = permission.organization_id AND revoked.request_id = permission.request_id
             AND revoked.recipient_principal_id = permission.recipient_principal_id
         )
+        AND NOT EXISTS (
+          SELECT 1 FROM workflow.record_transfer_failures failure
+          WHERE failure.organization_id = permission.organization_id AND failure.request_id = permission.request_id
+            AND failure.recipient_principal_id = permission.recipient_principal_id
+            AND NOT EXISTS (
+              SELECT 1 FROM workflow.record_transfer_recovery_approvals recovery
+              WHERE recovery.organization_id = failure.organization_id AND recovery.request_id = failure.request_id
+                AND recovery.recipient_principal_id = failure.recipient_principal_id
+                AND recovery.approved_at <= ${context.now}
+            )
+        )
       ON CONFLICT DO NOTHING
       RETURNING id
     `);
@@ -86,6 +97,90 @@ export class PostgresApprovedRecordTransferRepository implements ApprovedRecordT
       status: 'blocked', reason: 'permission_revoked', revokedAt: new Date(row.revokedAt),
       accessReviewerPrincipalId: row.accessReviewerPrincipalId,
     };
+  }
+
+  async recordFailure(context: ExecutionContext, input: SendApprovedRecordInput): Promise<boolean> {
+    await this.lockTransferPermission(context, input);
+    const result = await this.transaction.execute(sql`
+      INSERT INTO workflow.record_transfer_failures
+        (organization_id, request_id, recipient_principal_id, reported_at, reported_by)
+      SELECT permission.organization_id, permission.request_id, permission.recipient_principal_id, ${context.now}, ${context.principal.id}
+      FROM workflow.record_transfer_authorizations permission
+      JOIN workflow.business_requests request
+        ON request.organization_id = permission.organization_id AND request.id = permission.request_id
+      WHERE permission.organization_id = ${context.organizationId}::uuid AND permission.request_id = ${input.requestId}::uuid
+        AND permission.recipient_principal_id = ${input.recipientPrincipalId}
+        AND request.requester_principal_id = ${context.principal.id}
+        AND EXISTS (
+          SELECT 1 FROM workflow.approval_policy_requests approval
+          WHERE approval.organization_id = request.organization_id AND approval.subject_id = request.id
+            AND approval.action = ${BUSINESS_REQUEST_APPROVAL_ACTION} AND approval.decision = 'approved'
+            AND approval.decided_at <= ${context.now}
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM workflow.record_transfers transfer
+          WHERE transfer.organization_id = permission.organization_id AND transfer.request_id = permission.request_id
+            AND transfer.recipient_principal_id = permission.recipient_principal_id
+        )
+      ON CONFLICT DO NOTHING
+      RETURNING request_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async approveRecovery(context: ExecutionContext, input: SendApprovedRecordInput): Promise<boolean> {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO workflow.record_transfer_recovery_approvals
+        (organization_id, request_id, recipient_principal_id, approved_at)
+      SELECT organization_id, request_id, recipient_principal_id, ${context.now}
+      FROM workflow.record_transfer_failures
+      WHERE organization_id = ${context.organizationId}::uuid AND request_id = ${input.requestId}::uuid
+        AND recipient_principal_id = ${input.recipientPrincipalId}
+        AND recipient_principal_id = ${context.principal.id} AND reported_at <= ${context.now}
+      ON CONFLICT DO NOTHING
+      RETURNING request_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async reconcileGroup(context: ExecutionContext, records: readonly SendApprovedRecordInput[]): Promise<RecordTransferGroupEntry[]> {
+    const result = await this.transaction.execute<RecordTransferGroupEntry>(sql`
+      SELECT permission.request_id AS "requestId", permission.recipient_principal_id AS "recipientPrincipalId",
+        CASE
+          WHEN receipt.disposition IS NOT NULL THEN receipt.disposition
+          WHEN transfer.id IS NOT NULL THEN 'awaiting_acknowledgement'
+          WHEN failure.request_id IS NOT NULL THEN 'failed'
+          ELSE 'pending'
+        END AS status,
+        (transfer.id IS NULL AND recovery.approved_at IS NOT NULL AND recovery.approved_at <= ${context.now}
+          AND permission.authorized_at <= ${context.now} AND permission.valid_until > ${context.now}
+          AND revoked.request_id IS NULL) AS "availableForRecovery"
+      FROM jsonb_array_elements(${JSON.stringify(records)}::jsonb) WITH ORDINALITY AS target(record, position)
+      JOIN workflow.record_transfer_authorizations permission
+        ON permission.organization_id = ${context.organizationId}::uuid
+        AND permission.request_id = (target.record ->> 'requestId')::uuid
+        AND permission.recipient_principal_id = target.record ->> 'recipientPrincipalId'
+      JOIN workflow.business_requests request
+        ON (request.organization_id, request.id) = (permission.organization_id, permission.request_id)
+      LEFT JOIN workflow.record_transfers transfer
+        ON (transfer.organization_id, transfer.request_id, transfer.recipient_principal_id)
+          = (permission.organization_id, permission.request_id, permission.recipient_principal_id)
+      LEFT JOIN workflow.record_transfer_acknowledgements receipt
+        ON (receipt.organization_id, receipt.transfer_id) = (transfer.organization_id, transfer.id)
+      LEFT JOIN workflow.record_transfer_failures failure
+        ON (failure.organization_id, failure.request_id, failure.recipient_principal_id)
+          = (permission.organization_id, permission.request_id, permission.recipient_principal_id)
+      LEFT JOIN workflow.record_transfer_recovery_approvals recovery
+        ON (recovery.organization_id, recovery.request_id, recovery.recipient_principal_id)
+          = (permission.organization_id, permission.request_id, permission.recipient_principal_id)
+      LEFT JOIN workflow.record_transfer_permission_revocations revoked
+        ON (revoked.organization_id, revoked.request_id, revoked.recipient_principal_id)
+          = (permission.organization_id, permission.request_id, permission.recipient_principal_id)
+      WHERE ${context.principal.id} IN (request.requester_principal_id, permission.recipient_principal_id)
+        OR ${context.principal.id} = transfer.sender_principal_id
+      ORDER BY target.position
+    `);
+    return result.rows;
   }
 
   private async lockTransferPermission(context: ExecutionContext, input: SendApprovedRecordInput): Promise<void> {

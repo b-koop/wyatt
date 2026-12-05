@@ -4882,30 +4882,6 @@ Then('the contractor can see whether the correction was accepted or needs more i
 });
 
 
-Given('some records in a transfer group have acknowledgements while others have failed', async ({}) => {
-  // Step: Given some records in a transfer group have acknowledgements while others have failed
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:49:5
-  throw new Error("Needs implementation");
-});
-
-When('the integration administrator reconciles the group', async ({}) => {
-  // Step: When the integration administrator reconciles the group
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:50:5
-  throw new Error("Needs implementation");
-});
-
-Then('acknowledged records are distinguishable from failed records', async ({}) => {
-  // Step: Then acknowledged records are distinguishable from failed records
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:51:5
-  throw new Error("Needs implementation");
-});
-
-Then('only records approved for recovery are available for a further transfer', async ({}) => {
-  // Step: And only records approved for recovery are available for a further transfer
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:52:5
-  throw new Error("Needs implementation");
-});
-
 Given('a transfer fails, requiring human review', async ({}) => {
   // Step: Given a transfer fails, requiring human review
   // From: e2e/features/workflow-and-integrations/integration-admin.feature:57:5

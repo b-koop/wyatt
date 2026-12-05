@@ -375,3 +375,61 @@ Then('the responsible team can see the transfer block, with the access reviewer 
   expect(await workforceScenario.readBusinessTransferBlock('recipient')).toEqual(block);
   expect(await workforceScenario.readBusinessTransferBlock('unrelated')).toEqual({ ok: false, error: { code: 'not_found' } });
 });
+
+Given('some records in a transfer group have acknowledgements while others have failed', async ({ workforceScenario }) => {
+  await workforceScenario.setUpAwaitingBusinessDecision();
+  expect(await workforceScenario.authorizeBusinessTransfer(45_000)).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.decideBusinessApproval()).toMatchObject({ ok: true });
+  expect(await workforceScenario.sendBusinessTransfer()).toMatchObject({ ok: true });
+  expect(await workforceScenario.acknowledgeBusinessTransfer(true)).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.markBusinessTransferFailed()).toEqual({ ok: false, error: { code: 'conflict' } });
+  workforceScenario.exchangeRecords.push(workforceScenario.currentBusinessTransferTarget);
+
+  for (const reference of ['WORKFLOW-202', 'WORKFLOW-203']) {
+    await workforceScenario.submitBusinessRequestForApproval(reference);
+    expect(await workforceScenario.authorizeBusinessTransfer()).toEqual({ ok: true, value: true });
+    expect(await workforceScenario.decideBusinessApproval()).toMatchObject({ ok: true });
+    expect(await workforceScenario.markBusinessTransferFailed()).toEqual({ ok: true, value: true });
+    workforceScenario.exchangeRecords.push(workforceScenario.currentBusinessTransferTarget);
+  }
+});
+
+When('the integration administrator reconciles the group', async ({ workforceScenario }) => {
+  const [acknowledged, approvedForRecovery] = workforceScenario.exchangeRecords;
+  expect(await workforceScenario.reconcileBusinessTransferGroup(true)).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.approveBusinessTransferRecovery(acknowledged)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.sendBusinessTransfer(true, false, 0, approvedForRecovery.requestId)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.approveBusinessTransferRecovery(approvedForRecovery, false)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.approveBusinessTransferRecovery(approvedForRecovery)).toEqual({ ok: true, value: true });
+});
+
+Then('acknowledged records are distinguishable from failed records', async ({ workforceScenario }) => {
+  const [acknowledged, approvedForRecovery, held] = workforceScenario.exchangeRecords;
+  expect(await workforceScenario.reconcileBusinessTransferGroup()).toEqual({
+    ok: true,
+    value: [
+      { ...acknowledged, status: 'acknowledged', availableForRecovery: false },
+      { ...approvedForRecovery, status: 'failed', availableForRecovery: true },
+      { ...held, status: 'failed', availableForRecovery: false },
+    ],
+  });
+  expect(await workforceScenario.reconcileBusinessTransferGroup(false, true)).toMatchObject({
+    ok: true, value: [{ availableForRecovery: false }, { availableForRecovery: false }, { availableForRecovery: false }],
+  });
+});
+
+Then('only records approved for recovery are available for a further transfer', async ({ workforceScenario }) => {
+  const [acknowledged, approvedForRecovery, held] = workforceScenario.exchangeRecords;
+  for (const record of [acknowledged, held]) {
+    expect(await workforceScenario.sendBusinessTransfer(true, false, 0, record.requestId)).toEqual({ ok: false, error: { code: 'conflict' } });
+  }
+  expect(await workforceScenario.sendBusinessTransfer(true, false, 0, approvedForRecovery.requestId)).toMatchObject({ ok: true });
+  expect(await workforceScenario.sendBusinessTransfer(true, false, 0, approvedForRecovery.requestId)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.reconcileBusinessTransferGroup()).toMatchObject({
+    ok: true, value: [
+      { status: 'acknowledged', availableForRecovery: false },
+      { status: 'awaiting_acknowledgement', availableForRecovery: false },
+      { status: 'failed', availableForRecovery: false },
+    ],
+  });
+});
