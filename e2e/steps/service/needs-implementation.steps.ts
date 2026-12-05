@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('the organization has chosen to automate a reminder relative to a start date', async ({}) => {
-  // Step: Given the organization has chosen to automate a reminder relative to a start date
-  // From: e2e/features/onboarding/admin.feature:90:7
-  throw new Error("Needs implementation");
-});
-
-When('an authorized administrator configures the reminder or its intended recipients', async ({}) => {
-  // Step: When an authorized administrator configures the reminder or its intended recipients
-  // From: e2e/features/onboarding/admin.feature:91:7
-  throw new Error("Needs implementation");
-});
-
-Then('the administrator can review the trigger, message, or worker group before enabling it', async ({}) => {
-  // Step: Then the administrator can review the trigger, message, or worker group before enabling it
-  // From: e2e/features/onboarding/admin.feature:92:7
-  throw new Error("Needs implementation");
-});
-
 Given('an onboarding workflow should respond to a specific worker information change', async ({}) => {
   // Step: Given an onboarding workflow should respond to a specific worker information change
   // From: e2e/features/onboarding/admin.feature:98:7
