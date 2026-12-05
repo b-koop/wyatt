@@ -5140,30 +5140,6 @@ Then('the responsible owner can be identified', async ({}) => {
   throw new Error("Needs implementation");
 });
 
-Given('a worker has submitted a request that needs review', async ({}) => {
-  // Step: Given a worker has submitted a request that needs review
-  // From: e2e/features/workflow-and-integrations/requester.feature:16:5
-  throw new Error("Needs implementation");
-});
-
-When('the worker checks the request status', async ({}) => {
-  // Step: When the worker checks the request status
-  // From: e2e/features/workflow-and-integrations/requester.feature:17:5
-  throw new Error("Needs implementation");
-});
-
-Then('the worker can distinguish a pending decision from a completed decision', async ({}) => {
-  // Step: Then the worker can distinguish a pending decision from a completed decision
-  // From: e2e/features/workflow-and-integrations/requester.feature:18:5
-  throw new Error("Needs implementation");
-});
-
-Then('the worker can see whether more information is needed', async ({}) => {
-  // Step: And the worker can see whether more information is needed
-  // From: e2e/features/workflow-and-integrations/requester.feature:19:5
-  throw new Error("Needs implementation");
-});
-
 Given('a worker can view a request but cannot view all of its supporting information', async ({}) => {
   // Step: Given a worker can view a request but cannot view all of its supporting information
   // From: e2e/features/workflow-and-integrations/requester.feature:24:5

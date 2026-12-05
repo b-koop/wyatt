@@ -98,6 +98,21 @@ export interface SubmitBusinessRequestInput {
 export interface BusinessRequestReceipt extends SubmitBusinessRequestInput {
   readonly id: string;
   readonly nextStepOwner: string;
-  readonly status: 'received';
+  readonly status: 'received' | 'awaiting_decision' | 'completed';
+  readonly decision?: 'approved' | 'rejected';
+  readonly moreInformationNeeded?: boolean;
+  readonly informationQuestion?: string;
   readonly receivedAt: Date;
+}
+
+export const BUSINESS_REQUEST_APPROVAL_ACTION = 'workflow.business_request.review';
+
+export interface RequestBusinessInformationInput {
+  readonly requestId: string;
+  readonly question: string;
+}
+
+export interface SupplyBusinessInformationInput {
+  readonly requestId: string;
+  readonly response: string;
 }

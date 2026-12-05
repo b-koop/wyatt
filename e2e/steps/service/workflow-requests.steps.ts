@@ -31,3 +31,40 @@ Then('the worker can see that the request was received, along with the owner of 
     },
   });
 });
+
+Given('a worker has submitted a request that needs review', async ({ workforceScenario }) => {
+  await workforceScenario.setUpAwaitingBusinessDecision();
+});
+
+When('the worker checks the request status', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readBusinessRequest(false)).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.readBusinessRequest()).toMatchObject({
+    ok: true, value: { status: 'awaiting_decision', moreInformationNeeded: false },
+  });
+});
+
+Then('the worker can distinguish a pending decision from a completed decision', async ({ workforceScenario }) => {
+  expect(await workforceScenario.requestBusinessInformation(false)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.requestBusinessInformation()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.decideBusinessApproval()).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.readBusinessRequest()).toMatchObject({
+    ok: true,
+    value: {
+      status: 'awaiting_decision',
+      moreInformationNeeded: true,
+      informationQuestion: workforceScenario.businessInformationQuestion,
+    },
+  });
+});
+
+Then('the worker can see whether more information is needed', async ({ workforceScenario }) => {
+  expect(await workforceScenario.supplyBusinessInformation(false)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.supplyBusinessInformation()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.readBusinessRequest()).toMatchObject({
+    ok: true, value: { status: 'awaiting_decision', moreInformationNeeded: false },
+  });
+  expect(await workforceScenario.decideBusinessApproval()).toMatchObject({ ok: true });
+  expect(await workforceScenario.readBusinessRequest()).toMatchObject({
+    ok: true, value: { status: 'completed', decision: 'approved', moreInformationNeeded: false },
+  });
+});

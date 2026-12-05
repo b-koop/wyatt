@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import type { BusinessRequestReceipt, ConfigureBusinessRequestRouteInput, SubmitBusinessRequestInput } from '../contracts.js';
+import { BUSINESS_REQUEST_APPROVAL_ACTION, type BusinessRequestReceipt, type ConfigureBusinessRequestRouteInput,
+  type RequestBusinessInformationInput, type SubmitBusinessRequestInput, type SupplyBusinessInformationInput } from '../contracts.js';
 import type { BusinessRequestRepository } from '../application/business-request.js';
 
 export class PostgresBusinessRequestRepository implements BusinessRequestRepository {
@@ -33,18 +34,84 @@ export class PostgresBusinessRequestRepository implements BusinessRequestReposit
     return result.rows.length ? id : undefined;
   }
 
+  private async lockPendingApproval(context: ExecutionContext, subjectId: string): Promise<string | undefined> {
+    const result = await this.transaction.execute<{ id: string }>(sql`
+      SELECT id FROM workflow.approval_policy_requests
+      WHERE organization_id = ${context.organizationId}::uuid AND subject_id = ${subjectId}::uuid
+        AND action = ${BUSINESS_REQUEST_APPROVAL_ACTION} AND decision IS NULL
+      FOR UPDATE
+    `);
+    return result.rows[0]?.id;
+  }
+
+  async requestInformation(context: ExecutionContext, input: RequestBusinessInformationInput): Promise<boolean> {
+    const approvalId = await this.lockPendingApproval(context, input.requestId);
+    if (!approvalId) return false;
+    const result = await this.transaction.execute(sql`
+      INSERT INTO workflow.business_request_information
+        (organization_id, id, approval_request_id, question, asked_by, asked_at)
+      SELECT request.organization_id, ${randomUUID()}::uuid, request.id, ${input.question}, ${context.principal.id}::uuid, ${context.now}
+      FROM workflow.approval_policy_requests request
+      WHERE request.organization_id = ${context.organizationId}::uuid AND request.id = ${approvalId}::uuid
+        AND request.requested_by_principal_id <> ${context.principal.id}::uuid
+        AND EXISTS (
+          SELECT 1 FROM workflow.approval_policy_assignments assignment
+          WHERE assignment.organization_id = request.organization_id AND assignment.request_id = request.id
+            AND assignment.approver_principal_id = ${context.principal.id}::uuid AND assignment.actionable
+            AND assignment.decision IS NULL
+        )
+      ON CONFLICT DO NOTHING
+      RETURNING id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async supplyInformation(context: ExecutionContext, input: SupplyBusinessInformationInput): Promise<boolean> {
+    const approvalId = await this.lockPendingApproval(context, input.requestId);
+    if (!approvalId) return false;
+    const result = await this.transaction.execute(sql`
+      UPDATE workflow.business_request_information information
+      SET response = ${input.response}, answered_at = ${context.now}
+      FROM workflow.business_requests request
+      WHERE information.organization_id = ${context.organizationId}::uuid
+        AND information.approval_request_id = ${approvalId}::uuid AND information.answered_at IS NULL
+        AND request.organization_id = information.organization_id AND request.id = ${input.requestId}::uuid
+        AND request.requester_principal_id = ${context.principal.id}
+      RETURNING information.id
+    `);
+    return result.rows.length > 0;
+  }
+
   async findOwn(context: ExecutionContext, id: string): Promise<BusinessRequestReceipt | undefined> {
-    const result = await this.transaction.execute<Omit<BusinessRequestReceipt, 'status' | 'receivedAt'> & { receivedAt: string }>(sql`
+    const result = await this.transaction.execute<Omit<BusinessRequestReceipt, 'status' | 'receivedAt' | 'decision' | 'moreInformationNeeded' | 'informationQuestion'> & {
+      receivedAt: string; approvalId: string | null; decision: 'approved' | 'rejected' | null; question: string | null;
+    }>(sql`
       SELECT request.id, request.request_reference AS "requestReference", request.business_area AS "businessArea",
         request.description, request.supporting_information AS "supportingInformation",
-        route.next_step_owner AS "nextStepOwner", request.received_at AS "receivedAt"
+        route.next_step_owner AS "nextStepOwner", request.received_at AS "receivedAt",
+        approval.id AS "approvalId", approval.decision, information.question
       FROM workflow.business_requests request
       JOIN workflow.business_request_routes route
         ON route.organization_id = request.organization_id AND route.business_area = request.business_area
+      LEFT JOIN workflow.approval_policy_requests approval
+        ON approval.organization_id = request.organization_id AND approval.subject_id = request.id
+        AND approval.action = ${BUSINESS_REQUEST_APPROVAL_ACTION}
+      LEFT JOIN workflow.business_request_information information
+        ON information.organization_id = approval.organization_id AND information.approval_request_id = approval.id
+        AND information.answered_at IS NULL
       WHERE request.organization_id = ${context.organizationId}::uuid AND request.id = ${id}::uuid
         AND request.requester_principal_id = ${context.principal.id}
     `);
     const row = result.rows[0];
-    return row && { ...row, status: 'received', receivedAt: new Date(row.receivedAt) };
+    if (!row) return undefined;
+    const { approvalId, decision, question, receivedAt, ...receipt } = row;
+    return {
+      ...receipt,
+      receivedAt: new Date(receivedAt),
+      status: decision ? 'completed' : approvalId ? 'awaiting_decision' : 'received',
+      ...(approvalId ? { moreInformationNeeded: question !== null } : {}),
+      ...(question ? { informationQuestion: question } : {}),
+      ...(decision ? { decision } : {}),
+    };
   }
 }

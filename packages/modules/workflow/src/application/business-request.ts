@@ -1,9 +1,12 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
-import type { BusinessRequestReceipt, ConfigureBusinessRequestRouteInput, SubmitBusinessRequestInput } from '../contracts.js';
+import { DECIDE_APPROVAL_PERMISSION } from './approval-policy-request.ts';
+import type { BusinessRequestReceipt, ConfigureBusinessRequestRouteInput, RequestBusinessInformationInput, SubmitBusinessRequestInput, SupplyBusinessInformationInput } from '../contracts.js';
 
 export interface BusinessRequestRepository {
   configureRoute(context: ExecutionContext, input: ConfigureBusinessRequestRouteInput): Promise<boolean>;
   submit(context: ExecutionContext, input: SubmitBusinessRequestInput): Promise<string | undefined>;
+  requestInformation(context: ExecutionContext, input: RequestBusinessInformationInput): Promise<boolean>;
+  supplyInformation(context: ExecutionContext, input: SupplyBusinessInformationInput): Promise<boolean>;
   findOwn(context: ExecutionContext, id: string): Promise<BusinessRequestReceipt | undefined>;
 }
 
@@ -46,6 +49,40 @@ export async function submitBusinessRequest(
   return id ? ok(id) : err({ code: 'conflict' });
 }
 
+function isRequestId(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+}
+
+export async function requestBusinessInformation(
+  context: ExecutionContext,
+  input: unknown,
+  repository: BusinessRequestRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes(DECIDE_APPROVAL_PERMISSION)) {
+    return err({ code: 'forbidden' });
+  }
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { requestId, question } = input as Record<string, unknown>;
+  if (!isRequestId(requestId) || !isText(question)) return err({ code: 'invalid_input' });
+  const requested = await repository.requestInformation(context, { requestId, question: question.trim() });
+  return requested ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function supplyBusinessInformation(
+  context: ExecutionContext,
+  input: unknown,
+  repository: BusinessRequestRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workflow.business_request.submit.own')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { requestId, response } = input as Record<string, unknown>;
+  if (!isRequestId(requestId) || !isText(response)) return err({ code: 'invalid_input' });
+  const supplied = await repository.supplyInformation(context, { requestId, response: response.trim() });
+  return supplied ? ok(true) : err({ code: 'conflict' });
+}
+
 export async function getOwnBusinessRequest(
   context: ExecutionContext,
   input: unknown,
@@ -55,7 +92,7 @@ export async function getOwnBusinessRequest(
     return err({ code: 'forbidden' });
   }
   const id = input && typeof input === 'object' && 'requestId' in input ? input.requestId : undefined;
-  if (typeof id !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return err({ code: 'invalid_input' });
+  if (!isRequestId(id)) return err({ code: 'invalid_input' });
   const request = await repository.findOwn(context, id);
   return request ? ok(request) : err({ code: 'not_found' });
 }

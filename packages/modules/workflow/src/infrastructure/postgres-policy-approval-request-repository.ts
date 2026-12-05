@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
-import type { ApprovalRule } from '../contracts.ts';
+import { BUSINESS_REQUEST_APPROVAL_ACTION, type ApprovalRule } from '../contracts.ts';
 import { parseApprovalRule, resolveApprovalRule, type ApprovalVote } from '../application/approval-policy.ts';
 import type { PolicyApprovalAssignment, PolicyApprovalRequestRepository } from '../application/approval-policy-request.ts';
 
@@ -15,6 +15,13 @@ export class PostgresPolicyApprovalRequestRepository implements PolicyApprovalRe
   constructor(private readonly transaction: DatabaseTransaction) {}
 
   async createForPolicy(organizationId: OrganizationId, action: string, subjectId: string, requesterId: string, requestedAt: Date): Promise<readonly PolicyApprovalAssignment[] | undefined> {
+    if (action === BUSINESS_REQUEST_APPROVAL_ACTION) {
+      const subject = await this.transaction.execute(sql`
+        SELECT id FROM workflow.business_requests
+        WHERE organization_id = ${organizationId}::uuid AND id = ${subjectId}::uuid AND requester_principal_id = ${requesterId}
+      `);
+      if (!subject.rows.length) return undefined;
+    }
     const policyResult = await this.transaction.execute(sql`
       SELECT expression FROM workflow.approval_policies WHERE organization_id = ${organizationId}::uuid AND action = ${action}
     `);
@@ -78,6 +85,13 @@ export class PostgresPolicyApprovalRequestRepository implements PolicyApprovalRe
     `);
     const request = locked.rows[0];
     if (!request) return undefined;
+    if (request.action === BUSINESS_REQUEST_APPROVAL_ACTION) {
+      const question = await this.transaction.execute(sql`
+        SELECT id FROM workflow.business_request_information
+        WHERE organization_id = ${organizationId}::uuid AND approval_request_id = ${requestId}::uuid AND answered_at IS NULL
+      `);
+      if (question.rows.length) return undefined;
+    }
     const update = await this.transaction.execute(sql`
       UPDATE workflow.approval_policy_assignments SET decision = ${decision}, reason = ${reason}, decided_at = ${decidedAt}
       WHERE organization_id = ${organizationId}::uuid AND request_id = ${requestId}::uuid

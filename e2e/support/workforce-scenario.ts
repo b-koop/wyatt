@@ -1,3 +1,4 @@
+import { BUSINESS_REQUEST_APPROVAL_ACTION } from '@wyatt/workflow';
 import { randomUUID } from 'node:crypto';
 import { createDatabase, processClaimedWork, withOrganization, type ClaimedWork, type Database } from '@wyatt/db';
 import { migrate, migrateModule } from '@wyatt/db/migrate';
@@ -160,6 +161,76 @@ export class WorkforceScenario {
         permissions: ['workflow.business_request.read.own'],
       },
     }, { requestId: businessRequestId });
+  }
+
+  private businessApprovalId?: string;
+  private readonly businessApproverId = randomUUID() as ExecutionContext['principal']['id'];
+  readonly businessInformationQuestion = 'Which entrance should the replacement badge open?';
+
+  async setUpAwaitingBusinessDecision() {
+    await this.setUpBusinessRequestRoute();
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a requester organization');
+    const policyAdmin = {
+      ...context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user' as const,
+        permissions: ['organization.approval-policy.manage'],
+      },
+    };
+    const group = await wyatt.modules.workflow.configureApprovalGroup(policyAdmin, {
+      name: 'Business request reviewers',
+      approverPrincipalIds: [this.businessApproverId],
+    });
+    if (!group.ok) throw new Error('Expected an approval group');
+    const policy = await wyatt.modules.workflow.configureApprovalPolicy(policyAdmin, {
+      action: BUSINESS_REQUEST_APPROVAL_ACTION, expression: { groupId: group.value.id, mode: 'allOf' },
+    });
+    if (!policy.ok) throw new Error('Expected the business request approval policy');
+    const submitted = await this.submitBusinessRequest();
+    if (!submitted.ok) throw new Error('Expected a business request awaiting review');
+    const approval = await wyatt.modules.workflow.requestApproval({
+      ...context,
+      principal: { ...context.principal, permissions: ['workflow.approval.request'] },
+    }, { action: BUSINESS_REQUEST_APPROVAL_ACTION, subjectId: submitted.value });
+    if (!approval.ok || !approval.value[0]) throw new Error('Expected an assigned approval request');
+    this.businessApprovalId = approval.value[0].requestId;
+  }
+
+  async requestBusinessInformation(assigned = true) {
+    const { wyatt, context, businessRequestId } = this;
+    if (!wyatt || !context || !businessRequestId) throw new Error('Expected the business request');
+    return wyatt.modules.workflow.requestBusinessInformation({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: assigned ? this.businessApproverId : randomUUID() as ExecutionContext['principal']['id'],
+        permissions: ['workflow.approval.decide'],
+      },
+    }, { requestId: businessRequestId, question: this.businessInformationQuestion });
+  }
+
+  async supplyBusinessInformation(owner = true) {
+    const { wyatt, context, businessRequestId } = this;
+    if (!wyatt || !context || !businessRequestId) throw new Error('Expected the business request');
+    return wyatt.modules.workflow.supplyBusinessInformation({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: owner ? context.principal.id : randomUUID() as ExecutionContext['principal']['id'],
+        permissions: ['workflow.business_request.submit.own'],
+      },
+    }, { requestId: businessRequestId, response: 'The North Plant entrance' });
+  }
+
+  async decideBusinessApproval() {
+    const { wyatt, context, businessApprovalId } = this;
+    if (!wyatt || !context || !businessApprovalId) throw new Error('Expected the pending business approval');
+    return wyatt.modules.workflow.decideApprovalRequest({
+      ...context,
+      principal: { ...context.principal, id: this.businessApproverId, permissions: ['workflow.approval.decide'] },
+    }, { requestId: businessApprovalId, decision: 'approved', reason: 'The required information was received' });
   }
 
   async confirmOrganizationDetails(): Promise<void> {
