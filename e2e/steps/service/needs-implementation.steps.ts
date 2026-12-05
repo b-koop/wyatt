@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('the contractor\'s role, location, or end date changes', async ({}) => {
-  // Step: Given the contractor's role, location, or end date changes
-  // From: e2e/features/identity-workplace-technology/contractor.feature:28:5
-  throw new Error("Needs implementation");
-});
-
-When('the change is submitted for review', async ({}) => {
-  // Step: When the change is submitted for review
-  // From: e2e/features/identity-workplace-technology/contractor.feature:29:5
-  throw new Error("Needs implementation");
-});
-
-Then('current access is compared with the revised work purpose', async ({}) => {
-  // Step: Then current access is compared with the revised work purpose
-  // From: e2e/features/identity-workplace-technology/contractor.feature:30:5
-  throw new Error("Needs implementation");
-});
-
-Then('any access that no longer has an approved purpose is identified', async ({}) => {
-  // Step: And any access that no longer has an approved purpose is identified
-  // From: e2e/features/identity-workplace-technology/contractor.feature:31:5
-  throw new Error("Needs implementation");
-});
-
 Given('an organizational device is assigned to the contractor', async ({}) => {
   // Step: Given an organizational device is assigned to the contractor
   // From: e2e/features/identity-workplace-technology/contractor.feature:36:5

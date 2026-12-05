@@ -1,6 +1,6 @@
-import { approveContractorEngagementScope, requestContractorEngagementAccess } from './application/contractor-engagement-access.ts';
+import { approveContractorEngagementScope, requestContractorEngagementAccess, submitContractorEngagementAccessReview } from './application/contractor-engagement-access.ts';
 import { PostgresContractorEngagementAccessRepository } from './infrastructure/postgres-contractor-engagement-access-repository.ts';
-export type { ApproveContractorEngagementScopeInput, ContractorEngagementAccessRequest, RequestContractorEngagementAccessInput } from './application/contractor-engagement-access.ts';
+export type { ApproveContractorEngagementScopeInput, ContractorEngagementAccessRequest, RequestContractorEngagementAccessInput, ContractorEngagementAccessReview, SubmitContractorEngagementAccessReviewInput } from './application/contractor-engagement-access.ts';
 import { confirmOwnWorkplaceDeviceReceipt, receiveWorkplaceDeviceReturn, getWorkplaceDeviceInventory, registerWorkplaceDevice, reportLostWorkplaceDevice, assessWorkplaceDeviceIncident, getWorkplaceDeviceIncident, getOwnWorkplaceDeviceIncidentStatus } from './application/workplace-device-incident.ts';
 import { PostgresWorkplaceDeviceIncidentRepository } from './infrastructure/postgres-workplace-device-incident-repository.ts';
 export type { ReceiveWorkplaceDeviceInput, WorkplaceDeviceInventory, RegisterWorkplaceDeviceInput, AssessWorkplaceDeviceIncidentInput, WorkplaceDeviceIncident, WorkplaceDeviceIncidentStatus } from './application/workplace-device-incident.ts';
@@ -27,6 +27,8 @@ export type { ContractorMembership, RecordContractorMembershipFromInvitationInpu
 export function createAccessModule() {
   return {
     operations: {
+      submitContractorEngagementAccessReview: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        submitContractorEngagementAccessReview(context, input, new PostgresContractorEngagementAccessRepository(uow.transaction as DatabaseTransaction)),
       approveContractorEngagementScope: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         approveContractorEngagementScope(context, input, new PostgresContractorEngagementAccessRepository(uow.transaction as DatabaseTransaction)),
       requestContractorEngagementAccess: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

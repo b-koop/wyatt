@@ -14,10 +14,26 @@ export type ContractorEngagementAccessRequest = RequestContractorEngagementAcces
   approvalStatus: 'pending';
 };
 
+export type SubmitContractorEngagementAccessReviewInput = {
+  contractorPrincipalId: string;
+  changeReference: string;
+  revisedWorkPurpose: string;
+  approvedScopeIds: readonly string[];
+};
+
+export type ContractorEngagementAccessReview = {
+  revisedWorkPurpose: string;
+  retained: readonly string[];
+  flagged: readonly string[];
+};
+
 export interface ContractorEngagementAccessRepository {
+  submitReview(context: ExecutionContext, input: SubmitContractorEngagementAccessReviewInput): Promise<ContractorEngagementAccessReview | undefined>;
   approve(context: ExecutionContext, input: ApproveContractorEngagementScopeInput): Promise<string>;
   request(context: ExecutionContext, input: RequestContractorEngagementAccessInput): Promise<ContractorEngagementAccessRequest | undefined>;
 }
+
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 function text(value: unknown, max: number): value is string {
   return typeof value === 'string' && value.length <= max && value.trim() === value && !value.includes('\0') && value.length > 0;
@@ -40,9 +56,30 @@ export async function requestContractorEngagementAccess(context: ExecutionContex
   if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
   if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
   const { scopeId, entitlement } = input as Record<string, unknown>;
-  if (typeof scopeId !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(scopeId) || !text(entitlement, 200)) {
+  if (typeof scopeId !== 'string' || !uuid.test(scopeId) || !text(entitlement, 200)) {
     return err({ code: 'invalid_input' });
   }
   const request = await repository.request(context, { scopeId, entitlement });
   return request ? ok(request) : err({ code: 'not_found' });
+}
+
+export async function submitContractorEngagementAccessReview(context: ExecutionContext, input: unknown, repository: ContractorEngagementAccessRepository) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('access.contractor_engagement.submit_review')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { contractorPrincipalId, changeReference, revisedWorkPurpose, approvedScopeIds } = input as Record<string, unknown>;
+  if (!text(contractorPrincipalId, 200) || !text(changeReference, 200) || !text(revisedWorkPurpose, 1000)
+      || !Array.isArray(approvedScopeIds) || approvedScopeIds.length > 200) {
+    return err({ code: 'invalid_input' });
+  }
+  const scopeIds = new Set<string>();
+  for (const id of approvedScopeIds) {
+    if (typeof id !== 'string' || !uuid.test(id)) return err({ code: 'invalid_input' });
+    scopeIds.add(id.toLowerCase());
+  }
+  const review = await repository.submitReview(context, {
+    contractorPrincipalId, changeReference, revisedWorkPurpose, approvedScopeIds: [...scopeIds],
+  });
+  return review ? ok(review) : err({ code: 'conflict' });
 }
