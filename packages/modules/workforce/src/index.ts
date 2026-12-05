@@ -8,8 +8,8 @@ import {
   createContractorProfile as createContractor,
   listPendingContractorClassificationReviews as listPendingContractorReviews,
 } from './application/create-contractor-profile.ts';
-import { getOwnContractorProfile, linkContractorProfileAccount, submitContractorProfileCorrectionRequest, getOwnContractorProfileCorrectionRequest, listContractorProfileCorrectionRequests } from './application/contractor-self-profile.ts';
-export type { ContractorSelfProfile, LinkContractorProfileAccountInput, ContractorProfileCorrectionRequest, SubmitContractorProfileCorrectionRequestInput } from './application/contractor-self-profile.ts';
+import { getOwnContractorProfile, linkContractorProfileAccount, submitContractorProfileCorrectionRequest, getOwnContractorProfileCorrectionRequest, listContractorProfileCorrectionRequests, reviewContractorProfile } from './application/contractor-self-profile.ts';
+export type { ContractorSelfProfile, ContractorProfileReview, LinkContractorProfileAccountInput, ContractorProfileCorrectionRequest, SubmitContractorProfileCorrectionRequestInput } from './application/contractor-self-profile.ts';
 import { PostgresContractorProfileRepository } from './infrastructure/postgres-contractor-profile-repository.ts';
 import { getEmployeeProfile as getProfile } from './application/get-employee-profile.ts';
 import {
@@ -326,6 +326,8 @@ export function createWorkforceModule(): WorkforceModule {
         const repository = new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction);
         return getOwnCorrectionRequest(context, input.requestId, repository, repository);
       },
+      reviewContractorProfile: async (context, input, uow) =>
+        reviewContractorProfile(context, input, new PostgresContractorProfileRepository(uow.transaction as DatabaseTransaction)),
       getOwnContractorProfile: async (context, _input, uow) =>
         getOwnContractorProfile(context, new PostgresContractorProfileRepository(uow.transaction as DatabaseTransaction)),
       linkContractorProfileAccount: async (context, input, uow) =>

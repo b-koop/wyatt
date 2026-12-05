@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect } from "@playwright/test";
 import { Given, When, Then } from "../../support/fixtures";
 
@@ -585,4 +586,35 @@ Then('an authorized record owner can review the request; its status is visible t
   expect(await workforceScenario.readOwnContractorProfile()).toMatchObject({
     ok: true, value: { occupation: workforceScenario.contractorProfileDetails.occupation },
   });
+});
+
+Given('a contractor is signed in to the workforce record service', async ({ workforceScenario }) => {
+  await workforceScenario.confirmContractorEngagementDetails();
+  await workforceScenario.createContractorProfile();
+  expect(await workforceScenario.linkContractorAccount()).toEqual({ ok: true, value: true });
+  await workforceScenario.createOtherContractorProfile();
+});
+
+When("the contractor requests another person's profile", async ({ workforceScenario }) => {
+  expect(await workforceScenario.reviewContractorProfile(workforceScenario.contractorProfileId)).toEqual({
+    ok: true,
+    value: {
+      access: 'available',
+      profile: {
+        workDetails: workforceScenario.contractorProfileDetails.workDetails,
+        occupation: workforceScenario.contractorProfileDetails.occupation,
+        engagementCategory: 'contractor',
+        correctionFields: ['workDetails', 'occupation'],
+      },
+    },
+  });
+  expect(await workforceScenario.reviewContractorProfile(workforceScenario.otherContractorProfileId)).toMatchObject({
+    ok: true, value: { access: 'unavailable' },
+  });
+});
+
+Then("the other person's profile information is not disclosed; an unavailable message appears to the contractor.", async ({ workforceScenario }) => {
+  const unavailable = { ok: true, value: { access: 'unavailable', message: 'Contractor profile unavailable.' } };
+  expect(await workforceScenario.reviewContractorProfile(workforceScenario.otherContractorProfileId)).toEqual(unavailable);
+  expect(await workforceScenario.reviewContractorProfile(randomUUID())).toEqual(unavailable);
 });

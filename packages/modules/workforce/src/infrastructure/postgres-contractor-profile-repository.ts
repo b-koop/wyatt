@@ -70,7 +70,7 @@ export class PostgresContractorProfileRepository implements ContractorProfileRep
     return outcome.profileExists ? 'conflict' : 'not_found';
   }
 
-  async getOwnProfile(context: ExecutionContext): Promise<{ workDetails: string; occupation: string } | undefined> {
+  async getOwnProfile(context: ExecutionContext, profileId?: string): Promise<{ workDetails: string; occupation: string } | undefined> {
     const result = await this.transaction.execute<{ workDetails: string; occupation: string }>(sql`
       SELECT profile.work_details AS "workDetails", profile.occupation
       FROM workforce.contractor_profile_account_links link
@@ -79,6 +79,7 @@ export class PostgresContractorProfileRepository implements ContractorProfileRep
       WHERE link.organization_id = ${context.organizationId}::uuid
         AND link.contractor_principal_id = ${context.principal.id}
         AND link.linked_at <= ${context.now}
+        ${profileId ? sql`AND link.contractor_profile_id = ${profileId}::uuid` : sql``}
     `);
     return result.rows[0];
   }

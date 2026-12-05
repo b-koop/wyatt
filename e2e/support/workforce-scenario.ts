@@ -886,6 +886,36 @@ export class WorkforceScenario {
     });
   }
 
+  otherContractorProfileId?: string;
+
+  async createOtherContractorProfile() {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a contractor organization');
+    const result = await wyatt.modules.workforce.createContractorProfile(context, {
+      personId: randomUUID(),
+      workDetails: 'Review warehouse inventory controls',
+      occupation: 'Inventory auditor',
+    });
+    if (!result.ok || typeof result.value !== 'object' || result.value === null || !('id' in result.value)) {
+      throw new Error('Expected a second contractor profile');
+    }
+    this.otherContractorProfileId = result.value.id as string;
+    const linked = await wyatt.modules.workforce.linkContractorProfileAccount({
+      ...context,
+      principal: { ...context.principal, permissions: ['workforce.contractor_profile.account_link'] },
+    }, { contractorProfileId: this.otherContractorProfileId, contractorPrincipalId: randomUUID() });
+    if (!linked.ok) throw new Error('Expected the second contractor to have a separate account link');
+  }
+
+  async reviewContractorProfile(profileId: string | undefined) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context || !profileId) throw new Error('Expected a targeted contractor profile');
+    return wyatt.modules.workforce.reviewContractorProfile({
+      ...context,
+      principal: { kind: 'user', id: this.contractorPrincipalId, permissions: [] },
+    }, { profileId });
+  }
+
   async submitContractorCorrection(proposedValue: string, linked = true) {
     const { wyatt, context } = this;
     if (!wyatt || !context) throw new Error('Expected a contractor organization');

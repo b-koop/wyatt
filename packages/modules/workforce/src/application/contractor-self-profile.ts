@@ -12,6 +12,10 @@ export type ContractorSelfProfile = {
   readonly correctionFields: readonly ['workDetails', 'occupation'];
 };
 
+export type ContractorProfileReview =
+  | { readonly access: 'available'; readonly profile: ContractorSelfProfile }
+  | { readonly access: 'unavailable'; readonly message: 'Contractor profile unavailable.' };
+
 export interface SubmitContractorProfileCorrectionRequestInput {
   readonly field: ContractorSelfProfile['correctionFields'][number];
   readonly proposedValue: string;
@@ -29,7 +33,7 @@ export interface ContractorSelfProfileRepository {
   submitCorrection(context: ExecutionContext, input: SubmitContractorProfileCorrectionRequestInput): Promise<'not_found' | 'conflict' | ContractorProfileCorrectionRequest>;
   getOwnCorrection(context: ExecutionContext, requestId: string): Promise<ContractorProfileCorrectionRequest | undefined>;
   listCorrections(context: ExecutionContext, profileId: string): Promise<readonly ContractorProfileCorrectionRequest[]>;
-  getOwnProfile(context: ExecutionContext): Promise<Pick<ContractorSelfProfile, 'workDetails' | 'occupation'> | undefined>;
+  getOwnProfile(context: ExecutionContext, profileId?: string): Promise<Pick<ContractorSelfProfile, 'workDetails' | 'occupation'> | undefined>;
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -61,12 +65,31 @@ export async function getOwnContractorProfile(
 
   const profile = await repository.getOwnProfile(context);
   if (!profile) return err({ code: 'not_found' });
-  return ok({
+  return ok(toContractorSelfProfile(profile));
+}
+
+export async function reviewContractorProfile(
+  context: ExecutionContext,
+  input: unknown,
+  repository: ContractorSelfProfileRepository,
+): Promise<Result<ContractorProfileReview>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const profileId = input && typeof input === 'object' && 'profileId' in input ? input.profileId : undefined;
+  if (typeof profileId !== 'string' || !UUID_PATTERN.test(profileId)) return err({ code: 'invalid_input' });
+
+  const profile = await repository.getOwnProfile(context, profileId);
+  return profile
+    ? ok({ access: 'available', profile: toContractorSelfProfile(profile) })
+    : ok({ access: 'unavailable', message: 'Contractor profile unavailable.' });
+}
+
+function toContractorSelfProfile(profile: Pick<ContractorSelfProfile, 'workDetails' | 'occupation'>): ContractorSelfProfile {
+  return {
     workDetails: profile.workDetails,
     occupation: profile.occupation,
     engagementCategory: 'contractor',
     correctionFields: ['workDetails', 'occupation'],
-  });
+  };
 }
 
 export async function submitContractorProfileCorrectionRequest(

@@ -4882,24 +4882,6 @@ Then('the contractor can see whether the correction was accepted or needs more i
 });
 
 
-Given('a contractor is signed in to the workforce record service', async ({}) => {
-  // Step: Given a contractor is signed in to the workforce record service
-  // From: e2e/features/workforce-records/contractor.feature:24:5
-  throw new Error("Needs implementation");
-});
-
-When('the contractor requests another person\'s profile', async ({}) => {
-  // Step: When the contractor requests another person's profile
-  // From: e2e/features/workforce-records/contractor.feature:25:5
-  throw new Error("Needs implementation");
-});
-
-Then('the other person\'s profile information is not disclosed; an unavailable message appears to the contractor.', async ({}) => {
-  // Step: Then the other person's profile information is not disclosed; an unavailable message appears to the contractor.
-  // From: e2e/features/workforce-records/contractor.feature:26:5
-  throw new Error("Needs implementation");
-});
-
 Given('an employee cannot see a personal-data item they believe the organization holds', async ({}) => {
   // Step: Given an employee cannot see a personal-data item they believe the organization holds
   // From: e2e/features/workforce-records/employee.feature:42:5
