@@ -410,30 +410,6 @@ Then('the seller records the cancellation; the consumer receives a prompt refund
   throw new Error("Needs implementation");
 });
 
-Given('an order change has been approved before fulfillment is complete', async ({}) => {
-  // Step: Given an order change has been approved before fulfillment is complete
-  // From: e2e/features/product-sales-customer-delivery/delivery-operations.feature:31:5
-  throw new Error("Needs implementation");
-});
-
-When('the delivery owner applies the approved change', async ({}) => {
-  // Step: When the delivery owner applies the approved change
-  // From: e2e/features/product-sales-customer-delivery/delivery-operations.feature:32:5
-  throw new Error("Needs implementation");
-});
-
-Then('the delivery team can distinguish the revised requirements from the superseded details', async ({}) => {
-  // Step: Then the delivery team can distinguish the revised requirements from the superseded details
-  // From: e2e/features/product-sales-customer-delivery/delivery-operations.feature:33:5
-  throw new Error("Needs implementation");
-});
-
-Then('the customer-facing status reflects the revised commitment', async ({}) => {
-  // Step: And the customer-facing status reflects the revised commitment
-  // From: e2e/features/product-sales-customer-delivery/delivery-operations.feature:34:5
-  throw new Error("Needs implementation");
-});
-
 Given('the offering owner has collected customer feedback plus delivery outcomes', async ({}) => {
   // Step: Given the offering owner has collected customer feedback plus delivery outcomes
   // From: e2e/features/product-sales-customer-delivery/product-portfolio.feature:9:7

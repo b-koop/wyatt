@@ -21,4 +21,8 @@ export const commerceMigrations = [
     version: '0005-customer-order-change-requests',
     sql: readFileSync(new URL('../migrations/0005-customer-order-change-requests.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0006-approved-order-changes',
+    sql: readFileSync(new URL('../migrations/0006-approved-order-changes.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

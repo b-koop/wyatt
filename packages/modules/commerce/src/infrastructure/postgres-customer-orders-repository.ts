@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  ConfirmCustomerOrderInput, ConfirmedCustomerOrder, CustomerOrder, CustomerOrderChangeReview, CustomerOrdersRepository,
+  AppliedCustomerOrderChange, ConfirmCustomerOrderInput, ConfirmedCustomerOrder, CustomerOrder, CustomerOrderChangeReview, CustomerOrdersRepository,
   FailedDeliveryAttempt, FailedDeliveryAttemptInput, OrderCapacityReview, PublishOrderOfferInput,
   ReportOrderCapacityConstraintInput, RequestCustomerOrderChangeInput,
 } from '../application/customer-orders.ts';
@@ -12,6 +12,8 @@ type OrderRow = Omit<ConfirmedCustomerOrder, 'status' | 'unitPriceMinor'> & {
   customerPrincipalId: string;
   unitPriceMinor: string;
   currentStatus: CustomerOrder['status'];
+  revisedQuantity: number | null;
+  revisedDeliveryDate: string | null;
 };
 
 function receipt(row: OrderRow): ConfirmedCustomerOrder {
@@ -22,7 +24,10 @@ function receipt(row: OrderRow): ConfirmedCustomerOrder {
 }
 
 function currentOrder(row: OrderRow): CustomerOrder {
-  return { ...receipt(row), status: row.currentStatus };
+  return {
+    ...receipt(row), quantity: row.revisedQuantity ?? row.quantity, deliveryDate: row.revisedDeliveryDate ?? row.deliveryDate,
+    status: row.currentStatus,
+  };
 }
 
 export class PostgresCustomerOrdersRepository implements CustomerOrdersRepository {
@@ -207,15 +212,24 @@ export class PostgresCustomerOrdersRepository implements CustomerOrdersRepositor
 
   async readChangeForReview(context: ExecutionContext, requestReference: string): Promise<CustomerOrderChangeReview | undefined> {
     const result = await this.transaction.execute<
-      Omit<CustomerOrderChangeReview, 'status' | 'requestedAt' | 'acceptedOrder'> & { requestedAt: string | Date }
+      Omit<CustomerOrderChangeReview, 'requestedAt' | 'acceptedOrder'> & { requestedAt: string | Date }
     >(sql`
       SELECT change_request.id AS "requestReference", accepted.id AS "orderReference",
         change_request.requested_quantity AS "requestedQuantity",
         to_char(change_request.requested_delivery_date, 'YYYY-MM-DD') AS "requestedDeliveryDate",
-        change_request.requested_at AS "requestedAt"
+        change_request.requested_at AS "requestedAt",
+        CASE WHEN applied.request_id IS NOT NULL THEN 'applied'
+             WHEN approval.request_id IS NOT NULL THEN 'approved'
+             ELSE 'pending_review' END AS status
       FROM commerce.customer_order_change_requests change_request
       JOIN commerce.confirmed_orders accepted
         ON (accepted.organization_id, accepted.id) = (change_request.organization_id, change_request.order_id)
+      LEFT JOIN commerce.customer_order_change_approvals approval
+        ON (approval.organization_id, approval.request_id) = (change_request.organization_id, change_request.id)
+        AND approval.approved_at <= ${context.now}
+      LEFT JOIN commerce.applied_customer_order_changes applied
+        ON (applied.organization_id, applied.request_id) = (change_request.organization_id, change_request.id)
+        AND applied.applied_at <= ${context.now}
       WHERE change_request.organization_id = ${context.organizationId} AND change_request.id = ${requestReference}
         AND change_request.requested_at <= ${context.now} AND accepted.confirmed_by = ${context.principal.id}
     `);
@@ -223,7 +237,115 @@ export class PostgresCustomerOrdersRepository implements CustomerOrdersRepositor
     if (!request) return undefined;
     const order = await this.findOrder(context, request.orderReference);
     if (order) return {
-      ...request, status: 'pending_review', requestedAt: new Date(request.requestedAt), acceptedOrder: currentOrder(order),
+      ...request, requestedAt: new Date(request.requestedAt), acceptedOrder: currentOrder(order),
+    };
+  }
+
+  async approveChange(context: ExecutionContext, requestReference: string) {
+    const inserted = await this.transaction.execute(sql`
+      INSERT INTO commerce.customer_order_change_approvals (organization_id, request_id, approved_at, approved_by)
+      SELECT request.organization_id, request.id, ${context.now}, ${context.principal.id}
+      FROM commerce.customer_order_change_requests request
+      JOIN commerce.confirmed_orders accepted
+        ON (accepted.organization_id, accepted.id) = (request.organization_id, request.order_id)
+      WHERE request.organization_id = ${context.organizationId} AND request.id = ${requestReference}
+        AND request.requested_at <= ${context.now} AND accepted.confirmed_by = ${context.principal.id}
+      ON CONFLICT (organization_id, request_id) DO NOTHING
+      RETURNING request_id
+    `);
+    if (inserted.rows.length) return true;
+    const existing = await this.transaction.execute(sql`
+      SELECT 1 FROM commerce.customer_order_change_approvals
+      WHERE organization_id = ${context.organizationId} AND request_id = ${requestReference}
+        AND approved_by = ${context.principal.id} AND approved_at <= ${context.now}
+    `);
+    return existing.rows.length > 0;
+  }
+
+  async applyChange(context: ExecutionContext, requestReference: string): ReturnType<CustomerOrdersRepository['applyChange']> {
+    const locked = await this.transaction.execute<{
+      orderId: string; offerId: string; availableQuantity: number; originalQuantity: number; originalDate: string;
+      requestedQuantity: number | null; requestedDate: string | null;
+    }>(sql`
+      SELECT accepted.id AS "orderId", offer.id AS "offerId", offer.available_quantity AS "availableQuantity",
+        accepted.quantity AS "originalQuantity", to_char(offer.delivery_date, 'YYYY-MM-DD') AS "originalDate",
+        request.requested_quantity AS "requestedQuantity", to_char(request.requested_delivery_date, 'YYYY-MM-DD') AS "requestedDate"
+      FROM commerce.customer_order_change_approvals approval
+      JOIN commerce.customer_order_change_requests request
+        ON (request.organization_id, request.id) = (approval.organization_id, approval.request_id)
+      JOIN commerce.confirmed_orders accepted
+        ON (accepted.organization_id, accepted.id) = (request.organization_id, request.order_id)
+      JOIN commerce.order_offers offer
+        ON (offer.organization_id, offer.id) = (accepted.organization_id, accepted.offer_id)
+      WHERE approval.organization_id = ${context.organizationId} AND approval.request_id = ${requestReference}
+        AND approval.approved_at <= ${context.now}
+      FOR NO KEY UPDATE OF offer
+    `);
+    const order = locked.rows[0];
+    if (!order) return 'not_found';
+
+    const existing = await this.transaction.execute<{ visible: boolean }>(sql`
+      SELECT applied_at <= ${context.now} AS visible
+      FROM commerce.applied_customer_order_changes
+      WHERE organization_id = ${context.organizationId} AND request_id = ${requestReference}
+    `);
+    if (existing.rows[0]) return existing.rows[0].visible ? 'applied' : 'conflict';
+
+    const previous = await this.transaction.execute<{
+      quantity: number; deliveryDate: string; visible: boolean;
+    }>(sql`
+      SELECT change.revised_quantity AS quantity, to_char(change.revised_delivery_date, 'YYYY-MM-DD') AS "deliveryDate",
+        change.applied_at <= ${context.now} AS visible
+      FROM commerce.applied_customer_order_changes change
+      JOIN commerce.customer_order_change_requests request
+        ON (request.organization_id, request.id) = (change.organization_id, change.request_id)
+      WHERE request.organization_id = ${context.organizationId} AND request.order_id = ${order.orderId}
+      ORDER BY change.applied_at DESC, change.revision DESC LIMIT 1
+    `);
+    const prior = previous.rows[0];
+    if (prior && !prior.visible) return 'conflict';
+    const supersededQuantity = prior?.quantity ?? order.originalQuantity;
+    const supersededDate = prior?.deliveryDate ?? order.originalDate;
+    const revisedQuantity = order.requestedQuantity ?? supersededQuantity;
+    const revisedDate = order.requestedDate ?? supersededDate;
+    const quantityDelta = revisedQuantity - supersededQuantity;
+    if (quantityDelta > order.availableQuantity) return 'insufficient_supply';
+
+    await this.transaction.execute(sql`
+      INSERT INTO commerce.applied_customer_order_changes
+        (organization_id, request_id, superseded_quantity, superseded_delivery_date, revised_quantity,
+         revised_delivery_date, applied_at, applied_by)
+      VALUES (${context.organizationId}, ${requestReference}, ${supersededQuantity}, ${supersededDate},
+        ${revisedQuantity}, ${revisedDate}, ${context.now}, ${context.principal.id})
+    `);
+    if (quantityDelta !== 0) {
+      await this.transaction.execute(sql`
+        UPDATE commerce.order_offers SET available_quantity = available_quantity - ${quantityDelta}
+        WHERE organization_id = ${context.organizationId} AND id = ${order.offerId}
+      `);
+    }
+    return 'applied';
+  }
+
+  async readAppliedChange(context: ExecutionContext, requestReference: string): Promise<AppliedCustomerOrderChange | undefined> {
+    const result = await this.transaction.execute<{
+      requestReference: string; orderReference: string; appliedAt: string | Date;
+      supersededQuantity: number; supersededDate: string; revisedQuantity: number; revisedDate: string;
+    }>(sql`
+      SELECT change.request_id AS "requestReference", request.order_id AS "orderReference", change.applied_at AS "appliedAt",
+        change.superseded_quantity AS "supersededQuantity", to_char(change.superseded_delivery_date, 'YYYY-MM-DD') AS "supersededDate",
+        change.revised_quantity AS "revisedQuantity", to_char(change.revised_delivery_date, 'YYYY-MM-DD') AS "revisedDate"
+      FROM commerce.applied_customer_order_changes change
+      JOIN commerce.customer_order_change_requests request
+        ON (request.organization_id, request.id) = (change.organization_id, change.request_id)
+      WHERE change.organization_id = ${context.organizationId} AND change.request_id = ${requestReference}
+        AND change.applied_at <= ${context.now}
+    `);
+    const row = result.rows[0];
+    if (row) return {
+      requestReference: row.requestReference, orderReference: row.orderReference, appliedAt: new Date(row.appliedAt),
+      superseded: { quantity: row.supersededQuantity, deliveryDate: row.supersededDate },
+      revised: { quantity: row.revisedQuantity, deliveryDate: row.revisedDate },
     };
   }
 
@@ -237,6 +359,8 @@ export class PostgresCustomerOrdersRepository implements CustomerOrdersRepositor
     const result = await this.transaction.execute<OrderRow>(sql`
       SELECT accepted.id AS "orderReference", accepted.offer_id AS "offerId",
         accepted.customer_principal_id AS "customerPrincipalId", accepted.quantity,
+        revision.revised_quantity AS "revisedQuantity",
+        to_char(revision.revised_delivery_date, 'YYYY-MM-DD') AS "revisedDeliveryDate",
         CASE
           WHEN EXISTS (
             SELECT 1 FROM commerce.failed_delivery_attempts failure
@@ -253,6 +377,15 @@ export class PostgresCustomerOrdersRepository implements CustomerOrdersRepositor
       LEFT JOIN commerce.order_fulfillment_starts started
         ON (started.organization_id, started.order_id) = (accepted.organization_id, accepted.id)
         AND started.started_at <= ${context.now}
+      LEFT JOIN LATERAL (
+        SELECT change.revised_quantity, change.revised_delivery_date
+        FROM commerce.applied_customer_order_changes change
+        JOIN commerce.customer_order_change_requests request
+          ON (request.organization_id, request.id) = (change.organization_id, change.request_id)
+        WHERE (request.organization_id, request.order_id) = (accepted.organization_id, accepted.id)
+          AND change.applied_at <= ${context.now}
+        ORDER BY change.applied_at DESC, change.revision DESC LIMIT 1
+      ) revision ON true
       WHERE accepted.organization_id = ${context.organizationId} AND accepted.id = ${orderReference}
         AND accepted.confirmed_at <= ${context.now}
         ${customerId === undefined ? sql`` : sql`AND accepted.customer_principal_id = ${customerId}`}

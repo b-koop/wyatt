@@ -17,3 +17,10 @@ Approved in self-review using nivoset/skills Vette revision `77790f3bb6eb384feaa
 - The scenario checks the actual result returned to the customer and reads the confirmed order after submission. The pending date is distinct from the original commitment in the owner's review.
 - The new scenario shares its order setup with the sales scenario. Generating and running both verifies their step registrations and exercises the same workspace and principal boundaries.
 - Applying an approved change is covered by a separate fulfillment scenario that remains pending.
+
+## Hosted verification
+
+Two hosted runs of PR #5 head `8377732c82a5655405561a971e88b2505e1b555e` passed build and unit checks, all 19 browser scenarios, and all 287 runnable service scenarios.
+
+- [Pull request run and artifacts](https://github.com/nivoset/wyatt/actions/runs/47532346365)
+- [Push run and artifacts](https://github.com/nivoset/wyatt/actions/runs/47532340849)
