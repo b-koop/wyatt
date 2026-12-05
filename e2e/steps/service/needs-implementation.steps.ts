@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an agreement has reached its applicable retention review date', async ({}) => {
-  // Step: Given an agreement has reached its applicable retention review date
-  // From: e2e/features/contracts/admin.feature:50:5
-  throw new Error("Needs implementation");
-});
-
-When('a records administrator reviews its disposition', async ({}) => {
-  // Step: When a records administrator reviews its disposition
-  // From: e2e/features/contracts/admin.feature:51:5
-  throw new Error("Needs implementation");
-});
-
-Then('the record is identified for a retention decision; deletion or legal holds depend on applicable law, while policy determines required preservation.', async ({}) => {
-  // Step: Then the record is identified for a retention decision; deletion or legal holds depend on applicable law, while policy determines required preservation.
-  // From: e2e/features/contracts/admin.feature:52:5
-  throw new Error("Needs implementation");
-});
-
 Given('a people operations administrator is preparing a proposed contractor engagement', async ({}) => {
   // Step: Given a people operations administrator is preparing a proposed contractor engagement
   // From: e2e/features/contracts/contractor.feature:8:5

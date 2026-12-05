@@ -156,6 +156,8 @@ import type {
   ProposeEmployeeAgreementCorrectionInput,
   AgreementTerminationProposal,
   ProposeAgreementTerminationInput,
+  AgreementRetentionReview,
+  ScheduleAgreementRetentionInput,
   AgreementDocument,
   RecordAgreementDocumentInput,
   AgreementRenewalReview,
@@ -361,6 +363,8 @@ export interface WyattApplication extends Wyatt {
       getEmployeeAgreementCorrection: PublicOperation<EmployeeAgreementCorrection, { readonly correctionId: string }>;
       proposeAgreementTermination: PublicOperation<string, ProposeAgreementTerminationInput>;
       getAgreementTerminationProposal: PublicOperation<AgreementTerminationProposal, { readonly proposalId: string }>;
+      scheduleAgreementRetention: PublicOperation<true, ScheduleAgreementRetentionInput>;
+      reviewAgreementRetention: PublicOperation<AgreementRetentionReview, { readonly documentId: string }>;
       recordAgreementDocument: PublicOperation<string, RecordAgreementDocumentInput>;
       getAgreementDocument: PublicOperation<AgreementDocument, { readonly documentId: string }>;
       recordAgreementTerm: PublicOperation<string, RecordAgreementTermInput>;

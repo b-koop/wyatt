@@ -5,7 +5,7 @@ import { migrate, migrateModule } from '@wyatt/db/migrate';
 import { createWyattApplication, type Wyatt } from '@wyatt/service';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { workflowMigrations } from '@wyatt/workflow/migrations';
-import type { RecordAgreementDocumentInput, ProposeAgreementTerminationInput, RecordAgreementTermInput, ReviewAgreementRenewalInput, ProposeEmployeeAgreementCorrectionInput, RecordEmployeeAgreementProgressInput, ReviewHealthContinuationInput } from '@wyatt/workforce';
+import type { ScheduleAgreementRetentionInput, RecordAgreementDocumentInput, ProposeAgreementTerminationInput, RecordAgreementTermInput, ReviewAgreementRenewalInput, ProposeEmployeeAgreementCorrectionInput, RecordEmployeeAgreementProgressInput, ReviewHealthContinuationInput } from '@wyatt/workforce';
 import { workforceMigrations } from '@wyatt/workforce/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { handlers } from '../../apps/worker/src/handlers.js';
@@ -1204,6 +1204,30 @@ export class WorkforceScenario {
     }, { documentId });
   }
 
+  get agreementRetentionReviewDate() {
+    if (!this.employeeRecordOwnerContext) throw new Error('Expected an agreement administrator');
+    return this.employeeRecordOwnerContext.now.toISOString().slice(0, 10);
+  }
+
+  async scheduleAgreementRetention(input: ScheduleAgreementRetentionInput, authorized = true) {
+    const { wyatt, employeeRecordOwnerContext: administrator } = this;
+    if (!wyatt || !administrator) throw new Error('Expected an agreement administrator');
+    return wyatt.modules.workforce.scheduleAgreementRetention({
+      ...administrator,
+      principal: { ...administrator.principal, permissions: authorized ? ['workforce.agreement_retention.schedule'] : [] },
+    }, input);
+  }
+
+  async reviewAgreementRetention(access: 'authorized' | 'unauthorized' | 'other_organization' = 'authorized') {
+    const { wyatt, employeeRecordOwnerContext: administrator, agreementDocumentId: documentId } = this;
+    if (!wyatt || !administrator || !documentId) throw new Error('Expected a recorded agreement document');
+    return wyatt.modules.workforce.reviewAgreementRetention({
+      ...administrator,
+      organizationId: access === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : administrator.organizationId,
+      principal: { ...administrator.principal, permissions: access === 'unauthorized' ? [] : ['workforce.agreement_retention.review'] },
+    }, { documentId });
+  }
+
   get employeeProfileId(): string | undefined {
     return this.employeeProfileValue?.id;
   }
@@ -2135,6 +2159,7 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.contractor_classification_reviews WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.agreement_renewal_reviews WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.agreement_termination_proposals WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.agreement_retention_schedules WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.agreement_documents WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.agreement_terms WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.contractor_profiles WHERE organization_id=$1', [context.organizationId]);

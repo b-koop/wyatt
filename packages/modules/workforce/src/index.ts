@@ -1,3 +1,6 @@
+import { reviewAgreementRetention, scheduleAgreementRetention } from './application/agreement-retention-review.ts';
+import { PostgresAgreementRetentionRepository } from './infrastructure/postgres-agreement-retention-repository.ts';
+export type { AgreementRetentionReview, ScheduleAgreementRetentionInput } from './application/agreement-retention-review.ts';
 import { getAgreementDocument, recordAgreementDocument } from './application/agreement-document.ts';
 import { PostgresAgreementDocumentRepository } from './infrastructure/postgres-agreement-document-repository.ts';
 export type { AgreementDocument, RecordAgreementDocumentInput } from './application/agreement-document.ts';
@@ -425,6 +428,10 @@ export function createWorkforceModule(): WorkforceModule {
         proposeAgreementTermination(context, input, new PostgresAgreementTerminationProposalRepository(uow.transaction as DatabaseTransaction)),
       getAgreementTerminationProposal: async (context, input, uow) =>
         getAgreementTerminationProposal(context, input, new PostgresAgreementTerminationProposalRepository(uow.transaction as DatabaseTransaction)),
+      scheduleAgreementRetention: async (context, input, uow) =>
+        scheduleAgreementRetention(context, input, new PostgresAgreementRetentionRepository(uow.transaction as DatabaseTransaction)),
+      reviewAgreementRetention: async (context, input, uow) =>
+        reviewAgreementRetention(context, input, new PostgresAgreementRetentionRepository(uow.transaction as DatabaseTransaction)),
       recordAgreementDocument: async (context, input, uow) =>
         recordAgreementDocument(context, input, new PostgresAgreementDocumentRepository(uow.transaction as DatabaseTransaction)),
       getAgreementDocument: async (context, input, uow) =>
