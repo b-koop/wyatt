@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('the agreed scope requires organization access or equipment', async ({}) => {
-  // Step: Given the agreed scope requires organization access or equipment
-  // From: e2e/features/onboarding/contractor.feature:132:7
-  throw new Error("Needs implementation");
-});
-
-When('the contractor reviews the engagement start instructions', async ({}) => {
-  // Step: When the contractor reviews the engagement start instructions
-  // From: e2e/features/onboarding/contractor.feature:133:7
-  throw new Error("Needs implementation");
-});
-
-Then('the contractor can identify the approved access or equipment arrangements or report what is missing', async ({}) => {
-  // Step: Then the contractor can identify the approved access or equipment arrangements or report what is missing
-  // From: e2e/features/onboarding/contractor.feature:134:7
-  throw new Error("Needs implementation");
-});
-
 Given('the contractor is asked for personal or business information for the engagement', async ({}) => {
   // Step: Given the contractor is asked for personal or business information for the engagement
   // From: e2e/features/onboarding/contractor.feature:139:7
