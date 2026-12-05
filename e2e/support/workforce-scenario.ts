@@ -1430,6 +1430,38 @@ export class WorkforceScenario {
     }, { agreementId });
   }
 
+  get employeeAgreementSignerPrincipalId() {
+    return this.targetEmployeePrincipalId;
+  }
+
+  async approveEmployeeAgreementVersion() {
+    const { wyatt, employeeRecordOwnerContext: administrator, employeeAgreementId: subjectId } = this;
+    if (!wyatt || !administrator || !subjectId) throw new Error('Expected a reviewed employee agreement');
+    const action = 'contracts.employee_agreement.send';
+    const request = await wyatt.modules.workflow.requestApproval({
+      ...administrator,
+      principal: { ...administrator.principal, permissions: ['workflow.approval.request'] },
+    }, { action, subjectId });
+    if (!request.ok || !request.value[0]) throw new Error('Expected an approval request for the agreement version');
+    return wyatt.modules.workflow.decideApprovalRequest({
+      ...administrator,
+      principal: { ...administrator.principal, id: this.businessApproverId, permissions: ['workflow.approval.decide'] },
+    }, { requestId: request.value[0].requestId, decision: 'approved', reason: 'Reviewed the identified agreement version.' });
+  }
+
+  async sendApprovedEmployeeAgreement(
+    employeeProfileId = this.employeeProfileId,
+    authorized = true,
+    agreementId = this.employeeAgreementId,
+  ) {
+    const { wyatt, employeeRecordOwnerContext: administrator } = this;
+    if (!wyatt || !administrator || !agreementId || !employeeProfileId) throw new Error('Expected a reviewed employee agreement');
+    return wyatt.modules.workforce.sendApprovedEmployeeAgreement({
+      ...administrator,
+      principal: { ...administrator.principal, permissions: authorized ? ['workforce.employee_agreement_terms.publish'] : [] },
+    }, { agreementId, employeeProfileId });
+  }
+
   get employeeProfileId(): string | undefined {
     return this.employeeProfileValue?.id;
   }
@@ -2379,6 +2411,7 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.employee_profile_account_links WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profile_correction_requests WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_agreement_corrections WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_agreement_signature_requests WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_agreement_publications WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_agreement_drafts WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_agreement_progress WHERE organization_id=$1', [context.organizationId]);

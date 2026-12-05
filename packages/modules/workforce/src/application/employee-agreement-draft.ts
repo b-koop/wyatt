@@ -21,8 +21,20 @@ export type OwnEmployeeAgreementTerms = Omit<RecordEmployeeAgreementDraftInput, 
   readonly legalEffect: 'requires_assessment';
 };
 
+export type SendApprovedEmployeeAgreementInput = {
+  readonly agreementId: string;
+  readonly employeeProfileId: string;
+};
+
+export type EmployeeAgreementSignatureRequest = SendApprovedEmployeeAgreementInput & {
+  readonly signerPrincipalId: string;
+  readonly signatureStatus: 'awaiting_signature';
+  readonly legalEffect: 'requires_assessment';
+};
+
 export interface EmployeeAgreementDraftRepository {
   record(context: ExecutionContext, input: RecordEmployeeAgreementDraftInput): Promise<string | undefined>;
+  sendForSignature(context: ExecutionContext, input: SendApprovedEmployeeAgreementInput): Promise<Pick<EmployeeAgreementSignatureRequest, 'signerPrincipalId'> | undefined>;
   publish(context: ExecutionContext, agreementId: string): Promise<boolean>;
   findPublishedForEmployee(context: ExecutionContext, agreementId: string): Promise<Pick<OwnEmployeeAgreementTerms,
     'proposedRole' | 'workLocation' | 'proposedTerms' | 'responseStatus'> | undefined>;
@@ -131,4 +143,28 @@ export async function reviewEmployeeAgreementLocation(
     agreementId, draftWorkLocation: draft.workLocation, currentWorkLocation: current, status,
     correctionSteps: 'unknown', approvalRequirement: 'unknown', signatureProcess: 'unknown',
   });
+}
+
+export async function sendApprovedEmployeeAgreement(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeAgreementDraftRepository,
+  approvalGate?: AgreementPublicationApprovalGate,
+): Promise<Result<EmployeeAgreementSignatureRequest>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_agreement_terms.publish')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { agreementId, employeeProfileId } = input as Record<string, unknown>;
+  if (typeof agreementId !== 'string' || !UUID.test(agreementId)
+    || typeof employeeProfileId !== 'string' || !UUID.test(employeeProfileId)) return err({ code: 'invalid_input' });
+
+  const approval = await approvalGate?.({ action: 'contracts.employee_agreement.send', subjectId: agreementId });
+  if (!approval || typeof approval !== 'object' || !('configured' in approval) || approval.configured !== true
+    || !('status' in approval) || approval.status !== 'approved') return err({ code: 'conflict' });
+
+  const request = await repository.sendForSignature(context, { agreementId, employeeProfileId });
+  return request ? ok({
+    ...request, agreementId, employeeProfileId, signatureStatus: 'awaiting_signature', legalEffect: 'requires_assessment',
+  }) : err({ code: 'not_found' });
 }

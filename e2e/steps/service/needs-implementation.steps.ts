@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee agreement has a named party alongside a reviewed version', async ({}) => {
-  // Step: Given an employee agreement has a named party alongside a reviewed version
-  // From: e2e/features/contracts/employee.feature:29:5
-  throw new Error("Needs implementation");
-});
-
-When('a people operations administrator prepares it for signature', async ({}) => {
-  // Step: When a people operations administrator prepares it for signature
-  // From: e2e/features/contracts/employee.feature:30:5
-  throw new Error("Needs implementation");
-});
-
-Then('the identified signer is clear, as is the version presented; this check does not represent the agreement as signed or legally valid.', async ({}) => {
-  // Step: Then the identified signer is clear, as is the version presented; this check does not represent the agreement as signed or legally valid.
-  // From: e2e/features/contracts/employee.feature:31:5
-  throw new Error("Needs implementation");
-});
-
 Given('an employee has reviewed the identified agreement version', async ({}) => {
   // Step: Given an employee has reviewed the identified agreement version
   // From: e2e/features/contracts/employee.feature:36:5

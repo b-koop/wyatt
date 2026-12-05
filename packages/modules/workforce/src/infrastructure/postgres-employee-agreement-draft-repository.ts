@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import type { EmployeeAgreementDraftRepository, OwnEmployeeAgreementTerms, RecordEmployeeAgreementDraftInput } from '../application/employee-agreement-draft.ts';
+import type { EmployeeAgreementDraftRepository, OwnEmployeeAgreementTerms, RecordEmployeeAgreementDraftInput, SendApprovedEmployeeAgreementInput } from '../application/employee-agreement-draft.ts';
 import { PostgresEmployeeAgreementProgressRepository } from './postgres-employee-agreement-progress-repository.ts';
 
 export class PostgresEmployeeAgreementDraftRepository implements EmployeeAgreementDraftRepository {
@@ -21,9 +21,30 @@ export class PostgresEmployeeAgreementDraftRepository implements EmployeeAgreeme
   }
 
   async publish(context: ExecutionContext, agreementId: string) {
-    const result = await this.transaction.execute(sql`
+    return !!await this.publishDraft(context, agreementId);
+  }
+
+  async sendForSignature(context: ExecutionContext, input: SendApprovedEmployeeAgreementInput) {
+    return this.publishDraft(context, input.agreementId, input.employeeProfileId);
+  }
+
+  private async publishDraft(context: ExecutionContext, agreementId: string, employeeProfileId?: string) {
+    const recipient = employeeProfileId === undefined ? sql`` : sql`
+      AND progress.employee_profile_id = ${employeeProfileId}::uuid
+      AND progress.review_status = 'reviewed'
+    `;
+    const signatureRequest = employeeProfileId === undefined ? sql`` : sql`
+      , signature_request AS (
+        INSERT INTO workforce.employee_agreement_signature_requests
+          (organization_id, agreement_id, signer_principal_id, requested_at, requested_by)
+        SELECT eligible.organization_id, eligible.agreement_id, eligible.employee_principal_id, ${context.now}, ${context.principal.id}
+        FROM eligible LEFT JOIN published USING (organization_id, agreement_id)
+        ON CONFLICT (organization_id, agreement_id) DO NOTHING
+      )
+    `;
+    const result = await this.transaction.execute<{ signerPrincipalId: string }>(sql`
       WITH eligible AS (
-        SELECT draft.organization_id, draft.agreement_id
+        SELECT draft.organization_id, draft.agreement_id, link.employee_principal_id
         FROM workforce.employee_agreement_drafts draft
         JOIN workforce.employee_agreement_progress progress
           ON progress.organization_id = draft.organization_id AND progress.id = draft.agreement_id
@@ -31,6 +52,8 @@ export class PostgresEmployeeAgreementDraftRepository implements EmployeeAgreeme
           ON link.organization_id = progress.organization_id AND link.employee_profile_id = progress.employee_profile_id
         WHERE draft.organization_id = ${context.organizationId}::uuid AND draft.agreement_id = ${agreementId}::uuid
           AND draft.recorded_at <= ${context.now} AND progress.recorded_at <= ${context.now} AND link.linked_at <= ${context.now}
+          ${recipient}
+        FOR UPDATE OF progress
       ), published AS (
         INSERT INTO workforce.employee_agreement_publications (organization_id, agreement_id, published_at, published_by)
         SELECT organization_id, agreement_id, ${context.now}, ${context.principal.id} FROM eligible
@@ -44,9 +67,10 @@ export class PostgresEmployeeAgreementDraftRepository implements EmployeeAgreeme
           AND progress.response_status = 'unknown' AND progress.recorded_at <= ${context.now}
         RETURNING progress.id
       )
-      SELECT agreement_id FROM eligible
+      ${signatureRequest}
+      SELECT employee_principal_id AS "signerPrincipalId" FROM eligible
     `);
-    return result.rows.length > 0;
+    return result.rows[0];
   }
 
   async findPublishedForEmployee(context: ExecutionContext, agreementId: string) {

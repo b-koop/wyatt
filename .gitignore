@@ -169,3 +169,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-contracts-employee-agreement-draft.md
 !/.feature-tdd/runs/2026-12-05-contracts-employee-agreement-before-signing.md
 !/.feature-tdd/runs/2026-12-05-contracts-employee-agreement-location-change.md
+!/.feature-tdd/runs/2026-12-05-contracts-send-approved-employee-agreement.md

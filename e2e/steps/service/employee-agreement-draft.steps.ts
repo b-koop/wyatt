@@ -123,3 +123,42 @@ Then('the administrator can identify that location-specific terms may need revie
     ok: true, value: { reviewStatus: 'preparing', responseStatus: 'unknown', revision: 1 },
   });
 });
+
+Given('an employee agreement has a named party alongside a reviewed version', async ({ workforceScenario }) => {
+  await workforceScenario.prepareOwnEmployeeProfile();
+  const { employeeProfileId } = workforceScenario;
+  if (!employeeProfileId) throw new Error('Expected a linked employee profile');
+  const draft = await workforceScenario.recordEmployeeAgreementDraft({ employeeProfileId, ...draftTerms });
+  if (!draft.ok) throw new Error('Expected a recorded employee agreement draft');
+  expect(await workforceScenario.recordEmployeeAgreementProgress({
+    agreementId: draft.value, expectedRevision: 1, reviewStatus: 'reviewed',
+  })).toMatchObject({ ok: true });
+  expect(await workforceScenario.configureContractorAgreementApprovalPolicy('contracts.employee_agreement.send')).toMatchObject({ ok: true });
+});
+
+When('a people operations administrator prepares it for signature', async ({ workforceScenario }) => {
+  expect(await workforceScenario.sendApprovedEmployeeAgreement()).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.approveEmployeeAgreementVersion()).toMatchObject({ ok: true, value: { requestDecision: 'approved' } });
+  expect(await workforceScenario.sendApprovedEmployeeAgreement(undefined, false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforceScenario.sendApprovedEmployeeAgreement(randomUUID())).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.sendApprovedEmployeeAgreement(undefined, true, randomUUID())).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  expect(await workforceScenario.readOwnEmployeeAgreementTerms()).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.sendApprovedEmployeeAgreement()).toMatchObject({ ok: true });
+});
+
+Then('the identified signer is clear, as is the version presented; this check does not represent the agreement as signed or legally valid.', async ({ workforceScenario }) => {
+  expect(await workforceScenario.sendApprovedEmployeeAgreement()).toEqual({
+    ok: true, value: {
+      agreementId: workforceScenario.employeeAgreementId,
+      employeeProfileId: workforceScenario.employeeProfileId,
+      signerPrincipalId: workforceScenario.employeeAgreementSignerPrincipalId,
+      signatureStatus: 'awaiting_signature', legalEffect: 'requires_assessment',
+    },
+  });
+  expect(await workforceScenario.readOwnEmployeeAgreementTerms()).toMatchObject({
+    ok: true, value: { ...draftTerms, agreementId: workforceScenario.employeeAgreementId, responseStatus: 'awaiting_response' },
+  });
+  expect(await workforceScenario.readOwnEmployeeAgreementTerms('unlinked')).toEqual({ ok: false, error: { code: 'not_found' } });
+});
