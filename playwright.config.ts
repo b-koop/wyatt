@@ -9,6 +9,7 @@ const appFeatures = checkpointFeature ?? "e2e/features/*.feature";
 const serviceFeatures = checkpointFeature ?? "e2e/features/*/**/*.feature";
 const checkpointOutputDir = process.env.WYATT_BDD_CHECKPOINT_OUTPUT;
 const CI = !!process.env.CI;
+const artifactOutputDir = process.env.WYATT_PLAYWRIGHT_OUTPUT_DIR;
 
 // UI features use browser steps; domain scenarios are in-process service specs.
 const steps = ["e2e/support/**/*.ts", "e2e/steps/ui/**/*.ts"];
@@ -24,6 +25,7 @@ export default defineConfig({
   forbidOnly: true,
   retries: CI ? 2 : 0,
   workers: CI ? 2 : undefined,
+  ...(artifactOutputDir && { outputDir: artifactOutputDir }),
   reporter: [
     ["list"],
     ["html", { open: "never" }],
@@ -31,7 +33,8 @@ export default defineConfig({
   ],
   use: {
     baseURL,
-    trace: "on-first-retry",
+    trace: CI ? "retain-on-failure" : "on-first-retry",
+    video: CI ? "on" : "off",
     screenshot: "only-on-failure",
   },
   projects: [
@@ -68,6 +71,8 @@ export default defineConfig({
         missingSteps: checkpointFeature ? "fail-on-gen" : "skip-scenario",
         tags: "not @superseded",
       }),
+      // Service fixtures share the database work queue and run their own worker.
+      workers: 1,
       use: {},
     },
   ],

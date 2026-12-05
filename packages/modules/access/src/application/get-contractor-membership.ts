@@ -14,6 +14,6 @@ export async function getContractorMembership(
     return err({ code: 'unauthenticated' });
   }
 
-  const membership = await repository.find(context.organizationId, context.principal.id);
+  const membership = await repository.find(context.organizationId, context.principal.id, context.now);
   return membership ? ok(membership) : err({ code: 'not_found' });
 }

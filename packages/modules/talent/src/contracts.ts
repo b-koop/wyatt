@@ -29,6 +29,16 @@ export interface LearningAssignment extends AssignDevelopmentLearningInput {
   readonly assignedAt: Date;
 }
 
+export interface ReviewLearningAssignmentStatusInput {
+  readonly learningReference: string;
+}
+
+export interface LearningAssignmentStatus {
+  readonly assignmentId: string;
+  readonly workerPrincipalId: PrincipalId;
+  readonly status: 'completed' | 'pending' | 'blocked';
+}
+
 export interface RecordOwnPerformanceObjectiveInput {
   readonly objective: string;
   readonly successMeasure: string;
@@ -119,3 +129,30 @@ export interface PerformanceReview extends CompletePerformanceReviewInput {
   readonly workerComments: readonly PerformanceReviewWorkerComment[];
   readonly recordedAt: Date;
 }
+
+export interface RecordQualificationEvidenceInput {
+  readonly workerPrincipalId: PrincipalId;
+  readonly qualification: string;
+  readonly sourceReference: string;
+  readonly validFrom: string;
+  readonly validUntil: string;
+}
+
+export interface QualificationEvidence extends RecordQualificationEvidenceInput {
+  readonly id: string;
+}
+
+export interface QualificationEvidenceStatus extends QualificationEvidence {
+  readonly status: 'upcoming' | 'current' | 'expired';
+}
+
+export type CriticalSuccessionRole = { roleId: string; title: string };
+export type SuccessionEvidence = {
+  roleId: string;
+  kind: 'readiness_assessment' | 'confirmed_appointment';
+  recordReference: string;
+};
+export type SuccessionCoverage = CriticalSuccessionRole & {
+  readinessAssessments: readonly string[];
+  confirmedAppointments: readonly string[];
+};

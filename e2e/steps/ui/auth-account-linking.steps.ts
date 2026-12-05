@@ -75,8 +75,14 @@ Then("Wyatt creates an account for my provider identity", async ({ page, authSce
   const signedIn = page.getByText(/^Signed in as /);
   await expect(signedIn).toBeVisible();
   const identity = (await signedIn.textContent())?.match(/^Signed in as (.+)$/);
-  expect(identity).not.toBeNull();
-  expect(identity?.[1]).not.toBe(authScenario.getExistingAccountEmail());
+  const email = identity?.[1];
+  expect(email).toBeTruthy();
+  expect(email).not.toBe(authScenario.getExistingAccountEmail());
+  const response = await page.request.get("/api/auth/get-session");
+  expect(response.ok()).toBe(true);
+  const session = await response.json() as { user?: { id?: string; email?: string } };
+  expect(session.user).toMatchObject({ id: expect.any(String), email });
+  expect(session.user?.id).not.toBe(authScenario.getProviderUserId());
   await expect(page.getByText("Discord connected")).toBeVisible();
 });
 Given("I am not signed in", async ({ page }) => {
@@ -177,6 +183,13 @@ When("I visit the Wyatt login page", async ({ page }) => {
   await page.goto("/login");
 });
 
+Given("I have no active Wyatt session", async ({ page }) => {
+  await page.context().clearCookies();
+  const response = await page.request.get("/api/auth/get-session");
+  expect(response.ok()).toBe(true);
+  expect(await response.json()).toBeNull();
+});
+
 Then("I see an option to use the local development test account", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Use local test account" })).toBeVisible();
 });
@@ -189,6 +202,11 @@ When("I choose the local development test account", async ({ page }) => {
 
 Then("I am signed in as Wyatt's local development test account", async ({ page }) => {
   await expect(page.getByText("Signed in as local-test-account@wyatt.test")).toBeVisible();
+  const response = await page.request.get("/api/auth/get-session");
+  expect(response.ok()).toBe(true);
+  expect(await response.json()).toMatchObject({
+    user: { email: "local-test-account@wyatt.test", emailVerified: true },
+  });
 });
 
 Then("I see an option to use the small-business administrator test account", async ({ page }) => {

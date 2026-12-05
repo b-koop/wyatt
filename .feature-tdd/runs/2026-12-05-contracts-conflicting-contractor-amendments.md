@@ -1,0 +1,21 @@
+# Review conflicting contractor amendments
+
+The scenario initially failed at a `Needs implementation` step. The linked contractor can compare two published proposals for the same agreement. The service returns the two proposal IDs and their terms, identifies terms that both proposals change differently, and leaves precedence undetermined.
+
+```sh
+pnpm exec bddgen test
+pnpm exec playwright test --project=service --grep 'Review conflicting contractor amendments' --repeat-each=2 --retries=0
+pnpm --filter @wyatt/workforce typecheck
+pnpm --filter @wyatt/service exec tsc --noEmit
+pnpm --filter @wyatt/workforce test
+```
+
+Both focused runs passed. Two consecutive runs each passed all 155 implemented service scenarios with retries disabled. Both type checks and all 42 workforce tests passed. Generation found 180 scenarios with placeholder steps out of 335 total.
+
+## Scoped Vette review
+
+Approved for publishing and comparing contractor amendment proposals in the service. Reviewed against nivoset/skills Vette revision `77790f3bb6eb384feaaef059bc1ef3c4a5e6e8e2`.
+
+- Publication requires a dedicated permission, the agreement send approval gate, and a contractor account link. The comparison requires both publications to be visible to the linked contractor within the same organization and belong to the same baseline.
+- The scenario checks that an unpublished proposal, an unrelated account, and a cross-organization request return no amendment content. Agreement and amendment records remain separate from publication records.
+- The test verifies that different scope proposals conflict, identical compensation proposals do not, and reversing the pair leaves precedence unresolved. The comparison does not apply either amendment.

@@ -21,7 +21,7 @@ Then('the recruiter can see the approved role details; the hiring manager can se
 });
 
 Given('an open requisition has approved essential criteria; an accessible application route is available', async ({ recruitingScenario }) => {
-  await recruitingScenario.prepareVacancyPublication();
+  await recruitingScenario.prepareApprovedVacancyPublication();
 });
 
 When('a recruiter publishes the vacancy', async ({ recruitingScenario }) => {

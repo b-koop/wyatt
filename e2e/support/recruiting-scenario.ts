@@ -162,7 +162,7 @@ export class RecruitingScenario {
   }
 
   async prepareShortlistAssessment(): Promise<void> {
-    await this.prepareVacancyPublication();
+    await this.prepareApprovedVacancyPublication();
     await this.publishVacancy();
     if (!this.publishedResult?.ok || !this.recruiterContext) return;
     this.recruiterContext = {
@@ -285,7 +285,7 @@ export class RecruitingScenario {
   get assessmentDecision(): Result<AssessmentDecision> | undefined {
     return this.assessmentResult;
   }
-  async prepareApprovedOffer(): Promise<void> {
+  async prepareApprovedVacancyPublication(): Promise<void> {
     await this.prepareVacancyPublication();
     if (!this.wyatt || !this.organizationAdministratorContext || !this.recruiterContext || !this.openedResult?.ok || !this.hiringManagerContext) {
       throw new Error('Given steps must establish a requisition and policy administrator');
@@ -310,6 +310,10 @@ export class RecruitingScenario {
       principal: { ...this.hiringManagerContext.principal, permissions: ['workflow.approval.decide'] },
     }, { requestId: requests.value[0]!.requestId, decision: 'approved', reason: 'Hiring manager approved the vacancy for publication' });
     if (!decision.ok) throw new Error('Given step must approve vacancy publication');
+  }
+
+  async prepareApprovedOffer(): Promise<void> {
+    await this.prepareApprovedVacancyPublication();
     await this.publishVacancy();
     if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok || !this.organizationAdministratorContext || !this.hiringManagerContext) {
       throw new Error('Given steps must establish a published vacancy before preparing an approved offer');
@@ -552,7 +556,7 @@ export class RecruitingScenario {
     try {
       const searchURL = new URL('/api/v1/search', mailboxURL);
       searchURL.searchParams.set('query', 'to:jordan.lee@example.test');
-      const deadline = Date.now() + 4_000;
+      const deadline = Date.now() + 8_000;
       while (Date.now() < deadline) {
         const response = await fetch(searchURL);
         if (!response.ok) throw new Error(`Mailpit could not search for offer email (${response.status})`);

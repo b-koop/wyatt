@@ -93,14 +93,14 @@ Feature: Sign in to Wyatt
     Then Wyatt associates the provider identity with the invited account in that organization
     And I receive a session only for that organization
 
-  @id-auth-012 @mvp @accepted @category-core @auth
+  @auth-integration @id-auth-012 @mvp @accepted @category-core @auth
   Scenario: Create a Wyatt account with a social provider
     Given I do not already have a Wyatt account for this provider identity
     And the provider email does not match an existing Wyatt account as verified
     When I choose to sign up with GitHub or Discord
     Then Wyatt creates an account for my provider identity
 
-  @id-auth-013 @accepted @category-core @auth
+  @auth-integration @id-auth-013 @accepted @category-core @auth
   Scenario: Choose whether to create or join an organization
     Given I have signed up with GitHub or Discord
     And I do not yet belong to a Wyatt organization
@@ -213,9 +213,9 @@ Feature: Sign in to Wyatt
     When the provider returns that same email address as verified
     Then Wyatt links the provider identity to my existing account
     And I receive a session for that existing account
-  @id-auth-022 @accepted @category-core @auth @dev-only
+  @auth-integration @id-auth-022 @accepted @category-core @auth @dev-only
   Scenario: Sign in with Wyatt's local test account during development
-    Given I am not signed in
+    Given I have no active Wyatt session
     And development OAuth is enabled for this Wyatt deployment
     When I visit the Wyatt login page
     Then I see an option to use the local development test account

@@ -18,6 +18,8 @@ interface EmployeeProfileStatusChangeRow extends Record<string, unknown> {
   readonly status: 'ended';
   readonly effectiveDate: string;
   readonly recordedAt: Date | string;
+  readonly decisionDate: string | null;
+  readonly affectedAssignmentIds: string[] | null;
 }
 
 export class PostgresEmployeeProfileStatusRepository implements EmployeeProfileStatusChangeRepository {
@@ -41,6 +43,7 @@ export class PostgresEmployeeProfileStatusRepository implements EmployeeProfileS
     profileId: string,
     transition: EmployeeProfileStatusTransition,
     recordedAt: Date,
+    decisionDate?: string,
   ): Promise<EmployeeProfileStatusChange | undefined> {
     const updatedProfile = await this.transaction.execute<{ readonly id: string }>(sql`
       UPDATE workforce.employee_profiles
@@ -55,19 +58,27 @@ export class PostgresEmployeeProfileStatusRepository implements EmployeeProfileS
 
     const inserted = await this.transaction.execute<EmployeeProfileStatusChangeRow>(sql`
       INSERT INTO workforce.employee_profile_status_history (
-        organization_id, profile_id, previous_status, status, effective_date, recorded_at
+        organization_id, profile_id, previous_status, status, effective_date, recorded_at, decision_date, affected_assignment_ids
       )
       VALUES (
         ${organizationId}, ${profileId}, ${transition.previousStatus}, ${transition.status},
-        ${transition.effectiveDate}::date, ${recordedAt}
+        ${transition.effectiveDate}::date, ${recordedAt}, ${decisionDate ?? null}::date,
+        CASE WHEN ${decisionDate ?? null}::date IS NOT NULL THEN ARRAY(
+          SELECT assignment.id
+          FROM workforce.future_employee_assignments assignment
+          WHERE assignment.organization_id = ${organizationId} AND assignment.profile_id = ${profileId}
+            AND assignment.effective_date >= ${transition.effectiveDate}::date
+          ORDER BY assignment.effective_date, assignment.id
+        ) END
       )
       RETURNING
         id, profile_id AS "profileId", previous_status AS "previousStatus", status,
-        effective_date::text AS "effectiveDate", recorded_at AS "recordedAt"
+        effective_date::text AS "effectiveDate", recorded_at AS "recordedAt",
+        decision_date::text AS "decisionDate", affected_assignment_ids AS "affectedAssignmentIds"
     `);
     const row = inserted.rows[0];
     if (!row) throw new Error('Employee profile status history insert returned no row');
-    return { ...row, recordedAt: asDate(row.recordedAt) };
+    return toStatusChange(row);
   }
 
   async listHistory(
@@ -77,15 +88,21 @@ export class PostgresEmployeeProfileStatusRepository implements EmployeeProfileS
     const result = await this.transaction.execute<EmployeeProfileStatusChangeRow>(sql`
       SELECT
         id, profile_id AS "profileId", previous_status AS "previousStatus", status,
-        effective_date::text AS "effectiveDate", recorded_at AS "recordedAt"
+        effective_date::text AS "effectiveDate", recorded_at AS "recordedAt",
+        decision_date::text AS "decisionDate", affected_assignment_ids AS "affectedAssignmentIds"
       FROM workforce.employee_profile_status_history
       WHERE organization_id = ${organizationId} AND profile_id = ${profileId}
       ORDER BY recorded_at, id
     `);
-    return result.rows.map((row) => ({ ...row, recordedAt: asDate(row.recordedAt) }));
+    return result.rows.map(toStatusChange);
   }
 }
 
-function asDate(value: Date | string): Date {
-  return value instanceof Date ? value : new Date(value);
+function toStatusChange(row: EmployeeProfileStatusChangeRow): EmployeeProfileStatusChange {
+  const { decisionDate, affectedAssignmentIds, recordedAt, ...change } = row;
+  return {
+    ...change,
+    recordedAt: new Date(recordedAt),
+    ...(decisionDate === null ? {} : { decisionDate, affectedAssignmentIds: affectedAssignmentIds ?? [] }),
+  };
 }
