@@ -2,7 +2,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  RecordEmployeeConcernAssessmentInput, DiscloseEmployeeConcernConflictInput, EmployeeConcernConflictReferral, ReassignEmployeeConcernInput,
+  PublishEmployeeConcernInvestigationUpdateInput, RecordEmployeeConcernAssessmentInput, DiscloseEmployeeConcernConflictInput, EmployeeConcernConflictReferral, ReassignEmployeeConcernInput,
   RouteEmployeeManagerConcernInput, ReportPossibleRetaliationInput, AddEmployeeManagerConcernEvidenceInput, DesignateEmployeeConcernContactInput, EmployeeManagerConcernForTriage, EmployeeManagerConcernRepository, SubmitEmployeeManagerConcernInput,
 } from '../application/employee-manager-concern.ts';
 
@@ -196,6 +196,35 @@ export class PostgresEmployeeManagerConcernRepository implements EmployeeManager
     return result.rows.length > 0;
   }
 
+  async publishInvestigationUpdate(context: ExecutionContext, input: PublishEmployeeConcernInvestigationUpdateInput) {
+    const concern = await this.transaction.execute(sql`
+      SELECT id FROM workforce.employee_manager_concerns
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${input.concernId}::uuid
+        AND contact_principal_id = ${context.principal.id} AND received_at <= ${context.now} AND NOT handling_suspended
+      FOR UPDATE
+    `);
+    if (!concern.rows.length) return false;
+
+    const previous = input.kind === 'delay' ? input.previousExpectedUpdateAt : null;
+    const reason = input.kind === 'delay' ? input.reason : null;
+    const result = await this.transaction.execute(sql`
+      INSERT INTO workforce.employee_concern_investigation_updates
+        (organization_id, concern_id, expected_update_at, previous_expected_update_at, delay_reason, recorded_by, recorded_at)
+      SELECT ${context.organizationId}::uuid, ${input.concernId}::uuid, ${input.expectedUpdateAt}, ${previous},
+        ${reason}, ${context.principal.id}, ${context.now}
+      FROM (SELECT 1) guard
+      LEFT JOIN LATERAL (
+        SELECT expected_update_at, recorded_at FROM workforce.employee_concern_investigation_updates
+        WHERE organization_id = ${context.organizationId}::uuid AND concern_id = ${input.concernId}::uuid
+        ORDER BY expected_update_at DESC LIMIT 1
+      ) latest ON true
+      WHERE latest.expected_update_at IS NOT DISTINCT FROM ${previous}::timestamptz
+        AND (latest.recorded_at IS NULL OR latest.recorded_at <= ${context.now})
+      RETURNING concern_id
+    `);
+    return result.rows.length > 0;
+  }
+
   async recordAssessment(context: ExecutionContext, input: RecordEmployeeConcernAssessmentInput) {
     const result = await this.transaction.execute(sql`
       INSERT INTO workforce.employee_concern_assessments
@@ -238,18 +267,28 @@ export class PostgresEmployeeManagerConcernRepository implements EmployeeManager
   }
 
   async findOwn(context: ExecutionContext, concernId: string) {
-    const row = await this.find<ReceiptRow & { acknowledgedAt: string | Date | null; employeeInformationRequest: string | null }>(context, concernId,
+    const row = await this.find<ReceiptRow & { acknowledgedAt: string | Date | null; employeeInformationRequest: string | null; expectedUpdateAt: Date | string | null; delayReason: string | null }>(context, concernId,
       sql`${receiptColumns}, CASE WHEN concern.acknowledged_at <= ${context.now}
         THEN concern.acknowledged_at END AS "acknowledgedAt",
-        assessment.employee_information_request AS "employeeInformationRequest"`,
+        assessment.employee_information_request AS "employeeInformationRequest",
+        investigation.expected_update_at AS "expectedUpdateAt", investigation.delay_reason AS "delayReason"`,
       sql`concern.reporter_principal_id = ${context.principal.id}`,
-      this.latestAssessment(context),
+      sql`${this.latestAssessment(context)}
+        LEFT JOIN LATERAL (
+          SELECT expected_update_at, delay_reason FROM workforce.employee_concern_investigation_updates investigation
+          WHERE investigation.organization_id = concern.organization_id AND investigation.concern_id = concern.id
+            AND investigation.recorded_at <= ${context.now}
+          ORDER BY investigation.expected_update_at DESC LIMIT 1
+        ) investigation ON true`,
     );
     if (!row) return undefined;
-    const { acknowledgedAt, employeeInformationRequest, ...receipt } = row;
+    const { acknowledgedAt, employeeInformationRequest, expectedUpdateAt, delayReason, ...receipt } = row;
     return {
       ...receipt, ...(acknowledgedAt ? { acknowledgedAt: new Date(acknowledgedAt) } : {}),
       ...(employeeInformationRequest ? { employeeInformationRequest } : {}),
+      ...(expectedUpdateAt ? { investigationUpdate: {
+        status: 'unresolved' as const, expectedUpdateAt: new Date(expectedUpdateAt), ...(delayReason ? { delayReason } : {}),
+      } } : {}),
     };
   }
 

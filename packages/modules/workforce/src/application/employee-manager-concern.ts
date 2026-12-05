@@ -52,6 +52,20 @@ export type EmployeeConcernAssessment = {
   readonly remainingGaps: string;
 };
 
+export type PublishEmployeeConcernInvestigationUpdateInput = {
+  readonly concernId: string;
+  readonly expectedUpdateAt: Date;
+} & (
+  | { readonly kind: 'schedule' }
+  | { readonly kind: 'delay'; readonly previousExpectedUpdateAt: Date; readonly reason: string }
+);
+
+export type EmployeeConcernInvestigationUpdate = {
+  readonly status: 'unresolved';
+  readonly expectedUpdateAt: Date;
+  readonly delayReason?: string;
+};
+
 export type EmployeeManagerConcernReceipt = {
   readonly concernId: string;
   readonly contactName: string;
@@ -59,6 +73,7 @@ export type EmployeeManagerConcernReceipt = {
   readonly receivedAt: Date;
   readonly intakeStatus: 'received';
   readonly acknowledgedAt?: Date;
+  readonly investigationUpdate?: EmployeeConcernInvestigationUpdate;
   readonly employeeInformationRequest?: string;
 };
 
@@ -104,6 +119,7 @@ export interface EmployeeManagerConcernRepository {
   discloseConflict(context: ExecutionContext, input: DiscloseEmployeeConcernConflictInput): Promise<boolean>;
   listConflictReferrals(context: ExecutionContext): Promise<readonly EmployeeConcernConflictReferral[]>;
   reassign(context: ExecutionContext, input: ReassignEmployeeConcernInput): Promise<boolean>;
+  publishInvestigationUpdate(context: ExecutionContext, input: PublishEmployeeConcernInvestigationUpdateInput): Promise<boolean>;
   recordAssessment(context: ExecutionContext, input: RecordEmployeeConcernAssessmentInput): Promise<boolean>;
   acknowledge(context: ExecutionContext, concernId: string): Promise<boolean>;
   sendConfidentialityNotice(context: ExecutionContext, concernId: string, message: string): Promise<boolean>;
@@ -350,4 +366,32 @@ export async function recordEmployeeConcernAssessment(
   }
   return await repository.recordAssessment(context, { concernId, informationGathered, remainingGaps, employeeInformationRequest })
     ? ok(true) : err({ code: 'not_found' });
+}
+
+export async function publishEmployeeConcernInvestigationUpdate(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeManagerConcernRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_manager_concern.triage')) {
+    return err({ code: 'forbidden' });
+  }
+  const concernId = readConcernId(input);
+  if (!concernId || !input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { kind, expectedUpdateAt, previousExpectedUpdateAt, reason: wording } = input as Record<string, unknown>;
+  if (!(expectedUpdateAt instanceof Date) || !Number.isFinite(expectedUpdateAt.getTime()) || expectedUpdateAt <= context.now) {
+    return err({ code: 'invalid_input' });
+  }
+  let update: PublishEmployeeConcernInvestigationUpdateInput;
+  if (kind === 'schedule') {
+    update = { concernId, expectedUpdateAt, kind };
+  } else if (kind === 'delay') {
+    const reason = readText(wording, 2000);
+    if (!(previousExpectedUpdateAt instanceof Date) || !Number.isFinite(previousExpectedUpdateAt.getTime()) ||
+      expectedUpdateAt <= previousExpectedUpdateAt || !reason) return err({ code: 'invalid_input' });
+    update = { concernId, expectedUpdateAt, kind, previousExpectedUpdateAt, reason };
+  } else {
+    return err({ code: 'invalid_input' });
+  }
+  return await repository.publishInvestigationUpdate(context, update) ? ok(true) : err({ code: 'conflict' });
 }

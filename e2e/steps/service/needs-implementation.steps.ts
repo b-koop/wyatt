@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an investigation cannot meet its expected update date', async ({}) => {
-  // Step: Given an investigation cannot meet its expected update date
-  // From: e2e/features/employee-service-relations/people-operations.feature:50:7
-  throw new Error("Needs implementation");
-});
-
-When('the case handler updates the employee', async ({}) => {
-  // Step: When the case handler updates the employee
-  // From: e2e/features/employee-service-relations/people-operations.feature:51:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee receives the reason for delay; a revised expected update follows', async ({}) => {
-  // Step: Then the employee receives the reason for delay; a revised expected update follows
-  // From: e2e/features/employee-service-relations/people-operations.feature:52:7
-  throw new Error("Needs implementation");
-});
-
-Then('the case remains visibly unresolved until a decision or other explained closure', async ({}) => {
-  // Step: And the case remains visibly unresolved until a decision or other explained closure
-  // From: e2e/features/employee-service-relations/people-operations.feature:53:7
-  throw new Error("Needs implementation");
-});
-
 Given('a grievance investigation has reached an outcome', async ({}) => {
   // Step: Given a grievance investigation has reached an outcome
   // From: e2e/features/employee-service-relations/people-operations.feature:58:7

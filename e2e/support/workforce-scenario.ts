@@ -2702,6 +2702,7 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.employee_concern_conflicts WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_concern_assessments WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.urgent_safety_alerts WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_concern_investigation_updates WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_manager_concerns WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.accessible_concern_reports WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.urgent_safety_channels WHERE organization_id=$1', [context.organizationId]);

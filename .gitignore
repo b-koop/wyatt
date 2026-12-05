@@ -191,3 +191,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-employee-service-reassign-conflict.md
 !/.feature-tdd/runs/2026-12-05-employee-service-incomplete-evidence.md
 !/.feature-tdd/runs/2026-12-05-employee-service-case-immediate-risk.md
+!/.feature-tdd/runs/2026-12-05-employee-service-investigation-delay.md
