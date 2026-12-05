@@ -500,42 +500,6 @@ Then('the deliverable remains pending acceptance until an authorized resolution 
   throw new Error("Needs implementation");
 });
 
-Given('an approved project has a baseline scope', async ({}) => {
-  // Step: Given an approved project has a baseline scope
-  // From: e2e/features/projects-assets-operations/project-lead.feature:18:5
-  throw new Error("Needs implementation");
-});
-
-Given('the project has a requested additional deliverable', async ({}) => {
-  // Step: And the project has a requested additional deliverable
-  // From: e2e/features/projects-assets-operations/project-lead.feature:19:5
-  throw new Error("Needs implementation");
-});
-
-When('the project lead records the proposed scope change', async ({}) => {
-  // Step: When the project lead records the proposed scope change
-  // From: e2e/features/projects-assets-operations/project-lead.feature:20:5
-  throw new Error("Needs implementation");
-});
-
-Then('the change is distinguishable from the approved baseline', async ({}) => {
-  // Step: Then the change is distinguishable from the approved baseline
-  // From: e2e/features/projects-assets-operations/project-lead.feature:21:5
-  throw new Error("Needs implementation");
-});
-
-Then('impacts on schedule, capacity, cost, risk, as well as acceptance are available for decision', async ({}) => {
-  // Step: And impacts on schedule, capacity, cost, risk, as well as acceptance are available for decision
-  // From: e2e/features/projects-assets-operations/project-lead.feature:22:5
-  throw new Error("Needs implementation");
-});
-
-Then('no changed baseline is implied before approval', async ({}) => {
-  // Step: And no changed baseline is implied before approval
-  // From: e2e/features/projects-assets-operations/project-lead.feature:23:5
-  throw new Error("Needs implementation");
-});
-
 Given('a project risk exceeds the recorded tolerance or the lead\'s decision authority', async ({}) => {
   // Step: Given a project risk exceeds the recorded tolerance or the lead's decision authority
   // From: e2e/features/projects-assets-operations/project-lead.feature:28:5

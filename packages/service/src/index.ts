@@ -1,5 +1,5 @@
-import { APPLY_PROJECT_PLAN_WORKFLOW_DECISION, PROJECT_PLAN_APPROVAL_ACTION, applyProjectPlanDecisionInTransaction, createProjectsModule,
-  type ProjectPlan, type ProjectPlanDecisionInput, type SubmitProjectPlanInput } from '@wyatt/projects';
+import { APPLY_PROJECT_PLAN_WORKFLOW_DECISION, PROJECT_PLAN_APPROVAL_ACTION, PROJECT_SCOPE_CHANGE_REVIEW_ACTION, applyProjectPlanDecisionInTransaction, createProjectsModule,
+  type ProjectPlan, type ProjectPlanDecisionInput, type ProjectScopeChange, type ProposeScopeChangeInput, type SubmitProjectPlanInput } from '@wyatt/projects';
 import { createCommerceModule, type AppliedCustomerOrderChange, type CheckOrderAvailabilityInput, type ConfirmCustomerOrderInput, type ConfirmedCustomerOrder, type ConfirmedOrderForFulfillment, type CustomerOrder, type CustomerOrderChangeReceipt, type CustomerOrderChangeReview, type FailedDeliveryAttempt, type FailedDeliveryAttemptInput, type OrderAvailability, type OrderCapacityReview, type PublishOrderOfferInput, type ReportOrderCapacityConstraintInput, type RequestCustomerOrderChangeInput } from '@wyatt/commerce';
 import type { ApproveOfferingRevisionInput, OfferingDescriptionVersions } from '@wyatt/commerce';
 import type { CollectOfferingReviewEvidenceInput, OfferingReview, RecordOfferingReviewDecisionInput } from '@wyatt/commerce';
@@ -749,6 +749,8 @@ export interface WyattApplication extends Wyatt {
       getConfirmedCustomerOrder: PublicOperation<CustomerOrder, { orderReference: string }>;
     }>;
     readonly projects: Readonly<{
+      proposeScopeChange: PublicOperation<true, ProposeScopeChangeInput>;
+      getScopeChangeForReview: PublicOperation<ProjectScopeChange, { changeId: string }>;
       submitProjectPlan: PublicOperation<true, SubmitProjectPlanInput>;
       getProjectPlanForReview: PublicOperation<ProjectPlan, { planId: string }>;
     }>;
@@ -975,7 +977,7 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
   const organization = createOrganizationModule({ baseDomain: organizationBaseDomain });
   const access = createAccessModule();
   const recruiting = createRecruitingModule();
-  const workflow = createWorkflowModule([PROJECT_PLAN_APPROVAL_ACTION]);
+  const workflow = createWorkflowModule([PROJECT_PLAN_APPROVAL_ACTION, PROJECT_SCOPE_CHANGE_REVIEW_ACTION]);
   const workforce = createWorkforceModule();
   const procurement = createProcurementModule();
   const finance = createFinanceModule();

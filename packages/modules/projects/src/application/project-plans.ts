@@ -1,5 +1,6 @@
 import { err, ok, type ExecutionContext } from '@wyatt/kernel';
 
+export const PROJECT_SCOPE_CHANGE_REVIEW_ACTION = 'projects.scope_change.review';
 export const PROJECT_PLAN_APPROVAL_ACTION = 'projects.plan.approve';
 export const APPLY_PROJECT_PLAN_WORKFLOW_DECISION = 'projects.plan.workflow.apply';
 
@@ -21,8 +22,27 @@ export type ProjectPlan = SubmitProjectPlanInput & {
   decision: { reasons: readonly string[]; recordedAt: Date } | null;
 };
 
+type ScopeChangeImpacts = {
+  schedule: string;
+  capacity: string;
+  cost: string;
+  risk: string;
+  acceptance: string;
+};
+
+export type ProposeScopeChangeInput = {
+  changeId: string;
+  planId: string;
+  deliverable: string;
+  impacts: ScopeChangeImpacts;
+};
+
+export type ProjectScopeChange = ProposeScopeChangeInput & { submittedAt: Date };
+
 export interface ProjectPlansRepository {
   submit(context: ExecutionContext, input: SubmitProjectPlanInput): Promise<'created' | 'retry' | 'conflict'>;
+  proposeChange(context: ExecutionContext, input: ProposeScopeChangeInput): Promise<'created' | 'retry' | 'conflict'>;
+  readChange(context: ExecutionContext, changeId: string): Promise<ProjectScopeChange | undefined>;
   read(context: ExecutionContext, planId: string): Promise<ProjectPlan | undefined>;
   applyDecision(context: ExecutionContext, input: ProjectPlanDecisionInput): Promise<boolean>;
 }
@@ -114,4 +134,45 @@ export async function applyProjectPlanDecision(context: ExecutionContext, input:
   if (!planId || !reasons?.length || (outcome !== 'approved' && outcome !== 'rejected')) return err({ code: 'invalid_input' });
 
   return await repository.applyDecision(context, { planId, outcome, reasons }) ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function proposeScopeChange(context: ExecutionContext, input: unknown, repository: ProjectPlansRepository, workflow: ProjectPlanApproval) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('projects.plan.submit')) return err({ code: 'forbidden' });
+  const data = fields(input);
+  const planId = readId(data.planId);
+  const changeId = readId(data.changeId);
+  const deliverable = readText(data.deliverable);
+  const impact = fields(data.impacts);
+  const schedule = readText(impact.schedule);
+  const capacity = readText(impact.capacity);
+  const cost = readText(impact.cost);
+  const risk = readText(impact.risk);
+  const acceptance = readText(impact.acceptance);
+  if (!planId || !changeId || !deliverable || !schedule || !capacity || !cost || !risk || !acceptance) return err({ code: 'invalid_input' });
+
+  const baseline = await repository.read(context, planId);
+  if (!baseline) return err({ code: 'not_found' });
+  if (baseline.ownerPrincipalId !== context.principal.id) return err({ code: 'forbidden' });
+  if (baseline.status !== 'approved' || baseline.deliverables.includes(deliverable)) return err({ code: 'conflict' });
+
+  const review = { action: PROJECT_SCOPE_CHANGE_REVIEW_ACTION, subjectId: changeId };
+  const gate = fields(await workflow.approvalGate?.(review));
+  if (gate.configured !== true || !workflow.workflowApprovalRequest) {
+    return err({ code: 'conflict', details: { reason: 'approval_policy_missing' } });
+  }
+  const result = await repository.proposeChange(context, {
+    changeId, planId, deliverable, impacts: { schedule, capacity, cost, risk, acceptance },
+  });
+  if (result === 'conflict') return err({ code: 'conflict' });
+  if (result === 'created') await workflow.workflowApprovalRequest(review);
+  return ok(true as const);
+}
+
+export async function getScopeChangeForReview(context: ExecutionContext, input: unknown, repository: ProjectPlansRepository) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('projects.plan.review')) return err({ code: 'forbidden' });
+  const changeId = readId(fields(input).changeId);
+  if (!changeId) return err({ code: 'invalid_input' });
+
+  const change = await repository.readChange(context, changeId);
+  return change ? ok(change) : err({ code: 'not_found' });
 }

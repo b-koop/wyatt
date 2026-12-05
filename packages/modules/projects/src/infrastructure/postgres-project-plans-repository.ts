@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  ProjectPlan, ProjectPlanDecisionInput, ProjectPlansRepository, SubmitProjectPlanInput,
+  ProjectPlan, ProjectPlanDecisionInput, ProjectPlansRepository, ProjectScopeChange, ProposeScopeChangeInput, SubmitProjectPlanInput,
 } from '../application/project-plans.ts';
 
 export class PostgresProjectPlansRepository implements ProjectPlansRepository {
@@ -24,6 +24,35 @@ export class PostgresProjectPlansRepository implements ProjectPlansRepository {
         AND submitted_at <= ${context.now}
     `);
     return existing.rows.length ? 'retry' : 'conflict';
+  }
+
+  async proposeChange(context: ExecutionContext, input: ProposeScopeChangeInput): ReturnType<ProjectPlansRepository['proposeChange']> {
+    const { changeId, planId, deliverable } = input;
+    const impacts = JSON.stringify(input.impacts);
+    const inserted = await this.transaction.execute(sql`
+      INSERT INTO projects.project_scope_changes (organization_id, id, plan_id, deliverable, impacts, submitted_by, submitted_at)
+      VALUES (${context.organizationId}, ${changeId}, ${planId}, ${deliverable}, ${impacts}::jsonb, ${context.principal.id}, ${context.now})
+      ON CONFLICT (organization_id, id) DO NOTHING RETURNING id
+    `);
+    if (inserted.rows.length) return 'created';
+
+    const existing = await this.transaction.execute(sql`
+      SELECT 1 FROM projects.project_scope_changes
+      WHERE organization_id = ${context.organizationId} AND id = ${changeId}
+        AND plan_id = ${planId} AND deliverable = ${deliverable} AND impacts = ${impacts}::jsonb
+        AND submitted_by = ${context.principal.id} AND submitted_at <= ${context.now}
+    `);
+    return existing.rows.length ? 'retry' : 'conflict';
+  }
+
+  async readChange(context: ExecutionContext, changeId: string): Promise<ProjectScopeChange | undefined> {
+    const result = await this.transaction.execute<Omit<ProjectScopeChange, 'changeId' | 'submittedAt'> & { submittedAt: string | Date }>(sql`
+      SELECT plan_id AS "planId", deliverable, impacts, submitted_at AS "submittedAt"
+      FROM projects.project_scope_changes
+      WHERE organization_id = ${context.organizationId} AND id = ${changeId} AND submitted_at <= ${context.now}
+    `);
+    const row = result.rows[0];
+    if (row) return { ...row, changeId, submittedAt: new Date(row.submittedAt) };
   }
 
   async read(context: ExecutionContext, planId: string): Promise<ProjectPlan | undefined> {
