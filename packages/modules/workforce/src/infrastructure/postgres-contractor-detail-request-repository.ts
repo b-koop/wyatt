@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  ContractorEvidenceStatus, ReviewContractorEvidenceInput, ContractorDetailRequestRepository, ContractorDetailRequestStatus, RequestContractorDetailInput, SubmitOwnContractorDetailInput,
+  ContractorDetailPurposeQuestion, ContractorEvidenceStatus, ReviewContractorEvidenceInput, ContractorDetailRequestRepository, ContractorDetailRequestStatus, RequestContractorDetailInput, SubmitOwnContractorDetailInput,
 } from '../application/contractor-detail-request.ts';
 
 export class PostgresContractorDetailRequestRepository implements ContractorDetailRequestRepository {
@@ -37,14 +37,32 @@ export class PostgresContractorDetailRequestRepository implements ContractorDeta
   }
 
   async list(context: ExecutionContext, contractorProfileId: string) {
-    const result = await this.transaction.execute<ContractorDetailRequestStatus>(sql`
-      SELECT id AS "requestId", field, CASE WHEN submitted_at <= ${context.now} THEN 'submitted' ELSE 'missing' END AS status
+    const result = await this.transaction.execute<Omit<ContractorDetailRequestStatus, 'purposeQuestionStatus'> & { questionAsked: boolean | null }>(sql`
+      SELECT id AS "requestId", field, CASE WHEN submitted_at <= ${context.now} THEN 'submitted' ELSE 'missing' END AS status,
+        purpose_question_asked_at <= ${context.now} AS "questionAsked"
       FROM workforce.contractor_detail_requests
       WHERE organization_id = ${context.organizationId}::uuid AND contractor_profile_id = ${contractorProfileId}::uuid
         AND requested_by = ${context.principal.id} AND requested_at <= ${context.now} AND kind = 'detail'
       ORDER BY field
     `);
-    return result.rows;
+    return result.rows.map(({ questionAsked, ...request }) => ({
+      ...request, ...(questionAsked ? { purposeQuestionStatus: 'awaiting_explanation' as const } : {}),
+    }));
+  }
+
+  async askPurpose(context: ExecutionContext, requestId: string) {
+    const result = await this.transaction.execute<ContractorDetailPurposeQuestion>(sql`
+      UPDATE workforce.contractor_detail_requests request
+      SET purpose_question_asked_at = coalesce(request.purpose_question_asked_at, ${context.now})
+      FROM workforce.contractor_profile_account_links link
+      WHERE request.organization_id = ${context.organizationId}::uuid AND request.id = ${requestId}::uuid
+        AND request.kind = 'detail' AND request.requested_at <= ${context.now}
+        AND (request.purpose_question_asked_at IS NULL OR request.purpose_question_asked_at <= ${context.now})
+        AND link.organization_id = request.organization_id AND link.contractor_profile_id = request.contractor_profile_id
+        AND link.contractor_principal_id = ${context.principal.id} AND link.linked_at <= ${context.now}
+      RETURNING request.id AS "requestId", request.requested_by AS "responsiblePrincipalId", 'awaiting_explanation' AS status
+    `);
+    return result.rows[0];
   }
 
   async readEvidence(context: ExecutionContext, requestId: string) {

@@ -2,7 +2,12 @@ import { err, ok, type ExecutionContext } from '@wyatt/kernel';
 
 export type RequestContractorDetailInput = { contractorProfileId: string; field: string };
 export type SubmitOwnContractorDetailInput = { requestId: string; value: string };
-export type ContractorDetailRequestStatus = { requestId: string; field: string; status: 'missing' | 'submitted' };
+export type ContractorDetailRequestStatus = {
+  requestId: string;
+  field: string;
+  status: 'missing' | 'submitted';
+  purposeQuestionStatus?: 'awaiting_explanation';
+};
 
 type RequestKind = 'detail' | 'evidence';
 export type ReviewContractorEvidenceInput = { requestId: string } & (
@@ -17,7 +22,14 @@ export type ContractorEvidenceStatus = {
   reason: string | null;
 };
 
+export type ContractorDetailPurposeQuestion = {
+  requestId: string;
+  responsiblePrincipalId: string;
+  status: 'awaiting_explanation';
+};
+
 export interface ContractorDetailRequestRepository {
+  askPurpose(context: ExecutionContext, requestId: string): Promise<ContractorDetailPurposeQuestion | undefined>;
   review(context: ExecutionContext, input: ReviewContractorEvidenceInput): Promise<boolean>;
   readEvidence(context: ExecutionContext, requestId: string): Promise<ContractorEvidenceStatus | undefined>;
   request(context: ExecutionContext, input: RequestContractorDetailInput, kind: RequestKind): Promise<string | undefined>;
@@ -78,4 +90,12 @@ export async function reviewContractorEvidence(context: ExecutionContext, input:
     : outcome === 'needs_correction' && reason ? { requestId, outcome, reason } as const : undefined;
   if (!review) return err({ code: 'invalid_input' });
   return await repository.review(context, review) ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function askOwnContractorDetailPurpose(context: ExecutionContext, input: unknown, repository: ContractorDetailRequestRepository) {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const id = input && typeof input === 'object' && 'requestId' in input ? input.requestId : undefined;
+  if (typeof id !== 'string' || !uuid.test(id)) return err({ code: 'invalid_input' });
+  const question = await repository.askPurpose(context, id);
+  return question ? ok(question) : err({ code: 'not_found' });
 }

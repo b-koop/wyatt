@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('the contractor is asked for personal or business information for the engagement', async ({}) => {
-  // Step: Given the contractor is asked for personal or business information for the engagement
-  // From: e2e/features/onboarding/contractor.feature:139:7
-  throw new Error("Needs implementation");
-});
-
-When('the contractor asks the organization to explain the purpose of that collection', async ({}) => {
-  // Step: When the contractor asks the organization to explain the purpose of that collection
-  // From: e2e/features/onboarding/contractor.feature:140:7
-  throw new Error("Needs implementation");
-});
-
-Then('the contractor can identify the responsible contact or stated purpose, or see that the question remains unresolved', async ({}) => {
-  // Step: Then the contractor can identify the responsible contact or stated purpose, or see that the question remains unresolved
-  // From: e2e/features/onboarding/contractor.feature:141:7
-  throw new Error("Needs implementation");
-});
-
 Given('the reviewer has returned submitted engagement evidence with a correction request', async ({}) => {
   // Step: Given the reviewer has returned submitted engagement evidence with a correction request
   // From: e2e/features/onboarding/contractor.feature:146:7
