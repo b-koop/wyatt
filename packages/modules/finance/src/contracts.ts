@@ -184,3 +184,22 @@ export interface AccountingEntryHistory {
   readonly original: RecordPostedAccountingEntryInput & { readonly recordedAt: Date };
   readonly correction?: Omit<RecordAccountingCorrectionInput, 'entryId'> & { readonly recordedAt: Date };
 }
+
+export interface PrepareFinancialReportInput {
+  readonly periodStart: string;
+  readonly periodEnd: string;
+  readonly currency: string;
+}
+
+export interface FinancialReportSource {
+  readonly kind: 'original_posting' | 'posting_correction';
+  readonly ledgerReference: string;
+  readonly approvalReference: string;
+  readonly recordedAt: Date;
+  readonly amountMinor: number;
+}
+
+export interface FinancialReport extends PrepareFinancialReportInput {
+  readonly currencyBasis: 'recorded_currency';
+  readonly sources: readonly FinancialReportSource[];
+}

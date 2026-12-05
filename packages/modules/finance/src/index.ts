@@ -21,7 +21,12 @@ import { PostgresPaymentReconciliationRepository } from './infrastructure/postgr
 import { getAccountingEntryHistory, recordAccountingCorrection, recordPostedAccountingEntry } from './application/accounting-correction.ts';
 import { PostgresAccountingCorrectionRepository } from './infrastructure/postgres-accounting-correction-repository.ts';
 
+import { prepareFinancialReport } from './application/financial-report.ts';
+import { PostgresFinancialReportRepository } from './infrastructure/postgres-financial-report-repository.ts';
+
 export type {
+  FinancialReport,
+  PrepareFinancialReportInput,
   AccountingEntryHistory,
   RecordAccountingCorrectionInput,
   RecordPostedAccountingEntryInput,
@@ -93,6 +98,8 @@ export function createFinanceModule() {
         recordAccountingCorrection(context, input, new PostgresAccountingCorrectionRepository(uow.transaction as DatabaseTransaction)),
       getAccountingEntryHistory: async (context: Parameters<typeof getAccountingEntryHistory>[0], input: unknown, uow: FinanceUnitOfWork) =>
         getAccountingEntryHistory(context, input, new PostgresAccountingCorrectionRepository(uow.transaction as DatabaseTransaction)),
+      prepareFinancialReport: async (context: Parameters<typeof prepareFinancialReport>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        prepareFinancialReport(context, input, new PostgresFinancialReportRepository(uow.transaction as DatabaseTransaction)),
       submitExpenseClaim: async (
         context: Parameters<typeof submitExpenseClaim>[0],
         input: unknown,

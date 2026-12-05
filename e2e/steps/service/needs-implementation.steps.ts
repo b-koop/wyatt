@@ -1370,24 +1370,6 @@ Then('the denial does not reveal the evidence or identities of people involved',
   throw new Error("Needs implementation");
 });
 
-Given('an authorized finance user selects a reporting period alongside a reporting currency', async ({}) => {
-  // Step: Given an authorized finance user selects a reporting period alongside a reporting currency
-  // From: e2e/features/finance-and-spend/admin.feature:50:5
-  throw new Error("Needs implementation");
-});
-
-When('the user prepares a financial report', async ({}) => {
-  // Step: When the user prepares a financial report
-  // From: e2e/features/finance-and-spend/admin.feature:51:5
-  throw new Error("Needs implementation");
-});
-
-Then('the report shows its period, currency basis, plus source records available to that user', async ({}) => {
-  // Step: Then the report shows its period, currency basis, plus source records available to that user
-  // From: e2e/features/finance-and-spend/admin.feature:52:5
-  throw new Error("Needs implementation");
-});
-
 Given('an organization acquires an asset for work use', async ({}) => {
   // Step: Given an organization acquires an asset for work use
   // From: e2e/features/finance-and-spend/admin.feature:57:5

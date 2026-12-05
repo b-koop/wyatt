@@ -400,3 +400,46 @@ Then('the original entry, correction, reason, alongside approval history remain 
     },
   });
 });
+
+Given('an authorized finance user selects a reporting period alongside a reporting currency', async ({ financeScenario }) => {
+  await financeScenario.setUpFinancialReportSources();
+});
+
+When('the user prepares a financial report', async ({ financeScenario }) => {
+  expect(await financeScenario.prepareFinancialReport(['finance.accounting.history.read'])).toEqual({
+    ok: false, error: { code: 'forbidden' },
+  });
+  expect(await financeScenario.prepareFinancialReport(['finance.report.prepare'])).toEqual({
+    ok: true,
+    value: { ...financeScenario.financialReportSelection, currencyBasis: 'recorded_currency', sources: [] },
+  });
+  financeScenario.financialReport = await financeScenario.prepareFinancialReport([
+    'finance.report.prepare', 'finance.accounting.history.read',
+  ]);
+});
+
+Then('the report shows its period, currency basis, plus source records available to that user', async ({ financeScenario }) => {
+  expect(financeScenario.financialReport).toEqual({
+    ok: true,
+    value: {
+      ...financeScenario.financialReportSelection,
+      currencyBasis: 'recorded_currency',
+      sources: [
+        {
+          kind: 'original_posting',
+          ledgerReference: financeScenario.postedEntry.ledgerReference,
+          approvalReference: financeScenario.postedEntry.approvalReference,
+          amountMinor: financeScenario.postedEntry.amountMinor,
+          recordedAt: expect.any(Date),
+        },
+        {
+          kind: 'posting_correction',
+          ledgerReference: financeScenario.postedEntry.ledgerReference,
+          approvalReference: financeScenario.accountingCorrection.approvalReference,
+          amountMinor: financeScenario.accountingCorrection.correctedAmountMinor,
+          recordedAt: expect.any(Date),
+        },
+      ],
+    },
+  });
+});

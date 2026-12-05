@@ -97,6 +97,33 @@ export class FinanceScenario {
     };
   }
 
+  readonly financialReportSelection = { periodStart: '2026-01-01', periodEnd: '2026-01-31', currency: 'USD' };
+  financialReport?: Result<unknown>;
+
+  async setUpFinancialReportSources() {
+    await this.recordPostedEntry();
+    const corrected = await this.correctPostedEntry();
+    if (!corrected.ok) throw new Error('Expected the source correction to be recorded');
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a financial report source recorder');
+    const otherCurrency = await wyatt.modules.finance.recordPostedAccountingEntry(context, {
+      ...this.postedEntry, ledgerReference: 'LEDGER-EUR', currency: 'EUR',
+    });
+    const afterPeriod = await wyatt.modules.finance.recordPostedAccountingEntry({
+      ...context, now: new Date('2026-02-01T00:00:00.000Z'),
+    }, { ...this.postedEntry, ledgerReference: 'LEDGER-FEB' });
+    if (!otherCurrency.ok || !afterPeriod.ok) throw new Error('Expected source entries outside the selection');
+  }
+
+  async prepareFinancialReport(permissions: readonly string[]) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected financial report sources first');
+    return wyatt.modules.finance.prepareFinancialReport({
+      ...context,
+      principal: { ...context.principal, permissions },
+    }, this.financialReportSelection);
+  }
+
   readonly postedEntry = {
     ledgerReference: 'LEDGER-2026-110',
     amountMinor: 12500,

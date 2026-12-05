@@ -88,3 +88,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-04-supplier-invoice-accounting.md
 !/.feature-tdd/runs/2026-12-05-payment-reconciliation.md
 !/.feature-tdd/runs/2026-12-05-accounting-correction.md
+!/.feature-tdd/runs/2026-12-05-financial-report.md
