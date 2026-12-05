@@ -218,30 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('a report contains a worker record that the responsible record owner has confirmed is inaccurate', async ({}) => {
-  // Step: Given a report contains a worker record that the responsible record owner has confirmed is inaccurate
-  // From: e2e/features/people-analytics/analyst.feature:23:5
-  throw new Error("Needs implementation");
-});
-
-When('the analyst refreshes the report after the correction', async ({}) => {
-  // Step: When the analyst refreshes the report after the correction
-  // From: e2e/features/people-analytics/analyst.feature:24:5
-  throw new Error("Needs implementation");
-});
-
-Then('the report reflects the corrected source information', async ({}) => {
-  // Step: Then the report reflects the corrected source information
-  // From: e2e/features/people-analytics/analyst.feature:25:5
-  throw new Error("Needs implementation");
-});
-
-Then('the report owner can identify the period alongside its source', async ({}) => {
-  // Step: And the report owner can identify the period alongside its source
-  // From: e2e/features/people-analytics/analyst.feature:26:5
-  throw new Error("Needs implementation");
-});
-
 Given('two report users use different documented definitions for workforce turnover', async ({}) => {
   // Step: Given two report users use different documented definitions for workforce turnover
   // From: e2e/features/people-analytics/analyst.feature:31:5

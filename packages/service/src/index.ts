@@ -1,3 +1,4 @@
+import type { OccupationStaffingReport } from '@wyatt/workforce';
 import type { PrepareWorkforceTableForSharingInput, WorkforceTableSharingDraft } from '@wyatt/workforce';
 import type { PrepareStaffingReportInput, StaffingReport } from '@wyatt/workforce';
 import type { ReportUsWageStatementIssueInput, ReviewUsWageStatementIssueInput, UsWageStatementIssue } from '@wyatt/finance';
@@ -500,6 +501,7 @@ export interface WyattApplication extends Wyatt {
     }>;
     readonly workforce: Readonly<{
       prepareWorkforceTableForSharing: PublicOperation<WorkforceTableSharingDraft, PrepareWorkforceTableForSharingInput>;
+      prepareOccupationStaffingReport: PublicOperation<OccupationStaffingReport, Record<string, never>>;
       prepareStaffingReport: PublicOperation<StaffingReport, PrepareStaffingReportInput>;
       createEmployeeProfile: PublicOperation<EmployeeProfile, CreateEmployeeProfileInput>;
       linkEmployeeProfileAccount: PublicOperation<EmployeeProfileAccountLink, LinkEmployeeProfileAccountInput>;

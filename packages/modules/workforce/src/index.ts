@@ -1,3 +1,5 @@
+import { prepareOccupationStaffingReport } from './application/occupation-staffing-report.ts';
+export type { OccupationStaffingReport } from './application/occupation-staffing-report.ts';
 import { prepareWorkforceTableForSharing } from './application/workforce-table-sharing.ts';
 export type { PrepareWorkforceTableForSharingInput, WorkforceTableSharingDraft } from './application/workforce-table-sharing.ts';
 import { prepareStaffingReport } from './application/staffing-report.ts';
@@ -334,6 +336,8 @@ export function createWorkforceModule(): WorkforceModule {
   return {
     operations: {
       prepareWorkforceTableForSharing,
+      prepareOccupationStaffingReport: async (context, _input, uow) =>
+        prepareOccupationStaffingReport(context, new PostgresStaffingReportReader(uow.transaction as DatabaseTransaction)),
       prepareStaffingReport: async (context, input, uow) =>
         prepareStaffingReport(context, input, new PostgresStaffingReportReader(uow.transaction as DatabaseTransaction)),
       askOwnContractorDetailPurpose: async (context, input, uow) =>

@@ -94,3 +94,47 @@ Then('the analyst does not treat aggregation alone as proof that privacy risk is
     },
   });
 });
+
+const occupationReports = new WeakMap<WorkforceScenario, Awaited<ReturnType<Accounts['workforce']['prepareOccupationStaffingReport']>>>();
+
+Given('a report contains a worker record that the responsible record owner has confirmed is inaccurate', async ({ workforceScenario }) => {
+  const fixture = await workforceScenario.prepareStaffingReportAccounts();
+  const { workforce, administrator, employee } = fixture;
+  const analyst = {
+    ...administrator, principal: { ...administrator.principal, permissions: ['workforce.staffing_report.prepare'] },
+  };
+  expect(await workforce.prepareOccupationStaffingReport(employee, {})).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforce.prepareOccupationStaffingReport(analyst, {})).toMatchObject({
+    ok: true, value: { measures: [{ occupation: workforceScenario.employeeProfileDetails.occupation, employeeProfileCount: 1 }] },
+  });
+  await workforceScenario.submitOwnProfileCorrectionRequest();
+  expect(workforceScenario.ownProfileCorrectionRequestResult).toMatchObject({ ok: true, value: { status: 'pending' } });
+  await workforceScenario.approveOwnProfileCorrectionRequest('The record owner verified the occupation against the approved employment details.');
+  expect(workforceScenario.employeeCorrectionOutcomeResult).toMatchObject({ ok: true, value: { status: 'corrected' } });
+  accounts.set(workforceScenario, {
+    ...fixture, analyst: { ...analyst, now: new Date(analyst.now.getTime() + 1000) },
+  });
+});
+
+When('the analyst refreshes the report after the correction', async ({ workforceScenario }) => {
+  const { workforce, analyst } = reportAccounts(workforceScenario);
+  occupationReports.set(workforceScenario, await workforce.prepareOccupationStaffingReport(analyst, {}));
+});
+
+Then('the report reflects the corrected source information', async ({ workforceScenario }) => {
+  expect(occupationReports.get(workforceScenario)).toMatchObject({
+    ok: true, value: { measures: [
+      { occupation: workforceScenario.employeeCorrectionRequestDetails.proposedValue, employeeProfileCount: 1 },
+    ] },
+  });
+});
+
+Then('the report owner can identify the period alongside its source', async ({ workforceScenario }) => {
+  const { workforce, analyst } = reportAccounts(workforceScenario);
+  expect(occupationReports.get(workforceScenario)).toMatchObject({
+    ok: true, value: { period: { kind: 'snapshot', asOf: analyst.now }, source: 'employee_profiles' },
+  });
+  expect(await workforce.prepareOccupationStaffingReport({
+    ...analyst, organizationId: randomUUID() as ExecutionContext['organizationId'],
+  }, {})).toMatchObject({ ok: true, value: { measures: [] } });
+});
