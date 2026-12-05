@@ -1,6 +1,6 @@
-import { designateUrgentSafetyResponder, escalateUrgentSafetyConcern, listUrgentSafetyAlerts } from './application/urgent-safety-escalation.ts';
+import { escalateEmployeeConcernRisk, designateUrgentSafetyResponder, escalateUrgentSafetyConcern, listUrgentSafetyAlerts } from './application/urgent-safety-escalation.ts';
 import { PostgresUrgentSafetyRepository } from './infrastructure/postgres-urgent-safety-repository.ts';
-export type { DesignateUrgentSafetyResponderInput, EscalateUrgentSafetyConcernInput, UrgentSafetyAlert } from './application/urgent-safety-escalation.ts';
+export type { EscalateEmployeeConcernRiskInput, DesignateUrgentSafetyResponderInput, EscalateUrgentSafetyConcernInput, UrgentSafetyAlert } from './application/urgent-safety-escalation.ts';
 import { listAccessibleConcernsForTriage, getAlternateConcernContact, submitAccessibleConcern } from './application/accessible-concern-intake.ts';
 import { PostgresAccessibleConcernRepository } from './infrastructure/postgres-accessible-concern-repository.ts';
 export type { AccessibleConcernForTriage, AlternateConcernContact, SubmitAccessibleConcernInput } from './application/accessible-concern-intake.ts';
@@ -531,6 +531,8 @@ export function createWorkforceModule(): WorkforceModule {
       },
       designateUrgentSafetyResponder: async (context, input, uow) =>
         designateUrgentSafetyResponder(context, input, new PostgresUrgentSafetyRepository(uow.transaction as DatabaseTransaction)),
+      escalateEmployeeConcernRisk: async (context, input, uow) =>
+        escalateEmployeeConcernRisk(context, input, new PostgresUrgentSafetyRepository(uow.transaction as DatabaseTransaction)),
       escalateUrgentSafetyConcern: async (context, input, uow) =>
         escalateUrgentSafetyConcern(context, input, new PostgresUrgentSafetyRepository(uow.transaction as DatabaseTransaction)),
       listUrgentSafetyAlerts: async (context, _input, uow) =>

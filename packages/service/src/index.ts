@@ -183,6 +183,7 @@ import type {
   SubmitAccessibleConcernInput,
   EmployeeGrievanceForAssessment,
   SubmitEmployeeGrievanceInput,
+  EscalateEmployeeConcernRiskInput,
   DesignateUrgentSafetyResponderInput,
   EscalateUrgentSafetyConcernInput,
   UrgentSafetyAlert,
@@ -449,6 +450,7 @@ export interface WyattApplication extends Wyatt {
       getEmployeeGrievanceForAssessment: PublicOperation<EmployeeGrievanceForAssessment, { readonly grievanceId: string }>;
       submitEmployeeManagerConcern: PublicOperation<string, SubmitEmployeeManagerConcernInput>;
       designateUrgentSafetyResponder: PublicOperation<true, DesignateUrgentSafetyResponderInput>;
+      escalateEmployeeConcernRisk: PublicOperation<string, EscalateEmployeeConcernRiskInput>;
       escalateUrgentSafetyConcern: PublicOperation<string, EscalateUrgentSafetyConcernInput>;
       listUrgentSafetyAlerts: PublicOperation<readonly UrgentSafetyAlert[], Record<string, never>>;
       discloseEmployeeConcernConflict: PublicOperation<true, DiscloseEmployeeConcernConflictInput>;

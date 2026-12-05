@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a report describes a credible immediate threat to a person\'s safety', async ({}) => {
-  // Step: Given a report describes a credible immediate threat to a person's safety
-  // From: e2e/features/employee-service-relations/people-operations.feature:42:7
-  throw new Error("Needs implementation");
-});
-
-When('the receiving handler identifies the urgent risk', async ({}) => {
-  // Step: When the receiving handler identifies the urgent risk
-  // From: e2e/features/employee-service-relations/people-operations.feature:43:7
-  throw new Error("Needs implementation");
-});
-
-Then('the handler routes the matter promptly to an authorized urgent-response contact', async ({}) => {
-  // Step: Then the handler routes the matter promptly to an authorized urgent-response contact
-  // From: e2e/features/employee-service-relations/people-operations.feature:44:7
-  throw new Error("Needs implementation");
-});
-
-Then('access to case details remains limited to people needed for the response', async ({}) => {
-  // Step: And access to case details remains limited to people needed for the response
-  // From: e2e/features/employee-service-relations/people-operations.feature:45:7
-  throw new Error("Needs implementation");
-});
-
 Given('an investigation cannot meet its expected update date', async ({}) => {
   // Step: Given an investigation cannot meet its expected update date
   // From: e2e/features/employee-service-relations/people-operations.feature:50:7

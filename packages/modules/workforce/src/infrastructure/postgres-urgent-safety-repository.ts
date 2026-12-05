@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import type { EscalateUrgentSafetyConcernInput, UrgentSafetyAlert, UrgentSafetyRepository } from '../application/urgent-safety-escalation.ts';
+import type { EscalateEmployeeConcernRiskInput, EscalateUrgentSafetyConcernInput, UrgentSafetyAlert, UrgentSafetyRepository } from '../application/urgent-safety-escalation.ts';
 
 export class PostgresUrgentSafetyRepository implements UrgentSafetyRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
@@ -24,6 +24,21 @@ export class PostgresUrgentSafetyRepository implements UrgentSafetyRepository {
       SELECT organization_id, ${input.location}, ${input.immediateRisk}, ${context.now}
       FROM workforce.urgent_safety_channels
       WHERE organization_id = ${context.organizationId}::uuid AND designated_at <= ${context.now}
+      RETURNING id
+    `);
+    return result.rows[0]?.id;
+  }
+
+  async escalateCase(context: ExecutionContext, input: EscalateEmployeeConcernRiskInput) {
+    const result = await this.transaction.execute<{ id: string }>(sql`
+      INSERT INTO workforce.urgent_safety_alerts (organization_id, location, immediate_risk, received_at, concern_id, escalated_by)
+      SELECT concern.organization_id, ${input.location}, ${input.immediateRisk}, ${context.now}, concern.id, ${context.principal.id}
+      FROM workforce.employee_manager_concerns concern
+      JOIN workforce.urgent_safety_channels channel ON channel.organization_id = concern.organization_id
+      WHERE concern.organization_id = ${context.organizationId}::uuid AND concern.id = ${input.concernId}::uuid
+        AND concern.contact_principal_id = ${context.principal.id} AND concern.received_at <= ${context.now}
+        AND NOT concern.handling_suspended AND channel.designated_at <= ${context.now}
+      FOR UPDATE OF concern
       RETURNING id
     `);
     return result.rows[0]?.id;
