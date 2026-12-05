@@ -21,3 +21,10 @@ Approved in self-review using nivoset/skills Vette revision `77790f3bb6eb384feaa
 - The assignment requires both a capability and the original confirmer's identity. Request submission looks up the configured assignee on the server. The customer supplies an order reference and message, and the receipt omits the private assignee identity.
 - The write verifies the order belongs to the customer and organization. The read requires the review capability and the assigned owner's identity. Composite foreign keys and forced row-level security preserve those boundaries.
 - The focused scenario uses a real recorded delivery exception. It checks the unrouted order outcome, an identical assignment retry, a conflicting assignment, two concurrent submissions, a conflicting message, and preservation of a multiline message.
+
+## Hosted verification
+
+Two hosted runs of PR #5 head `d98194364ead4e49f3f5e7bb05a71b3f029a76cd` passed build and unit checks, all 19 browser scenarios, and all 291 runnable service scenarios.
+
+- [Pull request run and artifacts](https://github.com/nivoset/wyatt/actions/runs/47534338721)
+- [Push run and artifacts](https://github.com/nivoset/wyatt/actions/runs/47534336095)

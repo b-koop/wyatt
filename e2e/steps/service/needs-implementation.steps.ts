@@ -242,30 +242,6 @@ Then('the consumer can identify undisputed amounts that remain payable', async (
   throw new Error("Needs implementation");
 });
 
-Given('a customer request remains unresolved after the response commitment communicated to the customer', async ({}) => {
-  // Step: Given a customer request remains unresolved after the response commitment communicated to the customer
-  // From: e2e/features/product-sales-customer-delivery/customer-support.feature:15:5
-  throw new Error("Needs implementation");
-});
-
-When('the customer asks for escalation', async ({}) => {
-  // Step: When the customer asks for escalation
-  // From: e2e/features/product-sales-customer-delivery/customer-support.feature:16:5
-  throw new Error("Needs implementation");
-});
-
-Then('the request is routed to a person with authority to review the unresolved issue', async ({}) => {
-  // Step: Then the request is routed to a person with authority to review the unresolved issue
-  // From: e2e/features/product-sales-customer-delivery/customer-support.feature:17:5
-  throw new Error("Needs implementation");
-});
-
-Then('the customer receives the escalation status, plus next update expectation', async ({}) => {
-  // Step: And the customer receives the escalation status, plus next update expectation
-  // From: e2e/features/product-sales-customer-delivery/customer-support.feature:18:5
-  throw new Error("Needs implementation");
-});
-
 Given('a customer uses a keyboard with a screen reader to submit a support request', async ({}) => {
   // Step: Given a customer uses a keyboard with a screen reader to submit a support request
   // From: e2e/features/product-sales-customer-delivery/customer-support.feature:23:5

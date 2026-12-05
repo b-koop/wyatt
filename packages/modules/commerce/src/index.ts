@@ -5,11 +5,12 @@ import { PostgresCustomerOrdersRepository } from './infrastructure/postgres-cust
 
 export type { AppliedCustomerOrderChange, CheckOrderAvailabilityInput, ConfirmCustomerOrderInput, ConfirmedCustomerOrder, ConfirmedOrderForFulfillment, CustomerOrder, CustomerOrderChangeReceipt, CustomerOrderChangeReview, FailedDeliveryAttempt, FailedDeliveryAttemptInput, OrderAvailability, OrderCapacityReview, PublishOrderOfferInput, ReportOrderCapacityConstraintInput, RequestCustomerOrderChangeInput } from './application/customer-orders.ts';
 
-import { assignDeliverySupportOwner, getAssignedDeliverySupportRequest, submitDeliverySupportRequest } from './application/delivery-support.ts';
+import { assignDeliverySupportOwner, escalateDeliverySupportRequest, getAssignedDeliverySupportEscalation, getAssignedDeliverySupportRequest, getOwnDeliverySupportStatus, recordDeliverySupportResponseCommitment, submitDeliverySupportRequest } from './application/delivery-support.ts';
 import { PostgresDeliverySupportRepository } from './infrastructure/postgres-delivery-support-repository.ts';
 
 export type {
-  AssignDeliverySupportOwnerInput, DeliverySupportReceipt, DeliverySupportRequest, SubmitDeliverySupportRequestInput,
+  AssignDeliverySupportOwnerInput, DeliverySupportEscalation, DeliverySupportEscalationReceipt, DeliverySupportReceipt,
+  DeliverySupportRequest, DeliverySupportStatus, RecordDeliverySupportResponseCommitmentInput, SubmitDeliverySupportRequestInput,
 } from './application/delivery-support.ts';
 
 type UnitOfWork = { transaction: unknown };
@@ -49,6 +50,14 @@ export function createCommerceModule() {
         assignDeliverySupportOwner(context, input, new PostgresDeliverySupportRepository(uow.transaction as DatabaseTransaction)),
       submitDeliverySupportRequest: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         submitDeliverySupportRequest(context, input, new PostgresDeliverySupportRepository(uow.transaction as DatabaseTransaction)),
+      recordDeliverySupportResponseCommitment: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        recordDeliverySupportResponseCommitment(context, input, new PostgresDeliverySupportRepository(uow.transaction as DatabaseTransaction)),
+      escalateDeliverySupportRequest: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        escalateDeliverySupportRequest(context, input, new PostgresDeliverySupportRepository(uow.transaction as DatabaseTransaction)),
+      getAssignedDeliverySupportEscalation: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        getAssignedDeliverySupportEscalation(context, input, new PostgresDeliverySupportRepository(uow.transaction as DatabaseTransaction)),
+      getOwnDeliverySupportStatus: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        getOwnDeliverySupportStatus(context, input, new PostgresDeliverySupportRepository(uow.transaction as DatabaseTransaction)),
       getAssignedDeliverySupportRequest: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         getAssignedDeliverySupportRequest(context, input, new PostgresDeliverySupportRepository(uow.transaction as DatabaseTransaction)),
       getConfirmedCustomerOrder: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
