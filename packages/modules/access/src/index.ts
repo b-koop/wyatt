@@ -1,6 +1,6 @@
-import { registerWorkplaceDevice, reportLostWorkplaceDevice, assessWorkplaceDeviceIncident, getWorkplaceDeviceIncident, getOwnWorkplaceDeviceIncidentStatus } from './application/workplace-device-incident.ts';
+import { receiveWorkplaceDeviceReturn, getWorkplaceDeviceInventory, registerWorkplaceDevice, reportLostWorkplaceDevice, assessWorkplaceDeviceIncident, getWorkplaceDeviceIncident, getOwnWorkplaceDeviceIncidentStatus } from './application/workplace-device-incident.ts';
 import { PostgresWorkplaceDeviceIncidentRepository } from './infrastructure/postgres-workplace-device-incident-repository.ts';
-export type { RegisterWorkplaceDeviceInput, AssessWorkplaceDeviceIncidentInput, WorkplaceDeviceIncident, WorkplaceDeviceIncidentStatus } from './application/workplace-device-incident.ts';
+export type { ReceiveWorkplaceDeviceInput, WorkplaceDeviceInventory, RegisterWorkplaceDeviceInput, AssessWorkplaceDeviceIncidentInput, WorkplaceDeviceIncident, WorkplaceDeviceIncidentStatus } from './application/workplace-device-incident.ts';
 import { createSharedAccountGroup, removeSharedAccountGroupMember, verifyOwnSharedAccountAuthenticator } from './application/shared-account-group.ts';
 import { PostgresSharedAccountGroupRepository } from './infrastructure/postgres-shared-account-group-repository.ts';
 export type { CreateSharedAccountGroupInput, RemoveSharedAccountGroupMemberInput, SharedAccountGroupCreated, SharedAccountGroupDeparture } from './application/shared-account-group.ts';
@@ -24,6 +24,10 @@ export type { ContractorMembership, RecordContractorMembershipFromInvitationInpu
 export function createAccessModule() {
   return {
     operations: {
+      receiveWorkplaceDeviceReturn: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        receiveWorkplaceDeviceReturn(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
+      getWorkplaceDeviceInventory: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getWorkplaceDeviceInventory(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
       registerWorkplaceDevice: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         registerWorkplaceDevice(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
       reportLostWorkplaceDevice: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

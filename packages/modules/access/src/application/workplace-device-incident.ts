@@ -5,7 +5,16 @@ export type AssessWorkplaceDeviceIncidentInput = { incidentId: string; responseE
 export type WorkplaceDeviceIncidentStatus = { incidentId: string; assetReference: string; status: 'reported' | 'assessed' };
 export type WorkplaceDeviceIncident = WorkplaceDeviceIncidentStatus & { responseEntitlements: readonly string[] | null };
 
+type ReturnedDeviceDisposition = 'available' | 'inspection_required' | 'retired';
+export type ReceiveWorkplaceDeviceInput = { assetReference: string; custodyLocation: string; disposition: ReturnedDeviceDisposition };
+export type WorkplaceDeviceInventory = { assetReference: string } & (
+  | { custody: { kind: 'assigned'; principalId: string }; disposition: 'in_use' }
+  | { custody: { kind: 'organization'; location: string }; disposition: ReturnedDeviceDisposition; receivedAt: Date }
+);
+
 export interface WorkplaceDeviceIncidentRepository {
+  receiveReturn(context: ExecutionContext, input: ReceiveWorkplaceDeviceInput): Promise<boolean>;
+  findInventory(context: ExecutionContext, assetReference: string): Promise<WorkplaceDeviceInventory | undefined>;
   register(context: ExecutionContext, input: RegisterWorkplaceDeviceInput): Promise<boolean>;
   report(context: ExecutionContext, assetReference: string): Promise<string | undefined>;
   assess(context: ExecutionContext, input: AssessWorkplaceDeviceIncidentInput): Promise<boolean>;
@@ -72,4 +81,25 @@ export async function getOwnWorkplaceDeviceIncidentStatus(context: ExecutionCont
   if (typeof incidentId !== 'string' || !uuid.test(incidentId)) return err({ code: 'invalid_input' });
   const incident = await repository.findOwn(context, incidentId);
   return incident ? ok(incident) : err({ code: 'not_found' });
+}
+
+export async function receiveWorkplaceDeviceReturn(context: ExecutionContext, input: unknown, repository: WorkplaceDeviceIncidentRepository) {
+  if (!hasPermission(context, 'access.workplace_device.receive_return')) return err({ code: 'forbidden' });
+  const data = fields(input);
+  const assetReference = readText(data.assetReference);
+  const custodyLocation = readText(data.custodyLocation);
+  const { disposition } = data;
+  if (!assetReference || !custodyLocation ||
+    (disposition !== 'available' && disposition !== 'inspection_required' && disposition !== 'retired')) {
+    return err({ code: 'invalid_input' });
+  }
+  return await repository.receiveReturn(context, { assetReference, custodyLocation, disposition }) ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function getWorkplaceDeviceInventory(context: ExecutionContext, input: unknown, repository: WorkplaceDeviceIncidentRepository) {
+  if (!hasPermission(context, 'access.workplace_device.receive_return')) return err({ code: 'forbidden' });
+  const assetReference = readText(fields(input).assetReference);
+  if (!assetReference) return err({ code: 'invalid_input' });
+  const asset = await repository.findInventory(context, assetReference);
+  return asset ? ok(asset) : err({ code: 'not_found' });
 }

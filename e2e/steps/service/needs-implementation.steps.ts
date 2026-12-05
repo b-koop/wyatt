@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a separating worker has assigned equipment', async ({}) => {
-  // Step: Given a separating worker has assigned equipment
-  // From: e2e/features/identity-workplace-technology/administrator.feature:71:5
-  throw new Error("Needs implementation");
-});
-
-When('the administrator receives the returned equipment', async ({}) => {
-  // Step: When the administrator receives the returned equipment
-  // From: e2e/features/identity-workplace-technology/administrator.feature:72:5
-  throw new Error("Needs implementation");
-});
-
-Then('the asset inventory reflects its new custody', async ({}) => {
-  // Step: Then the asset inventory reflects its new custody
-  // From: e2e/features/identity-workplace-technology/administrator.feature:73:5
-  throw new Error("Needs implementation");
-});
-
-Then('the asset inventory reflects its disposition status', async ({}) => {
-  // Step: And the asset inventory reflects its disposition status
-  // From: e2e/features/identity-workplace-technology/administrator.feature:74:5
-  throw new Error("Needs implementation");
-});
-
 Given('a separating worker has access to organizational software', async ({}) => {
   // Step: Given a separating worker has access to organizational software
   // From: e2e/features/identity-workplace-technology/administrator.feature:79:5

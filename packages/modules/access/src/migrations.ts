@@ -33,4 +33,8 @@ export const accessMigrations = [
     version: '0008-workplace-device-incidents',
     sql: readFileSync(new URL('../migrations/0008-workplace-device-incidents.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0009-workplace-device-returns',
+    sql: readFileSync(new URL('../migrations/0009-workplace-device-returns.sql', import.meta.url), 'utf8'),
+  },
 ] as const;
