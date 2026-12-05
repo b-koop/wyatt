@@ -1,9 +1,9 @@
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import { confirmCustomerOrder, getConfirmedCustomerOrder, getOrderCapacityReview, getOrderForFulfillment, publishOrderOffer, reportOrderCapacityConstraint, startOrderFulfillment } from './application/customer-orders.ts';
+import { confirmCustomerOrder, getConfirmedCustomerOrder, getFailedDeliveryAttempt, getOrderCapacityReview, getOrderForFulfillment, publishOrderOffer, recordFailedDeliveryAttempt, reportOrderCapacityConstraint, startOrderFulfillment } from './application/customer-orders.ts';
 import { PostgresCustomerOrdersRepository } from './infrastructure/postgres-customer-orders-repository.ts';
 
-export type { ConfirmCustomerOrderInput, ConfirmedCustomerOrder, ConfirmedOrderForFulfillment, CustomerOrder, OrderCapacityReview, PublishOrderOfferInput, ReportOrderCapacityConstraintInput } from './application/customer-orders.ts';
+export type { ConfirmCustomerOrderInput, ConfirmedCustomerOrder, ConfirmedOrderForFulfillment, CustomerOrder, FailedDeliveryAttempt, FailedDeliveryAttemptInput, OrderCapacityReview, PublishOrderOfferInput, ReportOrderCapacityConstraintInput } from './application/customer-orders.ts';
 
 type UnitOfWork = { transaction: unknown };
 
@@ -22,6 +22,10 @@ export function createCommerceModule() {
         startOrderFulfillment(context, input, new PostgresCustomerOrdersRepository(uow.transaction as DatabaseTransaction)),
       getOrderForFulfillment: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         getOrderForFulfillment(context, input, new PostgresCustomerOrdersRepository(uow.transaction as DatabaseTransaction)),
+      recordFailedDeliveryAttempt: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        recordFailedDeliveryAttempt(context, input, new PostgresCustomerOrdersRepository(uow.transaction as DatabaseTransaction)),
+      getFailedDeliveryAttempt: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        getFailedDeliveryAttempt(context, input, new PostgresCustomerOrdersRepository(uow.transaction as DatabaseTransaction)),
       getConfirmedCustomerOrder: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         getConfirmedCustomerOrder(context, input, new PostgresCustomerOrdersRepository(uow.transaction as DatabaseTransaction)),
     },

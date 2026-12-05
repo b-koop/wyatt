@@ -21,7 +21,7 @@ export type ConfirmedCustomerOrder = OfferedTerms & {
 };
 
 export type CustomerOrder = Omit<ConfirmedCustomerOrder, 'status'> & {
-  status: ConfirmedCustomerOrder['status'] | 'fulfillment_started';
+  status: ConfirmedCustomerOrder['status'] | 'fulfillment_started' | 'delivery_failed';
 };
 
 export type ConfirmedOrderForFulfillment = Pick<CustomerOrder,
@@ -42,6 +42,15 @@ export type OrderCapacityReview = {
   reportedAt: Date;
 };
 
+export type FailedDeliveryAttemptInput = {
+  orderReference: string;
+  attemptReference: string;
+  reason: string;
+  nextAction: string;
+};
+
+export type FailedDeliveryAttempt = FailedDeliveryAttemptInput & { reportedAt: Date };
+
 export interface CustomerOrdersRepository {
   publish(context: ExecutionContext, input: PublishOrderOfferInput): Promise<boolean>;
   confirm(context: ExecutionContext, input: ConfirmCustomerOrderInput): Promise<
@@ -50,6 +59,8 @@ export interface CustomerOrdersRepository {
   reportCapacityConstraint(context: ExecutionContext, input: ReportOrderCapacityConstraintInput): Promise<'recorded' | 'not_found' | 'conflict'>;
   readCapacityReview(context: ExecutionContext, orderReference: string): Promise<OrderCapacityReview | undefined>;
   startFulfillment(context: ExecutionContext, orderReference: string): Promise<boolean>;
+  recordFailedAttempt(context: ExecutionContext, input: FailedDeliveryAttemptInput): Promise<'recorded' | 'not_found' | 'conflict'>;
+  readFailedAttempt(context: ExecutionContext, attemptReference: string): Promise<FailedDeliveryAttempt | undefined>;
   read(context: ExecutionContext, orderReference: string, audience: 'customer' | 'fulfillment'): Promise<CustomerOrder | undefined>;
 }
 
@@ -144,6 +155,28 @@ export async function startOrderFulfillment(context: ExecutionContext, input: un
 
   return await repository.startFulfillment(context, orderReference)
     ? ok(true as const) : err({ code: 'not_found' });
+}
+
+export async function recordFailedDeliveryAttempt(context: ExecutionContext, input: unknown, repository: CustomerOrdersRepository) {
+  if (!permitted(context, 'commerce.order.delivery_failure.report')) return err({ code: 'forbidden' });
+  const data = fields(input);
+  const orderReference = readId(data.orderReference);
+  const attemptReference = readId(data.attemptReference);
+  const reason = readText(data.reason, 4000);
+  const nextAction = readText(data.nextAction, 4000);
+  if (!orderReference || !attemptReference || !reason || !nextAction) return err({ code: 'invalid_input' });
+
+  const result = await repository.recordFailedAttempt(context, { orderReference, attemptReference, reason, nextAction });
+  return result === 'recorded' ? ok(true as const) : err({ code: result });
+}
+
+export async function getFailedDeliveryAttempt(context: ExecutionContext, input: unknown, repository: CustomerOrdersRepository) {
+  if (!permitted(context, 'commerce.order.delivery_failure.review')) return err({ code: 'forbidden' });
+  const attemptReference = readId(fields(input).attemptReference);
+  if (!attemptReference) return err({ code: 'invalid_input' });
+
+  const attempt = await repository.readFailedAttempt(context, attemptReference);
+  return attempt ? ok(attempt) : err({ code: 'not_found' });
 }
 
 export async function getConfirmedCustomerOrder(context: ExecutionContext, input: unknown, repository: CustomerOrdersRepository) {

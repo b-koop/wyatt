@@ -434,30 +434,6 @@ Then('the seller records the cancellation; the consumer receives a prompt refund
   throw new Error("Needs implementation");
 });
 
-Given('a carrier or service team reports that an accepted delivery did not reach the customer', async ({}) => {
-  // Step: Given a carrier or service team reports that an accepted delivery did not reach the customer
-  // From: e2e/features/product-sales-customer-delivery/delivery-operations.feature:23:5
-  throw new Error("Needs implementation");
-});
-
-When('the delivery team records the failed attempt', async ({}) => {
-  // Step: When the delivery team records the failed attempt
-  // From: e2e/features/product-sales-customer-delivery/delivery-operations.feature:24:5
-  throw new Error("Needs implementation");
-});
-
-Then('the customer-facing order status identifies that delivery was not completed', async ({}) => {
-  // Step: Then the customer-facing order status identifies that delivery was not completed
-  // From: e2e/features/product-sales-customer-delivery/delivery-operations.feature:25:5
-  throw new Error("Needs implementation");
-});
-
-Then('the responsible team can review the reason, then identify the next available action', async ({}) => {
-  // Step: And the responsible team can review the reason, then identify the next available action
-  // From: e2e/features/product-sales-customer-delivery/delivery-operations.feature:26:5
-  throw new Error("Needs implementation");
-});
-
 Given('an order change has been approved before fulfillment is complete', async ({}) => {
   // Step: Given an order change has been approved before fulfillment is complete
   // From: e2e/features/product-sales-customer-delivery/delivery-operations.feature:31:5

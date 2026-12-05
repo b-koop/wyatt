@@ -13,4 +13,8 @@ export const commerceMigrations = [
     version: '0003-order-capacity-constraints',
     sql: readFileSync(new URL('../migrations/0003-order-capacity-constraints.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0004-failed-delivery-attempts',
+    sql: readFileSync(new URL('../migrations/0004-failed-delivery-attempts.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

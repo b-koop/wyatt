@@ -2,14 +2,14 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  ConfirmCustomerOrderInput, ConfirmedCustomerOrder, CustomerOrdersRepository, OrderCapacityReview, PublishOrderOfferInput, ReportOrderCapacityConstraintInput,
+  ConfirmCustomerOrderInput, ConfirmedCustomerOrder, CustomerOrder, CustomerOrdersRepository, FailedDeliveryAttempt, FailedDeliveryAttemptInput, OrderCapacityReview, PublishOrderOfferInput, ReportOrderCapacityConstraintInput,
 } from '../application/customer-orders.ts';
 
 type OrderRow = Omit<ConfirmedCustomerOrder, 'status' | 'unitPriceMinor'> & {
   offerId: string;
   customerPrincipalId: string;
   unitPriceMinor: string;
-  fulfillmentStarted: boolean;
+  currentStatus: CustomerOrder['status'];
 };
 
 function receipt(row: OrderRow): ConfirmedCustomerOrder {
@@ -136,20 +136,60 @@ export class PostgresCustomerOrdersRepository implements CustomerOrdersRepositor
     return existing.rows.length > 0;
   }
 
+  async recordFailedAttempt(
+    context: ExecutionContext, input: FailedDeliveryAttemptInput,
+  ): ReturnType<CustomerOrdersRepository['recordFailedAttempt']> {
+    const inserted = await this.transaction.execute(sql`
+      INSERT INTO commerce.failed_delivery_attempts
+        (organization_id, id, order_id, reason, next_action, reported_at, reported_by)
+      SELECT organization_id, ${input.attemptReference}, id, ${input.reason}, ${input.nextAction}, ${context.now}, ${context.principal.id}
+      FROM commerce.confirmed_orders
+      WHERE organization_id = ${context.organizationId} AND id = ${input.orderReference} AND confirmed_at <= ${context.now}
+      ON CONFLICT (organization_id, id) DO NOTHING
+      RETURNING id
+    `);
+    if (inserted.rows.length) return 'recorded';
+
+    const existing = await this.transaction.execute<{ matches: boolean }>(sql`
+      SELECT (order_id = ${input.orderReference} AND reason = ${input.reason} AND next_action = ${input.nextAction}
+        AND reported_at <= ${context.now}) AS matches
+      FROM commerce.failed_delivery_attempts
+      WHERE organization_id = ${context.organizationId} AND id = ${input.attemptReference}
+    `);
+    const attempt = existing.rows[0];
+    if (!attempt) return 'not_found';
+    return attempt.matches ? 'recorded' : 'conflict';
+  }
+
+  async readFailedAttempt(context: ExecutionContext, attemptReference: string): Promise<FailedDeliveryAttempt | undefined> {
+    const result = await this.transaction.execute<FailedDeliveryAttemptInput & { reportedAt: string | Date }>(sql`
+      SELECT id AS "attemptReference", order_id AS "orderReference", reason, next_action AS "nextAction", reported_at AS "reportedAt"
+      FROM commerce.failed_delivery_attempts
+      WHERE organization_id = ${context.organizationId} AND id = ${attemptReference} AND reported_at <= ${context.now}
+    `);
+    const row = result.rows[0];
+    if (row) return { ...row, reportedAt: new Date(row.reportedAt) };
+  }
+
   async read(context: ExecutionContext, orderReference: string, audience: 'customer' | 'fulfillment') {
     const customerId = audience === 'customer' ? context.principal.id : undefined;
     const order = await this.findOrder(context, orderReference, customerId);
-    if (order) return {
-      ...receipt(order),
-      status: order.fulfillmentStarted ? 'fulfillment_started' as const : 'confirmed' as const,
-    };
+    if (order) return { ...receipt(order), status: order.currentStatus };
   }
 
   private async findOrder(context: ExecutionContext, orderReference: string, customerId?: string) {
     const result = await this.transaction.execute<OrderRow>(sql`
       SELECT accepted.id AS "orderReference", accepted.offer_id AS "offerId",
         accepted.customer_principal_id AS "customerPrincipalId", accepted.quantity,
-        (started.order_id IS NOT NULL) AS "fulfillmentStarted",
+        CASE
+          WHEN EXISTS (
+            SELECT 1 FROM commerce.failed_delivery_attempts failure
+            WHERE (failure.organization_id, failure.order_id) = (accepted.organization_id, accepted.id)
+              AND failure.reported_at <= ${context.now}
+          ) THEN 'delivery_failed'
+          WHEN started.order_id IS NOT NULL THEN 'fulfillment_started'
+          ELSE 'confirmed'
+        END AS "currentStatus",
         offer.product, offer.unit_price_minor AS "unitPriceMinor", offer.currency, to_char(offer.delivery_date, 'YYYY-MM-DD') AS "deliveryDate"
       FROM commerce.confirmed_orders accepted
       JOIN commerce.order_offers offer

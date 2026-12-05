@@ -21,3 +21,10 @@ Approved in self-review using nivoset/skills Vette revision `77790f3bb6eb384feaa
 - Report authority and review authority are distinct. The owner query checks the original confirming principal and the workspace. The test rejects a second reviewer with the same capability and a request from a different workspace.
 - The tenant-scoped foreign key ties the report to an existing confirmed order. A date proposal is stored in the report. The review reads the agreed date from the original offer. Customer and fulfillment reads verify that the proposal cannot become the commitment through reporting.
 - The primary key admits one report for the order. Concurrent identical reports return success once the same content is recorded. A changed proposal cannot overwrite that record. Invalid dates are rejected before persistence.
+
+## Hosted verification
+
+Two hosted runs of PR #5 head `1dc6c4bb4a64800a90896581d8c6ad057cda35b3` passed build and unit checks, the 19 browser scenarios, and the 284 runnable service scenarios.
+
+- [Pull request run and artifacts](https://github.com/nivoset/wyatt/actions/runs/47530963645)
+- [Push run and artifacts](https://github.com/nivoset/wyatt/actions/runs/47530958077)
