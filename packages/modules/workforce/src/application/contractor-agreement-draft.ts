@@ -1,4 +1,5 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
+import { canPublishAgreement, type AgreementPublicationApprovalGate } from './agreement-publication-approval.ts';
 
 export type RecordContractorAgreementDraftInput = {
   readonly contractorProfileId: string;
@@ -85,32 +86,23 @@ interface ContractorAgreementPublicationRepository {
   findPublishedForContractor(context: ExecutionContext, draftId: string): Promise<RecordContractorAgreementDraftInput | undefined>;
 }
 
-export type ContractorAgreementApprovalGate = (input: { action: string; subjectId: string }) => Promise<unknown>;
-
 export function readContractorAgreementDraftId(input: unknown): string | undefined {
   const draftId = input && typeof input === 'object' && 'draftId' in input ? input.draftId : undefined;
   return typeof draftId === 'string' && UUID.test(draftId) ? draftId : undefined;
-}
-
-export async function canPublishContractorAgreement(subjectId: string, approvalGate?: ContractorAgreementApprovalGate): Promise<boolean> {
-  const approval = await approvalGate?.({ action: 'contracts.contractor_agreement.send', subjectId });
-  return !!approval && typeof approval === 'object' && 'configured' in approval && 'status' in approval
-    && ((approval.configured === false && approval.status === 'not_required')
-      || (approval.configured === true && approval.status === 'approved'));
 }
 
 export async function publishContractorAgreementTerms(
   context: ExecutionContext,
   input: unknown,
   repository: ContractorAgreementPublicationRepository,
-  approvalGate?: ContractorAgreementApprovalGate,
+  approvalGate?: AgreementPublicationApprovalGate,
 ): Promise<Result<true>> {
   if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.contractor_agreement_terms.publish')) {
     return err({ code: 'forbidden' });
   }
   const draftId = readContractorAgreementDraftId(input);
   if (!draftId) return err({ code: 'invalid_input' });
-  if (!await canPublishContractorAgreement(draftId, approvalGate)) return err({ code: 'conflict' });
+  if (!await canPublishAgreement('contracts.contractor_agreement.send', draftId, approvalGate)) return err({ code: 'conflict' });
 
   const published = await repository.publish(context, draftId);
   return published ? ok(true) : err({ code: 'not_found' });

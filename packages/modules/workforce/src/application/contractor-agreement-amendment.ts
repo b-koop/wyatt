@@ -1,5 +1,6 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
-import { canPublishContractorAgreement, type ContractorAgreementApprovalGate, readContractorAgreementCompensation, readContractorAgreementDraftId, type RecordContractorAgreementDraftInput } from './contractor-agreement-draft.ts';
+import { canPublishAgreement, type AgreementPublicationApprovalGate } from './agreement-publication-approval.ts';
+import { readContractorAgreementCompensation, readContractorAgreementDraftId, type RecordContractorAgreementDraftInput } from './contractor-agreement-draft.ts';
 
 type ContractorTerms = Pick<RecordContractorAgreementDraftInput, 'scope' | 'compensation'>;
 
@@ -88,14 +89,14 @@ export async function publishContractorAgreementAmendment(
   context: ExecutionContext,
   input: unknown,
   repository: ContractorAgreementAmendmentRepository,
-  approvalGate?: ContractorAgreementApprovalGate,
+  approvalGate?: AgreementPublicationApprovalGate,
 ): Promise<Result<true>> {
   if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.contractor_agreement_amendment.publish')) {
     return err({ code: 'forbidden' });
   }
   const id = input && typeof input === 'object' && 'amendmentId' in input ? input.amendmentId : undefined;
   if (typeof id !== 'string' || !UUID.test(id)) return err({ code: 'invalid_input' });
-  if (!await canPublishContractorAgreement(id, approvalGate)) return err({ code: 'conflict' });
+  if (!await canPublishAgreement('contracts.contractor_agreement.send', id, approvalGate)) return err({ code: 'conflict' });
   return await repository.publish(context, id) ? ok(true) : err({ code: 'not_found' });
 }
 

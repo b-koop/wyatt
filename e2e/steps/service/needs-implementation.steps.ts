@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee receives proposed agreement terms', async ({}) => {
-  // Step: Given an employee receives proposed agreement terms
-  // From: e2e/features/contracts/employee.feature:15:5
-  throw new Error("Needs implementation");
-});
-
-When('the employee reviews the terms', async ({}) => {
-  // Step: When the employee reviews the terms
-  // From: e2e/features/contracts/employee.feature:16:5
-  throw new Error("Needs implementation");
-});
-
-Then('the employee can identify whether the agreement awaits their decision; the agreement governs signature sequence, while applicable law governs legal effect.', async ({}) => {
-  // Step: Then the employee can identify whether the agreement awaits their decision; the agreement governs signature sequence, while applicable law governs legal effect.
-  // From: e2e/features/contracts/employee.feature:17:5
-  throw new Error("Needs implementation");
-});
-
 Given('an employee\'s stated work location changes before the agreement is finalized', async ({}) => {
   // Step: Given an employee's stated work location changes before the agreement is finalized
   // From: e2e/features/contracts/employee.feature:22:5

@@ -1,4 +1,6 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
+import { canPublishAgreement, type AgreementPublicationApprovalGate } from './agreement-publication-approval.ts';
+import type { EmployeeAgreementProgress } from './employee-agreement-progress.ts';
 
 export type RecordEmployeeAgreementDraftInput = {
   readonly employeeProfileId: string;
@@ -12,8 +14,18 @@ export type EmployeeAgreementDraft = RecordEmployeeAgreementDraftInput & {
   readonly status: 'draft';
 };
 
+export type OwnEmployeeAgreementTerms = Omit<RecordEmployeeAgreementDraftInput, 'employeeProfileId'> & {
+  readonly agreementId: string;
+  readonly responseStatus: EmployeeAgreementProgress['responseStatus'];
+  readonly signatureSequence: 'governed_by_agreement';
+  readonly legalEffect: 'requires_assessment';
+};
+
 export interface EmployeeAgreementDraftRepository {
   record(context: ExecutionContext, input: RecordEmployeeAgreementDraftInput): Promise<string | undefined>;
+  publish(context: ExecutionContext, agreementId: string): Promise<boolean>;
+  findPublishedForEmployee(context: ExecutionContext, agreementId: string): Promise<Pick<OwnEmployeeAgreementTerms,
+    'proposedRole' | 'workLocation' | 'proposedTerms' | 'responseStatus'> | undefined>;
   find(context: ExecutionContext, agreementId: string): Promise<RecordEmployeeAgreementDraftInput | undefined>;
 }
 
@@ -57,4 +69,33 @@ export async function getEmployeeAgreementDraft(
   if (typeof id !== 'string' || !UUID.test(id)) return err({ code: 'invalid_input' });
   const draft = await repository.find(context, id);
   return draft ? ok({ ...draft, agreementId: id, status: 'draft' }) : err({ code: 'not_found' });
+}
+
+export async function publishEmployeeAgreementTerms(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeAgreementDraftRepository,
+  approvalGate?: AgreementPublicationApprovalGate,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_agreement_terms.publish')) {
+    return err({ code: 'forbidden' });
+  }
+  const id = input && typeof input === 'object' && 'agreementId' in input ? input.agreementId : undefined;
+  if (typeof id !== 'string' || !UUID.test(id)) return err({ code: 'invalid_input' });
+  if (!await canPublishAgreement('contracts.employee_agreement.send', id, approvalGate)) return err({ code: 'conflict' });
+  return await repository.publish(context, id) ? ok(true) : err({ code: 'not_found' });
+}
+
+export async function getOwnEmployeeAgreementTerms(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeAgreementDraftRepository,
+): Promise<Result<OwnEmployeeAgreementTerms>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const id = input && typeof input === 'object' && 'agreementId' in input ? input.agreementId : undefined;
+  if (typeof id !== 'string' || !UUID.test(id)) return err({ code: 'invalid_input' });
+  const terms = await repository.findPublishedForEmployee(context, id);
+  return terms ? ok({
+    ...terms, agreementId: id, signatureSequence: 'governed_by_agreement', legalEffect: 'requires_assessment',
+  }) : err({ code: 'not_found' });
 }

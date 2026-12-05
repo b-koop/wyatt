@@ -1,5 +1,5 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
-import { canPublishContractorAgreement, type ContractorAgreementApprovalGate } from './contractor-agreement-draft.ts';
+import { canPublishAgreement, type AgreementPublicationApprovalGate } from './agreement-publication-approval.ts';
 import { isDateOnly } from '../domain/employee-profile-status.ts';
 
 export type RecordAgreementTermInput = {
@@ -94,14 +94,14 @@ export async function publishContractorRenewalProposal(
   context: ExecutionContext,
   input: unknown,
   repository: AgreementRenewalRepository,
-  approvalGate?: ContractorAgreementApprovalGate,
+  approvalGate?: AgreementPublicationApprovalGate,
 ): Promise<Result<true>> {
   if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.contractor_renewal.publish')) {
     return err({ code: 'forbidden' });
   }
   const reviewId = getReviewId(input);
   if (!reviewId) return err({ code: 'invalid_input' });
-  if (!await canPublishContractorAgreement(reviewId, approvalGate)) return err({ code: 'conflict' });
+  if (!await canPublishAgreement('contracts.contractor_agreement.send', reviewId, approvalGate)) return err({ code: 'conflict' });
   return await repository.publishContractorRenewal(context, reviewId) ? ok(true) : err({ code: 'not_found' });
 }
 
