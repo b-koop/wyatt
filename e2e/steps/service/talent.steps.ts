@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import type { TalentScenario } from '../../support/talent-scenario';
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
@@ -173,5 +175,55 @@ Then("the worker's qualification record shows its source; its current status is 
   await expect(talentScenario.readQualificationEvidence('2026-02-06', false)).resolves.toEqual({
     ok: false,
     error: { code: 'forbidden' },
+  });
+});
+
+type SuccessionAccounts = Awaited<ReturnType<TalentScenario['setUpSuccessionCoverage']>>;
+const successionAccounts = new WeakMap<TalentScenario, SuccessionAccounts>();
+const successionReviews = new WeakMap<TalentScenario, Awaited<ReturnType<SuccessionAccounts['talent']['reviewSuccessionCoverage']>>>();
+
+Given('an organization has identified critical roles for continuity planning', async ({ talentScenario }) => {
+  const fixture = await talentScenario.setUpSuccessionCoverage();
+  const { talent, planner } = fixture;
+  successionAccounts.set(talentScenario, fixture);
+  const { assessed, appointed, vacant } = talentScenario.successionRoles;
+  for (const role of [assessed, appointed, vacant]) {
+    expect(await talent.recordCriticalSuccessionRole(planner, role)).toEqual({ ok: true, value: true });
+  }
+  expect(await talent.recordSuccessionEvidence(planner, {
+    roleId: assessed.roleId, kind: 'readiness_assessment', recordReference: talentScenario.readinessReference,
+  })).toEqual({ ok: true, value: true });
+  const appointment = {
+    roleId: appointed.roleId, kind: 'confirmed_appointment', recordReference: talentScenario.appointmentReference,
+  } as const;
+  expect(await talent.recordSuccessionEvidence(planner, appointment)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  const appointmentRecorder = {
+    ...planner, principal: { ...planner.principal, permissions: ['talent.succession.appointment.record'] },
+  };
+  expect(await talent.recordSuccessionEvidence(appointmentRecorder, appointment)).toEqual({ ok: true, value: true });
+});
+
+When('an authorized administrator reviews succession records', async ({ talentScenario }) => {
+  const fixture = successionAccounts.get(talentScenario);
+  if (!fixture) throw new Error('Expected succession coverage setup');
+  const { talent, planner } = fixture;
+  expect(await talent.reviewSuccessionCoverage(planner, {})).toEqual({ ok: false, error: { code: 'forbidden' } });
+  const reviewer = {
+    ...planner, principal: { ...planner.principal, permissions: ['talent.succession.coverage.read'] },
+  };
+  expect(await talent.reviewSuccessionCoverage({
+    ...reviewer, organizationId: randomUUID() as typeof reviewer.organizationId,
+  }, {})).toEqual({ ok: true, value: [] });
+  successionReviews.set(talentScenario, await talent.reviewSuccessionCoverage(reviewer, {}));
+});
+
+Then('the administrator can distinguish recorded readiness assessments from confirmed appointments', async ({ talentScenario }) => {
+  const { assessed, appointed, vacant } = talentScenario.successionRoles;
+  expect(successionReviews.get(talentScenario)).toEqual({
+    ok: true, value: [
+      { ...vacant, readinessAssessments: [], confirmedAppointments: [] },
+      { ...assessed, readinessAssessments: [talentScenario.readinessReference], confirmedAppointments: [] },
+      { ...appointed, readinessAssessments: [], confirmedAppointments: [talentScenario.appointmentReference] },
+    ],
   });
 });

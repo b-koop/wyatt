@@ -1,3 +1,5 @@
+import { recordCriticalSuccessionRole, recordSuccessionEvidence, reviewSuccessionCoverage } from './application/succession-coverage.ts';
+import { PostgresSuccessionCoverageRepository } from './infrastructure/postgres-succession-coverage-repository.ts';
 import { getQualificationEvidence, recordQualificationEvidence } from './application/qualification-evidence.ts';
 import { PostgresQualificationEvidenceRepository } from './infrastructure/postgres-qualification-evidence-repository.ts';
 import type { ExecutionContext } from '@wyatt/kernel';
@@ -22,6 +24,9 @@ import { PostgresPerformanceObjectiveRepository } from './infrastructure/postgre
 export type {
   AssignDevelopmentLearningInput,
   CompletePerformanceReviewInput,
+  CriticalSuccessionRole,
+  SuccessionCoverage,
+  SuccessionEvidence,
   LearningAccessBarrierReport,
   LearningAssignment,
   QualificationEvidence,
@@ -47,6 +52,12 @@ export type {
 export function createTalentModule() {
   return {
     operations: {
+      recordCriticalSuccessionRole: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        recordCriticalSuccessionRole(context, input, new PostgresSuccessionCoverageRepository(uow.transaction as DatabaseTransaction)),
+      recordSuccessionEvidence: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        recordSuccessionEvidence(context, input, new PostgresSuccessionCoverageRepository(uow.transaction as DatabaseTransaction)),
+      reviewSuccessionCoverage: async (context: ExecutionContext, _input: unknown, uow: { readonly transaction: unknown }) =>
+        reviewSuccessionCoverage(context, new PostgresSuccessionCoverageRepository(uow.transaction as DatabaseTransaction)),
       recordQualificationEvidence: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         recordQualificationEvidence(context, input, new PostgresQualificationEvidenceRepository(uow.transaction as DatabaseTransaction)),
       getQualificationEvidence: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

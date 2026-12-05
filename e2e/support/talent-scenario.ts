@@ -147,6 +147,21 @@ export class TalentScenario {
     }, { id: qualificationEvidenceId });
   }
 
+  readonly successionRoles = {
+    assessed: { roleId: randomUUID(), title: 'Field operations lead' },
+    appointed: { roleId: randomUUID(), title: 'Workforce services manager' },
+    vacant: { roleId: randomUUID(), title: 'Business continuity coordinator' },
+  };
+  readonly readinessReference = 'assessment:continuity-plan-32';
+  readonly appointmentReference = 'appointment:approved-record-18';
+
+  async setUpSuccessionCoverage() {
+    await this.setUpPrincipal(['talent.succession.coverage.record']);
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a succession planning account');
+    return { talent: wyatt.modules.talent, planner: context };
+  }
+
   async setUpWorker(permission = 'talent.learning.completion.record.own'): Promise<void> {
     await this.setUpPrincipal(permission);
   }

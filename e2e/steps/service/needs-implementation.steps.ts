@@ -218,24 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('an organization has identified critical roles for continuity planning', async ({}) => {
-  // Step: Given an organization has identified critical roles for continuity planning
-  // From: e2e/features/performance-talent-learning/administrator.feature:29:5
-  throw new Error("Needs implementation");
-});
-
-When('an authorized administrator reviews succession records', async ({}) => {
-  // Step: When an authorized administrator reviews succession records
-  // From: e2e/features/performance-talent-learning/administrator.feature:30:5
-  throw new Error("Needs implementation");
-});
-
-Then('the administrator can distinguish recorded readiness assessments from confirmed appointments', async ({}) => {
-  // Step: Then the administrator can distinguish recorded readiness assessments from confirmed appointments
-  // From: e2e/features/performance-talent-learning/administrator.feature:31:5
-  throw new Error("Needs implementation");
-});
-
 Given('a worker\'s reporting manager changes before the review is complete', async ({}) => {
   // Step: Given a worker's reporting manager changes before the review is complete
   // From: e2e/features/performance-talent-learning/manager.feature:16:5

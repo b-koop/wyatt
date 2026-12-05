@@ -145,3 +145,14 @@ export interface QualificationEvidence extends RecordQualificationEvidenceInput 
 export interface QualificationEvidenceStatus extends QualificationEvidence {
   readonly status: 'upcoming' | 'current' | 'expired';
 }
+
+export type CriticalSuccessionRole = { roleId: string; title: string };
+export type SuccessionEvidence = {
+  roleId: string;
+  kind: 'readiness_assessment' | 'confirmed_appointment';
+  recordReference: string;
+};
+export type SuccessionCoverage = CriticalSuccessionRole & {
+  readinessAssessments: readonly string[];
+  confirmedAppointments: readonly string[];
+};

@@ -142,6 +142,7 @@ import type {
   ReviewWorkedShiftInput,
   WorkedShiftReview,
 } from '@wyatt/timekeeping';
+import type { CriticalSuccessionRole, SuccessionCoverage, SuccessionEvidence } from '@wyatt/talent';
 import { createTalentModule } from '@wyatt/talent';
 import type {
   LearningAccessBarrierReport,
@@ -840,6 +841,9 @@ export interface WyattApplication extends Wyatt {
       >;
     }>;
     readonly talent: Readonly<{
+      recordCriticalSuccessionRole: PublicOperation<true, CriticalSuccessionRole>;
+      recordSuccessionEvidence: PublicOperation<true, SuccessionEvidence>;
+      reviewSuccessionCoverage: PublicOperation<readonly SuccessionCoverage[], Record<string, never>>;
       recordQualificationEvidence: PublicOperation<QualificationEvidence, RecordQualificationEvidenceInput>;
       getQualificationEvidence: PublicOperation<QualificationEvidenceStatus, { readonly id: string }>;
       reviewLearningAssignmentStatus: PublicOperation<readonly LearningAssignmentStatus[], ReviewLearningAssignmentStatusInput>;
