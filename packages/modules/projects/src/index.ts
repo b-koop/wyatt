@@ -1,16 +1,20 @@
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import { applyProjectPlanDecision, escalateProjectRisk, getProjectRiskForReview, recordProjectRisk, getProjectPlanForReview, getScopeChangeForReview, proposeScopeChange, submitProjectPlan, type ProjectPlanApproval } from './application/project-plans.ts';
+import { applyProjectPlanDecision, getBudgetException, requestBudgetException, escalateProjectRisk, getProjectRiskForReview, recordProjectRisk, getProjectPlanForReview, getScopeChangeForReview, proposeScopeChange, submitProjectPlan, type ProjectPlanApproval } from './application/project-plans.ts';
 import { PostgresProjectPlansRepository } from './infrastructure/postgres-project-plans-repository.ts';
 
-export { APPLY_PROJECT_PLAN_WORKFLOW_DECISION, PROJECT_PLAN_APPROVAL_ACTION, PROJECT_RISK_DISPOSITION_ACTION, PROJECT_SCOPE_CHANGE_REVIEW_ACTION } from './application/project-plans.ts';
-export type { ProjectPlan, ProjectPlanDecisionInput, ProjectRiskReview, RecordProjectRiskInput, ProjectScopeChange, ProposeScopeChangeInput, SubmitProjectPlanInput } from './application/project-plans.ts';
+export { APPLY_PROJECT_PLAN_WORKFLOW_DECISION, PROJECT_PLAN_APPROVAL_ACTION, PROJECT_BUDGET_EXCEPTION_ACTION, PROJECT_RISK_DISPOSITION_ACTION, PROJECT_SCOPE_CHANGE_REVIEW_ACTION } from './application/project-plans.ts';
+export type { BudgetExceptionReview, RequestBudgetExceptionInput, ProjectPlan, ProjectPlanDecisionInput, ProjectRiskReview, RecordProjectRiskInput, ProjectScopeChange, ProposeScopeChangeInput, SubmitProjectPlanInput } from './application/project-plans.ts';
 
 type UnitOfWork = ProjectPlanApproval & { transaction: unknown };
 
 export function createProjectsModule() {
   return {
     operations: {
+      requestBudgetException: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        requestBudgetException(context, input, new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction), uow),
+      getBudgetException: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        getBudgetException(context, input, new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction), uow),
       recordProjectRisk: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         recordProjectRisk(context, input, new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
       escalateProjectRisk: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>

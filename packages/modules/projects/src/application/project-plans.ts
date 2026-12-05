@@ -1,5 +1,6 @@
 import { err, ok, type ExecutionContext } from '@wyatt/kernel';
 
+export const PROJECT_BUDGET_EXCEPTION_ACTION = 'projects.budget_exception.approve';
 export const PROJECT_RISK_DISPOSITION_ACTION = 'projects.risk.disposition';
 export const PROJECT_SCOPE_CHANGE_REVIEW_ACTION = 'projects.scope_change.review';
 export const PROJECT_PLAN_APPROVAL_ACTION = 'projects.plan.approve';
@@ -59,7 +60,28 @@ export type ProjectRiskReview = ProjectRiskRecord & (
   | { status: 'disposed'; disposition: { outcome: 'approved' | 'rejected'; reasons: readonly string[] } }
 );
 
+export type RequestBudgetExceptionInput = {
+  planId: string;
+  exceptionId: string;
+  forecastAmountMinor: number;
+  proposedAmountMinor: number;
+  effectiveDate: string;
+};
+
+type BudgetTerms = { baselineAmountMinor: number; currency: string };
+
+export type BudgetExceptionRecord = RequestBudgetExceptionInput & BudgetTerms & { requestedAt: Date };
+
+export type BudgetExceptionReview = BudgetExceptionRecord & {
+  decision: 'pending' | 'approved' | 'rejected';
+  rationale: readonly string[];
+  approvedAmountMinor: number | null;
+  effectiveFundingAmountMinor: number | null;
+};
+
 export interface ProjectPlansRepository {
+  requestBudgetException(context: ExecutionContext, input: RequestBudgetExceptionInput & BudgetTerms): Promise<'created' | 'retry' | 'conflict'>;
+  readBudgetException(context: ExecutionContext, exceptionId: string): Promise<BudgetExceptionRecord | undefined>;
   recordRisk(context: ExecutionContext, input: RecordProjectRiskInput): Promise<boolean>;
   readRisk(context: ExecutionContext, riskId: string): Promise<ProjectRiskRecord | undefined>;
   markRiskEscalated(context: ExecutionContext, riskId: string): Promise<boolean>;
@@ -72,7 +94,7 @@ export interface ProjectPlansRepository {
 
 type ApprovalInput = { action: string; subjectId: string };
 export type ProjectPlanApproval = {
-  approvalGate?: (input: ApprovalInput) => Promise<unknown>;
+  approvalGate?: (input: ApprovalInput & { readonly asOf?: Date }) => Promise<unknown>;
   workflowApprovalRequest?: (input: ApprovalInput) => Promise<void>;
 };
 
@@ -94,14 +116,17 @@ function readTextList(value: unknown) {
   return result.every((item): item is string => !!item) ? result : undefined;
 }
 
+function readCalendarDate(value: unknown) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return undefined;
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : undefined;
+}
+
 function readMilestone(value: unknown) {
   const data = fields(value);
   const name = readText(data.name);
-  const { targetDate } = data;
-  if (!name || typeof targetDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(targetDate)
-    || targetDate.startsWith('0000')) return undefined;
-  const date = new Date(`${targetDate}T00:00:00Z`);
-  if (Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === targetDate) return { name, targetDate };
+  const targetDate = readCalendarDate(data.targetDate);
+  if (name && targetDate) return { name, targetDate };
 }
 
 function readProposal(data: Record<string, unknown>): PlanProposal | undefined {
@@ -200,7 +225,7 @@ export async function getScopeChangeForReview(context: ExecutionContext, input: 
   return change ? ok(change) : err({ code: 'not_found' });
 }
 
-function readRiskScore(value: unknown) {
+function readNonNegativeInteger(value: unknown) {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
 }
 
@@ -213,9 +238,9 @@ export async function recordProjectRisk(context: ExecutionContext, input: unknow
   const impact = readText(data.impact);
   const ownerPrincipalId = readText(data.ownerPrincipalId);
   const requestedDecision = readText(data.requestedDecision);
-  const exposure = readRiskScore(data.exposure);
-  const tolerance = readRiskScore(data.tolerance);
-  const leadAuthority = readRiskScore(data.leadAuthority);
+  const exposure = readNonNegativeInteger(data.exposure);
+  const tolerance = readNonNegativeInteger(data.tolerance);
+  const leadAuthority = readNonNegativeInteger(data.leadAuthority);
   if (!planId || !riskId || !risk || !impact || !ownerPrincipalId || !requestedDecision
     || exposure === undefined || tolerance === undefined || leadAuthority === undefined) {
     return err({ code: 'invalid_input' });
@@ -262,5 +287,61 @@ export async function getProjectRiskForReview(context: ExecutionContext, input: 
   const review: ProjectRiskReview = (outcome === 'approved' || outcome === 'rejected') && reasons
     ? { ...risk, status: 'disposed', disposition: { outcome, reasons } }
     : { ...risk, status: 'open', disposition: null };
+  return ok(review);
+}
+
+export async function requestBudgetException(context: ExecutionContext, input: unknown, repository: ProjectPlansRepository, workflow: ProjectPlanApproval) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('projects.plan.submit')) return err({ code: 'forbidden' });
+  const data = fields(input);
+  const planId = readId(data.planId);
+  const exceptionId = readId(data.exceptionId);
+  const forecastAmountMinor = readNonNegativeInteger(data.forecastAmountMinor);
+  const proposedAmountMinor = readNonNegativeInteger(data.proposedAmountMinor);
+  const effectiveDate = readCalendarDate(data.effectiveDate);
+  if (!planId || !exceptionId || forecastAmountMinor === undefined || proposedAmountMinor === undefined || !effectiveDate) {
+    return err({ code: 'invalid_input' });
+  }
+
+  const plan = await repository.read(context, planId);
+  if (!plan) return err({ code: 'not_found' });
+  if (plan.ownerPrincipalId !== context.principal.id) return err({ code: 'forbidden' });
+  const { amountMinor: baselineAmountMinor, currency } = plan.costEstimate;
+  if (plan.status !== 'approved' || forecastAmountMinor <= baselineAmountMinor || proposedAmountMinor <= baselineAmountMinor) {
+    return err({ code: 'conflict' });
+  }
+
+  const approval = { action: PROJECT_BUDGET_EXCEPTION_ACTION, subjectId: exceptionId };
+  const gate = fields(await workflow.approvalGate?.(approval));
+  if (gate.configured !== true || !workflow.workflowApprovalRequest) {
+    return err({ code: 'conflict', details: { reason: 'approval_policy_missing' } });
+  }
+  const result = await repository.requestBudgetException(context, {
+    planId, exceptionId, forecastAmountMinor, proposedAmountMinor, effectiveDate, baselineAmountMinor, currency,
+  });
+  if (result === 'conflict') return err({ code: 'conflict' });
+  if (result === 'created') await workflow.workflowApprovalRequest(approval);
+  return ok(true as const);
+}
+
+export async function getBudgetException(context: ExecutionContext, input: unknown, repository: ProjectPlansRepository, workflow: ProjectPlanApproval) {
+  const { principal } = context;
+  const canReview = principal.permissions.includes('projects.plan.review');
+  if (principal.kind !== 'user' || (!canReview && !principal.permissions.includes('projects.plan.submit'))) return err({ code: 'forbidden' });
+  const exceptionId = readId(fields(input).exceptionId);
+  if (!exceptionId) return err({ code: 'invalid_input' });
+  const exception = await repository.readBudgetException(context, exceptionId);
+  if (!exception) return err({ code: 'not_found' });
+  if (!canReview && (await repository.read(context, exception.planId))?.ownerPrincipalId !== principal.id) return err({ code: 'forbidden' });
+
+  const gate = fields(await workflow.approvalGate?.({ action: PROJECT_BUDGET_EXCEPTION_ACTION, subjectId: exceptionId, asOf: context.now }));
+  const decision = gate.status === 'approved' || gate.status === 'rejected' ? gate.status : 'pending';
+  const approvedAmountMinor = decision === 'approved' ? exception.proposedAmountMinor : null;
+  const review: BudgetExceptionReview = {
+    ...exception,
+    decision,
+    rationale: decision === 'pending' ? [] : readTextList(gate.reasons) ?? [],
+    approvedAmountMinor,
+    effectiveFundingAmountMinor: exception.effectiveDate <= context.now.toISOString().slice(0, 10) ? approvedAmountMinor : null,
+  };
   return ok(review);
 }

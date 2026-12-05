@@ -68,6 +68,7 @@ export type ContractorAgreementApprovalPolicy =
 export interface ApprovalGateInput {
   readonly action: string;
   readonly subjectId: string;
+  readonly asOf?: Date;
 }
 
 export interface ApprovalGateResult {

@@ -109,12 +109,25 @@ export async function getApprovalGate(transaction: unknown, context: ExecutionCo
   const tx = transaction as DatabaseTransaction;
   const configured = await new PostgresApprovalPolicyRepository(tx).hasPolicy(context.organizationId, input.action);
   if (!configured) return { configured: false, status: 'not_required', reasons: [] };
-  const requestResult = await tx.execute(sql`
-    SELECT id, expression FROM workflow.approval_policy_requests
+  const requestResult = await tx.execute<{
+    id: string;
+    expression: unknown;
+    decision: 'approved' | 'rejected' | null;
+    reasons: readonly string[];
+    decided_at: Date | string | null;
+  }>(sql`
+    SELECT id, expression, decision, reasons, decided_at FROM workflow.approval_policy_requests
     WHERE organization_id = ${context.organizationId}::uuid AND action = ${input.action} AND subject_id = ${input.subjectId}::uuid
   `);
   const request = requestResult.rows[0];
   if (!request) return { configured: true, status: 'pending', reasons: [] };
+  if (input.asOf) {
+    const { decision, decided_at: decidedAt, reasons } = request;
+    if ((decision === 'approved' || decision === 'rejected') && decidedAt && new Date(decidedAt) <= input.asOf) {
+      return { configured: true, status: decision, reasons };
+    }
+    return { configured: true, status: 'pending', reasons: [] };
+  }
   const assignmentResult = await tx.execute(sql`
     SELECT group_id, approver_principal_id, decision, reason
     FROM workflow.approval_policy_assignments
@@ -136,7 +149,9 @@ export async function getApprovalGate(transaction: unknown, context: ExecutionCo
 function isGateInput(value: unknown): value is ApprovalGateInput {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
   const input = value as Record<string, unknown>;
-  return Object.keys(input).length === 2 && typeof input.action === 'string'
+  return Object.keys(input).every((key) => key === 'action' || key === 'subjectId' || key === 'asOf')
+    && (input.asOf === undefined || (input.asOf instanceof Date && Number.isFinite(input.asOf.getTime())))
+    && typeof input.action === 'string'
     && /^[a-z][a-z0-9]*(\.[a-z][a-z0-9_-]*)+$/.test(input.action)
     && typeof input.subjectId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.subjectId);
 }

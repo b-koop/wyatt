@@ -433,30 +433,6 @@ Then('the deliverable remains pending acceptance until an authorized resolution 
   throw new Error("Needs implementation");
 });
 
-Given('forecast project cost exceeds the approved budget', async ({}) => {
-  // Step: Given forecast project cost exceeds the approved budget
-  // From: e2e/features/projects-assets-operations/project-lead.feature:37:5
-  throw new Error("Needs implementation");
-});
-
-When('the budget approver records an exception decision', async ({}) => {
-  // Step: When the budget approver records an exception decision
-  // From: e2e/features/projects-assets-operations/project-lead.feature:38:5
-  throw new Error("Needs implementation");
-});
-
-Then('the approved amount, decision, rationale, including its effective date, are visible to the project lead', async ({}) => {
-  // Step: Then the approved amount, decision, rationale, including its effective date, are visible to the project lead
-  // From: e2e/features/projects-assets-operations/project-lead.feature:39:5
-  throw new Error("Needs implementation");
-});
-
-Then('a rejected or pending exception does not appear as approved funding', async ({}) => {
-  // Step: And a rejected or pending exception does not appear as approved funding
-  // From: e2e/features/projects-assets-operations/project-lead.feature:40:5
-  throw new Error("Needs implementation");
-});
-
 Given('a project milestone has a target date', async ({}) => {
   // Step: Given a project milestone has a target date
   // From: e2e/features/projects-assets-operations/project-lead.feature:45:5

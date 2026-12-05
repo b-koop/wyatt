@@ -13,4 +13,8 @@ export const projectsMigrations = [
     version: '0003-project-risks',
     sql: readFileSync(new URL('../migrations/0003-project-risks.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0004-budget-exceptions',
+    sql: readFileSync(new URL('../migrations/0004-budget-exceptions.sql', import.meta.url), 'utf8'),
+  },
 ] as const;
