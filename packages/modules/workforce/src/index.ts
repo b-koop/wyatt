@@ -1,3 +1,6 @@
+import { requestContractorDetail, submitOwnContractorDetail, listContractorDetailRequestStatuses } from './application/contractor-detail-request.ts';
+import { PostgresContractorDetailRequestRepository } from './infrastructure/postgres-contractor-detail-request-repository.ts';
+export type { RequestContractorDetailInput, SubmitOwnContractorDetailInput, ContractorDetailRequestStatus } from './application/contractor-detail-request.ts';
 import { requestWorkerMobilityFollowup, listWorkerMobilityFollowups, correctWorkerMobilityRequest, recordWorkerMobilityArrangement, submitWorkerMobilityRequest, getOwnWorkerMobilityRequest, updateLocalWorkReviewHandoff, listOverdueLocalWorkReviews, reassessCrossBorderWork, recordCrossBorderWorkApproval, designateLocalWorkReviewOwner, getCrossBorderWorkReview, recordCrossBorderWorkProposal } from './application/cross-border-work-review.ts';
 import { PostgresCrossBorderWorkReviewRepository } from './infrastructure/postgres-cross-border-work-review-repository.ts';
 export type { WorkerMobilityFollowup, CorrectWorkerMobilityRequestInput, RecordWorkerMobilityArrangementInput, SubmitWorkerMobilityRequestInput, WorkerMobilityRequest, OverdueLocalWorkReview, UpdateLocalWorkReviewHandoffInput, ReassessCrossBorderWorkInput, RecordCrossBorderWorkApprovalInput, CrossBorderWorkProposalInput, CrossBorderWorkReview, DesignateLocalWorkReviewOwnerInput } from './application/cross-border-work-review.ts';
@@ -325,6 +328,12 @@ export interface WorkforceModule {
 export function createWorkforceModule(): WorkforceModule {
   return {
     operations: {
+      requestContractorDetail: async (context, input, uow) =>
+        requestContractorDetail(context, input, new PostgresContractorDetailRequestRepository(uow.transaction as DatabaseTransaction)),
+      submitOwnContractorDetail: async (context, input, uow) =>
+        submitOwnContractorDetail(context, input, new PostgresContractorDetailRequestRepository(uow.transaction as DatabaseTransaction)),
+      listContractorDetailRequestStatuses: async (context, input, uow) =>
+        listContractorDetailRequestStatuses(context, input, new PostgresContractorDetailRequestRepository(uow.transaction as DatabaseTransaction)),
       establishOrganizationStructure: async (context, input, uow) => {
         if (!isEstablishOrganizationStructureInput(input)) return err({ code: 'invalid_input' });
         return establish(context, input, new PostgresOrganizationStructureRepository(uow.transaction as DatabaseTransaction));

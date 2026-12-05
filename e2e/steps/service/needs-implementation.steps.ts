@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('the engagement process requests personal or business information', async ({}) => {
-  // Step: Given the engagement process requests personal or business information
-  // From: e2e/features/onboarding/contractor.feature:101:7
-  throw new Error("Needs implementation");
-});
-
-When('the contractor submits the requested details', async ({}) => {
-  // Step: When the contractor submits the requested details
-  // From: e2e/features/onboarding/contractor.feature:102:7
-  throw new Error("Needs implementation");
-});
-
-Then('the responsible administrator can identify any missing information', async ({}) => {
-  // Step: Then the responsible administrator can identify any missing information
-  // From: e2e/features/onboarding/contractor.feature:103:7
-  throw new Error("Needs implementation");
-});
-
 Given('the organization requests evidence for the engagement', async ({}) => {
   // Step: Given the organization requests evidence for the engagement
   // From: e2e/features/onboarding/contractor.feature:109:7
