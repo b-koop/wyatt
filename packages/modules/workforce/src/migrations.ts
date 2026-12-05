@@ -89,4 +89,8 @@ export const workforceMigrations = [
     version: '0022-workforce-enrollment-life-events',
     sql: readFileSync(new URL('../migrations/0022-workforce-enrollment-life-events.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0023-workforce-dependent-eligibility-evidence',
+    sql: readFileSync(new URL('../migrations/0023-workforce-dependent-eligibility-evidence.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

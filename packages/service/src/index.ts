@@ -144,6 +144,10 @@ import type {
   EmployeeProfileAccountLink,
   EmployeeSelfProfile,
   EmployeeEnrollment,
+  DependentEligibilityEvidenceCandidate,
+  DependentEligibilityEvidenceStatus,
+  ReviewDependentEligibilityEvidenceInput,
+  SubmitDependentEligibilityEvidenceInput,
   EmployeeEnrollmentElection,
   EmployeeEnrollmentLifeEventReport,
   ReportEmployeeEnrollmentLifeEventInput,
@@ -290,6 +294,10 @@ export interface WyattApplication extends Wyatt {
       getOwnEmployeeEnrollmentElection: PublicOperation<EmployeeEnrollmentElection, { readonly electionId: string }>;
       reportEmployeeEnrollmentLifeEvent: PublicOperation<EmployeeEnrollmentLifeEventReport, ReportEmployeeEnrollmentLifeEventInput>;
       getOwnEmployeeEnrollmentLifeEvent: PublicOperation<EmployeeEnrollmentLifeEventReport, { readonly reportId: string }>;
+      submitDependentEligibilityEvidence: PublicOperation<DependentEligibilityEvidenceStatus, SubmitDependentEligibilityEvidenceInput>;
+      getOwnDependentEligibilityEvidence: PublicOperation<DependentEligibilityEvidenceStatus, { readonly evidenceId: string }>;
+      getDependentEligibilityEvidenceForReview: PublicOperation<DependentEligibilityEvidenceCandidate, { readonly evidenceId: string }>;
+      reviewDependentEligibilityEvidence: PublicOperation<true, ReviewDependentEligibilityEvidenceInput>;
       publishEmployeeEnrollment: PublicOperation<string, PublishEmployeeEnrollmentInput>;
       getOwnEmployeeEnrollment: PublicOperation<EmployeeEnrollment, { readonly enrollmentId: string }>;
       getOwnEmployeeProfile: PublicOperation<EmployeeSelfProfile>;

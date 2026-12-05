@@ -8,7 +8,10 @@ type ElectionReceiptRow = Omit<EmployeeEnrollmentElection, 'submittedAt'> & { su
 const electionReceiptColumns = sql`
   election.id AS "electionId", election.enrollment_id AS "enrollmentId", election.option_code AS "optionCode",
   election.submitted_at AS "submittedAt", offer.election_effective_on::text AS "effectiveOn",
-  CASE WHEN offer.confirmation_required THEN 'pending_confirmation' ELSE 'recorded' END AS status
+  CASE WHEN offer.confirmation_required OR EXISTS (
+    SELECT 1 FROM jsonb_array_elements(offer.options) AS item(option)
+    WHERE option ->> 'code' = election.option_code AND option ? 'dependentEvidenceRequirement'
+  ) THEN 'pending_confirmation' ELSE 'recorded' END AS status
 `;
 
 const lifeEventColumns = sql`

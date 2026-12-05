@@ -163,3 +163,67 @@ Then('the plan plus applicable law determine whether the event permits a change'
     ok: false, error: { details: { reason: 'deadline_passed' } },
   });
 });
+
+Given('an employee elects dependent coverage after the plan requests evidence', async ({ workforceScenario }) => {
+  await workforceScenario.prepareOwnEmployeeProfile();
+  workforceScenario.dependentEvidenceRequirement = 'Declare the dependent relationship and the relationship start date.';
+  const published = await workforceScenario.publishOwnEmployeeEnrollment(true, false, false);
+  if (!published.ok) throw new Error('Expected a published dependent option');
+  workforceScenario.employeeEnrollmentId = published.value;
+  const election = await workforceScenario.submitOwnEmployeeEnrollmentElection('dependent');
+  if (!election.ok) throw new Error('Expected a dependent election');
+  expect(election.value.status).toBe('pending_confirmation');
+  workforceScenario.employeeElectionId = election.value.electionId;
+});
+
+When('the employee submits the requested evidence through an authorized channel', async ({ workforceScenario }) => {
+  expect(await workforceScenario.submitDependentEnrollmentEvidence('Declared spouse relationship', false)).toEqual({
+    ok: false, error: { code: 'not_found' },
+  });
+  const first = await workforceScenario.submitDependentEnrollmentEvidence('Declared spouse relationship');
+  if (!first.ok) throw new Error('Expected a pending evidence submission');
+  expect(first.value.status).toBe('pending');
+  expect(await workforceScenario.getDependentEvidenceForReview(first.value.evidenceId, false)).toEqual({
+    ok: false, error: { code: 'forbidden' },
+  });
+  expect(await workforceScenario.getDependentEvidenceForReview(first.value.evidenceId)).toEqual({
+    ok: true, value: {
+      evidenceId: first.value.evidenceId, electionId: workforceScenario.employeeElectionId,
+      declaration: 'Declared spouse relationship', requirement: workforceScenario.dependentEvidenceRequirement,
+    },
+  });
+  expect(await workforceScenario.reviewDependentEvidence(first.value.evidenceId, 'needs_more_information', 'Provide the relationship start date.')).toEqual({
+    ok: true, value: true,
+  });
+  const second = await workforceScenario.submitDependentEnrollmentEvidence('Declared spouse relationship beginning 2025-04-01');
+  if (!second.ok) throw new Error('Expected supplemental evidence');
+  workforceScenario.dependentEvidenceIds = [first.value.evidenceId, second.value.evidenceId];
+});
+
+Then('the employee can see whether review is pending, accepted, or needs more information', async ({ workforceScenario }) => {
+  const [first, second] = workforceScenario.dependentEvidenceIds ?? [];
+  if (!first || !second) throw new Error('Expected both evidence submissions');
+  expect(await workforceScenario.readOwnDependentEvidence(first)).toEqual({
+    ok: true, value: {
+      evidenceId: first, electionId: workforceScenario.employeeElectionId,
+      status: 'needs_more_information', reviewReason: 'Provide the relationship start date.', coverageStatus: 'unconfirmed',
+    },
+  });
+  expect(await workforceScenario.readOwnDependentEvidence(second)).toMatchObject({ ok: true, value: { status: 'pending' } });
+  expect(await workforceScenario.reviewDependentEvidence(second, 'accepted', 'The declaration includes the required date.')).toEqual({
+    ok: true, value: true,
+  });
+  expect(await workforceScenario.readOwnDependentEvidence(second, false)).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.readOwnDependentEvidence(second)).toEqual({
+    ok: true, value: {
+      evidenceId: second, electionId: workforceScenario.employeeElectionId, status: 'accepted',
+      reviewReason: 'The declaration includes the required date.', coverageStatus: 'unconfirmed',
+    },
+  });
+});
+
+Then('the plan does not represent coverage as active before confirming its effective status', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readOwnEmployeeEnrollmentElection()).toMatchObject({
+    ok: true, value: { optionCode: 'dependent', status: 'pending_confirmation' },
+  });
+});

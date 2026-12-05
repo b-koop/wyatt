@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee elects dependent coverage after the plan requests evidence', async ({}) => {
-  // Step: Given an employee elects dependent coverage after the plan requests evidence
-  // From: e2e/features/benefits-and-retirement/employee.feature:41:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee submits the requested evidence through an authorized channel', async ({}) => {
-  // Step: When the employee submits the requested evidence through an authorized channel
-  // From: e2e/features/benefits-and-retirement/employee.feature:42:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee can see whether review is pending, accepted, or needs more information', async ({}) => {
-  // Step: Then the employee can see whether review is pending, accepted, or needs more information
-  // From: e2e/features/benefits-and-retirement/employee.feature:43:7
-  throw new Error("Needs implementation");
-});
-
-Then('the plan does not represent coverage as active before confirming its effective status', async ({}) => {
-  // Step: And the plan does not represent coverage as active before confirming its effective status
-  // From: e2e/features/benefits-and-retirement/employee.feature:44:7
-  throw new Error("Needs implementation");
-});
-
 Given('an election is incomplete or conflicts with a stated plan rule', async ({}) => {
   // Step: Given an election is incomplete or conflicts with a stated plan rule
   // From: e2e/features/benefits-and-retirement/employee.feature:49:7

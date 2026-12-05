@@ -1,3 +1,12 @@
+import {
+  getDependentEligibilityEvidenceForReview, getOwnDependentEligibilityEvidence,
+  reviewDependentEligibilityEvidence, submitDependentEligibilityEvidence,
+} from './application/dependent-eligibility-evidence.ts';
+import { PostgresDependentEligibilityEvidenceRepository } from './infrastructure/postgres-dependent-eligibility-evidence-repository.ts';
+export type {
+  DependentEligibilityEvidenceCandidate, DependentEligibilityEvidenceStatus,
+  ReviewDependentEligibilityEvidenceInput, SubmitDependentEligibilityEvidenceInput,
+} from './application/dependent-eligibility-evidence.ts';
 import { getOwnEmployeeEnrollment, publishEmployeeEnrollment, submitEmployeeEnrollmentElection, getOwnEmployeeEnrollmentElection, reportEmployeeEnrollmentLifeEvent, getOwnEmployeeEnrollmentLifeEvent } from './application/employee-enrollment.ts';
 import { PostgresEmployeeEnrollmentRepository } from './infrastructure/postgres-employee-enrollment-repository.ts';
 export type { EmployeeEnrollment, EnrollmentPlanTerms, PublishEmployeeEnrollmentInput, EmployeeEnrollmentElection, SubmitEmployeeEnrollmentElectionInput, ElectionTerms, LifeEventRule, EmployeeEnrollmentLifeEventReport, ReportEmployeeEnrollmentLifeEventInput } from './application/employee-enrollment.ts';
@@ -320,6 +329,14 @@ export function createWorkforceModule(): WorkforceModule {
         reportEmployeeEnrollmentLifeEvent(context, input, new PostgresEmployeeEnrollmentRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeeEnrollmentLifeEvent: async (context, input, uow) =>
         getOwnEmployeeEnrollmentLifeEvent(context, input, new PostgresEmployeeEnrollmentRepository(uow.transaction as DatabaseTransaction)),
+      getDependentEligibilityEvidenceForReview: async (context, input, uow) =>
+        getDependentEligibilityEvidenceForReview(context, input, new PostgresDependentEligibilityEvidenceRepository(uow.transaction as DatabaseTransaction)),
+      getOwnDependentEligibilityEvidence: async (context, input, uow) =>
+        getOwnDependentEligibilityEvidence(context, input, new PostgresDependentEligibilityEvidenceRepository(uow.transaction as DatabaseTransaction)),
+      reviewDependentEligibilityEvidence: async (context, input, uow) =>
+        reviewDependentEligibilityEvidence(context, input, new PostgresDependentEligibilityEvidenceRepository(uow.transaction as DatabaseTransaction)),
+      submitDependentEligibilityEvidence: async (context, input, uow) =>
+        submitDependentEligibilityEvidence(context, input, new PostgresDependentEligibilityEvidenceRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeeEnrollment: async (context, input, uow) =>
         getOwnEmployeeEnrollment(context, input, new PostgresEmployeeEnrollmentRepository(uow.transaction as DatabaseTransaction)),
       publishEmployeeEnrollment: async (context, input, uow) =>

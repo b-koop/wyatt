@@ -5,6 +5,7 @@ export interface EnrollmentOption {
   readonly code: string;
   readonly label: string;
   readonly coverageDescription: string;
+  readonly dependentEvidenceRequirement?: string;
 }
 
 export interface ElectionTerms {
@@ -88,8 +89,12 @@ function readOptions(value: unknown): EnrollmentOption[] | undefined {
     const code = readText(option.code);
     const label = readText(option.label);
     const coverageDescription = readText(option.coverageDescription);
-    if (!code || !label || !coverageDescription || options.has(code)) return undefined;
-    options.set(code, { code, label, coverageDescription });
+    const dependentEvidenceRequirement = readText(option.dependentEvidenceRequirement);
+    if (!code || !label || !coverageDescription || options.has(code)
+      || (option.dependentEvidenceRequirement !== undefined && !dependentEvidenceRequirement)) return undefined;
+    options.set(code, {
+      code, label, coverageDescription, ...(dependentEvidenceRequirement ? { dependentEvidenceRequirement } : {}),
+    });
   }
   return [...options.values()];
 }
