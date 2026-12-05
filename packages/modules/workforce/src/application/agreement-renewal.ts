@@ -1,4 +1,5 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
+import { canPublishContractorAgreement, type ContractorAgreementApprovalGate } from './contractor-agreement-draft.ts';
 import { isDateOnly } from '../domain/employee-profile-status.ts';
 
 export type RecordAgreementTermInput = {
@@ -23,10 +24,16 @@ export type AgreementRenewalReview = {
   readonly renewalStatus: 'not_confirmed';
 };
 
+export type OwnContractorRenewalProposal = Omit<AgreementRenewalReview, 'reminderOn' | 'proposedEndsOn'> & {
+  readonly proposedEndsOn: string;
+};
+
 type RecordedReview = Omit<AgreementRenewalReview, 'renewalStatus'>;
 
 export interface AgreementRenewalRepository {
   recordTerm(context: ExecutionContext, input: RecordAgreementTermInput): Promise<string | undefined>;
+  publishContractorRenewal(context: ExecutionContext, reviewId: string): Promise<boolean>;
+  findPublishedContractorRenewal(context: ExecutionContext, reviewId: string): Promise<Omit<OwnContractorRenewalProposal, 'renewalStatus'> | undefined>;
   review(context: ExecutionContext, input: ReviewAgreementRenewalInput): Promise<RecordedReview | undefined>;
 }
 
@@ -76,4 +83,36 @@ export async function reviewAgreementRenewal(
 
   const review = await repository.review(context, { agreementTermId, proposedEndsOn, reminderOn });
   return review ? ok({ ...review, renewalStatus: 'not_confirmed' }) : err({ code: 'not_found' });
+}
+
+function getReviewId(input: unknown): string | undefined {
+  const reviewId = input && typeof input === 'object' && 'reviewId' in input ? input.reviewId : undefined;
+  return isId(reviewId) ? reviewId : undefined;
+}
+
+export async function publishContractorRenewalProposal(
+  context: ExecutionContext,
+  input: unknown,
+  repository: AgreementRenewalRepository,
+  approvalGate?: ContractorAgreementApprovalGate,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.contractor_renewal.publish')) {
+    return err({ code: 'forbidden' });
+  }
+  const reviewId = getReviewId(input);
+  if (!reviewId) return err({ code: 'invalid_input' });
+  if (!await canPublishContractorAgreement(reviewId, approvalGate)) return err({ code: 'conflict' });
+  return await repository.publishContractorRenewal(context, reviewId) ? ok(true) : err({ code: 'not_found' });
+}
+
+export async function getOwnContractorRenewalProposal(
+  context: ExecutionContext,
+  input: unknown,
+  repository: AgreementRenewalRepository,
+): Promise<Result<OwnContractorRenewalProposal>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const reviewId = getReviewId(input);
+  if (!reviewId) return err({ code: 'invalid_input' });
+  const proposal = await repository.findPublishedContractorRenewal(context, reviewId);
+  return proposal ? ok({ ...proposal, renewalStatus: 'not_confirmed' }) : err({ code: 'not_found' });
 }

@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  AgreementRenewalRepository, AgreementRenewalReview, RecordAgreementTermInput, ReviewAgreementRenewalInput,
+  AgreementRenewalRepository, AgreementRenewalReview, OwnContractorRenewalProposal, RecordAgreementTermInput, ReviewAgreementRenewalInput,
 } from '../application/agreement-renewal.ts';
 
 export class PostgresAgreementRenewalRepository implements AgreementRenewalRepository {
@@ -28,6 +28,47 @@ export class PostgresAgreementRenewalRepository implements AgreementRenewalRepos
       RETURNING id
     `);
     return result.rows[0]?.id;
+  }
+
+  async publishContractorRenewal(context: ExecutionContext, reviewId: string) {
+    const result = await this.transaction.execute(sql`
+      WITH eligible AS (
+        SELECT review.organization_id, review.id
+        FROM workforce.agreement_renewal_reviews review
+        JOIN workforce.agreement_terms term
+          ON term.organization_id = review.organization_id AND term.id = review.agreement_term_id
+        JOIN workforce.contractor_profile_account_links link
+          ON link.organization_id = term.organization_id AND link.contractor_profile_id = term.contractor_profile_id
+        WHERE review.organization_id = ${context.organizationId}::uuid AND review.id = ${reviewId}::uuid
+          AND review.proposed_ends_on IS NOT NULL
+          AND review.reviewed_at <= ${context.now} AND link.linked_at <= ${context.now}
+      ), published AS (
+        INSERT INTO workforce.contractor_renewal_publications (organization_id, review_id, published_at, published_by)
+        SELECT organization_id, id, ${context.now}, ${context.principal.id} FROM eligible
+        ON CONFLICT (organization_id, review_id) DO NOTHING
+        RETURNING review_id
+      )
+      SELECT id FROM eligible
+    `);
+    return result.rows.length > 0;
+  }
+
+  async findPublishedContractorRenewal(context: ExecutionContext, reviewId: string) {
+    const result = await this.transaction.execute<Omit<OwnContractorRenewalProposal, 'renewalStatus'>>(sql`
+      SELECT review.id AS "reviewId", term.id AS "agreementTermId", term.ends_on::text AS "recordedEndsOn",
+        review.proposed_ends_on::text AS "proposedEndsOn"
+      FROM workforce.contractor_renewal_publications publication
+      JOIN workforce.agreement_renewal_reviews review
+        ON review.organization_id = publication.organization_id AND review.id = publication.review_id
+      JOIN workforce.agreement_terms term
+        ON term.organization_id = review.organization_id AND term.id = review.agreement_term_id
+      JOIN workforce.contractor_profile_account_links link
+        ON link.organization_id = term.organization_id AND link.contractor_profile_id = term.contractor_profile_id
+      WHERE publication.organization_id = ${context.organizationId}::uuid AND publication.review_id = ${reviewId}::uuid
+        AND publication.published_at <= ${context.now} AND review.proposed_ends_on IS NOT NULL
+        AND link.contractor_principal_id = ${context.principal.id} AND link.linked_at <= ${context.now}
+    `);
+    return result.rows[0];
   }
 
   async review(context: ExecutionContext, input: ReviewAgreementRenewalInput) {

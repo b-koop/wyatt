@@ -1233,6 +1233,7 @@ export class WorkforceScenario {
       principal: { ...administrator.principal, permissions: [CREATE_CONTRACTOR_PROFILE_PERMISSION] },
     }, this.contractorProfileDetails);
     if (!contractor.ok) throw new Error('Expected a contractor profile');
+    this.contractorProfileValue = contractor.value;
     const employeeTerm = await this.recordAgreementTerm({ employeeAgreementId: agreement.value.agreementId, endsOn });
     const contractorTerm = await this.recordAgreementTerm({ contractorProfileId: contractor.value.id, endsOn });
     if (!employeeTerm.ok || !contractorTerm.ok) throw new Error('Expected the agreement end dates to be recorded');
@@ -1325,6 +1326,27 @@ export class WorkforceScenario {
       organizationId: access === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : administrator.organizationId,
       principal: { ...administrator.principal, permissions: access === 'unauthorized' ? [] : ['workforce.agreement_retention.review'] },
     }, { documentId });
+  }
+
+  contractorRenewalProposalId?: string;
+
+  async publishContractorRenewalProposal(reviewId: string, authorized = true) {
+    const { wyatt, employeeRecordOwnerContext: administrator } = this;
+    if (!wyatt || !administrator) throw new Error('Expected an agreement administrator');
+    return wyatt.modules.workforce.publishContractorRenewalProposal({
+      ...administrator,
+      principal: { ...administrator.principal, permissions: authorized ? ['workforce.contractor_renewal.publish'] : [] },
+    }, { reviewId });
+  }
+
+  async readOwnContractorRenewalProposal(viewer: 'contractor' | 'unlinked' | 'other_organization' = 'contractor') {
+    const { wyatt, employeeRecordOwnerContext: administrator, contractorRenewalProposalId: reviewId } = this;
+    if (!wyatt || !administrator || !reviewId) throw new Error('Expected a contractor renewal proposal');
+    return wyatt.modules.workforce.getOwnContractorRenewalProposal({
+      ...administrator,
+      organizationId: viewer === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : administrator.organizationId,
+      principal: { ...administrator.principal, id: viewer === 'unlinked' ? administrator.principal.id : this.contractorPrincipalId, permissions: [] },
+    }, { reviewId });
   }
 
   get employeeProfileId(): string | undefined {
@@ -2256,6 +2278,7 @@ export class WorkforceScenario {
             await client.query('DELETE FROM workforce.employee_profile_status_history WHERE organization_id=$1', [context.organizationId]);
           }
           await client.query('DELETE FROM workforce.contractor_classification_reviews WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.contractor_renewal_publications WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.agreement_renewal_reviews WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.agreement_termination_proposals WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.agreement_retention_schedules WHERE organization_id=$1', [context.organizationId]);

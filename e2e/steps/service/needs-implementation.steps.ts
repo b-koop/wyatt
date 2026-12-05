@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a contractor engagement has a stated end date', async ({}) => {
-  // Step: Given a contractor engagement has a stated end date
-  // From: e2e/features/contracts/contractor.feature:36:5
-  throw new Error("Needs implementation");
-});
-
-When('the contractor reviews a proposed renewal', async ({}) => {
-  // Step: When the contractor reviews a proposed renewal
-  // From: e2e/features/contracts/contractor.feature:37:5
-  throw new Error("Needs implementation");
-});
-
-Then('the proposed renewal is distinguishable from the current agreement; renewal or continuation is not implied by the review alone.', async ({}) => {
-  // Step: Then the proposed renewal is distinguishable from the current agreement; renewal or continuation is not implied by the review alone.
-  // From: e2e/features/contracts/contractor.feature:38:5
-  throw new Error("Needs implementation");
-});
-
 Given('a contractor receives notice that an engagement may end', async ({}) => {
   // Step: Given a contractor receives notice that an engagement may end
   // From: e2e/features/contracts/contractor.feature:43:5

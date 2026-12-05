@@ -13,9 +13,9 @@ export type { AgreementDocument, RecordAgreementDocumentInput } from './applicat
 import { getAgreementTerminationProposal, proposeAgreementTermination } from './application/agreement-termination-proposal.ts';
 import { PostgresAgreementTerminationProposalRepository } from './infrastructure/postgres-agreement-termination-proposal-repository.ts';
 export type { AgreementTerminationProposal, ProposeAgreementTerminationInput } from './application/agreement-termination-proposal.ts';
-import { recordAgreementTerm, reviewAgreementRenewal } from './application/agreement-renewal.ts';
+import { getOwnContractorRenewalProposal, publishContractorRenewalProposal, recordAgreementTerm, reviewAgreementRenewal } from './application/agreement-renewal.ts';
 import { PostgresAgreementRenewalRepository } from './infrastructure/postgres-agreement-renewal-repository.ts';
-export type { AgreementRenewalReview, RecordAgreementTermInput, ReviewAgreementRenewalInput } from './application/agreement-renewal.ts';
+export type { AgreementRenewalReview, OwnContractorRenewalProposal, RecordAgreementTermInput, ReviewAgreementRenewalInput } from './application/agreement-renewal.ts';
 import { getEmployeeAgreementCorrection, proposeEmployeeAgreementCorrection } from './application/employee-agreement-correction.ts';
 import { PostgresEmployeeAgreementCorrectionRepository } from './infrastructure/postgres-employee-agreement-correction-repository.ts';
 export type { EmployeeAgreementCorrection, ProposeEmployeeAgreementCorrectionInput } from './application/employee-agreement-correction.ts';
@@ -460,6 +460,10 @@ export function createWorkforceModule(): WorkforceModule {
         getAgreementDocument(context, input, new PostgresAgreementDocumentRepository(uow.transaction as DatabaseTransaction)),
       recordAgreementTerm: async (context, input, uow) =>
         recordAgreementTerm(context, input, new PostgresAgreementRenewalRepository(uow.transaction as DatabaseTransaction)),
+      publishContractorRenewalProposal: async (context, input, uow) =>
+        publishContractorRenewalProposal(context, input, new PostgresAgreementRenewalRepository(uow.transaction as DatabaseTransaction), uow.approvalGate),
+      getOwnContractorRenewalProposal: async (context, input, uow) =>
+        getOwnContractorRenewalProposal(context, input, new PostgresAgreementRenewalRepository(uow.transaction as DatabaseTransaction)),
       reviewAgreementRenewal: async (context, input, uow) =>
         reviewAgreementRenewal(context, input, new PostgresAgreementRenewalRepository(uow.transaction as DatabaseTransaction)),
       recordEmployeeAgreementProgress: async (context, input, uow) =>
