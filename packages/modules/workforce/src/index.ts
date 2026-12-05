@@ -1,3 +1,6 @@
+import { presentAggregateTrend, recordAggregateActionReview } from './application/aggregate-action-review.ts';
+import { PostgresAggregateActionReviewRepository } from './infrastructure/postgres-aggregate-action-review-repository.ts';
+export type { AggregateTrendPresentation, PresentAggregateTrendInput, RecordAggregateActionReviewInput } from './application/aggregate-action-review.ts';
 import { prepareWorkforceReportExport } from './application/workforce-report-export.ts';
 export type { PrepareWorkforceReportExportInput, WorkforceReportExport } from './application/workforce-report-export.ts';
 import { prepareTurnoverDefinitionDispute, listAssignedTurnoverDefinitionDisputes } from './application/turnover-definition-dispute.ts';
@@ -340,6 +343,10 @@ export interface WorkforceModule {
 export function createWorkforceModule(): WorkforceModule {
   return {
     operations: {
+      presentAggregateTrend: async (context, input, uow) =>
+        presentAggregateTrend(context, input, new PostgresAggregateActionReviewRepository(uow.transaction as DatabaseTransaction)),
+      recordAggregateActionReview: async (context, input, uow) =>
+        recordAggregateActionReview(context, input, new PostgresAggregateActionReviewRepository(uow.transaction as DatabaseTransaction)),
       prepareTurnoverDefinitionDispute: async (context, input, uow) =>
         prepareTurnoverDefinitionDispute(context, input, new PostgresTurnoverDefinitionDisputeRepository(uow.transaction as DatabaseTransaction)),
       listAssignedTurnoverDefinitionDisputes: async (context, _input, uow) =>

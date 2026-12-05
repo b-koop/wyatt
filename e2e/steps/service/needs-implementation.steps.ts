@@ -218,30 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('a workforce report shows a group-level pattern but does not assess an individual worker', async ({}) => {
-  // Step: Given a workforce report shows a group-level pattern but does not assess an individual worker
-  // From: e2e/features/people-analytics/analyst.feature:55:5
-  throw new Error("Needs implementation");
-});
-
-When('the analyst presents the report for review', async ({}) => {
-  // Step: When the analyst presents the report for review
-  // From: e2e/features/people-analytics/analyst.feature:56:5
-  throw new Error("Needs implementation");
-});
-
-Then('the report is presented as decision support rather than an individual decision', async ({}) => {
-  // Step: Then the report is presented as decision support rather than an individual decision
-  // From: e2e/features/people-analytics/analyst.feature:57:5
-  throw new Error("Needs implementation");
-});
-
-Then('any proposed individual action receives applicable human review. It also receives legal review.', async ({}) => {
-  // Step: And any proposed individual action receives applicable human review. It also receives legal review.
-  // From: e2e/features/people-analytics/analyst.feature:58:5
-  throw new Error("Needs implementation");
-});
-
 Given('a manager has permission to view an aggregated report for a defined staffing purpose', async ({}) => {
   // Step: Given a manager has permission to view an aggregated report for a defined staffing purpose
   // From: e2e/features/people-analytics/manager.feature:8:5

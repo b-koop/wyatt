@@ -313,4 +313,8 @@ export const workforceMigrations = [
     version: '0078-turnover-definition-disputes',
     sql: readFileSync(new URL('../migrations/0078-turnover-definition-disputes.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0079-aggregate-action-reviews',
+    sql: readFileSync(new URL('../migrations/0079-aggregate-action-reviews.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

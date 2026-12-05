@@ -1,3 +1,4 @@
+import type { AggregateTrendPresentation, PresentAggregateTrendInput, RecordAggregateActionReviewInput } from '@wyatt/workforce';
 import type { PrepareWorkforceReportExportInput, WorkforceReportExport } from '@wyatt/workforce';
 import type { PrepareTurnoverDefinitionDisputeInput, TurnoverDefinitionDispute } from '@wyatt/workforce';
 import type { OccupationStaffingReport } from '@wyatt/workforce';
@@ -507,6 +508,8 @@ export interface WyattApplication extends Wyatt {
       prepareOccupationStaffingReport: PublicOperation<OccupationStaffingReport, Record<string, never>>;
       prepareTurnoverDefinitionDispute: PublicOperation<TurnoverDefinitionDispute, PrepareTurnoverDefinitionDisputeInput>;
       listAssignedTurnoverDefinitionDisputes: PublicOperation<readonly TurnoverDefinitionDispute[], Record<string, never>>;
+      presentAggregateTrend: PublicOperation<AggregateTrendPresentation, PresentAggregateTrendInput>;
+      recordAggregateActionReview: PublicOperation<true, RecordAggregateActionReviewInput>;
       prepareStaffingReport: PublicOperation<StaffingReport, PrepareStaffingReportInput>;
       createEmployeeProfile: PublicOperation<EmployeeProfile, CreateEmployeeProfileInput>;
       linkEmployeeProfileAccount: PublicOperation<EmployeeProfileAccountLink, LinkEmployeeProfileAccountInput>;
