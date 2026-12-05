@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a workplace case record is relevant to a filed Title VII charge', async ({}) => {
-  // Step: Given a workplace case record is relevant to a filed Title VII charge
-  // From: e2e/features/employee-service-relations/people-operations.feature:74:7
-  throw new Error("Needs implementation");
-});
-
-When('the employer identifies the charge, including its relevance to the record', async ({}) => {
-  // Step: When the employer identifies the charge, including its relevance to the record
-  // From: e2e/features/employee-service-relations/people-operations.feature:75:7
-  throw new Error("Needs implementation");
-});
-
-Then('relevant records are preserved through final disposition of the charge or related lawsuit', async ({}) => {
-  // Step: Then relevant records are preserved through final disposition of the charge or related lawsuit
-  // From: e2e/features/employee-service-relations/people-operations.feature:76:7
-  throw new Error("Needs implementation");
-});
-
-Then('routine deletion does not remove those records during the preservation period', async ({}) => {
-  // Step: And routine deletion does not remove those records during the preservation period
-  // From: e2e/features/employee-service-relations/people-operations.feature:77:7
-  throw new Error("Needs implementation");
-});
-
 Given('a staff member has no authorized role in a confidential case', async ({}) => {
   // Step: Given a staff member has no authorized role in a confidential case
   // From: e2e/features/employee-service-relations/people-operations.feature:82:7

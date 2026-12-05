@@ -2647,6 +2647,18 @@ export class WorkforceScenario {
   get workerStatusChangeResult(): Result<unknown> | undefined {
     return this.workerStatusChangeCommandResult;
   }
+  async deleteConcernEvidenceForRetentionTest(concernId: string) {
+    const { ownerDatabase, context } = this;
+    if (!ownerDatabase || !context) throw new Error('Expected an isolated database fixture');
+    return withOrganization(ownerDatabase, context, async (_transaction, client) => {
+      const deleted = await client.query(
+        'DELETE FROM workforce.employee_manager_concern_evidence WHERE organization_id=$1 AND concern_id=$2',
+        [context.organizationId, concernId],
+      );
+      return deleted.rowCount;
+    });
+  }
+
   async close(): Promise<void> {
     const ownerDatabase = this.ownerDatabase;
     const database = this.database;
@@ -2699,6 +2711,7 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.employee_grievance_appeals WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_grievance_outcomes WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_grievances WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_concern_charge_holds WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_manager_concern_evidence WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_retaliation_reports WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_concern_conflicts WHERE organization_id=$1', [context.organizationId]);

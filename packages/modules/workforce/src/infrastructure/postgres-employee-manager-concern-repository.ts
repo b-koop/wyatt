@@ -2,6 +2,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
+  PreserveEmployeeConcernForChargeInput, RecordEmployeeConcernChargeDispositionInput,
   PublishEmployeeConcernInvestigationUpdateInput, RecordEmployeeConcernAssessmentInput, DiscloseEmployeeConcernConflictInput, EmployeeConcernConflictReferral, ReassignEmployeeConcernInput,
   RouteEmployeeManagerConcernInput, ReportPossibleRetaliationInput, AddEmployeeManagerConcernEvidenceInput, DesignateEmployeeConcernContactInput, EmployeeManagerConcernForTriage, EmployeeManagerConcernRepository, SubmitEmployeeManagerConcernInput,
 } from '../application/employee-manager-concern.ts';
@@ -192,6 +193,37 @@ export class PostgresEmployeeManagerConcernRepository implements EmployeeManager
       WHERE conflict.organization_id = reassigned.organization_id AND conflict.concern_id = reassigned.id
         AND conflict.handler_principal_id = reassigned.handler_principal_id
       RETURNING conflict.concern_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async preserveForCharge(context: ExecutionContext, input: PreserveEmployeeConcernForChargeInput) {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO workforce.employee_concern_charge_holds
+        (organization_id, concern_id, charge_reference, relevance, lawsuit_reference, placed_by, placed_at)
+      SELECT organization_id, id, ${input.chargeReference}, ${input.relevance}, ${input.lawsuitReference ?? null},
+        ${context.principal.id}, ${context.now}
+      FROM workforce.employee_manager_concerns
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${input.concernId}::uuid AND received_at <= ${context.now}
+      FOR UPDATE
+      ON CONFLICT (organization_id, concern_id, charge_reference) DO NOTHING
+      RETURNING concern_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async recordChargeDisposition(context: ExecutionContext, input: RecordEmployeeConcernChargeDispositionInput) {
+    const update = input.proceeding === 'charge'
+      ? sql`charge_disposition_reference = ${input.dispositionReference}`
+      : sql`lawsuit_disposition_reference = ${input.dispositionReference}`;
+    const pending = input.proceeding === 'charge'
+      ? sql`charge_disposition_reference IS NULL`
+      : sql`lawsuit_reference IS NOT NULL AND lawsuit_disposition_reference IS NULL`;
+    const result = await this.transaction.execute(sql`
+      UPDATE workforce.employee_concern_charge_holds SET ${update}
+      WHERE organization_id = ${context.organizationId}::uuid AND concern_id = ${input.concernId}::uuid
+        AND charge_reference = ${input.chargeReference} AND placed_at <= ${context.now} AND ${pending}
+      RETURNING concern_id
     `);
     return result.rows.length > 0;
   }

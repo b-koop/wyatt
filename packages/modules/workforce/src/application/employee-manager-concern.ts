@@ -66,6 +66,20 @@ export type EmployeeConcernInvestigationUpdate = {
   readonly delayReason?: string;
 };
 
+export type PreserveEmployeeConcernForChargeInput = {
+  readonly concernId: string;
+  readonly chargeReference: string;
+  readonly relevance: string;
+  readonly lawsuitReference?: string;
+};
+
+export type RecordEmployeeConcernChargeDispositionInput = {
+  readonly concernId: string;
+  readonly chargeReference: string;
+  readonly proceeding: 'charge' | 'lawsuit';
+  readonly dispositionReference: string;
+};
+
 export type EmployeeManagerConcernReceipt = {
   readonly concernId: string;
   readonly contactName: string;
@@ -119,6 +133,8 @@ export interface EmployeeManagerConcernRepository {
   discloseConflict(context: ExecutionContext, input: DiscloseEmployeeConcernConflictInput): Promise<boolean>;
   listConflictReferrals(context: ExecutionContext): Promise<readonly EmployeeConcernConflictReferral[]>;
   reassign(context: ExecutionContext, input: ReassignEmployeeConcernInput): Promise<boolean>;
+  preserveForCharge(context: ExecutionContext, input: PreserveEmployeeConcernForChargeInput): Promise<boolean>;
+  recordChargeDisposition(context: ExecutionContext, input: RecordEmployeeConcernChargeDispositionInput): Promise<boolean>;
   publishInvestigationUpdate(context: ExecutionContext, input: PublishEmployeeConcernInvestigationUpdateInput): Promise<boolean>;
   recordAssessment(context: ExecutionContext, input: RecordEmployeeConcernAssessmentInput): Promise<boolean>;
   acknowledge(context: ExecutionContext, concernId: string): Promise<boolean>;
@@ -394,4 +410,35 @@ export async function publishEmployeeConcernInvestigationUpdate(
     return err({ code: 'invalid_input' });
   }
   return await repository.publishInvestigationUpdate(context, update) ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function preserveEmployeeConcernForCharge(context: ExecutionContext, input: unknown, repository: EmployeeManagerConcernRepository): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_manager_concern.hold.place')) {
+    return err({ code: 'forbidden' });
+  }
+  const concernId = readConcernId(input);
+  if (!concernId || !input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { chargeReference: charge, lawsuitReference: lawsuit, relevance: explanation } = input as Record<string, unknown>;
+  const chargeReference = readText(charge, 200);
+  const relevance = readText(explanation, 4000);
+  const lawsuitReference = readText(lawsuit, 200);
+  if (!chargeReference || !relevance || (lawsuit !== undefined && !lawsuitReference)) return err({ code: 'invalid_input' });
+  return await repository.preserveForCharge(context, { concernId, chargeReference, relevance, lawsuitReference })
+    ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function recordEmployeeConcernChargeDisposition(
+  context: ExecutionContext, input: unknown, repository: EmployeeManagerConcernRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_manager_concern.hold.dispose')) {
+    return err({ code: 'forbidden' });
+  }
+  const concernId = readConcernId(input);
+  if (!concernId || !input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { chargeReference: charge, proceeding, dispositionReference: disposition } = input as Record<string, unknown>;
+  const chargeReference = readText(charge, 200);
+  const dispositionReference = readText(disposition, 200);
+  if (!chargeReference || !dispositionReference || (proceeding !== 'charge' && proceeding !== 'lawsuit')) return err({ code: 'invalid_input' });
+  return await repository.recordChargeDisposition(context, { concernId, chargeReference, proceeding, dispositionReference })
+    ? ok(true) : err({ code: 'conflict' });
 }
