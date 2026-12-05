@@ -1,3 +1,6 @@
+import { getEmployeeAgreementDraft, recordEmployeeAgreementDraft } from './application/employee-agreement-draft.ts';
+import { PostgresEmployeeAgreementDraftRepository } from './infrastructure/postgres-employee-agreement-draft-repository.ts';
+export type { EmployeeAgreementDraft, RecordEmployeeAgreementDraftInput } from './application/employee-agreement-draft.ts';
 import { compareOwnContractorAgreementAmendments, publishContractorAgreementAmendment, getContractorAgreementAmendment, proposeContractorAgreementAmendment } from './application/contractor-agreement-amendment.ts';
 import { PostgresContractorAgreementAmendmentRepository } from './infrastructure/postgres-contractor-agreement-amendment-repository.ts';
 export type { CompareContractorAgreementAmendmentsInput, ContractorAgreementAmendmentComparison, ContractorAgreementAmendment, ProposeContractorAgreementAmendmentInput } from './application/contractor-agreement-amendment.ts';
@@ -470,6 +473,10 @@ export function createWorkforceModule(): WorkforceModule {
         getOwnContractorRenewalProposal(context, input, new PostgresAgreementRenewalRepository(uow.transaction as DatabaseTransaction)),
       reviewAgreementRenewal: async (context, input, uow) =>
         reviewAgreementRenewal(context, input, new PostgresAgreementRenewalRepository(uow.transaction as DatabaseTransaction)),
+      recordEmployeeAgreementDraft: async (context, input, uow) =>
+        recordEmployeeAgreementDraft(context, input, new PostgresEmployeeAgreementDraftRepository(uow.transaction as DatabaseTransaction)),
+      getEmployeeAgreementDraft: async (context, input, uow) =>
+        getEmployeeAgreementDraft(context, input, new PostgresEmployeeAgreementDraftRepository(uow.transaction as DatabaseTransaction)),
       recordEmployeeAgreementProgress: async (context, input, uow) =>
         recordEmployeeAgreementProgress(context, input, new PostgresEmployeeAgreementProgressRepository(uow.transaction as DatabaseTransaction)),
       getEmployeeAgreementProgress: async (context, input, uow) =>

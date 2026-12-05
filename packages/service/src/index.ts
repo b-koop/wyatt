@@ -173,6 +173,8 @@ import type {
   OwnContractorRenewalProposal,
   RecordAgreementTermInput,
   ReviewAgreementRenewalInput,
+  EmployeeAgreementDraft,
+  RecordEmployeeAgreementDraftInput,
   EmployeeAgreementProgress,
   RecordEmployeeAgreementProgressInput,
   ReviewHealthContinuationInput,
@@ -391,6 +393,8 @@ export interface WyattApplication extends Wyatt {
       publishContractorRenewalProposal: PublicOperation<true, { readonly reviewId: string }>;
       getOwnContractorRenewalProposal: PublicOperation<OwnContractorRenewalProposal, { readonly reviewId: string }>;
       reviewAgreementRenewal: PublicOperation<AgreementRenewalReview, ReviewAgreementRenewalInput>;
+      recordEmployeeAgreementDraft: PublicOperation<string, RecordEmployeeAgreementDraftInput>;
+      getEmployeeAgreementDraft: PublicOperation<EmployeeAgreementDraft, { readonly agreementId: string }>;
       recordEmployeeAgreementProgress: PublicOperation<EmployeeAgreementProgress, RecordEmployeeAgreementProgressInput>;
       getEmployeeAgreementProgress: PublicOperation<EmployeeAgreementProgress, { readonly agreementId: string }>;
       reviewHealthContinuation: PublicOperation<HealthContinuationReview, ReviewHealthContinuationInput>;
