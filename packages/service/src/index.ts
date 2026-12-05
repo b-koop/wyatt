@@ -93,6 +93,8 @@ import type {
   RecordWorkedShiftInput,
   RequestWorkedShiftCorrectionInput,
   ReviewOwnScheduleInput,
+  ReviewScheduleConflictsInput,
+  ScheduleConflictReview,
   TimeRecordExceptionNote,
   WorkedShift,
   ReviewWorkedShiftInput,
@@ -312,6 +314,7 @@ export interface WyattApplication extends Wyatt {
       getOwnWorkedShiftReview: PublicOperation<WorkedShiftReview, { readonly workedShiftId: string }>;
       recordWorkedShift: PublicOperation<WorkedShift, RecordWorkedShiftInput>;
       getOwnSchedule: PublicOperation<OwnSchedule, ReviewOwnScheduleInput>;
+      reviewScheduleConflicts: PublicOperation<ScheduleConflictReview, ReviewScheduleConflictsInput>;
       publishSchedule: PublicOperation<PublishedSchedule, PublishScheduleInput>;
       requestWorkedShiftCorrection: PublicOperation<
         OwnWorkedShiftCorrection,

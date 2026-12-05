@@ -4827,24 +4827,6 @@ Then('any outstanding required final notice remains visible as an obligation', a
   throw new Error("Needs implementation");
 });
 
-Given('a worker has overlapping shifts or a schedule that conflicts with approved time away', async ({}) => {
-  // Step: Given a worker has overlapping shifts or a schedule that conflicts with approved time away
-  // From: e2e/features/time-and-attendance/admin.feature:17:5
-  throw new Error("Needs implementation");
-});
-
-When('an administrator reviews the schedule conflict', async ({}) => {
-  // Step: When an administrator reviews the schedule conflict
-  // From: e2e/features/time-and-attendance/admin.feature:18:5
-  throw new Error("Needs implementation");
-});
-
-Then('the conflicting assignments are identifiable before the schedule is finalized', async ({}) => {
-  // Step: Then the conflicting assignments are identifiable before the schedule is finalized
-  // From: e2e/features/time-and-attendance/admin.feature:19:5
-  throw new Error("Needs implementation");
-});
-
 Given('a time record requires approval; its assigned approver is unavailable', async ({}) => {
   // Step: Given a time record requires approval; its assigned approver is unavailable
   // From: e2e/features/time-and-attendance/admin.feature:61:5

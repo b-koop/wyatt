@@ -3,7 +3,7 @@ import { createDatabase, type Database } from '@wyatt/db';
 import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { withOrganization } from '@wyatt/db';
-import type { PublishScheduleInput } from '@wyatt/timekeeping';
+import type { PublishScheduleInput, ReviewScheduleConflictsInput } from '@wyatt/timekeeping';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { createWyattApplication, type WyattApplication } from '@wyatt/service';
 import { timekeepingMigrations } from '@wyatt/timekeeping/migrations';
@@ -93,6 +93,50 @@ export class TimekeepingScenario {
       && row.started_at === this.shift.startedAt && row.ended_at === this.shift.endedAt
       && row.unpaid_break_minutes === this.shift.unpaidBreakMinutes && row.status === 'submitted';
   }
+  private scheduleConflictInput?: ReviewScheduleConflictsInput;
+  scheduleConflictReview?: Result<unknown>;
+
+  async setUpConflictingSchedule() {
+    await this.setUpEmployee(['timekeeping.schedule.review_conflicts']);
+    const { context } = this;
+    if (!context) throw new Error('Expected a schedule reviewer');
+    const first = {
+      employeePrincipalId: context.principal.id,
+      label: 'Overnight assignment',
+      startsAtLocalTime: '22:00',
+      endsAtLocalTime: '03:00',
+      effectiveFrom: '2026-01-14',
+      effectiveThrough: '2026-01-14',
+    };
+    const second = {
+      ...first, label: 'Early assignment', startsAtLocalTime: '02:00', endsAtLocalTime: '06:00',
+      effectiveFrom: '2026-01-15', effectiveThrough: '2026-01-15',
+    };
+    this.scheduleConflictInput = {
+      shifts: [
+        first,
+        second,
+        { ...second, label: 'Adjacent assignment', startsAtLocalTime: '06:00', endsAtLocalTime: '10:00' },
+        { ...second, employeePrincipalId: randomUUID() as ExecutionContext['principal']['id'] },
+      ],
+      approvedTimeAway: [{
+        employeePrincipalId: context.principal.id, reference: 'APPROVED-AWAY-101',
+        startDate: '2026-01-15', endDate: '2026-01-15',
+      }],
+    };
+  }
+
+  async reviewScheduleConflicts(authorized = true) {
+    const { wyatt, context, scheduleConflictInput } = this;
+    if (!wyatt || !context || !scheduleConflictInput) throw new Error('Expected a draft schedule');
+    const result = await wyatt.modules.timekeeping.reviewScheduleConflicts(authorized ? context : {
+      ...context,
+      principal: { ...context.principal, permissions: ['timekeeping.schedule.publish'] },
+    }, scheduleConflictInput);
+    if (authorized) this.scheduleConflictReview = result;
+    return result;
+  }
+
   private scheduleInput?: PublishScheduleInput;
   readonly shift = {
     startedAt: '2026-01-14T09:00:00.000Z',

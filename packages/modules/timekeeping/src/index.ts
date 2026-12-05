@@ -1,3 +1,4 @@
+import { reviewScheduleConflicts } from './application/review-schedule-conflicts.ts';
 import { getOwnWorkedShiftReview, reviewWorkedShift } from './application/worked-shift-review.ts';
 import { PostgresWorkedShiftReviewRepository } from './infrastructure/postgres-worked-shift-review-repository.ts';
 import type { DatabaseTransaction } from '@wyatt/db';
@@ -16,6 +17,8 @@ import { PostgresPublishedScheduleRepository } from './infrastructure/postgres-p
 import { PostgresTimeRecordExceptionRepository } from './infrastructure/postgres-time-record-exception-repository.ts';
 
 export type {
+  ReviewScheduleConflictsInput,
+  ScheduleConflictReview,
   AssignedShift,
   GetOwnWorkedShiftCorrectionInput,
   ApproveWorkedShiftCorrectionInput,
@@ -74,6 +77,8 @@ export function createTimekeepingModule() {
         input,
         new PostgresPublishedScheduleRepository(uow.transaction as DatabaseTransaction),
       ),
+      reviewScheduleConflicts: async (context: Parameters<typeof reviewScheduleConflicts>[0], input: unknown) =>
+        reviewScheduleConflicts(context, input),
       publishSchedule: async (
         context: Parameters<typeof publishSchedule>[0],
         input: unknown,

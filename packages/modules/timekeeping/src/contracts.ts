@@ -168,3 +168,22 @@ export type WorkedShiftReview = { readonly workedShiftId: string; readonly revie
   | { readonly decision: 'approved' }
   | { readonly decision: 'returned'; readonly reason: string; readonly nextAction: 'request_correction' }
 );
+
+export interface ApprovedScheduleTimeAway {
+  readonly reference: string;
+  readonly employeePrincipalId: PrincipalId;
+  readonly startDate: string;
+  readonly endDate: string;
+}
+
+export interface ReviewScheduleConflictsInput extends PublishScheduleInput {
+  readonly approvedTimeAway?: readonly ApprovedScheduleTimeAway[];
+}
+
+export type ScheduleConflict =
+  | { readonly kind: 'overlapping_shifts'; readonly firstShiftIndex: number; readonly secondShiftIndex: number }
+  | { readonly kind: 'approved_time_away'; readonly shiftIndex: number; readonly timeAwayReference: string };
+
+export interface ScheduleConflictReview {
+  readonly conflicts: readonly ScheduleConflict[];
+}

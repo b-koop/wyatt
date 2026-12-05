@@ -270,3 +270,26 @@ Then('the worker can see the decision, including the next correction step', asyn
     value: { status: 'pending', proposedShift: timekeepingScenario.correctedShift },
   });
 });
+
+Given('a worker has overlapping shifts or a schedule that conflicts with approved time away', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.setUpConflictingSchedule();
+});
+
+When('an administrator reviews the schedule conflict', async ({ timekeepingScenario }) => {
+  expect(await timekeepingScenario.reviewScheduleConflicts(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  await timekeepingScenario.reviewScheduleConflicts();
+});
+
+Then('the conflicting assignments are identifiable before the schedule is finalized', async ({ timekeepingScenario }) => {
+  expect(timekeepingScenario.scheduleConflictReview).toEqual({
+    ok: true,
+    value: {
+      conflicts: [
+        { kind: 'overlapping_shifts', firstShiftIndex: 0, secondShiftIndex: 1 },
+        { kind: 'approved_time_away', shiftIndex: 0, timeAwayReference: 'APPROVED-AWAY-101' },
+        { kind: 'approved_time_away', shiftIndex: 1, timeAwayReference: 'APPROVED-AWAY-101' },
+        { kind: 'approved_time_away', shiftIndex: 2, timeAwayReference: 'APPROVED-AWAY-101' },
+      ],
+    },
+  });
+});
