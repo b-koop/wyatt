@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { ExecutionContext, OrganizationId, Principal, Result } from '@wyatt/kernel';
-import { CONTRACTOR_MEMBERSHIP_GRANT_PERMISSION, createAccessModule, type RecordWorkerAccessSeparationInput, type ProcessWorkerAccessSeparationInput, type WorkerAccessRemoval, type RecordApprovedMoverAccessChangeInput, type MoverAccessReconciliation, type CurrentRoleAccessDecision, type ReviewJoinerProvisioningFailureInput, type AuthorizeJoinerStartInput, type RequestJoinerAccessInput, type JoinerAccessRequest } from '@wyatt/access';
+import { CONTRACTOR_MEMBERSHIP_GRANT_PERMISSION, createAccessModule, type CreateSharedAccountGroupInput, type RemoveSharedAccountGroupMemberInput, type SharedAccountGroupCreated, type SharedAccountGroupDeparture, type RecordWorkerAccessSeparationInput, type ProcessWorkerAccessSeparationInput, type WorkerAccessRemoval, type RecordApprovedMoverAccessChangeInput, type MoverAccessReconciliation, type CurrentRoleAccessDecision, type ReviewJoinerProvisioningFailureInput, type AuthorizeJoinerStartInput, type RequestJoinerAccessInput, type JoinerAccessRequest } from '@wyatt/access';
 import type { ContractorMembership, RecordContractorMembershipFromInvitationInput } from '@wyatt/access/contracts';
 import { withOrganization, type Database, type DatabaseTransaction } from '@wyatt/db';
 import { createOrganizationModule } from '@wyatt/organization';
@@ -334,6 +334,9 @@ export interface WyattApplication extends Wyatt {
     }>;
     readonly access: Readonly<{
       getContractorMembership: PublicOperation<ContractorMembership>;
+      createSharedAccountGroup: PublicOperation<SharedAccountGroupCreated, CreateSharedAccountGroupInput>;
+      removeSharedAccountGroupMember: PublicOperation<SharedAccountGroupDeparture, RemoveSharedAccountGroupMemberInput>;
+      verifyOwnSharedAccountAuthenticator: PublicOperation<true, { readonly groupId: string; readonly authenticator: string }>;
       recordWorkerAccessSeparation: PublicOperation<true, RecordWorkerAccessSeparationInput>;
       processWorkerAccessSeparation: PublicOperation<true, ProcessWorkerAccessSeparationInput>;
       getWorkerAccessRemoval: PublicOperation<WorkerAccessRemoval, { readonly workerPrincipalId: string }>;

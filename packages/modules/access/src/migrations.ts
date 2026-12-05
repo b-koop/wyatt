@@ -25,4 +25,8 @@ export const accessMigrations = [
     version: '0006-current-role-access-decisions',
     sql: readFileSync(new URL('../migrations/0006-current-role-access-decisions.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0007-shared-account-groups',
+    sql: readFileSync(new URL('../migrations/0007-shared-account-groups.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

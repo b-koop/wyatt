@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a worker leaves a group that can use a shared account', async ({}) => {
-  // Step: Given a worker leaves a group that can use a shared account
-  // From: e2e/features/identity-workplace-technology/administrator.feature:54:5
-  throw new Error("Needs implementation");
-});
-
-When('the administrator updates the group\'s access', async ({}) => {
-  // Step: When the administrator updates the group's access
-  // From: e2e/features/identity-workplace-technology/administrator.feature:55:5
-  throw new Error("Needs implementation");
-});
-
-Then('the departed worker\'s individual access is removed', async ({}) => {
-  // Step: Then the departed worker's individual access is removed
-  // From: e2e/features/identity-workplace-technology/administrator.feature:56:5
-  throw new Error("Needs implementation");
-});
-
-Then('the shared authenticator is changed when required by the account procedure', async ({}) => {
-  // Step: And the shared authenticator is changed when required by the account procedure
-  // From: e2e/features/identity-workplace-technology/administrator.feature:57:5
-  throw new Error("Needs implementation");
-});
-
 Given('a worker reports a lost organizational device', async ({}) => {
   // Step: Given a worker reports a lost organizational device
   // From: e2e/features/identity-workplace-technology/administrator.feature:62:5

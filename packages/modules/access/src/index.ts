@@ -1,3 +1,6 @@
+import { createSharedAccountGroup, removeSharedAccountGroupMember, verifyOwnSharedAccountAuthenticator } from './application/shared-account-group.ts';
+import { PostgresSharedAccountGroupRepository } from './infrastructure/postgres-shared-account-group-repository.ts';
+export type { CreateSharedAccountGroupInput, RemoveSharedAccountGroupMemberInput, SharedAccountGroupCreated, SharedAccountGroupDeparture } from './application/shared-account-group.ts';
 import { recordWorkerAccessSeparation, processWorkerAccessSeparation, getWorkerAccessRemoval } from './application/worker-access-separation.ts';
 import { PostgresWorkerAccessSeparationRepository } from './infrastructure/postgres-worker-access-separation-repository.ts';
 export type { RecordWorkerAccessSeparationInput, ProcessWorkerAccessSeparationInput, WorkerAccessRemoval } from './application/worker-access-separation.ts';
@@ -18,6 +21,12 @@ export type { ContractorMembership, RecordContractorMembershipFromInvitationInpu
 export function createAccessModule() {
   return {
     operations: {
+      createSharedAccountGroup: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        createSharedAccountGroup(context, input, new PostgresSharedAccountGroupRepository(uow.transaction as DatabaseTransaction)),
+      removeSharedAccountGroupMember: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        removeSharedAccountGroupMember(context, input, new PostgresSharedAccountGroupRepository(uow.transaction as DatabaseTransaction)),
+      verifyOwnSharedAccountAuthenticator: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        verifyOwnSharedAccountAuthenticator(context, input, new PostgresSharedAccountGroupRepository(uow.transaction as DatabaseTransaction)),
       recordWorkerAccessSeparation: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         recordWorkerAccessSeparation(context, input, new PostgresWorkerAccessSeparationRepository(uow.transaction as DatabaseTransaction)),
       processWorkerAccessSeparation: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
