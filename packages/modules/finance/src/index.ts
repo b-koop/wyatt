@@ -18,7 +18,13 @@ import { PostgresSupplierInvoiceAccountingRepository } from './infrastructure/po
 import { getPaymentReconciliation, reconcilePaymentRecords, recordPaymentReconciliationSources } from './application/payment-reconciliation.ts';
 import { PostgresPaymentReconciliationRepository } from './infrastructure/postgres-payment-reconciliation-repository.ts';
 
+import { getAccountingEntryHistory, recordAccountingCorrection, recordPostedAccountingEntry } from './application/accounting-correction.ts';
+import { PostgresAccountingCorrectionRepository } from './infrastructure/postgres-accounting-correction-repository.ts';
+
 export type {
+  AccountingEntryHistory,
+  RecordAccountingCorrectionInput,
+  RecordPostedAccountingEntryInput,
   PaymentReconciliationResult,
   PaymentReconciliationSources,
   ApproveSupplierInvoiceInput,
@@ -81,6 +87,12 @@ export function createFinanceModule() {
         reconcilePaymentRecords(context, input, new PostgresPaymentReconciliationRepository(uow.transaction as DatabaseTransaction)),
       getPaymentReconciliation: async (context: Parameters<typeof getPaymentReconciliation>[0], input: unknown, uow: FinanceUnitOfWork) =>
         getPaymentReconciliation(context, input, new PostgresPaymentReconciliationRepository(uow.transaction as DatabaseTransaction)),
+      recordPostedAccountingEntry: async (context: Parameters<typeof recordPostedAccountingEntry>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        recordPostedAccountingEntry(context, input, new PostgresAccountingCorrectionRepository(uow.transaction as DatabaseTransaction)),
+      recordAccountingCorrection: async (context: Parameters<typeof recordAccountingCorrection>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        recordAccountingCorrection(context, input, new PostgresAccountingCorrectionRepository(uow.transaction as DatabaseTransaction)),
+      getAccountingEntryHistory: async (context: Parameters<typeof getAccountingEntryHistory>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        getAccountingEntryHistory(context, input, new PostgresAccountingCorrectionRepository(uow.transaction as DatabaseTransaction)),
       submitExpenseClaim: async (
         context: Parameters<typeof submitExpenseClaim>[0],
         input: unknown,

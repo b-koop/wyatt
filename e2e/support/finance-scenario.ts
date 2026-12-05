@@ -97,6 +97,51 @@ export class FinanceScenario {
     };
   }
 
+  readonly postedEntry = {
+    ledgerReference: 'LEDGER-2026-110',
+    amountMinor: 12500,
+    currency: 'USD',
+    approvalReference: 'POSTING-110',
+  };
+  readonly accountingCorrection = {
+    correctedAmountMinor: 12000,
+    reason: 'The entry used an outdated supplier amount',
+    policyReference: 'ACCOUNTING-POLICY-4',
+    approvalReference: 'CORRECTION-110',
+  };
+  private postedEntryId?: string;
+
+  async recordPostedEntry() {
+    await this.setUpFinancePrincipal(['finance.accounting.entry.record']);
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a posted accounting entry recorder');
+    const result = await wyatt.modules.finance.recordPostedAccountingEntry(context, this.postedEntry);
+    if (!result.ok) throw new Error('Expected the original posting to be recorded');
+    this.postedEntryId = result.value;
+  }
+
+  async correctPostedEntry(authorized = true, correctedAmountMinor = this.accountingCorrection.correctedAmountMinor) {
+    const { wyatt, context, postedEntryId } = this;
+    if (!wyatt || !context || !postedEntryId) throw new Error('Original posting must be recorded first');
+    return wyatt.modules.finance.recordAccountingCorrection(authorized ? {
+      ...context,
+      principal: {
+        ...context.principal,
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: ['finance.accounting.correction.record'],
+      },
+    } : context, { entryId: postedEntryId, ...this.accountingCorrection, correctedAmountMinor });
+  }
+
+  async readPostedEntryHistory() {
+    const { wyatt, context, postedEntryId } = this;
+    if (!wyatt || !context || !postedEntryId) throw new Error('Original posting must be recorded first');
+    return wyatt.modules.finance.getAccountingEntryHistory({
+      ...context,
+      principal: { ...context.principal, permissions: ['finance.accounting.history.read'] },
+    }, { entryId: postedEntryId });
+  }
+
   readonly reconciliationPeriod = { periodStart: '2026-01-01', periodEnd: '2026-01-31' };
   readonly matchedPayment = { reference: 'PAY-301', date: '2026-01-18', amountMinor: 12500, currency: 'USD' };
   readonly matchedAccounting = { ...this.matchedPayment, date: '2026-01-19' };

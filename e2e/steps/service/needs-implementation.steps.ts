@@ -1370,24 +1370,6 @@ Then('the denial does not reveal the evidence or identities of people involved',
   throw new Error("Needs implementation");
 });
 
-Given('a posted accounting entry is found to be incorrect', async ({}) => {
-  // Step: Given a posted accounting entry is found to be incorrect
-  // From: e2e/features/finance-and-spend/admin.feature:43:5
-  throw new Error("Needs implementation");
-});
-
-When('an authorized finance user records a correction under the applicable accounting policy', async ({}) => {
-  // Step: When an authorized finance user records a correction under the applicable accounting policy
-  // From: e2e/features/finance-and-spend/admin.feature:44:5
-  throw new Error("Needs implementation");
-});
-
-Then('the original entry, correction, reason, alongside approval history remain reviewable', async ({}) => {
-  // Step: Then the original entry, correction, reason, alongside approval history remain reviewable
-  // From: e2e/features/finance-and-spend/admin.feature:45:5
-  throw new Error("Needs implementation");
-});
-
 Given('an authorized finance user selects a reporting period alongside a reporting currency', async ({}) => {
   // Step: Given an authorized finance user selects a reporting period alongside a reporting currency
   // From: e2e/features/finance-and-spend/admin.feature:50:5

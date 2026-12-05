@@ -164,3 +164,23 @@ export interface PaymentReconciliationResult {
   readonly unmatchedPayments: readonly ReconciliationEntry[];
   readonly unmatchedAccounting: readonly ReconciliationEntry[];
 }
+
+export interface RecordPostedAccountingEntryInput {
+  readonly ledgerReference: string;
+  readonly amountMinor: number;
+  readonly currency: string;
+  readonly approvalReference: string;
+}
+
+export interface RecordAccountingCorrectionInput {
+  readonly entryId: string;
+  readonly correctedAmountMinor: number;
+  readonly reason: string;
+  readonly policyReference: string;
+  readonly approvalReference: string;
+}
+
+export interface AccountingEntryHistory {
+  readonly original: RecordPostedAccountingEntryInput & { readonly recordedAt: Date };
+  readonly correction?: Omit<RecordAccountingCorrectionInput, 'entryId'> & { readonly recordedAt: Date };
+}

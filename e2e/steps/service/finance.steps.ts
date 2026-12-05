@@ -373,3 +373,30 @@ Then('unmatched items plus reconciliation results are visible for follow-up', as
     },
   });
 });
+
+Given('a posted accounting entry is found to be incorrect', async ({ financeScenario }) => {
+  await financeScenario.recordPostedEntry();
+  expect(await financeScenario.readPostedEntryHistory()).toEqual({
+    ok: true,
+    value: { original: { ...financeScenario.postedEntry, recordedAt: expect.any(Date) } },
+  });
+});
+
+When('an authorized finance user records a correction under the applicable accounting policy', async ({ financeScenario }) => {
+  expect(await financeScenario.correctPostedEntry(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await financeScenario.correctPostedEntry(true, financeScenario.postedEntry.amountMinor)).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  expect(await financeScenario.correctPostedEntry()).toEqual({ ok: true, value: true });
+  expect(await financeScenario.correctPostedEntry(true, 11000)).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then('the original entry, correction, reason, alongside approval history remain reviewable', async ({ financeScenario }) => {
+  expect(await financeScenario.readPostedEntryHistory()).toEqual({
+    ok: true,
+    value: {
+      original: { ...financeScenario.postedEntry, recordedAt: expect.any(Date) },
+      correction: { ...financeScenario.accountingCorrection, recordedAt: expect.any(Date) },
+    },
+  });
+});

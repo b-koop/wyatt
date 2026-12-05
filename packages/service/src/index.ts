@@ -26,6 +26,9 @@ import type {
 import { createFinanceModule } from '@wyatt/finance';
 import type {
   CorrectReturnedExpenseClaimInput,
+  AccountingEntryHistory,
+  RecordAccountingCorrectionInput,
+  RecordPostedAccountingEntryInput,
   ApproveSupplierInvoiceInput,
   PaymentReconciliationResult,
   PaymentReconciliationSources,
@@ -238,6 +241,9 @@ export interface WyattApplication extends Wyatt {
       recordPaymentReconciliationSources: PublicOperation<string, PaymentReconciliationSources>;
       reconcilePaymentRecords: PublicOperation<true, { readonly reconciliationId: string }>;
       getPaymentReconciliation: PublicOperation<PaymentReconciliationResult, { readonly reconciliationId: string }>;
+      recordPostedAccountingEntry: PublicOperation<string, RecordPostedAccountingEntryInput>;
+      recordAccountingCorrection: PublicOperation<true, RecordAccountingCorrectionInput>;
+      getAccountingEntryHistory: PublicOperation<AccountingEntryHistory, { readonly entryId: string }>;
       submitExpenseClaim: PublicOperation<ExpenseClaim, SubmitExpenseClaimInput>;
       getOwnExpenseClaim: PublicOperation<OwnExpenseClaimDetails, GetOwnExpenseClaimInput>;
       getExpenseClaimForReview: PublicOperation<ExpenseClaimDetails, GetOwnExpenseClaimInput>;
