@@ -1,6 +1,6 @@
-import { configureOnboardingTrigger, evaluateOnboardingTrigger } from './application/onboarding-trigger-condition.ts';
+import { getOnboardingTriggerOversight, suspendOnboardingTriggerOversight, restoreOnboardingTriggerOversight, configureOnboardingTrigger, evaluateOnboardingTrigger } from './application/onboarding-trigger-condition.ts';
 import { PostgresOnboardingTriggerConditionRepository } from './infrastructure/postgres-onboarding-trigger-condition-repository.ts';
-export type { ConfigureOnboardingTriggerInput, EvaluateOnboardingTriggerInput, OnboardingTriggerMatch } from './application/onboarding-trigger-condition.ts';
+export type { OnboardingTriggerOversight, OnboardingTriggerConditionInput, SuspendOnboardingTriggerInput, ConfigureOnboardingTriggerInput, EvaluateOnboardingTriggerInput, OnboardingTriggerMatch } from './application/onboarding-trigger-condition.ts';
 import { configureStartDateReminder, getStartDateReminderDraft } from './application/start-date-reminder-draft.ts';
 import { PostgresStartDateReminderDraftRepository } from './infrastructure/postgres-start-date-reminder-draft-repository.ts';
 export type { ConfigureStartDateReminderInput, StartDateReminderDraft } from './application/start-date-reminder-draft.ts';
@@ -75,6 +75,12 @@ export interface ContractorOnboardingPreparation {
 export function createOnboardingModule(options: OnboardingModuleOptions) {
   return {
     operations: {
+      getOnboardingTriggerOversight: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getOnboardingTriggerOversight(context, input, new PostgresOnboardingTriggerConditionRepository(uow.transaction as DatabaseTransaction)),
+      suspendOnboardingTriggerOversight: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        suspendOnboardingTriggerOversight(context, input, new PostgresOnboardingTriggerConditionRepository(uow.transaction as DatabaseTransaction)),
+      restoreOnboardingTriggerOversight: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        restoreOnboardingTriggerOversight(context, input, new PostgresOnboardingTriggerConditionRepository(uow.transaction as DatabaseTransaction)),
       configureOnboardingTrigger: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         configureOnboardingTrigger(context, input, new PostgresOnboardingTriggerConditionRepository(uow.transaction as DatabaseTransaction)),
       evaluateOnboardingTrigger: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

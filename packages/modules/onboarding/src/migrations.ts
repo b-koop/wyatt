@@ -57,4 +57,8 @@ export const onboardingMigrations = [
     version: '0014-onboarding-trigger-conditions',
     sql: readFileSync(new URL('../migrations/0014-onboarding-trigger-conditions.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0015-trigger-condition-oversight',
+    sql: readFileSync(new URL('../migrations/0015-trigger-condition-oversight.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

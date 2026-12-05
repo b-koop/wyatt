@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an onboarding workflow depends on an administrator\'s access or role', async ({}) => {
-  // Step: Given an onboarding workflow depends on an administrator's access or role
-  // From: e2e/features/onboarding/admin.feature:106:7
-  throw new Error("Needs implementation");
-});
-
-When('that administrator loses the required access', async ({}) => {
-  // Step: When that administrator loses the required access
-  // From: e2e/features/onboarding/admin.feature:107:7
-  throw new Error("Needs implementation");
-});
-
-Then('an authorized owner can identify whether the workflow remains active or how to restore oversight', async ({}) => {
-  // Step: Then an authorized owner can identify whether the workflow remains active or how to restore oversight
-  // From: e2e/features/onboarding/admin.feature:108:7
-  throw new Error("Needs implementation");
-});
-
 Given('U.S. contractor sign-up preapproval is in place', async ({ contractorStartScenario }) => {
   await contractorStartScenario.setUpPreapprovedOrganization();
 });
