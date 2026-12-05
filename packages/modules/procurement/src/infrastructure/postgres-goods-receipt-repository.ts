@@ -26,12 +26,12 @@ export class PostgresGoodsReceiptRepository implements GoodsReceiptRepository {
     `);
     const result = await this.transaction.execute(sql`
       INSERT INTO procurement.goods_receipts
-        (organization_id, order_reference, receipt_reference, accepted_quantity, received_by, received_at)
+        (organization_id, order_reference, receipt_reference, accepted_quantity, disputed_quantity, received_by, received_at)
       SELECT orders.organization_id, orders.order_reference, ${input.receiptReference}, ${input.acceptedQuantity}::bigint,
-        ${context.principal.id}, ${context.now}
+        ${input.disputedQuantity ?? 0}::bigint, ${context.principal.id}, ${context.now}
       FROM procurement.purchase_orders_for_receiving orders
       WHERE orders.organization_id = ${context.organizationId}::uuid AND orders.order_reference = ${input.orderReference}
-        AND orders.ordered_quantity >= ${input.acceptedQuantity}::bigint + (
+        AND orders.ordered_quantity >= ${input.acceptedQuantity + (input.disputedQuantity ?? 0)}::bigint + (
           SELECT COALESCE(SUM(receipts.accepted_quantity), 0)
           FROM procurement.goods_receipts receipts
           WHERE receipts.organization_id = orders.organization_id AND receipts.order_reference = orders.order_reference
@@ -60,7 +60,8 @@ export class PostgresGoodsReceiptRepository implements GoodsReceiptRepository {
         COALESCE(jsonb_agg(jsonb_build_object(
           'orderReference', receipts.order_reference, 'receiptReference', receipts.receipt_reference,
           'acceptedQuantity', receipts.accepted_quantity, 'receivedAt', receipts.received_at
-        ) ORDER BY receipts.received_at, receipts.receipt_reference)
+        ) || CASE WHEN receipts.disputed_quantity > 0
+          THEN jsonb_build_object('disputedQuantity', receipts.disputed_quantity) ELSE '{}'::jsonb END ORDER BY receipts.received_at, receipts.receipt_reference)
           FILTER (WHERE receipts.receipt_reference IS NOT NULL), '[]'::jsonb) AS receipts
       FROM procurement.purchase_orders_for_receiving orders
       LEFT JOIN procurement.goods_receipts receipts

@@ -237,3 +237,35 @@ Then('the receipt records {int} accepted units; {int} units remain outstanding a
     },
   });
 });
+
+Given('{int} safety glasses arrive; {int} are visibly damaged', async ({ procurementScenario }, delivered, damaged) => {
+  await procurementScenario.setUpDamagedDelivery(delivered, damaged);
+});
+
+When('the receiver records the delivery condition', async ({ procurementScenario }) => {
+  expect(await procurementScenario.receiveGoods(1, 'INVALID-DAMAGE', true, -1)).toEqual({
+    ok: false, error: { code: 'invalid_input' },
+  });
+  expect(await procurementScenario.receiveDamagedDelivery()).toMatchObject({ ok: true });
+  expect(await procurementScenario.receiveDamagedDelivery()).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then('{int} accepted units, {int} disputed units are recorded separately for follow-up', async ({ procurementScenario }, accepted, disputed) => {
+  expect(await procurementScenario.readReceivingOrder()).toEqual({
+    ok: true,
+    value: {
+      orderReference: 'PO-104',
+      itemReference: 'SAFETY-GLASSES',
+      orderedQuantity: accepted + disputed,
+      outstandingQuantity: disputed,
+      receivedStockQuantity: String(accepted),
+      receipts: [{
+        orderReference: 'PO-104',
+        receiptReference: procurementScenario.receiptReference,
+        acceptedQuantity: accepted,
+        disputedQuantity: disputed,
+        receivedAt: expect.any(Date),
+      }],
+    },
+  });
+});

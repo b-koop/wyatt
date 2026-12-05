@@ -3639,24 +3639,6 @@ Then('unloading does not proceed until the hazard is controlled under the site s
   throw new Error("Needs implementation");
 });
 
-Given('{int} safety glasses arrive; {int} are visibly damaged', async ({}, arg: number, arg1: number) => {
-  // Step: Given 12 safety glasses arrive; 2 are visibly damaged
-  // From: e2e/features/procurement-and-supply-chain/receiver.feature:31:5
-  throw new Error("Needs implementation");
-});
-
-When('the receiver records the delivery condition', async ({}) => {
-  // Step: When the receiver records the delivery condition
-  // From: e2e/features/procurement-and-supply-chain/receiver.feature:32:5
-  throw new Error("Needs implementation");
-});
-
-Then('{int} accepted units, {int} disputed units are recorded separately for follow-up', async ({}, arg: number, arg1: number) => {
-  // Step: Then 10 accepted units, 2 disputed units are recorded separately for follow-up
-  // From: e2e/features/procurement-and-supply-chain/receiver.feature:33:5
-  throw new Error("Needs implementation");
-});
-
 Given('the count shows {int} units while the recorded stock balance is {int}', async ({}, arg: number, arg1: number) => {
   // Step: Given the count shows 41 units while the recorded stock balance is 45
   // From: e2e/features/procurement-and-supply-chain/receiver.feature:39:5

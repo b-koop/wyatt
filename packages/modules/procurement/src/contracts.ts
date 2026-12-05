@@ -101,6 +101,7 @@ export interface RecordGoodsReceiptInput {
   readonly orderReference: string;
   readonly receiptReference: string;
   readonly acceptedQuantity: number;
+  readonly disputedQuantity?: number;
 }
 
 export interface GoodsReceipt extends RecordGoodsReceiptInput {

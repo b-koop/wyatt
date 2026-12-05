@@ -76,13 +76,26 @@ export class ProcurementScenario {
     this.receivingOrderReference = orderReference;
   }
 
-  async receiveGoods(acceptedQuantity: number, receiptReference = this.receiptReference, authorized = true) {
+  async receiveGoods(acceptedQuantity: number, receiptReference = this.receiptReference, authorized = true, disputedQuantity = 0) {
     const { wyatt, context, receivingOrderReference } = this;
     if (!wyatt || !context || !receivingOrderReference) throw new Error('An order must be registered before receipt');
     return wyatt.modules.procurement.recordGoodsReceipt(authorized ? {
       ...context,
       principal: { ...context.principal, permissions: ['procurement.receiving.receipt.record'] },
-    } : context, { orderReference: receivingOrderReference, receiptReference, acceptedQuantity });
+    } : context, { orderReference: receivingOrderReference, receiptReference, acceptedQuantity, disputedQuantity });
+  }
+
+  private damagedDelivery?: { acceptedQuantity: number; disputedQuantity: number };
+
+  async setUpDamagedDelivery(deliveredQuantity: number, damagedQuantity: number) {
+    await this.setUpReceivingOrder(104, deliveredQuantity);
+    this.damagedDelivery = { acceptedQuantity: deliveredQuantity - damagedQuantity, disputedQuantity: damagedQuantity };
+  }
+
+  async receiveDamagedDelivery() {
+    const { damagedDelivery } = this;
+    if (!damagedDelivery) throw new Error('Expected delivered and damaged quantities');
+    return this.receiveGoods(damagedDelivery.acceptedQuantity, this.receiptReference, true, damagedDelivery.disputedQuantity);
   }
 
   async readReceivingOrder() {

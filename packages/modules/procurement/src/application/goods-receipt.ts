@@ -43,11 +43,17 @@ export async function recordGoodsReceipt(
     return err({ code: 'forbidden' });
   }
   if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
-  const { orderReference, receiptReference, acceptedQuantity } = input as Record<string, unknown>;
-  if (!isReference(orderReference) || !isReference(receiptReference) || !isQuantity(acceptedQuantity)) {
+  const { orderReference, receiptReference, acceptedQuantity, disputedQuantity = 0 } = input as Record<string, unknown>;
+  if (!isReference(orderReference) || !isReference(receiptReference) ||
+      !(acceptedQuantity === 0 || isQuantity(acceptedQuantity)) ||
+      !(disputedQuantity === 0 || isQuantity(disputedQuantity)) ||
+      !isQuantity(acceptedQuantity + disputedQuantity)) {
     return err({ code: 'invalid_input' });
   }
-  const receipt = { orderReference: orderReference.trim(), receiptReference: receiptReference.trim(), acceptedQuantity };
+  const receipt = {
+    orderReference: orderReference.trim(), receiptReference: receiptReference.trim(), acceptedQuantity,
+    ...(disputedQuantity > 0 ? { disputedQuantity } : {}),
+  };
   const recorded = await repository.recordReceipt(context, receipt);
   return recorded ? ok({ ...receipt, receivedAt: context.now }) : err({ code: 'conflict' });
 }
