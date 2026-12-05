@@ -51,6 +51,26 @@ export type FailedDeliveryAttemptInput = {
 
 export type FailedDeliveryAttempt = FailedDeliveryAttemptInput & { reportedAt: Date };
 
+export type RequestCustomerOrderChangeInput = {
+  orderReference: string;
+  requestReference: string;
+  requestedQuantity?: number;
+  requestedDeliveryDate?: string;
+};
+
+export type CustomerOrderChangeReceipt = {
+  orderReference: string;
+  requestReference: string;
+  status: 'pending_review';
+};
+
+export type CustomerOrderChangeReview = CustomerOrderChangeReceipt & {
+  requestedQuantity: number | null;
+  requestedDeliveryDate: string | null;
+  requestedAt: Date;
+  acceptedOrder: CustomerOrder;
+};
+
 export interface CustomerOrdersRepository {
   publish(context: ExecutionContext, input: PublishOrderOfferInput): Promise<boolean>;
   confirm(context: ExecutionContext, input: ConfirmCustomerOrderInput): Promise<
@@ -61,6 +81,8 @@ export interface CustomerOrdersRepository {
   startFulfillment(context: ExecutionContext, orderReference: string): Promise<boolean>;
   recordFailedAttempt(context: ExecutionContext, input: FailedDeliveryAttemptInput): Promise<'recorded' | 'not_found' | 'conflict'>;
   readFailedAttempt(context: ExecutionContext, attemptReference: string): Promise<FailedDeliveryAttempt | undefined>;
+  requestChange(context: ExecutionContext, input: RequestCustomerOrderChangeInput): Promise<'recorded' | 'not_found' | 'conflict'>;
+  readChangeForReview(context: ExecutionContext, requestReference: string): Promise<CustomerOrderChangeReview | undefined>;
   read(context: ExecutionContext, orderReference: string, audience: 'customer' | 'fulfillment'): Promise<CustomerOrder | undefined>;
 }
 
@@ -177,6 +199,34 @@ export async function getFailedDeliveryAttempt(context: ExecutionContext, input:
 
   const attempt = await repository.readFailedAttempt(context, attemptReference);
   return attempt ? ok(attempt) : err({ code: 'not_found' });
+}
+
+export async function requestCustomerOrderChange(context: ExecutionContext, input: unknown, repository: CustomerOrdersRepository) {
+  if (!permitted(context, 'commerce.order.change.request')) return err({ code: 'forbidden' });
+  const data = fields(input);
+  const orderReference = readId(data.orderReference);
+  const requestReference = readId(data.requestReference);
+  const { requestedQuantity, requestedDeliveryDate } = data;
+  if (!orderReference || !requestReference
+    || (requestedQuantity === undefined && requestedDeliveryDate === undefined)
+    || (requestedQuantity !== undefined && !isQuantity(requestedQuantity, 1))
+    || (requestedDeliveryDate !== undefined && !isCalendarDate(requestedDeliveryDate))) {
+    return err({ code: 'invalid_input' });
+  }
+
+  const result = await repository.requestChange(context, { orderReference, requestReference, requestedQuantity, requestedDeliveryDate });
+  return result === 'recorded'
+    ? ok({ orderReference, requestReference, status: 'pending_review' as const })
+    : err({ code: result });
+}
+
+export async function getCustomerOrderChangeForReview(context: ExecutionContext, input: unknown, repository: CustomerOrdersRepository) {
+  if (!permitted(context, 'commerce.order.change.review')) return err({ code: 'forbidden' });
+  const requestReference = readId(fields(input).requestReference);
+  if (!requestReference) return err({ code: 'invalid_input' });
+
+  const request = await repository.readChangeForReview(context, requestReference);
+  return request ? ok(request) : err({ code: 'not_found' });
 }
 
 export async function getConfirmedCustomerOrder(context: ExecutionContext, input: unknown, repository: CustomerOrdersRepository) {

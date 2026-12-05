@@ -506,30 +506,6 @@ Then('authorized sales users can distinguish it from the prior version', async (
   throw new Error("Needs implementation");
 });
 
-Given('a customer has an accepted order that has not yet been fulfilled', async ({}) => {
-  // Step: Given a customer has an accepted order that has not yet been fulfilled
-  // From: e2e/features/product-sales-customer-delivery/sales.feature:15:5
-  throw new Error("Needs implementation");
-});
-
-When('the customer requests a change to quantity or delivery timing', async ({}) => {
-  // Step: When the customer requests a change to quantity or delivery timing
-  // From: e2e/features/product-sales-customer-delivery/sales.feature:16:5
-  throw new Error("Needs implementation");
-});
-
-Then('the customer receives the change request status', async ({}) => {
-  // Step: Then the customer receives the change request status
-  // From: e2e/features/product-sales-customer-delivery/sales.feature:17:5
-  throw new Error("Needs implementation");
-});
-
-Then('the order owner can review the request against accepted terms, including fulfillment state', async ({}) => {
-  // Step: And the order owner can review the request against accepted terms, including fulfillment state
-  // From: e2e/features/product-sales-customer-delivery/sales.feature:18:5
-  throw new Error("Needs implementation");
-});
-
 Given('a customer requests an offering for a date when supply or delivery capacity is unavailable', async ({}) => {
   // Step: Given a customer requests an offering for a date when supply or delivery capacity is unavailable
   // From: e2e/features/product-sales-customer-delivery/sales.feature:23:5

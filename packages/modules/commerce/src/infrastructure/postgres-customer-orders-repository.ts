@@ -2,7 +2,9 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  ConfirmCustomerOrderInput, ConfirmedCustomerOrder, CustomerOrder, CustomerOrdersRepository, FailedDeliveryAttempt, FailedDeliveryAttemptInput, OrderCapacityReview, PublishOrderOfferInput, ReportOrderCapacityConstraintInput,
+  ConfirmCustomerOrderInput, ConfirmedCustomerOrder, CustomerOrder, CustomerOrderChangeReview, CustomerOrdersRepository,
+  FailedDeliveryAttempt, FailedDeliveryAttemptInput, OrderCapacityReview, PublishOrderOfferInput,
+  ReportOrderCapacityConstraintInput, RequestCustomerOrderChangeInput,
 } from '../application/customer-orders.ts';
 
 type OrderRow = Omit<ConfirmedCustomerOrder, 'status' | 'unitPriceMinor'> & {
@@ -17,6 +19,10 @@ function receipt(row: OrderRow): ConfirmedCustomerOrder {
     orderReference: row.orderReference, status: 'confirmed', product: row.product, quantity: row.quantity,
     unitPriceMinor: Number(row.unitPriceMinor), currency: row.currency, deliveryDate: row.deliveryDate,
   };
+}
+
+function currentOrder(row: OrderRow): CustomerOrder {
+  return { ...receipt(row), status: row.currentStatus };
 }
 
 export class PostgresCustomerOrdersRepository implements CustomerOrdersRepository {
@@ -171,10 +177,60 @@ export class PostgresCustomerOrdersRepository implements CustomerOrdersRepositor
     if (row) return { ...row, reportedAt: new Date(row.reportedAt) };
   }
 
+  async requestChange(
+    context: ExecutionContext, input: RequestCustomerOrderChangeInput,
+  ): ReturnType<CustomerOrdersRepository['requestChange']> {
+    const quantity = input.requestedQuantity ?? null;
+    const deliveryDate = input.requestedDeliveryDate ?? null;
+    const inserted = await this.transaction.execute(sql`
+      INSERT INTO commerce.customer_order_change_requests
+        (organization_id, id, order_id, requested_quantity, requested_delivery_date, requested_at, requested_by)
+      SELECT organization_id, ${input.requestReference}, id, ${quantity}::integer, ${deliveryDate}::date, ${context.now}, ${context.principal.id}
+      FROM commerce.confirmed_orders
+      WHERE organization_id = ${context.organizationId} AND id = ${input.orderReference}
+        AND customer_principal_id = ${context.principal.id} AND confirmed_at <= ${context.now}
+      ON CONFLICT (organization_id, id) DO NOTHING
+      RETURNING id
+    `);
+    if (inserted.rows.length) return 'recorded';
+
+    const existing = await this.transaction.execute<{ matches: boolean }>(sql`
+      SELECT (order_id = ${input.orderReference} AND requested_quantity IS NOT DISTINCT FROM ${quantity}::integer
+        AND requested_delivery_date IS NOT DISTINCT FROM ${deliveryDate}::date AND requested_at <= ${context.now}) AS matches
+      FROM commerce.customer_order_change_requests
+      WHERE organization_id = ${context.organizationId} AND id = ${input.requestReference} AND requested_by = ${context.principal.id}
+    `);
+    const request = existing.rows[0];
+    if (!request) return 'not_found';
+    return request.matches ? 'recorded' : 'conflict';
+  }
+
+  async readChangeForReview(context: ExecutionContext, requestReference: string): Promise<CustomerOrderChangeReview | undefined> {
+    const result = await this.transaction.execute<
+      Omit<CustomerOrderChangeReview, 'status' | 'requestedAt' | 'acceptedOrder'> & { requestedAt: string | Date }
+    >(sql`
+      SELECT change_request.id AS "requestReference", accepted.id AS "orderReference",
+        change_request.requested_quantity AS "requestedQuantity",
+        to_char(change_request.requested_delivery_date, 'YYYY-MM-DD') AS "requestedDeliveryDate",
+        change_request.requested_at AS "requestedAt"
+      FROM commerce.customer_order_change_requests change_request
+      JOIN commerce.confirmed_orders accepted
+        ON (accepted.organization_id, accepted.id) = (change_request.organization_id, change_request.order_id)
+      WHERE change_request.organization_id = ${context.organizationId} AND change_request.id = ${requestReference}
+        AND change_request.requested_at <= ${context.now} AND accepted.confirmed_by = ${context.principal.id}
+    `);
+    const request = result.rows[0];
+    if (!request) return undefined;
+    const order = await this.findOrder(context, request.orderReference);
+    if (order) return {
+      ...request, status: 'pending_review', requestedAt: new Date(request.requestedAt), acceptedOrder: currentOrder(order),
+    };
+  }
+
   async read(context: ExecutionContext, orderReference: string, audience: 'customer' | 'fulfillment') {
     const customerId = audience === 'customer' ? context.principal.id : undefined;
     const order = await this.findOrder(context, orderReference, customerId);
-    if (order) return { ...receipt(order), status: order.currentStatus };
+    if (order) return currentOrder(order);
   }
 
   private async findOrder(context: ExecutionContext, orderReference: string, customerId?: string) {

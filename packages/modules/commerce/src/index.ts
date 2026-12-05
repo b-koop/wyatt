@@ -1,9 +1,9 @@
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import { confirmCustomerOrder, getConfirmedCustomerOrder, getFailedDeliveryAttempt, getOrderCapacityReview, getOrderForFulfillment, publishOrderOffer, recordFailedDeliveryAttempt, reportOrderCapacityConstraint, startOrderFulfillment } from './application/customer-orders.ts';
+import { confirmCustomerOrder, getConfirmedCustomerOrder, getCustomerOrderChangeForReview, getFailedDeliveryAttempt, getOrderCapacityReview, getOrderForFulfillment, publishOrderOffer, recordFailedDeliveryAttempt, reportOrderCapacityConstraint, requestCustomerOrderChange, startOrderFulfillment } from './application/customer-orders.ts';
 import { PostgresCustomerOrdersRepository } from './infrastructure/postgres-customer-orders-repository.ts';
 
-export type { ConfirmCustomerOrderInput, ConfirmedCustomerOrder, ConfirmedOrderForFulfillment, CustomerOrder, FailedDeliveryAttempt, FailedDeliveryAttemptInput, OrderCapacityReview, PublishOrderOfferInput, ReportOrderCapacityConstraintInput } from './application/customer-orders.ts';
+export type { ConfirmCustomerOrderInput, ConfirmedCustomerOrder, ConfirmedOrderForFulfillment, CustomerOrder, CustomerOrderChangeReceipt, CustomerOrderChangeReview, FailedDeliveryAttempt, FailedDeliveryAttemptInput, OrderCapacityReview, PublishOrderOfferInput, ReportOrderCapacityConstraintInput, RequestCustomerOrderChangeInput } from './application/customer-orders.ts';
 
 type UnitOfWork = { transaction: unknown };
 
@@ -26,6 +26,10 @@ export function createCommerceModule() {
         recordFailedDeliveryAttempt(context, input, new PostgresCustomerOrdersRepository(uow.transaction as DatabaseTransaction)),
       getFailedDeliveryAttempt: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         getFailedDeliveryAttempt(context, input, new PostgresCustomerOrdersRepository(uow.transaction as DatabaseTransaction)),
+      requestCustomerOrderChange: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        requestCustomerOrderChange(context, input, new PostgresCustomerOrdersRepository(uow.transaction as DatabaseTransaction)),
+      getCustomerOrderChangeForReview: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        getCustomerOrderChangeForReview(context, input, new PostgresCustomerOrdersRepository(uow.transaction as DatabaseTransaction)),
       getConfirmedCustomerOrder: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         getConfirmedCustomerOrder(context, input, new PostgresCustomerOrdersRepository(uow.transaction as DatabaseTransaction)),
     },

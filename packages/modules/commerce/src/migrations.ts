@@ -17,4 +17,8 @@ export const commerceMigrations = [
     version: '0004-failed-delivery-attempts',
     sql: readFileSync(new URL('../migrations/0004-failed-delivery-attempts.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0005-customer-order-change-requests',
+    sql: readFileSync(new URL('../migrations/0005-customer-order-change-requests.sql', import.meta.url), 'utf8'),
+  },
 ] as const;
