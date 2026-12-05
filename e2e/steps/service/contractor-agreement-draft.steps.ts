@@ -175,3 +175,37 @@ Then('the conflicting terms alongside their versions are identifiable for review
     ok: true, value: { amendments: [{ amendmentId: pair.secondAmendmentId }, { amendmentId: pair.firstAmendmentId }], precedence: 'undetermined' },
   });
 });
+
+Given('the organization has agreed the engagement scope; commercial terms are set', async ({ workforceScenario }) => {
+  await workforceScenario.confirmContractorEngagementDetails();
+  await workforceScenario.createContractorProfile();
+  expect(await workforceScenario.linkContractorAccount()).toEqual({ ok: true, value: true });
+});
+
+When('an authorized administrator prepares the agreement', async ({ workforceScenario }) => {
+  const input = workforceScenario.contractorAgreementDraftInput;
+  expect(await workforceScenario.recordContractorAgreementDraft(input, false))
+    .toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforceScenario.recordContractorAgreementDraft(input)).toMatchObject({ ok: true });
+  expect(await workforceScenario.readContractorAgreementDraft())
+    .toMatchObject({ ok: true, value: { ...input, status: 'draft' } });
+  expect(await workforceScenario.readOwnContractorAgreementTerms())
+    .toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.publishContractorAgreementTerms()).toEqual({ ok: true, value: true });
+});
+
+Then('the contractor can review the proposed terms before accepting them', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readOwnContractorAgreementTerms()).toEqual({
+    ok: true, value: {
+      ...workforceScenario.contractorAgreementDraftInput,
+      draftId: expect.any(String),
+      responseStatus: 'awaiting_contractor',
+      signatureSequence: 'unknown',
+      effectiveDate: 'unknown',
+    },
+  });
+  expect(await workforceScenario.readOwnContractorAgreementTerms('unlinked'))
+    .toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.readOwnContractorAgreementTerms('other_organization'))
+    .toEqual({ ok: false, error: { code: 'not_found' } });
+});

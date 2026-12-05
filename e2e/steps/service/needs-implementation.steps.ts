@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('the organization has agreed the engagement scope; commercial terms are set', async ({}) => {
-  // Step: Given the organization has agreed the engagement scope; commercial terms are set
-  // From: e2e/features/onboarding/contractor.feature:84:7
-  throw new Error("Needs implementation");
-});
-
-When('an authorized administrator prepares the agreement', async ({}) => {
-  // Step: When an authorized administrator prepares the agreement
-  // From: e2e/features/onboarding/contractor.feature:85:7
-  throw new Error("Needs implementation");
-});
-
-Then('the contractor can review the proposed terms before accepting them', async ({}) => {
-  // Step: Then the contractor can review the proposed terms before accepting them
-  // From: e2e/features/onboarding/contractor.feature:86:7
-  throw new Error("Needs implementation");
-});
-
 Given('the required signatures remain outstanding from one or both parties', async ({}) => {
   // Step: Given the required signatures remain outstanding from one or both parties
   // From: e2e/features/onboarding/contractor.feature:92:7
