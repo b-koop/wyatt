@@ -93,6 +93,47 @@ export class TimekeepingScenario {
       && row.started_at === this.shift.startedAt && row.ended_at === this.shift.endedAt
       && row.unpaid_break_minutes === this.shift.unpaidBreakMinutes && row.status === 'submitted';
   }
+  private transitionShiftIds: string[] = [];
+  shiftTimeReviews: Result<unknown>[] = [];
+
+  async setUpShiftTimeReview() {
+    await this.setUpEmployee(['timekeeping.shift.record', 'timekeeping.shift.time.read.own']);
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a worker for the shift time review');
+    const administrator = {
+      ...context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user' as const,
+        permissions: ['timekeeping.shift.display_policy.confirm'],
+      },
+    };
+    const policy = await wyatt.modules.timekeeping.confirmShiftDisplayPolicy(administrator, { timeZone: 'America/New_York' });
+    if (!policy.ok) throw new Error('Expected the organization display policy to be confirmed');
+    for (const shift of [
+      { startedAt: '2026-03-08T06:30:00Z', endedAt: '2026-03-08T07:30:00Z' },
+      { startedAt: '2026-11-01T05:30:00Z', endedAt: '2026-11-01T06:30:00Z' },
+    ]) {
+      const recorded = await wyatt.modules.timekeeping.recordWorkedShift(context, shift);
+      if (!recorded.ok) throw new Error('Expected the transition shift to be recorded');
+      this.transitionShiftIds.push(recorded.value.id);
+    }
+  }
+
+  async readShiftTimes(owner = true) {
+    const { wyatt, context, transitionShiftIds } = this;
+    if (!wyatt || !context || !transitionShiftIds.length) throw new Error('Expected recorded transition shifts');
+    const actor = owner ? context : {
+      ...context,
+      principal: { ...context.principal, id: randomUUID() as ExecutionContext['principal']['id'] },
+    };
+    const reviews = await Promise.all(transitionShiftIds.map(workedShiftId =>
+      wyatt.modules.timekeeping.getOwnWorkedShiftTime(actor, { workedShiftId }),
+    ));
+    if (owner) this.shiftTimeReviews = reviews;
+    return reviews;
+  }
+
   readonly holidayCalendarRange = { startDate: '2026-01-13', endDate: '2026-01-19' };
   readonly holidayCalendarEntries = [
     { date: '2026-01-14', label: 'Scheduled-work holiday', affectsScheduledWork: true },

@@ -22,7 +22,10 @@ import { PostgresTimeAwayRequestRepository } from './infrastructure/postgres-tim
 import { getOwnHolidayCalendar, recordPublicHoliday } from './application/holiday-calendar.ts';
 import { PostgresHolidayCalendarRepository } from './infrastructure/postgres-holiday-calendar-repository.ts';
 
+import { confirmShiftDisplayPolicy, getOwnWorkedShiftTime } from './application/worked-shift-time.ts';
+
 export type {
+  WorkedShiftTimeReview,
   OwnHolidayCalendar,
   RecordPublicHolidayInput,
   DecideTimeAwayRequestInput,
@@ -62,6 +65,10 @@ export type {
 export function createTimekeepingModule() {
   return {
     operations: {
+      confirmShiftDisplayPolicy: async (context: Parameters<typeof confirmShiftDisplayPolicy>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        confirmShiftDisplayPolicy(context, input, new PostgresWorkedShiftRepository(uow.transaction as DatabaseTransaction)),
+      getOwnWorkedShiftTime: async (context: Parameters<typeof getOwnWorkedShiftTime>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        getOwnWorkedShiftTime(context, input, new PostgresWorkedShiftRepository(uow.transaction as DatabaseTransaction)),
       recordPublicHoliday: async (context: Parameters<typeof recordPublicHoliday>[0], input: unknown, uow: { readonly transaction: unknown }) =>
         recordPublicHoliday(context, input, new PostgresHolidayCalendarRepository(uow.transaction as DatabaseTransaction)),
       getOwnHolidayCalendar: async (context: Parameters<typeof getOwnHolidayCalendar>[0], input: unknown, uow: { readonly transaction: unknown }) =>

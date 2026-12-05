@@ -428,3 +428,37 @@ Then("the employee can see which dates are marked as holidays, including whether
     },
   });
 });
+
+Given('an employee records a shift near a time-zone or daylight-saving transition', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.setUpShiftTimeReview();
+});
+
+When('the employee reviews the recorded shift', async ({ timekeepingScenario }) => {
+  expect(await timekeepingScenario.readShiftTimes(false)).toEqual([
+    { ok: false, error: { code: 'not_found' } },
+    { ok: false, error: { code: 'not_found' } },
+  ]);
+  await timekeepingScenario.readShiftTimes();
+});
+
+Then('the displayed times, elapsed hours follow the confirmed organization policy', async ({ timekeepingScenario }) => {
+  const display = { timeZone: 'America/New_York', elapsedMinutes: 60, unpaidBreakMinutes: 0 };
+  expect(timekeepingScenario.shiftTimeReviews).toEqual([
+    {
+      ok: true,
+      value: {
+        ...display, workedShiftId: expect.any(String),
+        start: { localDateTime: '2026-03-08T01:30:00.000', utcOffset: '-05:00' },
+        end: { localDateTime: '2026-03-08T03:30:00.000', utcOffset: '-04:00' },
+      },
+    },
+    {
+      ok: true,
+      value: {
+        ...display, workedShiftId: expect.any(String),
+        start: { localDateTime: '2026-11-01T01:30:00.000', utcOffset: '-04:00' },
+        end: { localDateTime: '2026-11-01T01:30:00.000', utcOffset: '-05:00' },
+      },
+    },
+  ]);
+});

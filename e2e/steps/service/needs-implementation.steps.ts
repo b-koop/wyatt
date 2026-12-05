@@ -4899,24 +4899,6 @@ Then('the contractor can see whether the correction was accepted or needs more i
   throw new Error("Needs implementation");
 });
 
-Given('an employee records a shift near a time-zone or daylight-saving transition', async ({}) => {
-  // Step: Given an employee records a shift near a time-zone or daylight-saving transition
-  // From: e2e/features/time-and-attendance/employee.feature:54:5
-  throw new Error("Needs implementation");
-});
-
-When('the employee reviews the recorded shift', async ({}) => {
-  // Step: When the employee reviews the recorded shift
-  // From: e2e/features/time-and-attendance/employee.feature:55:5
-  throw new Error("Needs implementation");
-});
-
-Then('the displayed times, elapsed hours follow the confirmed organization policy', async ({}) => {
-  // Step: Then the displayed times, elapsed hours follow the confirmed organization policy
-  // From: e2e/features/time-and-attendance/employee.feature:56:5
-  throw new Error("Needs implementation");
-});
-
 
 Given('an approver\'s permission to view sensitive request information has been revoked', async ({}) => {
   // Step: Given an approver's permission to view sensitive request information has been revoked

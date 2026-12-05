@@ -237,3 +237,12 @@ export interface OwnHolidayCalendar extends ReviewOwnScheduleInput {
     readonly affectsSchedule: boolean;
   }[];
 }
+
+export interface WorkedShiftTimeReview {
+  readonly workedShiftId: string;
+  readonly timeZone: string;
+  readonly start: { readonly localDateTime: string; readonly utcOffset: string };
+  readonly end: { readonly localDateTime: string; readonly utcOffset: string };
+  readonly elapsedMinutes: number;
+  readonly unpaidBreakMinutes: number;
+}
