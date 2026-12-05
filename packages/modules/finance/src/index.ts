@@ -1,3 +1,6 @@
+import { confirmUsWageStatementCorrection, approveUsWageStatementCorrection, recordUsWageStatementCorrectionFiling, getUsWageStatementCorrection } from './application/us-wage-statement-correction.ts';
+import { PostgresUsWageStatementCorrectionRepository } from './infrastructure/postgres-us-wage-statement-correction-repository.ts';
+export type { ConfirmUsWageStatementCorrectionInput, RecordUsWageStatementCorrectionFilingInput, UsWageStatementCorrectionId, UsWageStatementCorrection } from './application/us-wage-statement-correction.ts';
 import { reviewUsWageReporting } from './application/us-wage-reporting-review.ts';
 export type { ReviewUsWageReportingInput, UsWageReportingReview } from './application/us-wage-reporting-review.ts';
 import { getPayrollPaymentStatus, recordPayrollPaymentObservation } from './application/payroll-payment-status.ts';
@@ -82,6 +85,14 @@ export function createFinanceModule() {
     operations: {
       reviewPayrollInputs,
       reviewUsWageReporting,
+      confirmUsWageStatementCorrection: async (context: Parameters<typeof confirmUsWageStatementCorrection>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        confirmUsWageStatementCorrection(context, input, new PostgresUsWageStatementCorrectionRepository(uow.transaction as DatabaseTransaction)),
+      approveUsWageStatementCorrection: async (context: Parameters<typeof approveUsWageStatementCorrection>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        approveUsWageStatementCorrection(context, input, new PostgresUsWageStatementCorrectionRepository(uow.transaction as DatabaseTransaction)),
+      recordUsWageStatementCorrectionFiling: async (context: Parameters<typeof recordUsWageStatementCorrectionFiling>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        recordUsWageStatementCorrectionFiling(context, input, new PostgresUsWageStatementCorrectionRepository(uow.transaction as DatabaseTransaction)),
+      getUsWageStatementCorrection: async (context: Parameters<typeof getUsWageStatementCorrection>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        getUsWageStatementCorrection(context, input, new PostgresUsWageStatementCorrectionRepository(uow.transaction as DatabaseTransaction)),
       recordPayrollPaymentObservation: async (context: Parameters<typeof recordPayrollPaymentObservation>[0], input: unknown, uow: FinanceUnitOfWork) =>
         recordPayrollPaymentObservation(context, input, new PostgresPayrollPaymentStatusRepository(uow.transaction as DatabaseTransaction)),
       getPayrollPaymentStatus: async (context: Parameters<typeof getPayrollPaymentStatus>[0], input: unknown, uow: FinanceUnitOfWork) =>

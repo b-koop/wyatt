@@ -218,30 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('the responsible filer confirms an error on a filed Form W-{int}', async ({}, arg: number) => {
-  // Step: Given the responsible filer confirms an error on a filed Form W-2
-  // From: e2e/features/pay-and-benefits/admin.feature:41:7
-  throw new Error("Needs implementation");
-});
-
-When('the filer processes a correction', async ({}) => {
-  // Step: When the filer processes a correction
-  // From: e2e/features/pay-and-benefits/admin.feature:42:7
-  throw new Error("Needs implementation");
-});
-
-Then('the correction follows applicable Form W-2c instructions', async ({}) => {
-  // Step: Then the correction follows applicable Form W-2c instructions
-  // From: e2e/features/pay-and-benefits/admin.feature:43:7
-  throw new Error("Needs implementation");
-});
-
-Then('the correction remains traceable with its approval history under the employer\'s records process', async ({}) => {
-  // Step: And the correction remains traceable with its approval history under the employer's records process
-  // From: e2e/features/pay-and-benefits/admin.feature:44:7
-  throw new Error("Needs implementation");
-});
-
 Given('a contractor agreement requires an invoice for completed work', async ({}) => {
   // Step: Given a contractor agreement requires an invoice for completed work
   // From: e2e/features/pay-and-benefits/contractor.feature:11:7
