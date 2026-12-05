@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('a contractor\'s engagement has ended', async ({}) => {
-  // Step: Given a contractor's engagement has ended
-  // From: e2e/features/onboarding/contractor.feature:155:7
-  throw new Error("Needs implementation");
-});
-
-When('the responsible administrator reviews the contractor\'s organization access', async ({}) => {
-  // Step: When the responsible administrator reviews the contractor's organization access
-  // From: e2e/features/onboarding/contractor.feature:156:7
-  throw new Error("Needs implementation");
-});
-
-Then('the administrator can identify access that requires removal or retention', async ({}) => {
-  // Step: Then the administrator can identify access that requires removal or retention
-  // From: e2e/features/onboarding/contractor.feature:157:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employee has received onboarding instructions', async ({}) => {
   // Step: Given an employee has received onboarding instructions
   // From: e2e/features/onboarding/employee.feature:12:7

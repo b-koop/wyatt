@@ -26,7 +26,7 @@ async function inventoryFor(scenario: WorkforceScenario) {
   return inventory.value;
 }
 
-Given('the engagement end date has taken effect', async ({ workforceScenario }) => {
+async function prepareEngagementEnd(workforceScenario: WorkforceScenario) {
   const fixture = await workforceScenario.prepareContractorEngagementAccess();
   const { access, administrator, contractor } = fixture;
   const workerPrincipalId = contractor.principal.id;
@@ -51,6 +51,10 @@ Given('the engagement end date has taken effect', async ({ workforceScenario }) 
   expect(await access.listOwnJoinerEntitlements(contractor, {})).toEqual({ ok: true, value: [entitlement] });
   expect(await access.listOwnJoinerEntitlements({ ...contractor, now: endsAt }, {})).toEqual({ ok: true, value: [] });
   engagements.set(workforceScenario, { ...fixture, owner: operator(administrator, 'access.worker_separation.process'), endsAt });
+}
+
+Given('the engagement end date has taken effect', async ({ workforceScenario }) => {
+  await prepareEngagementEnd(workforceScenario);
 });
 
 When('the access owner processes the end event', async ({ workforceScenario }) => {
@@ -95,5 +99,34 @@ Then('the unresolved status is visible', async ({ workforceScenario }) => {
   })).toEqual({ ok: true, value: true });
   expect(await access.getWorkerAccessRemovalInventory({ ...owner, now }, input)).toMatchObject({
     ok: true, value: { credentialRemoval: { status: 'removed', confirmationReference } },
+  });
+});
+
+
+Given("a contractor's engagement has ended", async ({ workforceScenario }) => {
+  await prepareEngagementEnd(workforceScenario);
+  const { access, contractor, owner, endsAt } = engagementFor(workforceScenario);
+  expect(await access.processWorkerAccessSeparation({ ...owner, now: endsAt }, {
+    workerPrincipalId: contractor.principal.id, credentials: 'delayed', reason,
+  })).toEqual({ ok: true, value: true });
+});
+
+When("the responsible administrator reviews the contractor's organization access", async ({ workforceScenario }) => {
+  const { access, contractor, owner, endsAt } = engagementFor(workforceScenario);
+  const input = { workerPrincipalId: contractor.principal.id };
+  expect(await access.getWorkerAccessRemovalInventory({ ...contractor, now: endsAt }, input))
+    .toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await access.getWorkerAccessRemovalInventory({
+    ...owner, now: endsAt, organizationId: randomUUID() as ExecutionContext['organizationId'],
+  }, input)).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await inventoryFor(workforceScenario)).toMatchObject({ workerPrincipalId: contractor.principal.id });
+});
+
+Then('the administrator can identify access that requires removal or retention', async ({ workforceScenario }) => {
+  const { contractor, owner, endsAt } = engagementFor(workforceScenario);
+  expect(await inventoryFor(workforceScenario)).toEqual({
+    workerPrincipalId: contractor.principal.id, accountStatus: 'disabled_in_access_service',
+    assignments: [{ entitlement, status: 'released', effectiveAt: endsAt }],
+    credentialRemoval: { status: 'delayed', reason, responsiblePrincipalId: owner.principal.id },
   });
 });
