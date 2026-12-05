@@ -403,3 +403,28 @@ Then('the administrator can identify whether the written particulars duty needs 
     ok: true, value: { ...recorded, status: 'outside_review_scope' },
   });
 });
+
+Given('the employee has reviewed an agreement required for the employment arrangement', async ({ workforceScenario }) => {
+  await prepareRequestedEmployeeSignature(workforceScenario);
+  expect(await workforceScenario.readOwnEmployeeAgreementSignature()).toEqual({ ok: false, error: { code: 'not_found' } });
+});
+
+When('the employee signs the agreement', async ({ workforceScenario }) => {
+  expect(await workforceScenario.signEmployeeAgreement(signatureName)).toMatchObject({
+    ok: true, value: { status: 'signed' },
+  });
+});
+
+Then('the agreement\'s signature status is available to the employee or an authorized administrator', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readOwnEmployeeAgreementSignature()).toMatchObject({
+    ok: true,
+    value: {
+      agreementId: workforceScenario.employeeAgreementId,
+      signerPrincipalId: workforceScenario.employeeAgreementSignerPrincipalId,
+      signatureName,
+      signedAt: expect.any(Date),
+      status: 'signed',
+    },
+  });
+  expect(await workforceScenario.readOwnEmployeeAgreementSignature('unlinked')).toEqual({ ok: false, error: { code: 'not_found' } });
+});

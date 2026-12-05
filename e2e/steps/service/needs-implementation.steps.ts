@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('the employee has reviewed an agreement required for the employment arrangement', async ({}) => {
-  // Step: Given the employee has reviewed an agreement required for the employment arrangement
-  // From: e2e/features/onboarding/employee.feature:27:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee signs the agreement', async ({}) => {
-  // Step: When the employee signs the agreement
-  // From: e2e/features/onboarding/employee.feature:28:7
-  throw new Error("Needs implementation");
-});
-
-Then('the agreement\'s signature status is available to the employee or an authorized administrator', async ({}) => {
-  // Step: Then the agreement's signature status is available to the employee or an authorized administrator
-  // From: e2e/features/onboarding/employee.feature:29:7
-  throw new Error("Needs implementation");
-});
-
 Given('the employer\'s payroll process requires information the employee has not submitted', async ({}) => {
   // Step: Given the employer's payroll process requires information the employee has not submitted
   // From: e2e/features/onboarding/employee.feature:35:7
