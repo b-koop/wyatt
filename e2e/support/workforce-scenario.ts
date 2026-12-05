@@ -5,6 +5,7 @@ import { migrate, migrateModule } from '@wyatt/db/migrate';
 import { createWyattApplication, type Wyatt } from '@wyatt/service';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { workflowMigrations } from '@wyatt/workflow/migrations';
+import type { ReviewHealthContinuationInput } from '@wyatt/workforce';
 import { workforceMigrations } from '@wyatt/workforce/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { handlers } from '../../apps/worker/src/handlers.js';
@@ -1569,6 +1570,41 @@ export class WorkforceScenario {
     );
     if (!change.ok) throw new Error('Expected a recorded worker status change');
     this.benefitEligibilityStatusChangeId = change.value.id;
+  }
+
+  readonly confirmedCobraFacts = {
+    federalCobraApplies: true,
+    coveredBeforeEvent: true,
+    losesCoverageBecauseOfEvent: true,
+    grossMisconduct: false,
+  };
+
+  get confirmedCobraSchedule() {
+    const dateAfterTermination = (days: number) => {
+      const date = new Date(this.enrollmentTerms.opensOn);
+      date.setUTCDate(date.getUTCDate() + days);
+      return date.toISOString().slice(0, 10);
+    };
+    return {
+      employerNoticeDueOn: dateAfterTermination(30), electionNoticeDueOn: dateAfterTermination(44),
+      electionDueOn: dateAfterTermination(105), coverageLossOn: this.enrollmentTerms.opensOn,
+      potentialCoverageThrough: dateAfterTermination(548),
+    };
+  }
+
+  healthContinuationReview?: Awaited<ReturnType<WorkforceScenario['reviewHealthContinuation']>>;
+
+  async reviewHealthContinuation(
+    evidence: Omit<ReviewHealthContinuationInput, 'enrollmentId' | 'statusChangeId'>,
+    actor: 'administrator' | 'unauthorized' | 'other_organization' = 'administrator',
+  ) {
+    const { wyatt, employeeEnrollmentId, benefitEligibilityStatusChangeId } = this;
+    if (!wyatt || !employeeEnrollmentId || !benefitEligibilityStatusChangeId) throw new Error('Expected a recorded employment end');
+    const context = this.benefitDeductionActor(actor === 'unauthorized' ? undefined : 'workforce.health_continuation.review');
+    return wyatt.modules.workforce.reviewHealthContinuation({
+      ...context,
+      organizationId: actor === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : context.organizationId,
+    }, { ...evidence, enrollmentId: employeeEnrollmentId, statusChangeId: benefitEligibilityStatusChangeId });
   }
 
   async recordBenefitEligibilityReview(authorized = true, statusChangeId = this.benefitEligibilityStatusChangeId) {

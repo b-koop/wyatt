@@ -774,3 +774,50 @@ Then('the recorded plan terms remain unchanged', async ({ workforceScenario }) =
     value: { enrollmentId: workforceScenario.employeeEnrollmentId, ...workforceScenario.enrollmentTerms },
   });
 });
+
+Given("a U.S. employee's work relationship ends, potentially affecting employer health coverage", async ({ workforceScenario }) => {
+  await workforceScenario.prepareBenefitEligibilityReview();
+});
+
+When('an authorized administrator reviews the event under applicable plan rules for continuation coverage', async ({ workforceScenario }) => {
+  const { confirmedCobraFacts: facts, confirmedCobraSchedule: confirmedSchedule } = workforceScenario;
+  expect(await workforceScenario.reviewHealthContinuation({}, 'unauthorized')).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforceScenario.reviewHealthContinuation({}, 'other_organization')).toEqual({ ok: false, error: { code: 'not_found' } });
+  workforceScenario.healthContinuationReview = await workforceScenario.reviewHealthContinuation({ facts, confirmedSchedule });
+});
+
+Then('the responsible party is assigned required notices, followed by next steps', async ({ workforceScenario }) => {
+  const { employerNoticeDueOn, electionNoticeDueOn } = workforceScenario.confirmedCobraSchedule;
+  expect(workforceScenario.healthContinuationReview).toMatchObject({
+    ok: true, value: {
+      status: 'eligible', nextStep: 'await_election', notices: [
+        { type: 'qualifying_event', responsibleParty: 'employer', dueOn: employerNoticeDueOn },
+        { type: 'election', responsibleParty: 'plan_administrator', dueOn: electionNoticeDueOn },
+      ],
+    },
+  });
+});
+
+Then('applicable law plus the facts determine COBRA eligibility, deadlines, plus coverage', async ({ workforceScenario }) => {
+  const { confirmedCobraFacts: facts, confirmedCobraSchedule, enrollmentTerms } = workforceScenario;
+  const { electionDueOn, coverageLossOn, potentialCoverageThrough } = confirmedCobraSchedule;
+  const event = {
+    employmentEndedOn: enrollmentTerms.opensOn,
+    planDocumentReference: enrollmentTerms.planDocumentReference,
+  };
+  expect(workforceScenario.healthContinuationReview).toMatchObject({
+    ok: true, value: { ...event, status: 'eligible', electionDueOn, coverageLossOn, potentialCoverageThrough },
+  });
+  expect(await workforceScenario.reviewHealthContinuation({})).toEqual({
+    ok: true, value: { ...event, status: 'pending_facts' },
+  });
+  expect(await workforceScenario.reviewHealthContinuation({ facts })).toEqual({
+    ok: true, value: { ...event, status: 'pending_schedule' },
+  });
+  expect(await workforceScenario.reviewHealthContinuation({ facts: { ...facts, losesCoverageBecauseOfEvent: false } })).toEqual({
+    ok: true, value: { ...event, status: 'ineligible' },
+  });
+  expect(await workforceScenario.reviewHealthContinuation({
+    facts, confirmedSchedule: { ...confirmedCobraSchedule, electionDueOn: '2000-01-01' },
+  })).toEqual({ ok: false, error: { code: 'invalid_input' } });
+});

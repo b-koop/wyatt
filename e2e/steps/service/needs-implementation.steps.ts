@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a U.S. employee\'s work relationship ends, potentially affecting employer health coverage', async ({}) => {
-  // Step: Given a U.S. employee's work relationship ends, potentially affecting employer health coverage
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:58:7
-  throw new Error("Needs implementation");
-});
-
-When('an authorized administrator reviews the event under applicable plan rules for continuation coverage', async ({}) => {
-  // Step: When an authorized administrator reviews the event under applicable plan rules for continuation coverage
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:59:7
-  throw new Error("Needs implementation");
-});
-
-Then('the responsible party is assigned required notices, followed by next steps', async ({}) => {
-  // Step: Then the responsible party is assigned required notices, followed by next steps
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:60:7
-  throw new Error("Needs implementation");
-});
-
-Then('applicable law plus the facts determine COBRA eligibility, deadlines, plus coverage', async ({}) => {
-  // Step: And applicable law plus the facts determine COBRA eligibility, deadlines, plus coverage
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:61:7
-  throw new Error("Needs implementation");
-});
-
 Given('an administrator has a defined role in benefit administration', async ({}) => {
   // Step: Given an administrator has a defined role in benefit administration
   // From: e2e/features/benefits-and-retirement/people-ops.feature:66:7

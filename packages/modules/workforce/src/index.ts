@@ -1,3 +1,5 @@
+import { reviewHealthContinuation } from './application/health-continuation-review.ts';
+export type { ReviewHealthContinuationInput, HealthContinuationReview } from './application/health-continuation-review.ts';
 import { decideBenefitElectionDispute, getBenefitElectionDispute, submitBenefitElectionDispute } from './application/benefit-election-dispute.ts';
 import { PostgresBenefitElectionDisputeRepository } from './infrastructure/postgres-benefit-election-dispute-repository.ts';
 export type { BenefitElectionDispute, DecideBenefitElectionDisputeInput, SubmitBenefitElectionDisputeInput } from './application/benefit-election-dispute.ts';
@@ -398,6 +400,10 @@ export function createWorkforceModule(): WorkforceModule {
         openRetirementContributionDiscrepancy(context, input, new PostgresRetirementContributionReconciliationRepository(uow.transaction as DatabaseTransaction)),
       getBenefitEligibilityReview: async (context, input, uow) =>
         getBenefitEligibilityReview(context, input, new PostgresBenefitEligibilityReviewRepository(uow.transaction as DatabaseTransaction)),
+      reviewHealthContinuation: async (context, input, uow) => {
+        const repository = new PostgresBenefitEligibilityReviewRepository(uow.transaction as DatabaseTransaction);
+        return reviewHealthContinuation(context, input, (ctx, target) => repository.findHealthContinuationEvent(ctx, target));
+      },
       recordBenefitEligibilityReview: async (context, input, uow) =>
         recordBenefitEligibilityReview(context, input, new PostgresBenefitEligibilityReviewRepository(uow.transaction as DatabaseTransaction)),
       issueEmployeeEnrollmentDeadlineNotice: async (context, input, uow) =>
