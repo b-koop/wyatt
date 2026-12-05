@@ -219,3 +219,20 @@ export interface SupplierEvidenceReview {
   })[];
   readonly purchasingRestrictionDecision: 'unresolved';
 }
+
+export interface AssignOrderToSupplierInput {
+  readonly orderReference: string;
+  readonly supplierPrincipalId: string;
+}
+
+export interface ConfirmSupplierOrderInput {
+  readonly orderReference: string;
+  readonly deliveryDate: string;
+}
+
+export interface SupplierOrder {
+  readonly orderReference: string;
+  readonly itemReference: string;
+  readonly orderedQuantity: number;
+  readonly confirmation?: { readonly deliveryDate: string; readonly confirmedAt: Date };
+}

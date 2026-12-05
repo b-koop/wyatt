@@ -3549,24 +3549,6 @@ Then('the record distinguishes the missed deadline from any documented context o
 });
 
 
-Given('the supplier receives purchase order PO-{int} for {int} safety glasses', async ({}, arg: number, arg1: number) => {
-  // Step: Given the supplier receives purchase order PO-104 for 12 safety glasses
-  // From: e2e/features/procurement-and-supply-chain/supplier.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-When('the supplier confirms the order with a delivery date', async ({}) => {
-  // Step: When the supplier confirms the order with a delivery date
-  // From: e2e/features/procurement-and-supply-chain/supplier.feature:10:5
-  throw new Error("Needs implementation");
-});
-
-Then('the buyer can see the supplier\'s confirmation with the stated delivery date', async ({}) => {
-  // Step: Then the buyer can see the supplier's confirmation with the stated delivery date
-  // From: e2e/features/procurement-and-supply-chain/supplier.feature:11:5
-  throw new Error("Needs implementation");
-});
-
 Given('the supplier expects order PO-{int} to arrive after its agreed delivery date', async ({}, arg: number) => {
   // Step: Given the supplier expects order PO-104 to arrive after its agreed delivery date
   // From: e2e/features/procurement-and-supply-chain/supplier.feature:15:5

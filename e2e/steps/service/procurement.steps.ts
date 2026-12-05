@@ -439,3 +439,33 @@ Then('the record identifies expired evidence; purchasing restriction decision re
     },
   });
 });
+
+Given('the supplier receives purchase order PO-{int} for {int} safety glasses', async ({ procurementScenario }, orderNumber, quantity) => {
+  await procurementScenario.setUpSupplierOrder(orderNumber, quantity);
+  expect(await procurementScenario.readSupplierOrder(false, false)).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await procurementScenario.readSupplierOrder(false)).toEqual({
+    ok: true,
+    value: { orderReference: `PO-${orderNumber}`, itemReference: 'SAFETY-GLASSES', orderedQuantity: quantity },
+  });
+});
+
+When('the supplier confirms the order with a delivery date', async ({ procurementScenario }) => {
+  expect(await procurementScenario.confirmSupplierOrder(false)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await procurementScenario.confirmSupplierOrder(true, '2025-12-31')).toEqual({
+    ok: false, error: { code: 'invalid_input' },
+  });
+  expect(await procurementScenario.confirmSupplierOrder(true)).toEqual({ ok: true, value: true });
+  expect(await procurementScenario.confirmSupplierOrder(true, '2026-01-11')).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+});
+
+Then("the buyer can see the supplier's confirmation with the stated delivery date", async ({ procurementScenario }) => {
+  expect(await procurementScenario.readSupplierOrder(true)).toMatchObject({
+    ok: true,
+    value: {
+      orderReference: 'PO-104',
+      confirmation: { deliveryDate: procurementScenario.supplierOrderDeliveryDate, confirmedAt: expect.any(Date) },
+    },
+  });
+});

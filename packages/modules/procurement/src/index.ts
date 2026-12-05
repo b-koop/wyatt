@@ -26,7 +26,13 @@ import { PostgresSupplierDeliveryFailureRepository } from './infrastructure/post
 import { recordSupplierEvidence, reviewSupplierEvidence } from './application/supplier-evidence.ts';
 import { PostgresSupplierEvidenceRepository } from './infrastructure/postgres-supplier-evidence-repository.ts';
 
+import { assignOrderToSupplier, confirmSupplierOrder, getSupplierOrder } from './application/supplier-order.ts';
+import { PostgresSupplierOrderRepository } from './infrastructure/postgres-supplier-order-repository.ts';
+
 export type {
+  AssignOrderToSupplierInput,
+  ConfirmSupplierOrderInput,
+  SupplierOrder,
   RecordSupplierEvidenceInput,
   SupplierEvidenceReview,
   RecordSupplierDeliveryFailureInput,
@@ -61,6 +67,12 @@ export type {
 export function createProcurementModule() {
   return {
     operations: {
+      assignOrderToSupplier: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        assignOrderToSupplier(context, input, new PostgresSupplierOrderRepository(uow.transaction as DatabaseTransaction)),
+      confirmSupplierOrder: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        confirmSupplierOrder(context, input, new PostgresSupplierOrderRepository(uow.transaction as DatabaseTransaction)),
+      getSupplierOrder: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getSupplierOrder(context, input, new PostgresSupplierOrderRepository(uow.transaction as DatabaseTransaction)),
       recordSupplierEvidence: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         recordSupplierEvidence(context, input, new PostgresSupplierEvidenceRepository(uow.transaction as DatabaseTransaction)),
       reviewSupplierEvidence: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

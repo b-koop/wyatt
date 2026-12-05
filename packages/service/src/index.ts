@@ -14,6 +14,9 @@ import type { ApprovalGateInput, ApprovalGateResult, ApprovalRequestSummary, App
 import { createProcurementModule } from '@wyatt/procurement';
 import type {
   BusinessNeedRequest,
+  AssignOrderToSupplierInput,
+  ConfirmSupplierOrderInput,
+  SupplierOrder,
   RecordSupplierEvidenceInput,
   SupplierEvidenceReview,
   RecordSupplierDeliveryFailureInput,
@@ -241,6 +244,9 @@ export interface WyattApplication extends Wyatt {
       >;
     }>;
     readonly procurement: Readonly<{
+      assignOrderToSupplier: PublicOperation<true, AssignOrderToSupplierInput>;
+      confirmSupplierOrder: PublicOperation<true, ConfirmSupplierOrderInput>;
+      getSupplierOrder: PublicOperation<SupplierOrder, { readonly orderReference: string }>;
       recordSupplierEvidence: PublicOperation<true, RecordSupplierEvidenceInput>;
       reviewSupplierEvidence: PublicOperation<SupplierEvidenceReview, { readonly supplierId: string }>;
       recordSupplierDeliveryFailure: PublicOperation<true, RecordSupplierDeliveryFailureInput>;

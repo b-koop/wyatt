@@ -62,6 +62,46 @@ export class ProcurementScenario {
   }
 
 
+  private readonly orderSupplierId = randomUUID() as ExecutionContext['principal']['id'];
+  readonly supplierOrderDeliveryDate = '2026-01-10';
+
+  async setUpSupplierOrder(orderNumber: number, quantity: number) {
+    await this.setUpReceivingOrder(orderNumber, quantity);
+    const { wyatt, context, receivingOrderReference } = this;
+    if (!wyatt || !context || !receivingOrderReference) throw new Error('Expected the order for supplier assignment');
+    const assigned = await wyatt.modules.procurement.assignOrderToSupplier({
+      ...context,
+      principal: { ...context.principal, permissions: ['procurement.supplier_order.assign'] },
+    }, { orderReference: receivingOrderReference, supplierPrincipalId: this.orderSupplierId });
+    if (!assigned.ok) throw new Error('Expected the supplier to be assigned to the order');
+  }
+
+  async readSupplierOrder(asBuyer: boolean, assigned = true) {
+    const { wyatt, context, receivingOrderReference } = this;
+    if (!wyatt || !context || !receivingOrderReference) throw new Error('Expected an assigned supplier order');
+    return wyatt.modules.procurement.getSupplierOrder({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: asBuyer ? context.principal.id : assigned ? this.orderSupplierId : randomUUID() as ExecutionContext['principal']['id'],
+        permissions: [asBuyer ? 'procurement.supplier_order.read' : 'procurement.supplier_order.read.own'],
+      },
+    }, { orderReference: receivingOrderReference });
+  }
+
+  async confirmSupplierOrder(assigned: boolean, deliveryDate = this.supplierOrderDeliveryDate) {
+    const { wyatt, context, receivingOrderReference } = this;
+    if (!wyatt || !context || !receivingOrderReference) throw new Error('Expected an assigned supplier order');
+    return wyatt.modules.procurement.confirmSupplierOrder({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: assigned ? this.orderSupplierId : randomUUID() as ExecutionContext['principal']['id'],
+        permissions: ['procurement.supplier_order.confirm.own'],
+      },
+    }, { orderReference: receivingOrderReference, deliveryDate });
+  }
+
   supplierEvidenceId?: string;
   supplierEvidenceReview?: Result<unknown>;
   readonly expiredInsurance = { evidenceReference: 'INS-EXPIRED', evidenceType: 'insurance', required: true, validThrough: '2025-12-31' };
