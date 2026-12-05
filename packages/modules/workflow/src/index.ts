@@ -2,7 +2,7 @@ import { getContractorAgreementApprovalPolicy } from './application/contractor-a
 import { acknowledgeRecordTransfer, authorizeRecordTransfer, getReceivedRecordTransfer, getRecordTransferResult, listOutstandingRecordTransfers, reportRecordTransferMismatch, resolveRecordTransferMismatch, getRecordTransferMismatch, revokeRecordTransferPermission, getRecordTransferBlock, reportRecordTransferFailure, approveRecordTransferRecovery, reconcileRecordTransferGroup, listRecordTransferExceptions, reviewRecordTransferPriorOutcome, listRecordTransferMonitoringEntries, sendApprovedRecord } from './application/approved-record-transfer.ts';
 import { PostgresApprovedRecordTransferRepository } from './infrastructure/postgres-approved-record-transfer-repository.ts';
 export type { AuthorizeRecordTransferInput, OutstandingRecordTransfer, RecordTransferBlock, RecordTransferGroupEntry, RecordTransferGroupInput, RecordTransferException, RecordTransferPriorOutcome, RecordTransferMonitoringEntry, RecordTransferMismatch, RecordTransferMismatchInput, ReportRecordTransferMismatchInput, ResolveRecordTransferMismatchInput, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from './contracts.ts';
-import { resolveRoutinePolicyQuestion, getRoutinePolicyQuestionForTriage, configureBusinessRequestRoute, getOwnBusinessRequest, getRestrictedBusinessReview, manageRestrictedBusinessReview, recordRestrictedBusinessRequestInformation, requestBusinessInformation, submitBusinessRequest, supplyBusinessInformation } from './application/business-request.ts';
+import { getBusinessRequestRoute, resolveRoutinePolicyQuestion, getRoutinePolicyQuestionForTriage, configureBusinessRequestRoute, getOwnBusinessRequest, getRestrictedBusinessReview, manageRestrictedBusinessReview, recordRestrictedBusinessRequestInformation, requestBusinessInformation, submitBusinessRequest, supplyBusinessInformation } from './application/business-request.ts';
 import { PostgresBusinessRequestRepository } from './infrastructure/postgres-business-request-repository.ts';
 export type { ResolveRoutinePolicyQuestionInput, RoutinePolicyQuestionTriage } from './contracts.ts';
 export { BUSINESS_REQUEST_APPROVAL_ACTION, ROUTINE_POLICY_QUESTION_AREA } from './contracts.ts';
@@ -72,6 +72,8 @@ export function createWorkflowModule() {
         requestBusinessInformation(context, input, new PostgresBusinessRequestRepository(uow.transaction as DatabaseTransaction)),
       supplyBusinessInformation: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         supplyBusinessInformation(context, input, new PostgresBusinessRequestRepository(uow.transaction as DatabaseTransaction)),
+      getBusinessRequestRoute: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getBusinessRequestRoute(context, input, new PostgresBusinessRequestRepository(uow.transaction as DatabaseTransaction)),
       configureBusinessRequestRoute: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         configureBusinessRequestRoute(context, input, new PostgresBusinessRequestRepository(uow.transaction as DatabaseTransaction)),
       submitBusinessRequest: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

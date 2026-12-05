@@ -423,6 +423,7 @@ export interface WyattApplication extends Wyatt {
       recordRestrictedBusinessRequestInformation: PublicOperation<true, RecordRestrictedBusinessRequestInformationInput>;
       requestBusinessInformation: PublicOperation<true, RequestBusinessInformationInput>;
       supplyBusinessInformation: PublicOperation<true, SupplyBusinessInformationInput>;
+      getBusinessRequestRoute: PublicOperation<ConfigureBusinessRequestRouteInput, { readonly businessArea: string }>;
       configureBusinessRequestRoute: PublicOperation<true, ConfigureBusinessRequestRouteInput>;
       submitBusinessRequest: PublicOperation<string, SubmitBusinessRequestInput>;
       resolveRoutinePolicyQuestion: PublicOperation<true, ResolveRoutinePolicyQuestionInput>;

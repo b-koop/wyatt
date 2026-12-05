@@ -1668,7 +1668,7 @@ export class WorkforceScenario {
     await migrateModule(ownerUrl, 'onboarding', onboardingMigrations);
     const { wyatt, context: employee, employeeRecordOwnerContext: administrator } = this;
     if (!wyatt || !employee || !administrator) throw new Error('Expected linked employee onboarding accounts');
-    return { onboarding: wyatt.modules.onboarding, employee, administrator };
+    return { onboarding: wyatt.modules.onboarding, workflow: wyatt.modules.workflow, employee, administrator };
   }
 
   async prepareJoinerAccess() {

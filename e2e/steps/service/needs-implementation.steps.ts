@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an administrator lacks authority to change an employee\'s approved engagement details', async ({}) => {
-  // Step: Given an administrator lacks authority to change an employee's approved engagement details
-  // From: e2e/features/onboarding/admin.feature:50:7
-  throw new Error("Needs implementation");
-});
-
-When('the administrator attempts that change', async ({}) => {
-  // Step: When the administrator attempts that change
-  // From: e2e/features/onboarding/admin.feature:51:7
-  throw new Error("Needs implementation");
-});
-
-Then('the change is not presented as approved; the administrator can identify the authorized review route', async ({}) => {
-  // Step: Then the change is not presented as approved; the administrator can identify the authorized review route
-  // From: e2e/features/onboarding/admin.feature:52:7
-  throw new Error("Needs implementation");
-});
-
 Given('organizational policy requires approval before an agreement is sent', async ({}) => {
   // Step: Given organizational policy requires approval before an agreement is sent
   // From: e2e/features/onboarding/admin.feature:58:7

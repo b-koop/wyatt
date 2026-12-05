@@ -19,6 +19,16 @@ export class PostgresBusinessRequestRepository implements BusinessRequestReposit
     return result.rows.length > 0;
   }
 
+  async findRoute(context: ExecutionContext, businessArea: string) {
+    const result = await this.transaction.execute<{ businessArea: string; nextStepOwner: string }>(sql`
+      SELECT business_area AS "businessArea", next_step_owner AS "nextStepOwner"
+      FROM workflow.business_request_routes
+      WHERE organization_id = ${context.organizationId}::uuid AND business_area = ${businessArea}
+        AND configured_at <= ${context.now}
+    `);
+    return result.rows[0];
+  }
+
   async submit(context: ExecutionContext, input: SubmitBusinessRequestInput): Promise<string | undefined> {
     const id = randomUUID();
     const result = await this.transaction.execute(sql`

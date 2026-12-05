@@ -4,6 +4,7 @@ import { DECIDE_APPROVAL_PERMISSION } from './approval-policy-request.ts';
 import type { BusinessRequestReceipt, RoutinePolicyQuestionTriage, ConfigureBusinessRequestRouteInput, ManageRestrictedBusinessReviewInput, RecordRestrictedBusinessRequestInformationInput, RestrictedBusinessReview, RequestBusinessInformationInput, SubmitBusinessRequestInput, SupplyBusinessInformationInput } from '../contracts.js';
 
 export interface BusinessRequestRepository {
+  findRoute(context: ExecutionContext, businessArea: string): Promise<ConfigureBusinessRequestRouteInput | undefined>;
   configureRoute(context: ExecutionContext, input: ConfigureBusinessRequestRouteInput): Promise<boolean>;
   submit(context: ExecutionContext, input: SubmitBusinessRequestInput): Promise<string | undefined>;
   requestInformation(context: ExecutionContext, input: RequestBusinessInformationInput): Promise<boolean>;
@@ -33,6 +34,20 @@ export async function configureBusinessRequestRoute(
   if (!isText(businessArea) || !isText(nextStepOwner)) return err({ code: 'invalid_input' });
   const configured = await repository.configureRoute(context, { businessArea: businessArea.trim(), nextStepOwner: nextStepOwner.trim() });
   return configured ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function getBusinessRequestRoute(
+  context: ExecutionContext,
+  input: unknown,
+  repository: BusinessRequestRepository,
+): Promise<Result<ConfigureBusinessRequestRouteInput>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workflow.business_request.route.read')) {
+    return err({ code: 'forbidden' });
+  }
+  const businessArea = input && typeof input === 'object' && 'businessArea' in input ? input.businessArea : undefined;
+  if (!isText(businessArea)) return err({ code: 'invalid_input' });
+  const route = await repository.findRoute(context, businessArea.trim());
+  return route ? ok(route) : err({ code: 'not_found' });
 }
 
 export async function submitBusinessRequest(
