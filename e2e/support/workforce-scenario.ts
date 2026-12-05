@@ -5,7 +5,7 @@ import { migrate, migrateModule } from '@wyatt/db/migrate';
 import { createWyattApplication, type Wyatt } from '@wyatt/service';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { workflowMigrations } from '@wyatt/workflow/migrations';
-import type { RecordContractorAgreementDraftInput, ScheduleAgreementRetentionInput, RecordAgreementDocumentInput, ProposeAgreementTerminationInput, RecordAgreementTermInput, ReviewAgreementRenewalInput, ProposeEmployeeAgreementCorrectionInput, RecordEmployeeAgreementProgressInput, ReviewHealthContinuationInput } from '@wyatt/workforce';
+import type { ProposeContractorAgreementAmendmentInput, RecordContractorAgreementDraftInput, ScheduleAgreementRetentionInput, RecordAgreementDocumentInput, ProposeAgreementTerminationInput, RecordAgreementTermInput, ReviewAgreementRenewalInput, ProposeEmployeeAgreementCorrectionInput, RecordEmployeeAgreementProgressInput, ReviewHealthContinuationInput } from '@wyatt/workforce';
 import { workforceMigrations } from '@wyatt/workforce/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { handlers } from '../../apps/worker/src/handlers.js';
@@ -958,6 +958,29 @@ export class WorkforceScenario {
       organizationId: viewer === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : context.organizationId,
       principal: { ...context.principal, id: viewer === 'unlinked' ? context.principal.id : this.contractorPrincipalId, permissions: [] },
     }, { draftId });
+  }
+
+  private contractorAgreementAmendmentId?: string;
+
+  async proposeContractorAgreementAmendment(changes: Omit<ProposeContractorAgreementAmendmentInput, 'draftId'>, authorized = true) {
+    const { wyatt, context, proposedContractorAgreementId: draftId } = this;
+    if (!wyatt || !context || !draftId) throw new Error('Expected a recorded contractor agreement draft');
+    const result = await wyatt.modules.workforce.proposeContractorAgreementAmendment({
+      ...context,
+      principal: { ...context.principal, permissions: authorized ? ['workforce.contractor_agreement_amendment.propose'] : [] },
+    }, { draftId, ...changes });
+    if (result.ok) this.contractorAgreementAmendmentId = result.value;
+    return result;
+  }
+
+  async readContractorAgreementAmendment(access: 'authorized' | 'unauthorized' | 'other_organization' = 'authorized') {
+    const { wyatt, context, contractorAgreementAmendmentId: amendmentId } = this;
+    if (!wyatt || !context || !amendmentId) throw new Error('Expected a recorded contractor agreement amendment');
+    return wyatt.modules.workforce.getContractorAgreementAmendment({
+      ...context,
+      organizationId: access === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : context.organizationId,
+      principal: { ...context.principal, permissions: access === 'unauthorized' ? [] : ['workforce.contractor_agreement_amendment.read'] },
+    }, { amendmentId });
   }
 
   private readonly contractorPrincipalId = randomUUID() as ExecutionContext['principal']['id'];
@@ -2214,6 +2237,7 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.agreement_retention_schedules WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.agreement_documents WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.agreement_terms WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.contractor_agreement_amendments WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.contractor_agreement_publications WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.contractor_agreement_drafts WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.contractor_profiles WHERE organization_id=$1', [context.organizationId]);

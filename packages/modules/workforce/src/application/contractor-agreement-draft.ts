@@ -29,7 +29,7 @@ function readText(value: unknown, maxLength: number): string | undefined {
   return typeof value === 'string' && value.length <= maxLength && !value.includes('\0') ? value.trim() || undefined : undefined;
 }
 
-function readCompensation(input: unknown): RecordContractorAgreementDraftInput['compensation'] | undefined {
+export function readContractorAgreementCompensation(input: unknown): RecordContractorAgreementDraftInput['compensation'] | undefined {
   if (!input || typeof input !== 'object') return undefined;
   const { amountMinor, currency, paymentBasis: value } = input as Record<string, unknown>;
   const paymentBasis = readText(value, 1000);
@@ -52,7 +52,7 @@ export async function recordContractorAgreementDraft(
   const engagingParty = readText(values.engagingParty, 200);
   const contractorParty = readText(values.contractorParty, 200);
   const scope = readText(values.scope, 4000);
-  const compensation = readCompensation(values.compensation);
+  const compensation = readContractorAgreementCompensation(values.compensation);
   if (typeof contractorProfileId !== 'string' || !UUID.test(contractorProfileId)
     || !engagingParty || !contractorParty || !scope || !compensation) return err({ code: 'invalid_input' });
   const draftId = await repository.record(context, { contractorProfileId, engagingParty, contractorParty, scope, compensation });
@@ -87,7 +87,7 @@ interface ContractorAgreementPublicationRepository {
 
 type ContractorAgreementApprovalGate = (input: { action: string; subjectId: string }) => Promise<unknown>;
 
-function readDraftId(input: unknown): string | undefined {
+export function readContractorAgreementDraftId(input: unknown): string | undefined {
   const draftId = input && typeof input === 'object' && 'draftId' in input ? input.draftId : undefined;
   return typeof draftId === 'string' && UUID.test(draftId) ? draftId : undefined;
 }
@@ -101,7 +101,7 @@ export async function publishContractorAgreementTerms(
   if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.contractor_agreement_terms.publish')) {
     return err({ code: 'forbidden' });
   }
-  const draftId = readDraftId(input);
+  const draftId = readContractorAgreementDraftId(input);
   if (!draftId) return err({ code: 'invalid_input' });
   const approval = await approvalGate?.({ action: 'contracts.contractor_agreement.send', subjectId: draftId });
   if (!approval || typeof approval !== 'object' || !('configured' in approval) || !('status' in approval)
@@ -118,7 +118,7 @@ export async function getOwnContractorAgreementTerms(
   repository: ContractorAgreementPublicationRepository,
 ): Promise<Result<OwnContractorAgreementTerms>> {
   if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
-  const draftId = readDraftId(input);
+  const draftId = readContractorAgreementDraftId(input);
   if (!draftId) return err({ code: 'invalid_input' });
   const terms = await repository.findPublishedForContractor(context, draftId);
   return terms ? ok({

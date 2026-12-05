@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('the parties identify a proposed change to scope or compensation', async ({}) => {
-  // Step: Given the parties identify a proposed change to scope or compensation
-  // From: e2e/features/contracts/contractor.feature:22:5
-  throw new Error("Needs implementation");
-});
-
-When('a people operations administrator prepares the change for review', async ({}) => {
-  // Step: When a people operations administrator prepares the change for review
-  // From: e2e/features/contracts/contractor.feature:23:5
-  throw new Error("Needs implementation");
-});
-
-Then('the proposed change is distinguished from the existing terms; approval or signature requirements remain subject to the agreement under applicable law, as does effective timing.', async ({}) => {
-  // Step: Then the proposed change is distinguished from the existing terms; approval or signature requirements remain subject to the agreement under applicable law, as does effective timing.
-  // From: e2e/features/contracts/contractor.feature:24:5
-  throw new Error("Needs implementation");
-});
-
 Given('a contractor receives two amendments with overlapping terms', async ({}) => {
   // Step: Given a contractor receives two amendments with overlapping terms
   // From: e2e/features/contracts/contractor.feature:29:5
