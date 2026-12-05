@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee has an open concern, then later finds a relevant message', async ({}) => {
-  // Step: Given an employee has an open concern, then later finds a relevant message
-  // From: e2e/features/employee-service-relations/employee.feature:35:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee provides the message to the case contact', async ({}) => {
-  // Step: When the employee provides the message to the case contact
-  // From: e2e/features/employee-service-relations/employee.feature:36:7
-  throw new Error("Needs implementation");
-});
-
-Then('the message is added to the case material for consideration', async ({}) => {
-  // Step: Then the message is added to the case material for consideration
-  // From: e2e/features/employee-service-relations/employee.feature:37:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee can identify that additional material was received', async ({}) => {
-  // Step: And the employee can identify that additional material was received
-  // From: e2e/features/employee-service-relations/employee.feature:38:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employee has raised a workplace concern', async ({}) => {
   // Step: Given an employee has raised a workplace concern
   // From: e2e/features/employee-service-relations/employee.feature:43:7

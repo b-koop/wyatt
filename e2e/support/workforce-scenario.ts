@@ -1634,6 +1634,19 @@ export class WorkforceScenario {
     return result;
   }
 
+  async addEmployeeManagerConcernEvidence(message: string, actor: 'employee' | 'manager' | 'other_organization' = 'employee') {
+    const { wyatt, context, employeeManagerConcernId: concernId } = this;
+    if (!wyatt || !context || !concernId) throw new Error('Expected a reported concern');
+    return wyatt.modules.workforce.addEmployeeManagerConcernEvidence({
+      ...context,
+      organizationId: actor === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : context.organizationId,
+      principal: {
+        ...context.principal,
+        id: actor === 'manager' ? this.employeeProfileDetails.managerId as ExecutionContext['principal']['id'] : context.principal.id,
+      },
+    }, { concernId, message });
+  }
+
   async readOwnEmployeeManagerConcern(viewer: 'employee' | 'manager' = 'employee') {
     const { wyatt, context, employeeManagerConcernId: concernId } = this;
     if (!wyatt || !context || !concernId) throw new Error('Expected a reported concern');
@@ -2618,6 +2631,7 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.employee_agreement_drafts WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_agreement_progress WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_grievances WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_manager_concern_evidence WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_manager_concerns WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_concern_contacts WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profiles WHERE organization_id=$1', [context.organizationId]);

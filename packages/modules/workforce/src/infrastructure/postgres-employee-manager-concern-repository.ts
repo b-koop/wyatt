@@ -2,7 +2,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  DesignateEmployeeConcernContactInput, EmployeeManagerConcernRepository, SubmitEmployeeManagerConcernInput,
+  AddEmployeeManagerConcernEvidenceInput, DesignateEmployeeConcernContactInput, EmployeeManagerConcernForTriage, EmployeeManagerConcernRepository, SubmitEmployeeManagerConcernInput,
 } from '../application/employee-manager-concern.ts';
 
 type ReceiptRow = { concernId: string; contactName: string; receivedAt: string | Date };
@@ -40,13 +40,33 @@ export class PostgresEmployeeManagerConcernRepository implements EmployeeManager
     return result.rows[0]?.id;
   }
 
+  async addEvidence(context: ExecutionContext, input: AddEmployeeManagerConcernEvidenceInput) {
+    const result = await this.transaction.execute<{ evidenceId: string; receivedAt: string | Date }>(sql`
+      INSERT INTO workforce.employee_manager_concern_evidence
+        (organization_id, concern_id, submitted_by, message, received_at)
+      SELECT organization_id, id, reporter_principal_id, ${input.message}, ${context.now}
+      FROM workforce.employee_manager_concerns
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${input.concernId}::uuid
+        AND reporter_principal_id = ${context.principal.id} AND received_at <= ${context.now}
+      RETURNING id AS "evidenceId", received_at AS "receivedAt"
+    `);
+    const row = result.rows[0];
+    return row && { concernId: input.concernId, evidenceId: row.evidenceId, receivedAt: new Date(row.receivedAt) };
+  }
+
   async findOwn(context: ExecutionContext, concernId: string) {
     return this.find<ReceiptRow>(context, concernId, receiptColumns, sql`concern.reporter_principal_id = ${context.principal.id}`);
   }
 
   async findForTriage(context: ExecutionContext, concernId: string) {
-    return this.find<ReceiptRow & { concernText: string }>(context, concernId,
-      sql`${receiptColumns}, concern.concern_text AS "concernText"`,
+    return this.find<ReceiptRow & Pick<EmployeeManagerConcernForTriage, 'concernText' | 'evidence'>>(context, concernId,
+      sql`${receiptColumns}, concern.concern_text AS "concernText", (
+        SELECT coalesce(jsonb_agg(jsonb_build_object('evidenceId', evidence.id, 'message', evidence.message)
+          ORDER BY evidence.received_at, evidence.id), '[]'::jsonb)
+        FROM workforce.employee_manager_concern_evidence evidence
+        WHERE evidence.organization_id = concern.organization_id AND evidence.concern_id = concern.id
+          AND evidence.received_at <= ${context.now}
+      ) AS evidence`,
       sql`concern.contact_principal_id = ${context.principal.id}`,
     );
   }

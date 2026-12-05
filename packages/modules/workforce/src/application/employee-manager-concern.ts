@@ -17,8 +17,22 @@ export type EmployeeManagerConcernReceipt = {
   readonly intakeStatus: 'received';
 };
 
+export type AddEmployeeManagerConcernEvidenceInput = {
+  readonly concernId: string;
+  readonly message: string;
+};
+
+export type EmployeeManagerConcernEvidenceReceipt = {
+  readonly concernId: string;
+  readonly evidenceId: string;
+  readonly receivedAt: Date;
+};
+
+type CaseEvidence = { readonly evidenceId: string; readonly message: string };
+
 export type EmployeeManagerConcernForTriage = EmployeeManagerConcernReceipt & {
   readonly concernText: string;
+  readonly evidence: readonly CaseEvidence[];
 };
 
 type RecordedReceipt = Omit<EmployeeManagerConcernReceipt, 'intakeStatus'>;
@@ -26,8 +40,9 @@ type RecordedReceipt = Omit<EmployeeManagerConcernReceipt, 'intakeStatus'>;
 export interface EmployeeManagerConcernRepository {
   designate(context: ExecutionContext, input: DesignateEmployeeConcernContactInput): Promise<boolean>;
   submit(context: ExecutionContext, input: SubmitEmployeeManagerConcernInput & { employeeProfileId: string; managerId: string }): Promise<string | undefined>;
+  addEvidence(context: ExecutionContext, input: AddEmployeeManagerConcernEvidenceInput): Promise<EmployeeManagerConcernEvidenceReceipt | undefined>;
   findOwn(context: ExecutionContext, concernId: string): Promise<RecordedReceipt | undefined>;
-  findForTriage(context: ExecutionContext, concernId: string): Promise<(RecordedReceipt & { concernText: string }) | undefined>;
+  findForTriage(context: ExecutionContext, concernId: string): Promise<Omit<EmployeeManagerConcernForTriage, 'intakeStatus'> | undefined>;
 }
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -104,4 +119,17 @@ export async function getEmployeeManagerConcernForTriage(
   if (!id) return err({ code: 'invalid_input' });
   const concern = await repository.findForTriage(context, id);
   return concern ? ok({ ...concern, intakeStatus: 'received' }) : err({ code: 'not_found' });
+}
+
+export async function addEmployeeManagerConcernEvidence(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeManagerConcernRepository,
+): Promise<Result<EmployeeManagerConcernEvidenceReceipt>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const concernId = readConcernId(input);
+  const message = input && typeof input === 'object' && 'message' in input ? readText(input.message, 4000) : undefined;
+  if (!concernId || !message) return err({ code: 'invalid_input' });
+  const receipt = await repository.addEvidence(context, { concernId, message });
+  return receipt ? ok(receipt) : err({ code: 'not_found' });
 }
