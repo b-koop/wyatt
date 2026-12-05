@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee reports a credible immediate threat at work', async ({}) => {
-  // Step: Given an employee reports a credible immediate threat at work
-  // From: e2e/features/employee-service-relations/manager.feature:18:7
-  throw new Error("Needs implementation");
-});
-
-When('the manager recognizes the immediate risk', async ({}) => {
-  // Step: When the manager recognizes the immediate risk
-  // From: e2e/features/employee-service-relations/manager.feature:19:7
-  throw new Error("Needs implementation");
-});
-
-Then('the manager promptly contacts the designated urgent-response channel', async ({}) => {
-  // Step: Then the manager promptly contacts the designated urgent-response channel
-  // From: e2e/features/employee-service-relations/manager.feature:20:7
-  throw new Error("Needs implementation");
-});
-
-Then('the manager shares only the information needed to address the risk', async ({}) => {
-  // Step: And the manager shares only the information needed to address the risk
-  // From: e2e/features/employee-service-relations/manager.feature:21:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employee reports sensitive conduct to a manager', async ({}) => {
   // Step: Given an employee reports sensitive conduct to a manager
   // From: e2e/features/employee-service-relations/manager.feature:26:7

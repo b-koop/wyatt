@@ -233,4 +233,8 @@ export const workforceMigrations = [
     version: '0058-workforce-manager-routed-concerns',
     sql: readFileSync(new URL('../migrations/0058-workforce-manager-routed-concerns.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0059-workforce-urgent-safety-escalation',
+    sql: readFileSync(new URL('../migrations/0059-workforce-urgent-safety-escalation.sql', import.meta.url), 'utf8'),
+  },
 ] as const;
