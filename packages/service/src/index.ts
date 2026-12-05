@@ -1,5 +1,11 @@
-import { APPLY_PROJECT_PLAN_WORKFLOW_DECISION, PROJECT_PLAN_APPROVAL_ACTION, PROJECT_BUDGET_EXCEPTION_ACTION, PROJECT_RISK_DISPOSITION_ACTION, PROJECT_SCOPE_CHANGE_REVIEW_ACTION, applyProjectPlanDecisionInTransaction, createProjectsModule,
-  type ProjectMilestoneInput, type ProjectMilestoneReview, type RecordMilestoneProgressInput, type BudgetExceptionReview, type RequestBudgetExceptionInput, type ProjectPlan, type ProjectPlanDecisionInput, type ProjectRiskReview, type RecordProjectRiskInput, type ProjectScopeChange, type ProposeScopeChangeInput, type SubmitProjectPlanInput } from '@wyatt/projects';
+import {
+  APPLY_PROJECT_PLAN_WORKFLOW_DECISION, PROJECT_BUDGET_EXCEPTION_ACTION, PROJECT_PLAN_APPROVAL_ACTION,
+  PROJECT_RISK_DISPOSITION_ACTION, PROJECT_SCOPE_CHANGE_REVIEW_ACTION, applyProjectPlanDecisionInTransaction,
+  createProjectsModule, type AcceptProjectDeliverableInput, type BudgetExceptionReview, type CloseProjectInput,
+  type ProjectCloseoutReview, type ProjectMilestoneInput, type ProjectMilestoneReview, type ProjectPlan,
+  type ProjectPlanDecisionInput, type ProjectRiskReview, type ProjectScopeChange, type ProposeScopeChangeInput,
+  type RecordMilestoneProgressInput, type RecordProjectRiskInput, type RequestBudgetExceptionInput, type SubmitProjectPlanInput,
+} from '@wyatt/projects';
 import { createCommerceModule, type AppliedCustomerOrderChange, type CheckOrderAvailabilityInput, type ConfirmCustomerOrderInput, type ConfirmedCustomerOrder, type ConfirmedOrderForFulfillment, type CustomerOrder, type CustomerOrderChangeReceipt, type CustomerOrderChangeReview, type FailedDeliveryAttempt, type FailedDeliveryAttemptInput, type OrderAvailability, type OrderCapacityReview, type PublishOrderOfferInput, type ReportOrderCapacityConstraintInput, type RequestCustomerOrderChangeInput } from '@wyatt/commerce';
 import type { ApproveOfferingRevisionInput, OfferingDescriptionVersions } from '@wyatt/commerce';
 import type { CollectOfferingReviewEvidenceInput, OfferingReview, RecordOfferingReviewDecisionInput } from '@wyatt/commerce';
@@ -749,6 +755,9 @@ export interface WyattApplication extends Wyatt {
       getConfirmedCustomerOrder: PublicOperation<CustomerOrder, { orderReference: string }>;
     }>;
     readonly projects: Readonly<{
+      acceptProjectDeliverable: PublicOperation<true, AcceptProjectDeliverableInput>;
+      closeProject: PublicOperation<true, CloseProjectInput>;
+      getProjectCloseout: PublicOperation<ProjectCloseoutReview, { planId: string }>;
       recordMilestoneProgress: PublicOperation<true, RecordMilestoneProgressInput>;
       getMilestoneReview: PublicOperation<ProjectMilestoneReview, ProjectMilestoneInput>;
       requestBudgetException: PublicOperation<true, RequestBudgetExceptionInput>;

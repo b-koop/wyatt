@@ -1,16 +1,35 @@
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import { applyProjectPlanDecision, getMilestoneReview, recordMilestoneProgress, getBudgetException, requestBudgetException, escalateProjectRisk, getProjectRiskForReview, recordProjectRisk, getProjectPlanForReview, getScopeChangeForReview, proposeScopeChange, submitProjectPlan, type ProjectPlanApproval } from './application/project-plans.ts';
+import {
+  acceptProjectDeliverable, applyProjectPlanDecision, closeProject, escalateProjectRisk,
+  getBudgetException, getMilestoneReview, getProjectCloseout, getProjectPlanForReview,
+  getProjectRiskForReview, getScopeChangeForReview, proposeScopeChange, recordMilestoneProgress,
+  recordProjectRisk, requestBudgetException, submitProjectPlan, type ProjectPlanApproval,
+} from './application/project-plans.ts';
 import { PostgresProjectPlansRepository } from './infrastructure/postgres-project-plans-repository.ts';
 
-export { APPLY_PROJECT_PLAN_WORKFLOW_DECISION, PROJECT_PLAN_APPROVAL_ACTION, PROJECT_BUDGET_EXCEPTION_ACTION, PROJECT_RISK_DISPOSITION_ACTION, PROJECT_SCOPE_CHANGE_REVIEW_ACTION } from './application/project-plans.ts';
-export type { ProjectMilestoneInput, ProjectMilestoneReview, RecordMilestoneProgressInput, BudgetExceptionReview, RequestBudgetExceptionInput, ProjectPlan, ProjectPlanDecisionInput, ProjectRiskReview, RecordProjectRiskInput, ProjectScopeChange, ProposeScopeChangeInput, SubmitProjectPlanInput } from './application/project-plans.ts';
+export {
+  APPLY_PROJECT_PLAN_WORKFLOW_DECISION, PROJECT_BUDGET_EXCEPTION_ACTION, PROJECT_PLAN_APPROVAL_ACTION,
+  PROJECT_RISK_DISPOSITION_ACTION, PROJECT_SCOPE_CHANGE_REVIEW_ACTION,
+} from './application/project-plans.ts';
+export type {
+  AcceptProjectDeliverableInput, BudgetExceptionReview, CloseProjectInput, ProjectCloseoutReview,
+  ProjectMilestoneInput, ProjectMilestoneReview, ProjectPlan, ProjectPlanDecisionInput, ProjectRiskReview,
+  ProjectScopeChange, ProposeScopeChangeInput, RecordMilestoneProgressInput, RecordProjectRiskInput,
+  RequestBudgetExceptionInput, SubmitProjectPlanInput,
+} from './application/project-plans.ts';
 
 type UnitOfWork = ProjectPlanApproval & { transaction: unknown };
 
 export function createProjectsModule() {
   return {
     operations: {
+      acceptProjectDeliverable: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        acceptProjectDeliverable(context, input, new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
+      closeProject: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        closeProject(context, input, new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
+      getProjectCloseout: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        getProjectCloseout(context, input, new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
       recordMilestoneProgress: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         recordMilestoneProgress(context, input, new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
       getMilestoneReview: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>

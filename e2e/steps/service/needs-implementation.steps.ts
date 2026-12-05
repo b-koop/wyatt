@@ -433,42 +433,6 @@ Then('the deliverable remains pending acceptance until an authorized resolution 
   throw new Error("Needs implementation");
 });
 
-Given('all required deliverables have recorded acceptance', async ({}) => {
-  // Step: Given all required deliverables have recorded acceptance
-  // From: e2e/features/projects-assets-operations/project-lead.feature:53:5
-  throw new Error("Needs implementation");
-});
-
-Given('open work has a named disposition', async ({}) => {
-  // Step: And open work has a named disposition
-  // From: e2e/features/projects-assets-operations/project-lead.feature:54:5
-  throw new Error("Needs implementation");
-});
-
-When('the project lead requests project closeout', async ({}) => {
-  // Step: When the project lead requests project closeout
-  // From: e2e/features/projects-assets-operations/project-lead.feature:55:5
-  throw new Error("Needs implementation");
-});
-
-Then('the closeout record summarizes outcome, final cost, unresolved risks', async ({}) => {
-  // Step: Then the closeout record summarizes outcome, final cost, unresolved risks
-  // From: e2e/features/projects-assets-operations/project-lead.feature:56:5
-  throw new Error("Needs implementation");
-});
-
-Then('the closeout record summarizes operational handoffs', async ({}) => {
-  // Step: And the closeout record summarizes operational handoffs
-  // From: e2e/features/projects-assets-operations/project-lead.feature:57:5
-  throw new Error("Needs implementation");
-});
-
-Then('the project is not represented as complete while required acceptance remains outstanding', async ({}) => {
-  // Step: And the project is not represented as complete while required acceptance remains outstanding
-  // From: e2e/features/projects-assets-operations/project-lead.feature:58:5
-  throw new Error("Needs implementation");
-});
-
 Given('a project task has an owner role, effort estimate', async ({}) => {
   // Step: Given a project task has an owner role, effort estimate
   // From: e2e/features/projects-assets-operations/project-team.feature:8:5

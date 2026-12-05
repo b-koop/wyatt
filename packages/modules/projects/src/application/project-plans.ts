@@ -98,7 +98,29 @@ export type ProjectMilestoneReview = ProjectMilestoneInput & {
   progressRecordedAt: Date | null;
 };
 
+export type AcceptProjectDeliverableInput = { planId: string; deliverableIndex: number; evidence: string };
+
+type CloseoutDisposition = { item: string; ownerPrincipalId: string; disposition: string };
+
+export type CloseProjectInput = {
+  planId: string;
+  outcome: string;
+  finalCostAmountMinor: number;
+  unresolvedRisks: CloseoutDisposition[];
+  handoffs: CloseoutDisposition[];
+};
+
+export type CloseoutRecord = CloseProjectInput & { currency: string; closedAt: Date };
+
+export type ProjectCloseoutReview =
+  | { status: 'open'; missingDeliverableIndexes: number[]; record: null }
+  | { status: 'complete'; missingDeliverableIndexes: []; record: CloseoutRecord };
+
 export interface ProjectPlansRepository {
+  acceptDeliverable(context: ExecutionContext, input: AcceptProjectDeliverableInput): Promise<boolean>;
+  listAcceptedDeliverables(context: ExecutionContext, planId: string): Promise<readonly number[]>;
+  closeProject(context: ExecutionContext, input: CloseProjectInput & { currency: string }): Promise<boolean>;
+  readCloseout(context: ExecutionContext, planId: string): Promise<CloseoutRecord | undefined>;
   recordMilestoneProgress(context: ExecutionContext, input: RecordMilestoneProgressInput): Promise<boolean>;
   readMilestoneProgress(context: ExecutionContext, input: ProjectMilestoneInput): Promise<MilestoneProgress | undefined>;
   requestBudgetException(context: ExecutionContext, input: RequestBudgetExceptionInput & BudgetTerms): Promise<'created' | 'retry' | 'conflict'>;
@@ -414,5 +436,77 @@ export async function getMilestoneReview(context: ExecutionContext, input: unkno
     status: progress?.completed ? 'completed' : isPastTarget ? 'late' : 'incomplete',
     progressRecordedAt: progress?.recordedAt ?? null,
   };
+  return ok(review);
+}
+
+function readCloseoutDispositions(value: unknown): CloseoutDisposition[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const entries = value.map((entry) => {
+    const data = fields(entry);
+    const item = readText(data.item);
+    const ownerPrincipalId = readId(data.ownerPrincipalId);
+    const disposition = readText(data.disposition);
+    return item && ownerPrincipalId && disposition ? { item, ownerPrincipalId, disposition } : undefined;
+  });
+  return entries.every((entry): entry is CloseoutDisposition => entry !== undefined) ? entries : undefined;
+}
+
+async function missingDeliverables(context: ExecutionContext, plan: ProjectPlan, repository: ProjectPlansRepository) {
+  const accepted = new Set(await repository.listAcceptedDeliverables(context, plan.planId));
+  return plan.deliverables.map((_, index) => index).filter((index) => !accepted.has(index));
+}
+
+export async function acceptProjectDeliverable(context: ExecutionContext, input: unknown, repository: ProjectPlansRepository) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('projects.deliverable.accept')) return err({ code: 'forbidden' });
+  const data = fields(input);
+  const planId = readId(data.planId);
+  const deliverableIndex = readNonNegativeInteger(data.deliverableIndex);
+  const evidence = readText(data.evidence);
+  if (!planId || deliverableIndex === undefined || !evidence) return err({ code: 'invalid_input' });
+
+  const plan = await repository.read(context, planId);
+  if (plan?.status !== 'approved' || !plan.deliverables[deliverableIndex]) return err({ code: 'not_found' });
+
+  const accepted = await repository.acceptDeliverable(context, { planId, deliverableIndex, evidence });
+  return accepted ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function closeProject(context: ExecutionContext, input: unknown, repository: ProjectPlansRepository) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('projects.plan.submit')) return err({ code: 'forbidden' });
+  const data = fields(input);
+  const planId = readId(data.planId);
+  const outcome = readText(data.outcome);
+  const finalCostAmountMinor = readNonNegativeInteger(data.finalCostAmountMinor);
+  const unresolvedRisks = readCloseoutDispositions(data.unresolvedRisks);
+  const handoffs = readCloseoutDispositions(data.handoffs);
+  if (!planId || !outcome || finalCostAmountMinor === undefined || !unresolvedRisks || !handoffs) return err({ code: 'invalid_input' });
+
+  const plan = await repository.read(context, planId);
+  if (!plan) return err({ code: 'not_found' });
+  if (plan.ownerPrincipalId !== context.principal.id) return err({ code: 'forbidden' });
+  if (plan.status !== 'approved') return err({ code: 'conflict' });
+  const missingDeliverableIndexes = await missingDeliverables(context, plan, repository);
+  if (missingDeliverableIndexes.length) return err({ code: 'conflict', details: { missingDeliverableIndexes } });
+
+  const closed = await repository.closeProject(context, {
+    planId, outcome, finalCostAmountMinor, currency: plan.costEstimate.currency, unresolvedRisks, handoffs,
+  });
+  return closed ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function getProjectCloseout(context: ExecutionContext, input: unknown, repository: ProjectPlansRepository) {
+  const { principal } = context;
+  const canReview = principal.permissions.includes('projects.plan.review');
+  if (principal.kind !== 'user' || (!canReview && !principal.permissions.includes('projects.plan.submit'))) return err({ code: 'forbidden' });
+  const planId = readId(fields(input).planId);
+  if (!planId) return err({ code: 'invalid_input' });
+
+  const plan = await repository.read(context, planId);
+  if (!plan) return err({ code: 'not_found' });
+  if (!canReview && plan.ownerPrincipalId !== principal.id) return err({ code: 'forbidden' });
+  const record = await repository.readCloseout(context, planId);
+  const review: ProjectCloseoutReview = record
+    ? { status: 'complete', missingDeliverableIndexes: [], record }
+    : { status: 'open', missingDeliverableIndexes: await missingDeliverables(context, plan, repository), record: null };
   return ok(review);
 }

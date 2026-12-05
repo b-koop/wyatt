@@ -21,4 +21,8 @@ export const projectsMigrations = [
     version: '0005-milestone-progress',
     sql: readFileSync(new URL('../migrations/0005-milestone-progress.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0006-project-closeout',
+    sql: readFileSync(new URL('../migrations/0006-project-closeout.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

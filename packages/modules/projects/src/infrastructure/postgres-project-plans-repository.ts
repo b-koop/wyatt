@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  BudgetExceptionRecord, ProjectMilestoneInput, RecordMilestoneProgressInput, ProjectPlan, ProjectPlanDecisionInput, ProjectPlansRepository, ProjectScopeChange, ProposeScopeChangeInput, SubmitProjectPlanInput, ProjectRiskRecord, RecordProjectRiskInput,
+  AcceptProjectDeliverableInput, CloseoutRecord, BudgetExceptionRecord, ProjectMilestoneInput, RecordMilestoneProgressInput, ProjectPlan, ProjectPlanDecisionInput, ProjectPlansRepository, ProjectScopeChange, ProposeScopeChangeInput, SubmitProjectPlanInput, ProjectRiskRecord, RecordProjectRiskInput,
 } from '../application/project-plans.ts';
 
 export class PostgresProjectPlansRepository implements ProjectPlansRepository {
@@ -24,6 +24,58 @@ export class PostgresProjectPlansRepository implements ProjectPlansRepository {
         AND submitted_at <= ${context.now}
     `);
     return existing.rows.length ? 'retry' : 'conflict';
+  }
+
+  async acceptDeliverable(context: ExecutionContext, { planId, deliverableIndex, evidence }: AcceptProjectDeliverableInput): Promise<boolean> {
+    const inserted = await this.transaction.execute(sql`
+      INSERT INTO projects.deliverable_acceptances (organization_id, plan_id, deliverable_index, accepted_by, accepted_at, evidence)
+      VALUES (${context.organizationId}, ${planId}, ${deliverableIndex}, ${context.principal.id}, ${context.now}, ${evidence})
+      ON CONFLICT (organization_id, plan_id, deliverable_index) DO NOTHING RETURNING plan_id
+    `);
+    if (inserted.rows.length) return true;
+    const retry = await this.transaction.execute(sql`
+      SELECT 1 FROM projects.deliverable_acceptances
+      WHERE organization_id = ${context.organizationId} AND plan_id = ${planId} AND deliverable_index = ${deliverableIndex}
+        AND accepted_by = ${context.principal.id} AND evidence = ${evidence} AND accepted_at <= ${context.now}
+    `);
+    return retry.rows.length > 0;
+  }
+
+  async listAcceptedDeliverables(context: ExecutionContext, planId: string) {
+    const result = await this.transaction.execute<{ deliverable_index: string | number }>(sql`
+      SELECT deliverable_index FROM projects.deliverable_acceptances
+      WHERE organization_id = ${context.organizationId} AND plan_id = ${planId} AND accepted_at <= ${context.now}
+    `);
+    return result.rows.map(({ deliverable_index }) => Number(deliverable_index));
+  }
+
+  async closeProject(context: ExecutionContext, input: Omit<CloseoutRecord, 'closedAt'>): Promise<boolean> {
+    const { planId, ...summary } = input;
+    const encoded = JSON.stringify(summary);
+    const inserted = await this.transaction.execute(sql`
+      INSERT INTO projects.project_closeouts (organization_id, plan_id, summary, closed_at)
+      VALUES (${context.organizationId}, ${planId}, ${encoded}::jsonb, ${context.now})
+      ON CONFLICT (organization_id, plan_id) DO NOTHING RETURNING plan_id
+    `);
+    if (inserted.rows.length) return true;
+    const retry = await this.transaction.execute(sql`
+      SELECT 1 FROM projects.project_closeouts
+      WHERE organization_id = ${context.organizationId} AND plan_id = ${planId}
+        AND summary = ${encoded}::jsonb AND closed_at <= ${context.now}
+    `);
+    return retry.rows.length > 0;
+  }
+
+  async readCloseout(context: ExecutionContext, planId: string): Promise<CloseoutRecord | undefined> {
+    const result = await this.transaction.execute<{
+      summary: Omit<CloseoutRecord, 'planId' | 'closedAt'>;
+      closedAt: Date | string;
+    }>(sql`
+      SELECT summary, closed_at AS "closedAt" FROM projects.project_closeouts
+      WHERE organization_id = ${context.organizationId} AND plan_id = ${planId} AND closed_at <= ${context.now}
+    `);
+    const row = result.rows[0];
+    if (row) return { ...row.summary, planId, closedAt: new Date(row.closedAt) };
   }
 
   async recordMilestoneProgress(context: ExecutionContext, input: RecordMilestoneProgressInput): Promise<boolean> {
