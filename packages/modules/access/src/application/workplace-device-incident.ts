@@ -1,9 +1,9 @@
 import { err, ok, type ExecutionContext } from '@wyatt/kernel';
 
-export type RegisterWorkplaceDeviceInput = { assetReference: string; assignedPrincipalId: string };
-export type AssessWorkplaceDeviceIncidentInput = { incidentId: string; responseEntitlements: readonly string[] };
-export type WorkplaceDeviceIncidentStatus = { incidentId: string; assetReference: string; status: 'reported' | 'assessed' };
-export type WorkplaceDeviceIncident = WorkplaceDeviceIncidentStatus & { responseEntitlements: readonly string[] | null };
+export type RegisterWorkplaceDeviceInput = { assetReference: string; assignedPrincipalId: string; supportOwnerPrincipalId?: string };
+export type AssessWorkplaceDeviceIncidentInput = { incidentId: string; responseEntitlements: readonly string[]; exposedInformationCategories?: readonly string[] };
+export type WorkplaceDeviceIncidentStatus = { incidentId: string; assetReference: string; status: 'reported' | 'assessed'; supportOwnerPrincipalId?: string };
+export type WorkplaceDeviceIncident = WorkplaceDeviceIncidentStatus & { responseEntitlements: readonly string[] | null; exposedInformationCategories?: readonly string[] };
 
 type ReturnedDeviceDisposition = 'available' | 'inspection_required' | 'retired';
 export type ReceiveWorkplaceDeviceInput = { assetReference: string; custodyLocation: string; disposition: ReturnedDeviceDisposition };
@@ -30,6 +30,17 @@ function fields(input: unknown) {
 function readText(value: unknown) {
   return typeof value === 'string' && value.length <= 200 && !value.includes('\0') ? value.trim() || undefined : undefined;
 }
+function readTextList(input: unknown) {
+  if (!Array.isArray(input) || input.length > 200) return undefined;
+  const values = new Set<string>();
+  for (const item of input) {
+    const value = readText(item);
+    if (!value) return undefined;
+    values.add(value);
+  }
+  return [...values].sort();
+}
+
 function hasPermission(context: ExecutionContext, permission: string) {
   return context.principal.kind === 'user' && context.principal.permissions.includes(permission);
 }
@@ -38,9 +49,14 @@ export async function registerWorkplaceDevice(context: ExecutionContext, input: 
   if (!hasPermission(context, 'access.workplace_device.register')) return err({ code: 'forbidden' });
   const data = fields(input);
   const assetReference = readText(data.assetReference);
-  const { assignedPrincipalId } = data;
-  if (!assetReference || typeof assignedPrincipalId !== 'string' || !uuid.test(assignedPrincipalId)) return err({ code: 'invalid_input' });
-  return await repository.register(context, { assetReference, assignedPrincipalId: assignedPrincipalId.toLowerCase() })
+  const { assignedPrincipalId, supportOwnerPrincipalId } = data;
+  if (!assetReference || typeof assignedPrincipalId !== 'string' || !uuid.test(assignedPrincipalId)
+      || (supportOwnerPrincipalId !== undefined && (typeof supportOwnerPrincipalId !== 'string' || !uuid.test(supportOwnerPrincipalId)))) {
+    return err({ code: 'invalid_input' });
+  }
+  return await repository.register(context, {
+    assetReference, assignedPrincipalId: assignedPrincipalId.toLowerCase(), supportOwnerPrincipalId: supportOwnerPrincipalId?.toLowerCase(),
+  })
     ? ok(true as const) : err({ code: 'conflict' });
 }
 
@@ -54,17 +70,12 @@ export async function reportLostWorkplaceDevice(context: ExecutionContext, input
 
 export async function assessWorkplaceDeviceIncident(context: ExecutionContext, input: unknown, repository: WorkplaceDeviceIncidentRepository) {
   if (!hasPermission(context, 'access.workplace_device.assess')) return err({ code: 'forbidden' });
-  const { incidentId, responseEntitlements: entitlements } = fields(input);
-  if (typeof incidentId !== 'string' || !uuid.test(incidentId) || !Array.isArray(entitlements) || entitlements.length > 200) {
-    return err({ code: 'invalid_input' });
-  }
-  const responseEntitlements = new Set<string>();
-  for (const value of entitlements) {
-    const entitlement = readText(value);
-    if (!entitlement) return err({ code: 'invalid_input' });
-    responseEntitlements.add(entitlement);
-  }
-  return await repository.assess(context, { incidentId, responseEntitlements: [...responseEntitlements].sort() })
+  const { incidentId, responseEntitlements: entitlements, exposedInformationCategories: categories } = fields(input);
+  const responseEntitlements = readTextList(entitlements);
+  const exposedInformationCategories = categories === undefined ? undefined : readTextList(categories);
+  if (typeof incidentId !== 'string' || !uuid.test(incidentId) || !responseEntitlements
+      || (categories !== undefined && !exposedInformationCategories)) return err({ code: 'invalid_input' });
+  return await repository.assess(context, { incidentId, responseEntitlements, exposedInformationCategories })
     ? ok(true as const) : err({ code: 'conflict' });
 }
 

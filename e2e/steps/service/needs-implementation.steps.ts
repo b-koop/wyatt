@@ -2,42 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an organizational device is assigned to the contractor', async ({}) => {
-  // Step: Given an organizational device is assigned to the contractor
-  // From: e2e/features/identity-workplace-technology/contractor.feature:36:5
-  throw new Error("Needs implementation");
-});
-
-When('the contractor reports that the device is lost', async ({}) => {
-  // Step: When the contractor reports that the device is lost
-  // From: e2e/features/identity-workplace-technology/contractor.feature:37:5
-  throw new Error("Needs implementation");
-});
-
-Then('the incident status is visible', async ({}) => {
-  // Step: Then the incident status is visible
-  // From: e2e/features/identity-workplace-technology/contractor.feature:38:5
-  throw new Error("Needs implementation");
-});
-
-Then('the support owner is visible', async ({}) => {
-  // Step: And the support owner is visible
-  // From: e2e/features/identity-workplace-technology/contractor.feature:39:5
-  throw new Error("Needs implementation");
-});
-
-Then('the organization can assess exposed access', async ({}) => {
-  // Step: And the organization can assess exposed access
-  // From: e2e/features/identity-workplace-technology/contractor.feature:40:5
-  throw new Error("Needs implementation");
-});
-
-Then('the organization can assess exposed information', async ({}) => {
-  // Step: And the organization can assess exposed information
-  // From: e2e/features/identity-workplace-technology/contractor.feature:41:5
-  throw new Error("Needs implementation");
-});
-
 Given('the engagement end date has taken effect', async ({}) => {
   // Step: Given the engagement end date has taken effect
   // From: e2e/features/identity-workplace-technology/contractor.feature:46:5
