@@ -18,7 +18,12 @@ export type SoftwareAccessSeparationReview = {
   assignments: readonly { entitlement: string; status: 'released'; effectiveAt: Date }[];
 };
 
+export type WorkerAccessRemovalInventory = WorkerAccessRemoval & {
+  assignments: SoftwareAccessSeparationReview['assignments'];
+};
+
 export interface WorkerAccessSeparationRepository {
+  findRemovalInventory(context: ExecutionContext, workerPrincipalId: string): Promise<WorkerAccessRemovalInventory | undefined>;
   reviewSoftwareAccess(context: ExecutionContext, workerPrincipalId: string): Promise<void>;
   findSoftwareAccessReview(context: ExecutionContext, workerPrincipalId: string): Promise<SoftwareAccessSeparationReview | undefined>;
   recordSeparation(context: ExecutionContext, input: RecordWorkerAccessSeparationInput): Promise<boolean>;
@@ -88,4 +93,12 @@ export async function getSoftwareAccessSeparationReview(context: ExecutionContex
   if (!workerPrincipalId) return err({ code: 'invalid_input' });
   const review = await repository.findSoftwareAccessReview(context, workerPrincipalId);
   return review ? ok(review) : err({ code: 'not_found' });
+}
+
+export async function getWorkerAccessRemovalInventory(context: ExecutionContext, input: unknown, repository: WorkerAccessSeparationRepository) {
+  if (!hasPermission(context, 'access.worker_separation.process')) return err({ code: 'forbidden' });
+  const workerPrincipalId = readPrincipal(input);
+  if (!workerPrincipalId) return err({ code: 'invalid_input' });
+  const inventory = await repository.findRemovalInventory(context, workerPrincipalId);
+  return inventory ? ok(inventory) : err({ code: 'not_found' });
 }

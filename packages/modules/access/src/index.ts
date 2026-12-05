@@ -7,9 +7,9 @@ export type { ReceiveWorkplaceDeviceInput, WorkplaceDeviceInventory, RegisterWor
 import { createSharedAccountGroup, removeSharedAccountGroupMember, verifyOwnSharedAccountAuthenticator } from './application/shared-account-group.ts';
 import { PostgresSharedAccountGroupRepository } from './infrastructure/postgres-shared-account-group-repository.ts';
 export type { CreateSharedAccountGroupInput, RemoveSharedAccountGroupMemberInput, SharedAccountGroupCreated, SharedAccountGroupDeparture } from './application/shared-account-group.ts';
-import { reviewSoftwareAccessAtSeparation, getSoftwareAccessSeparationReview, recordWorkerAccessSeparation, processWorkerAccessSeparation, getWorkerAccessRemoval } from './application/worker-access-separation.ts';
+import { reviewSoftwareAccessAtSeparation, getSoftwareAccessSeparationReview, recordWorkerAccessSeparation, processWorkerAccessSeparation, getWorkerAccessRemoval, getWorkerAccessRemovalInventory } from './application/worker-access-separation.ts';
 import { PostgresWorkerAccessSeparationRepository } from './infrastructure/postgres-worker-access-separation-repository.ts';
-export type { SoftwareAccessSeparationReview, RecordWorkerAccessSeparationInput, ProcessWorkerAccessSeparationInput, WorkerAccessRemoval } from './application/worker-access-separation.ts';
+export type { SoftwareAccessSeparationReview, RecordWorkerAccessSeparationInput, ProcessWorkerAccessSeparationInput, WorkerAccessRemoval, WorkerAccessRemovalInventory } from './application/worker-access-separation.ts';
 import { recordCurrentRoleAccessDecision, recordApprovedMoverAccessChange, reconcileMoverAccess } from './application/mover-access.ts';
 export type { CurrentRoleAccessDecision, RecordApprovedMoverAccessChangeInput, MoverAccessReconciliation } from './application/mover-access.ts';
 import { reviewJoinerProvisioningFailure, authorizeJoinerStart, requestJoinerAccess, approveJoinerAccess, provisionJoinerAccess, getOwnJoinerAccessRequest, listOwnJoinerEntitlements } from './application/joiner-access.ts';
@@ -63,6 +63,8 @@ export function createAccessModule() {
         recordWorkerAccessSeparation(context, input, new PostgresWorkerAccessSeparationRepository(uow.transaction as DatabaseTransaction)),
       processWorkerAccessSeparation: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         processWorkerAccessSeparation(context, input, new PostgresWorkerAccessSeparationRepository(uow.transaction as DatabaseTransaction)),
+      getWorkerAccessRemovalInventory: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getWorkerAccessRemovalInventory(context, input, new PostgresWorkerAccessSeparationRepository(uow.transaction as DatabaseTransaction)),
       getWorkerAccessRemoval: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         getWorkerAccessRemoval(context, input, new PostgresWorkerAccessSeparationRepository(uow.transaction as DatabaseTransaction)),
       recordApprovedMoverAccessChange: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

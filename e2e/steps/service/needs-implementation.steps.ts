@@ -2,42 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('the engagement end date has taken effect', async ({}) => {
-  // Step: Given the engagement end date has taken effect
-  // From: e2e/features/identity-workplace-technology/contractor.feature:46:5
-  throw new Error("Needs implementation");
-});
-
-When('the access owner processes the end event', async ({}) => {
-  // Step: When the access owner processes the end event
-  // From: e2e/features/identity-workplace-technology/contractor.feature:47:5
-  throw new Error("Needs implementation");
-});
-
-Then('the status of all contractor access is visible for removal', async ({}) => {
-  // Step: Then the status of all contractor access is visible for removal
-  // From: e2e/features/identity-workplace-technology/contractor.feature:48:5
-  throw new Error("Needs implementation");
-});
-
-Then('any delayed removal has an owner', async ({}) => {
-  // Step: And any delayed removal has an owner
-  // From: e2e/features/identity-workplace-technology/contractor.feature:49:5
-  throw new Error("Needs implementation");
-});
-
-Then('the reason is visible', async ({}) => {
-  // Step: And the reason is visible
-  // From: e2e/features/identity-workplace-technology/contractor.feature:50:5
-  throw new Error("Needs implementation");
-});
-
-Then('the unresolved status is visible', async ({}) => {
-  // Step: And the unresolved status is visible
-  // From: e2e/features/identity-workplace-technology/contractor.feature:51:5
-  throw new Error("Needs implementation");
-});
-
 Given('the contractor holds assigned organizational equipment', async ({}) => {
   // Step: Given the contractor holds assigned organizational equipment
   // From: e2e/features/identity-workplace-technology/contractor.feature:56:5

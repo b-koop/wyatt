@@ -2,7 +2,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  ProcessWorkerAccessSeparationInput, RecordWorkerAccessSeparationInput, SoftwareAccessSeparationReview, WorkerAccessRemoval, WorkerAccessSeparationRepository,
+  ProcessWorkerAccessSeparationInput, RecordWorkerAccessSeparationInput, SoftwareAccessSeparationReview, WorkerAccessRemoval, WorkerAccessRemovalInventory, WorkerAccessSeparationRepository,
 } from '../application/worker-access-separation.ts';
 
 export function workerAccessIsActive(organizationId: string, principal: string | SQL, now: Date) {
@@ -10,6 +10,17 @@ export function workerAccessIsActive(organizationId: string, principal: string |
     WHERE separation.organization_id = ${organizationId}::uuid AND separation.worker_principal_id = ${principal}
       AND separation.effective_at <= ${now} AND separation.recorded_at <= ${now})`;
 }
+
+const releasedEntitlements = sql`ARRAY(
+  SELECT DISTINCT request.entitlement
+  FROM access.joiner_access_requests request
+  WHERE request.organization_id = separation.organization_id AND request.joiner_principal_id = separation.worker_principal_id
+    AND request.provisioned_at <= greatest(separation.effective_at, separation.recorded_at)
+    AND NOT EXISTS (SELECT 1 FROM access.current_role_access_revocations revocation
+      WHERE revocation.organization_id = request.organization_id AND revocation.request_id = request.id
+        AND revocation.revoked_at <= greatest(separation.effective_at, separation.recorded_at))
+  ORDER BY request.entitlement
+)`;
 
 export class PostgresWorkerAccessSeparationRepository implements WorkerAccessSeparationRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
@@ -19,14 +30,7 @@ export class PostgresWorkerAccessSeparationRepository implements WorkerAccessSep
       INSERT INTO access.software_access_separation_reviews
         (organization_id, worker_principal_id, released_entitlements, reviewed_at, reviewed_by)
       SELECT separation.organization_id, separation.worker_principal_id,
-        ARRAY(SELECT DISTINCT request.entitlement
-          FROM access.joiner_access_requests request
-          WHERE request.organization_id = separation.organization_id AND request.joiner_principal_id = separation.worker_principal_id
-            AND request.provisioned_at <= greatest(separation.effective_at, separation.recorded_at)
-            AND NOT EXISTS (SELECT 1 FROM access.current_role_access_revocations revocation
-              WHERE revocation.organization_id = request.organization_id AND revocation.request_id = request.id
-                AND revocation.revoked_at <= greatest(separation.effective_at, separation.recorded_at))
-          ORDER BY request.entitlement),
+        ${releasedEntitlements},
         ${context.now}, ${context.principal.id}
       FROM access.worker_access_separations separation
       WHERE separation.organization_id = ${context.organizationId}::uuid AND separation.worker_principal_id = ${workerPrincipalId}
@@ -77,6 +81,25 @@ export class PostgresWorkerAccessSeparationRepository implements WorkerAccessSep
       RETURNING worker_principal_id
     `);
     return result.rows.length > 0;
+  }
+
+  async findRemovalInventory(context: ExecutionContext, workerPrincipalId: string): Promise<WorkerAccessRemovalInventory | undefined> {
+    const removal = await this.findRemoval(context, workerPrincipalId);
+    if (!removal) return undefined;
+    const result = await this.transaction.execute<{ entitlements: string[]; effectiveAt: Date | string }>(sql`
+      SELECT coalesce(review.released_entitlements, ${releasedEntitlements}) AS entitlements,
+        greatest(separation.effective_at, separation.recorded_at) AS "effectiveAt"
+      FROM access.worker_access_separations separation
+      LEFT JOIN access.software_access_separation_reviews review
+        ON review.organization_id = separation.organization_id AND review.worker_principal_id = separation.worker_principal_id
+        AND review.reviewed_at <= ${context.now}
+      WHERE separation.organization_id = ${context.organizationId}::uuid AND separation.worker_principal_id = ${workerPrincipalId}
+        AND separation.processed_at <= ${context.now}
+    `);
+    const row = result.rows[0];
+    if (!row) return undefined;
+    const effectiveAt = new Date(row.effectiveAt);
+    return { ...removal, assignments: row.entitlements.map(entitlement => ({ entitlement, status: 'released', effectiveAt })) };
   }
 
   async findRemoval(context: ExecutionContext, workerPrincipalId: string): Promise<WorkerAccessRemoval | undefined> {
