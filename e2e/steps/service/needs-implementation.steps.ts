@@ -3549,24 +3549,6 @@ Then('the record distinguishes the missed deadline from any documented context o
 });
 
 
-Given('the supplier delivered {int} of the {int} units on PO-{int}', async ({}, arg: number, arg1: number, arg2: number) => {
-  // Step: Given the supplier delivered 8 of the 12 units on PO-104
-  // From: e2e/features/procurement-and-supply-chain/supplier.feature:21:5
-  throw new Error("Needs implementation");
-});
-
-When('the supplier submits an invoice for the {int} delivered units', async ({}, arg: number) => {
-  // Step: When the supplier submits an invoice for the 8 delivered units
-  // From: e2e/features/procurement-and-supply-chain/supplier.feature:22:5
-  throw new Error("Needs implementation");
-});
-
-Then('the invoice is available for review against the order, recorded receipt', async ({}) => {
-  // Step: Then the invoice is available for review against the order, recorded receipt
-  // From: e2e/features/procurement-and-supply-chain/supplier.feature:23:5
-  throw new Error("Needs implementation");
-});
-
 Given('an order has a recorded delivery or service completion', async ({}) => {
   // Step: Given an order has a recorded delivery or service completion
   // From: e2e/features/product-sales-customer-delivery/billing.feature:7:5

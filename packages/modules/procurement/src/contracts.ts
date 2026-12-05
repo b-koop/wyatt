@@ -242,3 +242,20 @@ export interface ReportSupplierOrderDelayInput {
   readonly orderReference: string;
   readonly revisedDeliveryDate: string;
 }
+
+export interface SubmitDeliveredGoodsInvoiceInput {
+  readonly orderReference: string;
+  readonly receiptReference: string;
+  readonly invoiceReference: string;
+  readonly invoicedQuantity: number;
+  readonly amountMinor: number;
+  readonly currency: string;
+}
+
+export interface DeliveredGoodsInvoice extends SubmitDeliveredGoodsInvoiceInput {
+  readonly id: string;
+  readonly acceptedReceiptQuantity: number;
+  readonly orderedQuantity: number;
+  readonly status: 'pending_review';
+  readonly submittedAt: Date;
+}

@@ -14,6 +14,8 @@ import type { ApprovalGateInput, ApprovalGateResult, ApprovalRequestSummary, App
 import { createProcurementModule } from '@wyatt/procurement';
 import type {
   BusinessNeedRequest,
+  DeliveredGoodsInvoice,
+  SubmitDeliveredGoodsInvoiceInput,
   AssignOrderToSupplierInput,
   ConfirmSupplierOrderInput,
   ReportSupplierOrderDelayInput,
@@ -245,6 +247,8 @@ export interface WyattApplication extends Wyatt {
       >;
     }>;
     readonly procurement: Readonly<{
+      submitDeliveredGoodsInvoice: PublicOperation<string, SubmitDeliveredGoodsInvoiceInput>;
+      getDeliveredGoodsInvoiceForReview: PublicOperation<DeliveredGoodsInvoice, { readonly invoiceId: string }>;
       reportSupplierOrderDelay: PublicOperation<true, ReportSupplierOrderDelayInput>;
       assignOrderToSupplier: PublicOperation<true, AssignOrderToSupplierInput>;
       confirmSupplierOrder: PublicOperation<true, ConfirmSupplierOrderInput>;

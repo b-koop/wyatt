@@ -102,6 +102,50 @@ export class ProcurementScenario {
     }, { orderReference: receivingOrderReference, deliveryDate });
   }
 
+  private deliveredInvoiceId?: string;
+  deliveredInvoiceReference?: string;
+  readonly deliveredInvoiceUnitAmount = 1000;
+
+  async setUpDeliveredGoodsInvoice(orderNumber: number, ordered: number, delivered: number) {
+    await this.setUpSupplierOrder(orderNumber, ordered);
+    const receipt = await this.receiveGoods(delivered);
+    if (!receipt.ok) throw new Error('Expected accepted goods on a recorded receipt');
+  }
+
+  async submitDeliveredGoodsInvoice(invoicedQuantity: number, invoiceReference = 'INVOICE-901', assigned = true) {
+    const { wyatt, context, receivingOrderReference } = this;
+    if (!wyatt || !context || !receivingOrderReference) throw new Error('Expected an assigned order with a receipt');
+    const result = await wyatt.modules.procurement.submitDeliveredGoodsInvoice({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: assigned ? this.orderSupplierId : randomUUID() as ExecutionContext['principal']['id'],
+        permissions: ['procurement.delivered_goods_invoice.submit.own'],
+      },
+    }, {
+      orderReference: receivingOrderReference,
+      receiptReference: this.receiptReference,
+      invoiceReference,
+      invoicedQuantity,
+      amountMinor: invoicedQuantity * this.deliveredInvoiceUnitAmount,
+      currency: 'USD',
+    });
+    if (result.ok) {
+      this.deliveredInvoiceId = result.value;
+      this.deliveredInvoiceReference = invoiceReference;
+    }
+    return result;
+  }
+
+  async readDeliveredGoodsInvoice(authorized = true) {
+    const { wyatt, context, deliveredInvoiceId } = this;
+    if (!wyatt || !context || !deliveredInvoiceId) throw new Error('Expected a submitted invoice');
+    return wyatt.modules.procurement.getDeliveredGoodsInvoiceForReview(authorized ? {
+      ...context,
+      principal: { ...context.principal, permissions: ['procurement.delivered_goods_invoice.review'] },
+    } : context, { invoiceId: deliveredInvoiceId });
+  }
+
   readonly revisedSupplierDeliveryDate = '2026-01-13';
 
   async reportSupplierDeliveryDelay(assigned: boolean, revisedDeliveryDate = this.revisedSupplierDeliveryDate) {

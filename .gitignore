@@ -102,3 +102,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-supplier-evidence-expiry.md
 !/.feature-tdd/runs/2026-12-05-supplier-order-confirmation.md
 !/.feature-tdd/runs/2026-12-05-supplier-delay.md
+!/.feature-tdd/runs/2026-12-05-supplier-delivered-invoice.md

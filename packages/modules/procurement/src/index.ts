@@ -29,7 +29,12 @@ import { PostgresSupplierEvidenceRepository } from './infrastructure/postgres-su
 import { assignOrderToSupplier, confirmSupplierOrder, getSupplierOrder, reportSupplierOrderDelay } from './application/supplier-order.ts';
 import { PostgresSupplierOrderRepository } from './infrastructure/postgres-supplier-order-repository.ts';
 
+import { getDeliveredGoodsInvoiceForReview, submitDeliveredGoodsInvoice } from './application/delivered-goods-invoice.ts';
+import { PostgresDeliveredGoodsInvoiceRepository } from './infrastructure/postgres-delivered-goods-invoice-repository.ts';
+
 export type {
+  DeliveredGoodsInvoice,
+  SubmitDeliveredGoodsInvoiceInput,
   ReportSupplierOrderDelayInput,
   AssignOrderToSupplierInput,
   ConfirmSupplierOrderInput,
@@ -68,6 +73,10 @@ export type {
 export function createProcurementModule() {
   return {
     operations: {
+      submitDeliveredGoodsInvoice: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        submitDeliveredGoodsInvoice(context, input, new PostgresDeliveredGoodsInvoiceRepository(uow.transaction as DatabaseTransaction)),
+      getDeliveredGoodsInvoiceForReview: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getDeliveredGoodsInvoiceForReview(context, input, new PostgresDeliveredGoodsInvoiceRepository(uow.transaction as DatabaseTransaction)),
       reportSupplierOrderDelay: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         reportSupplierOrderDelay(context, input, new PostgresSupplierOrderRepository(uow.transaction as DatabaseTransaction)),
       assignOrderToSupplier: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

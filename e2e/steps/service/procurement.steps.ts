@@ -497,3 +497,42 @@ Then('the buyer can see the delay, revised date against PO-{int}', async ({ proc
     },
   });
 });
+
+Given('the supplier delivered {int} of the {int} units on PO-{int}', async ({ procurementScenario }, delivered, ordered, orderNumber) => {
+  await procurementScenario.setUpDeliveredGoodsInvoice(orderNumber, ordered, delivered);
+});
+
+When('the supplier submits an invoice for the {int} delivered units', async ({ procurementScenario }, invoiced) => {
+  expect(await procurementScenario.submitDeliveredGoodsInvoice(invoiced, 'UNASSIGNED-INVOICE', false)).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  expect(await procurementScenario.submitDeliveredGoodsInvoice(invoiced + 1, 'EXCESS-INVOICE')).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  const attempts = await Promise.all([
+    procurementScenario.submitDeliveredGoodsInvoice(invoiced),
+    procurementScenario.submitDeliveredGoodsInvoice(invoiced, 'CONCURRENT-INVOICE'),
+  ]);
+  expect(attempts.filter(result => result.ok)).toHaveLength(1);
+  expect(attempts).toContainEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then('the invoice is available for review against the order, recorded receipt', async ({ procurementScenario }) => {
+  expect(await procurementScenario.readDeliveredGoodsInvoice(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await procurementScenario.readDeliveredGoodsInvoice()).toEqual({
+    ok: true,
+    value: {
+      id: expect.any(String),
+      orderReference: 'PO-104',
+      receiptReference: procurementScenario.receiptReference,
+      invoiceReference: procurementScenario.deliveredInvoiceReference,
+      orderedQuantity: 12,
+      acceptedReceiptQuantity: 8,
+      invoicedQuantity: 8,
+      amountMinor: 8000,
+      currency: 'USD',
+      status: 'pending_review',
+      submittedAt: expect.any(Date),
+    },
+  });
+});
