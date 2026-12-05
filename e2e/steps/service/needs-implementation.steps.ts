@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a case handler has received a concern but key evidence is unavailable', async ({}) => {
-  // Step: Given a case handler has received a concern but key evidence is unavailable
-  // From: e2e/features/employee-service-relations/people-operations.feature:34:7
-  throw new Error("Needs implementation");
-});
-
-When('the handler records the information gathered, including the remaining gaps', async ({}) => {
-  // Step: When the handler records the information gathered, including the remaining gaps
-  // From: e2e/features/employee-service-relations/people-operations.feature:35:7
-  throw new Error("Needs implementation");
-});
-
-Then('the case remains under assessment or is marked with an explained outcome', async ({}) => {
-  // Step: Then the case remains under assessment or is marked with an explained outcome
-  // From: e2e/features/employee-service-relations/people-operations.feature:36:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee is told what information is still needed where appropriate', async ({}) => {
-  // Step: And the employee is told what information is still needed where appropriate
-  // From: e2e/features/employee-service-relations/people-operations.feature:37:7
-  throw new Error("Needs implementation");
-});
-
 Given('a report describes a credible immediate threat to a person\'s safety', async ({}) => {
   // Step: Given a report describes a credible immediate threat to a person's safety
   // From: e2e/features/employee-service-relations/people-operations.feature:42:7

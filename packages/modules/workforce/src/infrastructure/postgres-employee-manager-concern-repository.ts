@@ -2,7 +2,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  DiscloseEmployeeConcernConflictInput, EmployeeConcernConflictReferral, ReassignEmployeeConcernInput,
+  RecordEmployeeConcernAssessmentInput, DiscloseEmployeeConcernConflictInput, EmployeeConcernConflictReferral, ReassignEmployeeConcernInput,
   RouteEmployeeManagerConcernInput, ReportPossibleRetaliationInput, AddEmployeeManagerConcernEvidenceInput, DesignateEmployeeConcernContactInput, EmployeeManagerConcernForTriage, EmployeeManagerConcernRepository, SubmitEmployeeManagerConcernInput,
 } from '../application/employee-manager-concern.ts';
 
@@ -196,6 +196,34 @@ export class PostgresEmployeeManagerConcernRepository implements EmployeeManager
     return result.rows.length > 0;
   }
 
+  async recordAssessment(context: ExecutionContext, input: RecordEmployeeConcernAssessmentInput) {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO workforce.employee_concern_assessments
+        (organization_id, concern_id, information_gathered, remaining_gaps, employee_information_request, recorded_by, recorded_at)
+      SELECT organization_id, id, ${input.informationGathered}, ${input.remainingGaps},
+        ${input.employeeInformationRequest ?? null}, ${context.principal.id}, ${context.now}
+      FROM workforce.employee_manager_concerns
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${input.concernId}::uuid
+        AND contact_principal_id = ${context.principal.id} AND received_at <= ${context.now} AND NOT handling_suspended
+      FOR UPDATE
+      RETURNING revision
+    `);
+    return result.rows.length > 0;
+  }
+
+  private latestAssessment(context: ExecutionContext) {
+    return sql`
+      LEFT JOIN LATERAL (
+        SELECT information_gathered, remaining_gaps, employee_information_request
+        FROM workforce.employee_concern_assessments assessment
+        WHERE assessment.organization_id = concern.organization_id AND assessment.concern_id = concern.id
+          AND assessment.recorded_at <= ${context.now}
+        ORDER BY assessment.recorded_at DESC, assessment.revision DESC
+        LIMIT 1
+      ) assessment ON true
+    `;
+  }
+
   async acknowledge(context: ExecutionContext, concernId: string) {
     const result = await this.transaction.execute(sql`
       UPDATE workforce.employee_manager_concerns concern
@@ -210,35 +238,47 @@ export class PostgresEmployeeManagerConcernRepository implements EmployeeManager
   }
 
   async findOwn(context: ExecutionContext, concernId: string) {
-    const row = await this.find<ReceiptRow & { acknowledgedAt: string | Date | null }>(context, concernId,
+    const row = await this.find<ReceiptRow & { acknowledgedAt: string | Date | null; employeeInformationRequest: string | null }>(context, concernId,
       sql`${receiptColumns}, CASE WHEN concern.acknowledged_at <= ${context.now}
-        THEN concern.acknowledged_at END AS "acknowledgedAt"`,
+        THEN concern.acknowledged_at END AS "acknowledgedAt",
+        assessment.employee_information_request AS "employeeInformationRequest"`,
       sql`concern.reporter_principal_id = ${context.principal.id}`,
+      this.latestAssessment(context),
     );
     if (!row) return undefined;
-    const { acknowledgedAt, ...receipt } = row;
-    return { ...receipt, ...(acknowledgedAt ? { acknowledgedAt: new Date(acknowledgedAt) } : {}) };
+    const { acknowledgedAt, employeeInformationRequest, ...receipt } = row;
+    return {
+      ...receipt, ...(acknowledgedAt ? { acknowledgedAt: new Date(acknowledgedAt) } : {}),
+      ...(employeeInformationRequest ? { employeeInformationRequest } : {}),
+    };
   }
 
   async findForTriage(context: ExecutionContext, concernId: string) {
-    return this.find<ReceiptRow & Pick<EmployeeManagerConcernForTriage, 'concernText' | 'evidence'>>(context, concernId,
+    const row = await this.find<ReceiptRow & Pick<EmployeeManagerConcernForTriage, 'concernText' | 'evidence'> & { assessment: EmployeeManagerConcernForTriage['assessment'] | null }>(context, concernId,
       sql`${receiptColumns}, concern.concern_text AS "concernText", (
         SELECT coalesce(jsonb_agg(jsonb_build_object('evidenceId', evidence.id, 'message', evidence.message)
           ORDER BY evidence.received_at, evidence.id), '[]'::jsonb)
         FROM workforce.employee_manager_concern_evidence evidence
         WHERE evidence.organization_id = concern.organization_id AND evidence.concern_id = concern.id
           AND evidence.received_at <= ${context.now}
-      ) AS evidence`,
+      ) AS evidence, CASE WHEN assessment.information_gathered IS NOT NULL THEN
+        jsonb_build_object('status', 'under_assessment', 'informationGathered', assessment.information_gathered,
+          'remainingGaps', assessment.remaining_gaps) END AS assessment`,
       sql`concern.contact_principal_id = ${context.principal.id} AND NOT concern.handling_suspended`,
+      this.latestAssessment(context),
     );
+    if (!row) return undefined;
+    const { assessment, ...details } = row;
+    return { ...details, ...(assessment ? { assessment } : {}) };
   }
 
-  private async find<Row extends ReceiptRow>(context: ExecutionContext, concernId: string, columns: SQL, audience: SQL) {
+  private async find<Row extends ReceiptRow>(context: ExecutionContext, concernId: string, columns: SQL, audience: SQL, joins = sql.empty()) {
     const result = await this.transaction.execute<Row>(sql`
       SELECT ${columns}
       FROM workforce.employee_manager_concerns concern
       JOIN workforce.employee_concern_contacts contact
         ON contact.organization_id = concern.organization_id AND contact.principal_id = concern.contact_principal_id
+      ${joins}
       WHERE concern.organization_id = ${context.organizationId}::uuid AND concern.id = ${concernId}::uuid
         AND concern.received_at <= ${context.now} AND ${audience}
     `);

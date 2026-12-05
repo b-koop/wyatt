@@ -39,6 +39,19 @@ export type RouteEmployeeManagerConcernInput = SubmitEmployeeManagerConcernInput
   readonly implicatedManagerId: string;
 };
 
+export type RecordEmployeeConcernAssessmentInput = {
+  readonly concernId: string;
+  readonly informationGathered: string;
+  readonly remainingGaps: string;
+  readonly employeeInformationRequest?: string;
+};
+
+export type EmployeeConcernAssessment = {
+  readonly status: 'under_assessment';
+  readonly informationGathered: string;
+  readonly remainingGaps: string;
+};
+
 export type EmployeeManagerConcernReceipt = {
   readonly concernId: string;
   readonly contactName: string;
@@ -46,6 +59,7 @@ export type EmployeeManagerConcernReceipt = {
   readonly receivedAt: Date;
   readonly intakeStatus: 'received';
   readonly acknowledgedAt?: Date;
+  readonly employeeInformationRequest?: string;
 };
 
 export type AddEmployeeManagerConcernEvidenceInput = {
@@ -77,6 +91,7 @@ type CaseEvidence = { readonly evidenceId: string; readonly message: string };
 export type EmployeeManagerConcernForTriage = EmployeeManagerConcernReceipt & {
   readonly concernText: string;
   readonly evidence: readonly CaseEvidence[];
+  readonly assessment?: EmployeeConcernAssessment;
 };
 
 type RecordedReceipt = Omit<EmployeeManagerConcernReceipt, 'intakeStatus'>;
@@ -89,6 +104,7 @@ export interface EmployeeManagerConcernRepository {
   discloseConflict(context: ExecutionContext, input: DiscloseEmployeeConcernConflictInput): Promise<boolean>;
   listConflictReferrals(context: ExecutionContext): Promise<readonly EmployeeConcernConflictReferral[]>;
   reassign(context: ExecutionContext, input: ReassignEmployeeConcernInput): Promise<boolean>;
+  recordAssessment(context: ExecutionContext, input: RecordEmployeeConcernAssessmentInput): Promise<boolean>;
   acknowledge(context: ExecutionContext, concernId: string): Promise<boolean>;
   sendConfidentialityNotice(context: ExecutionContext, concernId: string, message: string): Promise<boolean>;
   findOwnConfidentialityNotice(context: ExecutionContext, concernId: string): Promise<EmployeeConcernConfidentialityNotice | undefined>;
@@ -313,4 +329,25 @@ export async function reassignEmployeeConcern(
   if (!concernId || typeof contact !== 'string' || !UUID.test(contact)) return err({ code: 'invalid_input' });
   return await repository.reassign(context, { concernId, contactPrincipalId: contact.toLowerCase() })
     ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function recordEmployeeConcernAssessment(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeManagerConcernRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_manager_concern.triage')) {
+    return err({ code: 'forbidden' });
+  }
+  const concernId = readConcernId(input);
+  if (!concernId || !input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { informationGathered: gathered, remainingGaps: gaps, employeeInformationRequest: request } = input as Record<string, unknown>;
+  const informationGathered = readText(gathered, 4000);
+  const remainingGaps = readText(gaps, 4000);
+  const employeeInformationRequest = readText(request, 2000);
+  if (!informationGathered || !remainingGaps || (request !== undefined && !employeeInformationRequest)) {
+    return err({ code: 'invalid_input' });
+  }
+  return await repository.recordAssessment(context, { concernId, informationGathered, remainingGaps, employeeInformationRequest })
+    ? ok(true) : err({ code: 'not_found' });
 }
