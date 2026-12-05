@@ -6,6 +6,8 @@ import {
   getProjectRiskForReview, getScopeChangeForReview, proposeScopeChange, recordMilestoneProgress,
   recordProjectRisk, requestBudgetException, submitProjectPlan, type ProjectPlanApproval,
 } from './application/project-plans.ts';
+import { assignProjectAsset, getProjectAsset, registerProjectAsset } from './application/project-assets.ts';
+import { PostgresProjectAssetsRepository } from './infrastructure/postgres-project-assets-repository.ts';
 import { PostgresProjectPlansRepository } from './infrastructure/postgres-project-plans-repository.ts';
 
 export {
@@ -19,11 +21,20 @@ export type {
   RequestBudgetExceptionInput, SubmitProjectPlanInput,
 } from './application/project-plans.ts';
 
+export type { AssignProjectAssetInput, ProjectAsset, RegisterProjectAssetInput } from './application/project-assets.ts';
+
 type UnitOfWork = ProjectPlanApproval & { transaction: unknown };
 
 export function createProjectsModule() {
   return {
     operations: {
+      registerProjectAsset: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        registerProjectAsset(context, input, new PostgresProjectAssetsRepository(uow.transaction as DatabaseTransaction)),
+      assignProjectAsset: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        assignProjectAsset(context, input, new PostgresProjectAssetsRepository(uow.transaction as DatabaseTransaction),
+          new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
+      getProjectAsset: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        getProjectAsset(context, input, new PostgresProjectAssetsRepository(uow.transaction as DatabaseTransaction)),
       acceptProjectDeliverable: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         acceptProjectDeliverable(context, input, new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
       closeProject: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>

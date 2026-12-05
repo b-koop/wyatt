@@ -1,4 +1,5 @@
 import { err, ok, type ExecutionContext } from '@wyatt/kernel';
+import { fields, readCalendarDate, readId, readNonNegativeInteger, readText, readTextList } from './input.ts';
 
 export const PROJECT_BUDGET_EXCEPTION_ACTION = 'projects.budget_exception.approve';
 export const PROJECT_RISK_DISPOSITION_ACTION = 'projects.risk.disposition';
@@ -141,30 +142,6 @@ export type ProjectPlanApproval = {
   workflowApprovalRequest?: (input: ApprovalInput) => Promise<void>;
 };
 
-function fields(input: unknown): Record<string, unknown> {
-  return input && typeof input === 'object' ? input as Record<string, unknown> : {};
-}
-
-function readId(value: unknown) {
-  return typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value) ? value.toLowerCase() : undefined;
-}
-
-function readText(value: unknown) {
-  return typeof value === 'string' && value.length <= 4000 && !value.includes('\0') ? value.trim() : undefined;
-}
-
-function readTextList(value: unknown) {
-  if (!Array.isArray(value)) return undefined;
-  const result = value.map(readText);
-  return result.every((item): item is string => !!item) ? result : undefined;
-}
-
-function readCalendarDate(value: unknown) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return undefined;
-  const date = new Date(`${value}T00:00:00Z`);
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : undefined;
-}
-
 function readMilestone(value: unknown) {
   const data = fields(value);
   const name = readText(data.name);
@@ -266,10 +243,6 @@ export async function getScopeChangeForReview(context: ExecutionContext, input: 
 
   const change = await repository.readChange(context, changeId);
   return change ? ok(change) : err({ code: 'not_found' });
-}
-
-function readNonNegativeInteger(value: unknown) {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
 }
 
 export async function recordProjectRisk(context: ExecutionContext, input: unknown, repository: ProjectPlansRepository) {

@@ -1,7 +1,8 @@
 import {
   APPLY_PROJECT_PLAN_WORKFLOW_DECISION, PROJECT_BUDGET_EXCEPTION_ACTION, PROJECT_PLAN_APPROVAL_ACTION,
   PROJECT_RISK_DISPOSITION_ACTION, PROJECT_SCOPE_CHANGE_REVIEW_ACTION, applyProjectPlanDecisionInTransaction,
-  createProjectsModule, type AcceptProjectDeliverableInput, type BudgetExceptionReview, type CloseProjectInput,
+  createProjectsModule, type AssignProjectAssetInput, type ProjectAsset, type RegisterProjectAssetInput,
+  type AcceptProjectDeliverableInput, type BudgetExceptionReview, type CloseProjectInput,
   type ProjectCloseoutReview, type ProjectMilestoneInput, type ProjectMilestoneReview, type ProjectPlan,
   type ProjectPlanDecisionInput, type ProjectRiskReview, type ProjectScopeChange, type ProposeScopeChangeInput,
   type RecordMilestoneProgressInput, type RecordProjectRiskInput, type RequestBudgetExceptionInput, type SubmitProjectPlanInput,
@@ -755,6 +756,9 @@ export interface WyattApplication extends Wyatt {
       getConfirmedCustomerOrder: PublicOperation<CustomerOrder, { orderReference: string }>;
     }>;
     readonly projects: Readonly<{
+      registerProjectAsset: PublicOperation<true, RegisterProjectAssetInput>;
+      assignProjectAsset: PublicOperation<true, AssignProjectAssetInput>;
+      getProjectAsset: PublicOperation<ProjectAsset, { assetId: string }>;
       acceptProjectDeliverable: PublicOperation<true, AcceptProjectDeliverableInput>;
       closeProject: PublicOperation<true, CloseProjectInput>;
       getProjectCloseout: PublicOperation<ProjectCloseoutReview, { planId: string }>;

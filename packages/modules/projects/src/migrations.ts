@@ -25,4 +25,8 @@ export const projectsMigrations = [
     version: '0006-project-closeout',
     sql: readFileSync(new URL('../migrations/0006-project-closeout.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0007-project-assets',
+    sql: readFileSync(new URL('../migrations/0007-project-assets.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

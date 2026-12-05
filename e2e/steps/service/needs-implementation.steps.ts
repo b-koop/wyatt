@@ -283,42 +283,6 @@ Then('a cancellation results in a prompt refund under the applicable rule', asyn
   throw new Error("Needs implementation");
 });
 
-Given('an asset is recorded as available', async ({}) => {
-  // Step: Given an asset is recorded as available
-  // From: e2e/features/projects-assets-operations/operations-assets.feature:8:5
-  throw new Error("Needs implementation");
-});
-
-Given('the asset is suitable for a project task', async ({}) => {
-  // Step: And the asset is suitable for a project task
-  // From: e2e/features/projects-assets-operations/operations-assets.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-When('the operations owner assigns the asset to that task', async ({}) => {
-  // Step: When the operations owner assigns the asset to that task
-  // From: e2e/features/projects-assets-operations/operations-assets.feature:10:5
-  throw new Error("Needs implementation");
-});
-
-Then('the project team can see the asset, custodian, intended use', async ({}) => {
-  // Step: Then the project team can see the asset, custodian, intended use
-  // From: e2e/features/projects-assets-operations/operations-assets.feature:11:5
-  throw new Error("Needs implementation");
-});
-
-Then('the team can see the planned return or review date', async ({}) => {
-  // Step: And the team can see the planned return or review date
-  // From: e2e/features/projects-assets-operations/operations-assets.feature:12:5
-  throw new Error("Needs implementation");
-});
-
-Then('the asset record shows its project assignment', async ({}) => {
-  // Step: And the asset record shows its project assignment
-  // From: e2e/features/projects-assets-operations/operations-assets.feature:13:5
-  throw new Error("Needs implementation");
-});
-
 Given('a required asset is unavailable because it is already assigned or under maintenance', async ({}) => {
   // Step: Given a required asset is unavailable because it is already assigned or under maintenance
   // From: e2e/features/projects-assets-operations/operations-assets.feature:18:5
