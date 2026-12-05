@@ -294,3 +294,50 @@ Then('the record is not presented as a confirmed new business action without rec
   expect(await workforceScenario.readBusinessTransferResult()).toEqual(outcome);
   expect(await workforceScenario.readOutstandingBusinessTransfers(true)).toEqual({ ok: true, value: [] });
 });
+
+Given('the receiving team reports that a transferred value has an unsupported format or a different business meaning', async ({ workforceScenario }) => {
+  await workforceScenario.setUpAwaitingBusinessDecision();
+  expect(await workforceScenario.authorizeBusinessTransfer()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.decideBusinessApproval()).toMatchObject({ ok: true });
+  expect(await workforceScenario.sendBusinessTransfer()).toMatchObject({ ok: true });
+  expect(await workforceScenario.reportBusinessTransferMismatch(false)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.reportBusinessTransferMismatch()).toEqual({ ok: true, value: true });
+});
+
+When('the integration administrator reviews the disputed record with both business owners', async ({ workforceScenario }) => {
+  const dispute = await workforceScenario.readBusinessTransferMismatch('sender');
+  expect(dispute).toEqual({
+    ok: true,
+    value: {
+      transferId: expect.any(String), field: 'businessArea', originalValue: workforceScenario.businessRequest.businessArea,
+      reason: 'different_meaning', status: 'unresolved',
+    },
+  });
+  expect(await workforceScenario.readBusinessTransferMismatch('recipient')).toEqual(dispute);
+  expect(await workforceScenario.readBusinessTransferMismatch('unrelated')).toEqual({ ok: false, error: { code: 'not_found' } });
+});
+
+const correctedBusinessArea = 'Facilities Operations';
+
+Then('the record remains visibly unresolved until an authorized correction or mapping decision is recorded', async ({ workforceScenario }) => {
+  expect(await workforceScenario.resolveBusinessTransferMismatch(correctedBusinessArea, true)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.resolveBusinessTransferMismatch(' ')).toEqual({ ok: false, error: { code: 'invalid_input' } });
+  expect(await workforceScenario.readBusinessTransferMismatch('sender')).toMatchObject({ ok: true, value: { status: 'unresolved' } });
+  expect(await workforceScenario.resolveBusinessTransferMismatch(correctedBusinessArea)).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.resolveBusinessTransferMismatch('Another value')).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then('the original value remains available to authorized reviewers; the agreed disposition remains available to them as well', async ({ workforceScenario }) => {
+  const dispute = await workforceScenario.readBusinessTransferMismatch('sender');
+  expect(dispute).toEqual({
+    ok: true,
+    value: {
+      transferId: expect.any(String), field: 'businessArea', originalValue: workforceScenario.businessRequest.businessArea,
+      reason: 'different_meaning', status: 'resolved', correctedValue: correctedBusinessArea, decidedAt: expect.any(Date),
+    },
+  });
+  expect(await workforceScenario.readBusinessTransferMismatch('recipient')).toEqual(dispute);
+  expect(await workforceScenario.readBusinessTransferInbox()).toMatchObject({
+    ok: true, value: { record: { businessArea: workforceScenario.businessRequest.businessArea } },
+  });
+});

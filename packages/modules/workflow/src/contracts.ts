@@ -173,3 +173,25 @@ export interface OutstandingRecordTransfer {
   readonly reviewBy: Date;
   readonly nextAction: 'confirm_receipt_with_recipient';
 }
+
+export type RecordTransferField = keyof ReceivedRecordTransfer['record'];
+
+export interface RecordTransferMismatchInput {
+  readonly transferId: string;
+  readonly field: RecordTransferField;
+}
+
+export interface ReportRecordTransferMismatchInput extends RecordTransferMismatchInput {
+  readonly reason: 'unsupported_format' | 'different_meaning';
+}
+
+export interface ResolveRecordTransferMismatchInput extends RecordTransferMismatchInput {
+  readonly correctedValue: string;
+}
+
+export type RecordTransferMismatch = ReportRecordTransferMismatchInput & {
+  readonly originalValue: string;
+} & (
+  | { readonly status: 'unresolved' }
+  | { readonly status: 'resolved'; readonly correctedValue: string; readonly decidedAt: Date }
+);

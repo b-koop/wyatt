@@ -54,4 +54,8 @@ export const workflowMigrations = [
     version: '0013-workflow-transfer-disposition',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0013-workflow-transfer-disposition.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0014-workflow-transfer-mismatches',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0014-workflow-transfer-mismatches.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;

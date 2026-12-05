@@ -360,6 +360,42 @@ export class WorkforceScenario {
     }, { transferId });
   }
 
+  async reportBusinessTransferMismatch(recipient = true) {
+    const { wyatt, context, transferId } = this;
+    if (!wyatt || !context || !transferId) throw new Error('Expected a recorded transfer');
+    return wyatt.modules.workflow.reportRecordTransferMismatch({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: recipient ? this.transferRecipientId : context.principal.id,
+        permissions: ['workflow.record_transfer.mismatch.report.own'],
+      },
+    }, { transferId, field: 'businessArea', reason: 'different_meaning' });
+  }
+
+  async resolveBusinessTransferMismatch(correctedValue: string, recipient = false) {
+    const { wyatt, context, transferId } = this;
+    if (!wyatt || !context || !transferId) throw new Error('Expected a recorded transfer');
+    return wyatt.modules.workflow.resolveRecordTransferMismatch({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: recipient ? this.transferRecipientId : context.principal.id,
+        permissions: ['workflow.record_transfer.mismatch.resolve'],
+      },
+    }, { transferId, field: 'businessArea', correctedValue });
+  }
+
+  async readBusinessTransferMismatch(reviewer: 'sender' | 'recipient' | 'unrelated') {
+    const { wyatt, context, transferId } = this;
+    if (!wyatt || !context || !transferId) throw new Error('Expected a recorded transfer');
+    const ids = { sender: context.principal.id, recipient: this.transferRecipientId, unrelated: this.businessApproverId };
+    return wyatt.modules.workflow.getRecordTransferMismatch({
+      ...context,
+      principal: { ...context.principal, id: ids[reviewer], permissions: ['workflow.record_transfer.mismatch.read'] },
+    }, { transferId, field: 'businessArea' });
+  }
+
   async readBusinessTransferInbox(recipient = true) {
     const { wyatt, context, transferId } = this;
     if (!wyatt || !context || !transferId) throw new Error('Expected a recorded transfer');

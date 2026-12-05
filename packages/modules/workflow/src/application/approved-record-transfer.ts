@@ -1,9 +1,12 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
-import type { OutstandingRecordTransfer, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from '../contracts.js';
+import type { OutstandingRecordTransfer, RecordTransferMismatch, RecordTransferMismatchInput, ReportRecordTransferMismatchInput, ResolveRecordTransferMismatchInput, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from '../contracts.js';
 
 export interface ApprovedRecordTransferRepository {
   authorize(context: ExecutionContext, requestId: string, validUntil: Date, reviewBy?: Date, businessDeadline?: Date): Promise<boolean>;
   acknowledge(context: ExecutionContext, transferId: string, disposition: 'acknowledged' | 'late_rejected'): Promise<boolean>;
+  reportMismatch(context: ExecutionContext, input: ReportRecordTransferMismatchInput): Promise<boolean>;
+  resolveMismatch(context: ExecutionContext, input: ResolveRecordTransferMismatchInput): Promise<boolean>;
+  findMismatch(context: ExecutionContext, input: RecordTransferMismatchInput): Promise<RecordTransferMismatch | undefined>;
   listOutstanding(context: ExecutionContext): Promise<OutstandingRecordTransfer[]>;
   send(context: ExecutionContext, input: SendApprovedRecordInput): Promise<string | undefined>;
   findResult(context: ExecutionContext, transferId: string): Promise<RecordTransferResult | undefined>;
@@ -107,4 +110,57 @@ export async function listOutstandingRecordTransfers(
     return err({ code: 'forbidden' });
   }
   return ok(await repository.listOutstanding(context));
+}
+
+function readMismatchInput(input: unknown): RecordTransferMismatchInput | undefined {
+  if (!input || typeof input !== 'object') return undefined;
+  const { transferId, field } = input as Record<string, unknown>;
+  if (!isUuid(transferId) || (field !== 'requestReference' && field !== 'businessArea' && field !== 'description')) return undefined;
+  return { transferId, field };
+}
+
+export async function reportRecordTransferMismatch(
+  context: ExecutionContext,
+  input: unknown,
+  repository: ApprovedRecordTransferRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workflow.record_transfer.mismatch.report.own')) {
+    return err({ code: 'forbidden' });
+  }
+  const mismatch = readMismatchInput(input);
+  const reason = (input as Partial<ReportRecordTransferMismatchInput> | null)?.reason;
+  if (!mismatch || (reason !== 'unsupported_format' && reason !== 'different_meaning')) return err({ code: 'invalid_input' });
+  const reported = await repository.reportMismatch(context, { ...mismatch, reason });
+  return reported ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function resolveRecordTransferMismatch(
+  context: ExecutionContext,
+  input: unknown,
+  repository: ApprovedRecordTransferRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workflow.record_transfer.mismatch.resolve')) {
+    return err({ code: 'forbidden' });
+  }
+  const mismatch = readMismatchInput(input);
+  const value = (input as Partial<ResolveRecordTransferMismatchInput> | null)?.correctedValue;
+  if (!mismatch || typeof value !== 'string' || !value.trim() || value.length > 2000 || value.includes('\0')) {
+    return err({ code: 'invalid_input' });
+  }
+  const resolved = await repository.resolveMismatch(context, { ...mismatch, correctedValue: value });
+  return resolved ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function getRecordTransferMismatch(
+  context: ExecutionContext,
+  input: unknown,
+  repository: ApprovedRecordTransferRepository,
+): Promise<Result<RecordTransferMismatch>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workflow.record_transfer.mismatch.read')) {
+    return err({ code: 'forbidden' });
+  }
+  const mismatch = readMismatchInput(input);
+  if (!mismatch) return err({ code: 'invalid_input' });
+  const result = await repository.findMismatch(context, mismatch);
+  return result ? ok(result) : err({ code: 'not_found' });
 }

@@ -4882,30 +4882,6 @@ Then('the contractor can see whether the correction was accepted or needs more i
 });
 
 
-Given('the receiving team reports that a transferred value has an unsupported format or a different business meaning', async ({}) => {
-  // Step: Given the receiving team reports that a transferred value has an unsupported format or a different business meaning
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:33:5
-  throw new Error("Needs implementation");
-});
-
-When('the integration administrator reviews the disputed record with both business owners', async ({}) => {
-  // Step: When the integration administrator reviews the disputed record with both business owners
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:34:5
-  throw new Error("Needs implementation");
-});
-
-Then('the record remains visibly unresolved until an authorized correction or mapping decision is recorded', async ({}) => {
-  // Step: Then the record remains visibly unresolved until an authorized correction or mapping decision is recorded
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:35:5
-  throw new Error("Needs implementation");
-});
-
-Then('the original value remains available to authorized reviewers; the agreed disposition remains available to them as well', async ({}) => {
-  // Step: And the original value remains available to authorized reviewers; the agreed disposition remains available to them as well
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:36:5
-  throw new Error("Needs implementation");
-});
-
 Given('the permission for a record transfer has been revoked before the transfer is authorized', async ({}) => {
   // Step: Given the permission for a record transfer has been revoked before the transfer is authorized
   // From: e2e/features/workflow-and-integrations/integration-admin.feature:41:5

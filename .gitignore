@@ -119,3 +119,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-workflow-approved-transfer.md
 !/.feature-tdd/runs/2026-12-05-workflow-transfer-unacknowledged.md
 !/.feature-tdd/runs/2026-12-05-workflow-transfer-duplicate.md
+!/.feature-tdd/runs/2026-12-05-workflow-transfer-mismatch.md

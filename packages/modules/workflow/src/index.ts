@@ -1,6 +1,6 @@
-import { acknowledgeRecordTransfer, authorizeRecordTransfer, getReceivedRecordTransfer, getRecordTransferResult, listOutstandingRecordTransfers, sendApprovedRecord } from './application/approved-record-transfer.ts';
+import { acknowledgeRecordTransfer, authorizeRecordTransfer, getReceivedRecordTransfer, getRecordTransferResult, listOutstandingRecordTransfers, reportRecordTransferMismatch, resolveRecordTransferMismatch, getRecordTransferMismatch, sendApprovedRecord } from './application/approved-record-transfer.ts';
 import { PostgresApprovedRecordTransferRepository } from './infrastructure/postgres-approved-record-transfer-repository.ts';
-export type { AuthorizeRecordTransferInput, OutstandingRecordTransfer, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from './contracts.ts';
+export type { AuthorizeRecordTransferInput, OutstandingRecordTransfer, RecordTransferMismatch, RecordTransferMismatchInput, ReportRecordTransferMismatchInput, ResolveRecordTransferMismatchInput, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from './contracts.ts';
 import { configureBusinessRequestRoute, getOwnBusinessRequest, getRestrictedBusinessReview, manageRestrictedBusinessReview, recordRestrictedBusinessRequestInformation, requestBusinessInformation, submitBusinessRequest, supplyBusinessInformation } from './application/business-request.ts';
 import { PostgresBusinessRequestRepository } from './infrastructure/postgres-business-request-repository.ts';
 export { BUSINESS_REQUEST_APPROVAL_ACTION } from './contracts.ts';
@@ -25,6 +25,12 @@ export function createWorkflowModule() {
     operations: {
       acknowledgeRecordTransfer: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         acknowledgeRecordTransfer(context, input, new PostgresApprovedRecordTransferRepository(uow.transaction as DatabaseTransaction)),
+      reportRecordTransferMismatch: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        reportRecordTransferMismatch(context, input, new PostgresApprovedRecordTransferRepository(uow.transaction as DatabaseTransaction)),
+      resolveRecordTransferMismatch: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        resolveRecordTransferMismatch(context, input, new PostgresApprovedRecordTransferRepository(uow.transaction as DatabaseTransaction)),
+      getRecordTransferMismatch: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getRecordTransferMismatch(context, input, new PostgresApprovedRecordTransferRepository(uow.transaction as DatabaseTransaction)),
       rejectLateRecordTransfer: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         acknowledgeRecordTransfer(context, input, new PostgresApprovedRecordTransferRepository(uow.transaction as DatabaseTransaction), 'late_rejected'),
       listOutstandingRecordTransfers: async (context: ExecutionContext, _input: unknown, uow: { readonly transaction: unknown }) =>

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import { BUSINESS_REQUEST_APPROVAL_ACTION, type OutstandingRecordTransfer, type ReceivedRecordTransfer, type RecordTransferResult, type SendApprovedRecordInput } from '../contracts.js';
+import { BUSINESS_REQUEST_APPROVAL_ACTION, type OutstandingRecordTransfer, type RecordTransferMismatch, type RecordTransferMismatchInput, type ReportRecordTransferMismatchInput, type ResolveRecordTransferMismatchInput, type ReceivedRecordTransfer, type RecordTransferResult, type SendApprovedRecordInput } from '../contracts.js';
 import type { ApprovedRecordTransferRepository } from '../application/approved-record-transfer.js';
 
 export class PostgresApprovedRecordTransferRepository implements ApprovedRecordTransferRepository {
@@ -112,6 +112,63 @@ export class PostgresApprovedRecordTransferRepository implements ApprovedRecordT
     `);
     const row = result.rows[0];
     return row && { ...this.toTransferResult(transferId, row), record: row.record };
+  }
+
+  async reportMismatch(context: ExecutionContext, input: ReportRecordTransferMismatchInput): Promise<boolean> {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO workflow.record_transfer_mismatches (organization_id, transfer_id, field, reason, reported_at)
+      SELECT organization_id, id, ${input.field}, ${input.reason}, ${context.now}
+      FROM workflow.record_transfers
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${input.transferId}::uuid
+        AND recipient_principal_id = ${context.principal.id} AND sent_at <= ${context.now}
+        AND jsonb_typeof(payload -> ${input.field}::text) = 'string'
+      ON CONFLICT DO NOTHING
+      RETURNING transfer_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async resolveMismatch(context: ExecutionContext, input: ResolveRecordTransferMismatchInput): Promise<boolean> {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO workflow.record_transfer_mismatch_resolutions
+        (organization_id, transfer_id, field, corrected_value, decided_at)
+      SELECT mismatch.organization_id, mismatch.transfer_id, mismatch.field, ${input.correctedValue}, ${context.now}
+      FROM workflow.record_transfer_mismatches mismatch
+      JOIN workflow.record_transfers transfer
+        ON transfer.organization_id = mismatch.organization_id AND transfer.id = mismatch.transfer_id
+      WHERE mismatch.organization_id = ${context.organizationId}::uuid AND mismatch.transfer_id = ${input.transferId}::uuid
+        AND mismatch.field = ${input.field} AND mismatch.reported_at <= ${context.now}
+        AND transfer.sender_principal_id = ${context.principal.id}
+      ON CONFLICT DO NOTHING
+      RETURNING transfer_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async findMismatch(context: ExecutionContext, input: RecordTransferMismatchInput): Promise<RecordTransferMismatch | undefined> {
+    const result = await this.transaction.execute<{
+      reason: ReportRecordTransferMismatchInput['reason'];
+      originalValue: string;
+      correctedValue: string | null;
+      decidedAt: string | null;
+    }>(sql`
+      SELECT mismatch.reason, transfer.payload ->> mismatch.field AS "originalValue",
+        resolution.corrected_value AS "correctedValue", resolution.decided_at AS "decidedAt"
+      FROM workflow.record_transfer_mismatches mismatch
+      JOIN workflow.record_transfers transfer
+        ON transfer.organization_id = mismatch.organization_id AND transfer.id = mismatch.transfer_id
+      LEFT JOIN workflow.record_transfer_mismatch_resolutions resolution
+        ON resolution.organization_id = mismatch.organization_id AND resolution.transfer_id = mismatch.transfer_id
+        AND resolution.field = mismatch.field
+      WHERE mismatch.organization_id = ${context.organizationId}::uuid AND mismatch.transfer_id = ${input.transferId}::uuid
+        AND mismatch.field = ${input.field}
+        AND ${context.principal.id} IN (transfer.sender_principal_id, transfer.recipient_principal_id)
+    `);
+    const row = result.rows[0];
+    if (!row) return undefined;
+    const mismatch = { ...input, reason: row.reason, originalValue: row.originalValue };
+    if (row.correctedValue === null || row.decidedAt === null) return { ...mismatch, status: 'unresolved' };
+    return { ...mismatch, status: 'resolved', correctedValue: row.correctedValue, decidedAt: new Date(row.decidedAt) };
   }
 
   private toTransferResult(transferId: string, row: { sentAt: string; acknowledgedAt: string | null; disposition: 'acknowledged' | 'late_rejected' | null }): RecordTransferResult {
