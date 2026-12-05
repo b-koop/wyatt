@@ -15,7 +15,12 @@ import { PostgresReimbursementPaymentRepository } from './infrastructure/postgre
 import { getSupplierInvoiceAccounting, recordSupplierInvoiceAccounting, recordSupplierInvoiceApproval } from './application/supplier-invoice-accounting.ts';
 import { PostgresSupplierInvoiceAccountingRepository } from './infrastructure/postgres-supplier-invoice-accounting-repository.ts';
 
+import { getPaymentReconciliation, reconcilePaymentRecords, recordPaymentReconciliationSources } from './application/payment-reconciliation.ts';
+import { PostgresPaymentReconciliationRepository } from './infrastructure/postgres-payment-reconciliation-repository.ts';
+
 export type {
+  PaymentReconciliationResult,
+  PaymentReconciliationSources,
   ApproveSupplierInvoiceInput,
   RecordSupplierInvoiceAccountingInput,
   SupplierInvoiceAccounting,
@@ -70,6 +75,12 @@ export function createFinanceModule() {
         recordSupplierInvoiceAccounting(context, input, new PostgresSupplierInvoiceAccountingRepository(uow.transaction as DatabaseTransaction)),
       getSupplierInvoiceAccounting: async (context: Parameters<typeof getSupplierInvoiceAccounting>[0], input: unknown, uow: FinanceUnitOfWork) =>
         getSupplierInvoiceAccounting(context, input, new PostgresSupplierInvoiceAccountingRepository(uow.transaction as DatabaseTransaction)),
+      recordPaymentReconciliationSources: async (context: Parameters<typeof recordPaymentReconciliationSources>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        recordPaymentReconciliationSources(context, input, new PostgresPaymentReconciliationRepository(uow.transaction as DatabaseTransaction)),
+      reconcilePaymentRecords: async (context: Parameters<typeof reconcilePaymentRecords>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        reconcilePaymentRecords(context, input, new PostgresPaymentReconciliationRepository(uow.transaction as DatabaseTransaction)),
+      getPaymentReconciliation: async (context: Parameters<typeof getPaymentReconciliation>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        getPaymentReconciliation(context, input, new PostgresPaymentReconciliationRepository(uow.transaction as DatabaseTransaction)),
       submitExpenseClaim: async (
         context: Parameters<typeof submitExpenseClaim>[0],
         input: unknown,

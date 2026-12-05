@@ -97,6 +97,46 @@ export class FinanceScenario {
     };
   }
 
+  readonly reconciliationPeriod = { periodStart: '2026-01-01', periodEnd: '2026-01-31' };
+  readonly matchedPayment = { reference: 'PAY-301', date: '2026-01-18', amountMinor: 12500, currency: 'USD' };
+  readonly matchedAccounting = { ...this.matchedPayment, date: '2026-01-19' };
+  readonly unmatchedPayment = { ...this.matchedPayment, reference: 'PAY-302' };
+  readonly mismatchedPayment = { ...this.matchedPayment, reference: 'PAY-303' };
+  readonly mismatchedAccounting = { ...this.mismatchedPayment, amountMinor: 12501 };
+  readonly unmatchedAccounting = { ...this.matchedAccounting, reference: 'PAY-304' };
+  private reconciliationId?: string;
+
+  async recordReconciliationSources() {
+    await this.setUpFinancePrincipal(['finance.reconciliation.sources.record']);
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a reconciliation source recorder');
+    const result = await wyatt.modules.finance.recordPaymentReconciliationSources(context, {
+      ...this.reconciliationPeriod,
+      payments: [this.matchedPayment, this.unmatchedPayment, this.mismatchedPayment],
+      accounting: [this.matchedAccounting, this.mismatchedAccounting, this.unmatchedAccounting],
+    });
+    if (!result.ok) throw new Error('Expected the reconciliation sources to be recorded');
+    this.reconciliationId = result.value;
+  }
+
+  async reconcilePayments(authorized = true) {
+    const { wyatt, context, reconciliationId } = this;
+    if (!wyatt || !context || !reconciliationId) throw new Error('Reconciliation sources must be recorded first');
+    return wyatt.modules.finance.reconcilePaymentRecords(authorized ? {
+      ...context,
+      principal: { ...context.principal, permissions: ['finance.reconciliation.perform'] },
+    } : context, { reconciliationId });
+  }
+
+  async readPaymentReconciliation() {
+    const { wyatt, context, reconciliationId } = this;
+    if (!wyatt || !context || !reconciliationId) throw new Error('Reconciliation sources must be recorded first');
+    return wyatt.modules.finance.getPaymentReconciliation({
+      ...context,
+      principal: { ...context.principal, permissions: ['finance.reconciliation.read'] },
+    }, { reconciliationId });
+  }
+
   readonly supplierInvoice = {
     invoiceReference: 'INV-SUP-104',
     supplierReference: 'SUP-220',

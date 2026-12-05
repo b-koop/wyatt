@@ -141,3 +141,26 @@ export interface SupplierInvoiceAccounting extends ApproveSupplierInvoiceInput {
   readonly status: 'approved';
   readonly accounting?: { readonly accountCode: string; readonly recordedAt: Date };
 }
+
+export interface ReconciliationEntry {
+  readonly reference: string;
+  readonly date: string;
+  readonly amountMinor: number;
+  readonly currency: string;
+}
+
+export interface PaymentReconciliationSources {
+  readonly periodStart: string;
+  readonly periodEnd: string;
+  readonly payments: readonly ReconciliationEntry[];
+  readonly accounting: readonly ReconciliationEntry[];
+}
+
+export interface PaymentReconciliationResult {
+  readonly periodStart: string;
+  readonly periodEnd: string;
+  readonly reconciledAt: Date;
+  readonly matched: readonly { readonly payment: ReconciliationEntry; readonly accounting: ReconciliationEntry }[];
+  readonly unmatchedPayments: readonly ReconciliationEntry[];
+  readonly unmatchedAccounting: readonly ReconciliationEntry[];
+}

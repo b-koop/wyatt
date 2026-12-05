@@ -1370,24 +1370,6 @@ Then('the denial does not reveal the evidence or identities of people involved',
   throw new Error("Needs implementation");
 });
 
-Given('payment activity alongside accounting records exists for a reporting period', async ({}) => {
-  // Step: Given payment activity alongside accounting records exists for a reporting period
-  // From: e2e/features/finance-and-spend/admin.feature:36:5
-  throw new Error("Needs implementation");
-});
-
-When('an authorized finance user reconciles the records', async ({}) => {
-  // Step: When an authorized finance user reconciles the records
-  // From: e2e/features/finance-and-spend/admin.feature:37:5
-  throw new Error("Needs implementation");
-});
-
-Then('unmatched items plus reconciliation results are visible for follow-up', async ({}) => {
-  // Step: Then unmatched items plus reconciliation results are visible for follow-up
-  // From: e2e/features/finance-and-spend/admin.feature:38:5
-  throw new Error("Needs implementation");
-});
-
 Given('a posted accounting entry is found to be incorrect', async ({}) => {
   // Step: Given a posted accounting entry is found to be incorrect
   // From: e2e/features/finance-and-spend/admin.feature:43:5

@@ -86,3 +86,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-04-contractor-invoice-payment.md
 !/.feature-tdd/runs/2026-12-04-reimbursement-payment.md
 !/.feature-tdd/runs/2026-12-04-supplier-invoice-accounting.md
+!/.feature-tdd/runs/2026-12-05-payment-reconciliation.md

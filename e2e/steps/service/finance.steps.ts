@@ -349,3 +349,27 @@ Then('the invoice status alongside the resulting accounting record can be review
     },
   });
 });
+
+Given('payment activity alongside accounting records exists for a reporting period', async ({ financeScenario }) => {
+  await financeScenario.recordReconciliationSources();
+  expect(await financeScenario.readPaymentReconciliation()).toEqual({ ok: false, error: { code: 'not_found' } });
+});
+
+When('an authorized finance user reconciles the records', async ({ financeScenario }) => {
+  expect(await financeScenario.reconcilePayments(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await financeScenario.reconcilePayments()).toEqual({ ok: true, value: true });
+  expect(await financeScenario.reconcilePayments()).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then('unmatched items plus reconciliation results are visible for follow-up', async ({ financeScenario }) => {
+  expect(await financeScenario.readPaymentReconciliation()).toEqual({
+    ok: true,
+    value: {
+      ...financeScenario.reconciliationPeriod,
+      reconciledAt: expect.any(Date),
+      matched: [{ payment: financeScenario.matchedPayment, accounting: financeScenario.matchedAccounting }],
+      unmatchedPayments: [financeScenario.unmatchedPayment, financeScenario.mismatchedPayment],
+      unmatchedAccounting: [financeScenario.mismatchedAccounting, financeScenario.unmatchedAccounting],
+    },
+  });
+});
