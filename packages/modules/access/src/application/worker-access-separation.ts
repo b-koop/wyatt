@@ -12,7 +12,15 @@ export type WorkerAccessRemoval = {
     | { status: 'removed'; confirmationReference: string };
 };
 
+export type SoftwareAccessSeparationReview = {
+  workerPrincipalId: string;
+  reviewedAt: Date;
+  assignments: readonly { entitlement: string; status: 'released'; effectiveAt: Date }[];
+};
+
 export interface WorkerAccessSeparationRepository {
+  reviewSoftwareAccess(context: ExecutionContext, workerPrincipalId: string): Promise<void>;
+  findSoftwareAccessReview(context: ExecutionContext, workerPrincipalId: string): Promise<SoftwareAccessSeparationReview | undefined>;
   recordSeparation(context: ExecutionContext, input: RecordWorkerAccessSeparationInput): Promise<boolean>;
   processSeparation(context: ExecutionContext, input: ProcessWorkerAccessSeparationInput): Promise<boolean>;
   findRemoval(context: ExecutionContext, workerPrincipalId: string): Promise<WorkerAccessRemoval | undefined>;
@@ -63,4 +71,21 @@ export async function getWorkerAccessRemoval(context: ExecutionContext, input: u
   if (!workerPrincipalId) return err({ code: 'invalid_input' });
   const removal = await repository.findRemoval(context, workerPrincipalId);
   return removal ? ok(removal) : err({ code: 'not_found' });
+}
+
+export async function reviewSoftwareAccessAtSeparation(context: ExecutionContext, input: unknown, repository: WorkerAccessSeparationRepository) {
+  if (!hasPermission(context, 'access.worker_separation.software_review')) return err({ code: 'forbidden' });
+  const workerPrincipalId = readPrincipal(input);
+  if (!workerPrincipalId) return err({ code: 'invalid_input' });
+  await repository.reviewSoftwareAccess(context, workerPrincipalId);
+  const review = await repository.findSoftwareAccessReview(context, workerPrincipalId);
+  return review ? ok(review) : err({ code: 'not_found' });
+}
+
+export async function getSoftwareAccessSeparationReview(context: ExecutionContext, input: unknown, repository: WorkerAccessSeparationRepository) {
+  if (!hasPermission(context, 'access.worker_separation.software_review')) return err({ code: 'forbidden' });
+  const workerPrincipalId = readPrincipal(input);
+  if (!workerPrincipalId) return err({ code: 'invalid_input' });
+  const review = await repository.findSoftwareAccessReview(context, workerPrincipalId);
+  return review ? ok(review) : err({ code: 'not_found' });
 }

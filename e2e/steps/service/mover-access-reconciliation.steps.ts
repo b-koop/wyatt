@@ -4,6 +4,7 @@ import type { MoverAccessReconciliation } from '@wyatt/access';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type { WorkforceScenario } from '../../support/workforce-scenario';
 import { Given, When, Then } from '../../support/fixtures';
+import { verifySoftwareAccessRemoved } from './software-access-separation.steps';
 
 type MoverFixture = Awaited<ReturnType<WorkforceScenario['prepareJoinerAccess']>> & {
   changeId: string;
@@ -62,7 +63,7 @@ Then('newly authorized access is distinguished from existing access', async ({ w
 
 Then('access no longer needed is removed or tracked for removal', async ({ workforceScenario }) => {
   const fixture = movers.get(workforceScenario);
-  if (!fixture) throw new Error('Expected a mover reconciliation');
+  if (!fixture) return verifySoftwareAccessRemoved(workforceScenario);
   const { access, joiner, changeId, administrator } = fixture;
   expect(await access.reconcileMoverAccess(operator(joiner, 'access.mover_change.reconcile'), { changeId })).toEqual({
     ok: true, value: {

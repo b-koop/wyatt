@@ -211,3 +211,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-identity-shared-account-departure.md
 !/.feature-tdd/runs/2026-12-05-identity-lost-workplace-device.md
 !/.feature-tdd/runs/2026-12-05-identity-returned-equipment.md
+!/.feature-tdd/runs/2026-12-05-identity-software-access-separation.md

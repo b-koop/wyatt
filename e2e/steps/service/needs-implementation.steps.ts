@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a separating worker has access to organizational software', async ({}) => {
-  // Step: Given a separating worker has access to organizational software
-  // From: e2e/features/identity-workplace-technology/administrator.feature:79:5
-  throw new Error("Needs implementation");
-});
-
-When('the administrator reviews the worker\'s software assignments', async ({}) => {
-  // Step: When the administrator reviews the worker's software assignments
-  // From: e2e/features/identity-workplace-technology/administrator.feature:80:5
-  throw new Error("Needs implementation");
-});
-
-Then('the software inventory reflects the assignment change', async ({}) => {
-  // Step: And the software inventory reflects the assignment change
-  // From: e2e/features/identity-workplace-technology/administrator.feature:82:5
-  throw new Error("Needs implementation");
-});
-
 Given('a contractor has an approved engagement', async ({}) => {
   // Step: Given a contractor has an approved engagement
   // From: e2e/features/identity-workplace-technology/contractor.feature:10:5
