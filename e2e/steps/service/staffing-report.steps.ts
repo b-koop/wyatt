@@ -243,3 +243,33 @@ Then('any disclosure controls applied to the export are visible to the analyst',
     },
   });
 });
+
+const identifiableExportDenials = new WeakMap<WorkforceScenario, Awaited<ReturnType<Accounts['workforce']['prepareWorkforceReportExport']>>>();
+
+Given('an analyst lacks permission to export an identifiable workforce report', async ({ workforceScenario }) => {
+  const fixture = await workforceScenario.prepareStaffingReportAccounts();
+  const { workforce, administrator } = fixture;
+  const analyst = {
+    ...administrator, principal: { ...administrator.principal, permissions: ['workforce.report.export.planning'] },
+  };
+  expect(await workforce.prepareWorkforceReportExport(analyst, workforceExportInput)).toMatchObject({ ok: true });
+  accounts.set(workforceScenario, { ...fixture, analyst });
+});
+
+When('the analyst requests that export', async ({ workforceScenario }) => {
+  const { workforce, analyst } = reportAccounts(workforceScenario);
+  const request = { audience: 'workforce_planning' as const, detail: 'identifiable' as const, reportId: randomUUID() };
+  identifiableExportDenials.set(workforceScenario, await workforce.prepareWorkforceReportExport(analyst, request));
+});
+
+Then('the export is denied', async ({ workforceScenario }) => {
+  expect(identifiableExportDenials.get(workforceScenario)).toMatchObject({ ok: false, error: { code: 'forbidden' } });
+});
+
+Then('no report data appears in the denial notice', async ({ workforceScenario }) => {
+  expect(identifiableExportDenials.get(workforceScenario)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  const { workforce, analyst } = reportAccounts(workforceScenario);
+  expect(await workforce.prepareWorkforceReportExport(analyst, {
+    audience: 'workforce_planning', detail: 'identifiable', reportId: 'invalid identifier',
+  })).toEqual({ ok: false, error: { code: 'forbidden' } });
+});

@@ -218,30 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('an analyst lacks permission to export an identifiable workforce report', async ({}) => {
-  // Step: Given an analyst lacks permission to export an identifiable workforce report
-  // From: e2e/features/people-analytics/analyst.feature:47:5
-  throw new Error("Needs implementation");
-});
-
-When('the analyst requests that export', async ({}) => {
-  // Step: When the analyst requests that export
-  // From: e2e/features/people-analytics/analyst.feature:48:5
-  throw new Error("Needs implementation");
-});
-
-Then('the export is denied', async ({}) => {
-  // Step: Then the export is denied
-  // From: e2e/features/people-analytics/analyst.feature:49:5
-  throw new Error("Needs implementation");
-});
-
-Then('no report data appears in the denial notice', async ({}) => {
-  // Step: And no report data appears in the denial notice
-  // From: e2e/features/people-analytics/analyst.feature:50:5
-  throw new Error("Needs implementation");
-});
-
 Given('a workforce report shows a group-level pattern but does not assess an individual worker', async ({}) => {
   // Step: Given a workforce report shows a group-level pattern but does not assess an individual worker
   // From: e2e/features/people-analytics/analyst.feature:55:5

@@ -2,10 +2,9 @@ import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
 import { buildWorkforceSharingDraft } from './workforce-table-sharing.ts';
 
 type WorkforceExportRow = { department: string; group: string; employeeCount: number };
-export type PrepareWorkforceReportExportInput = {
-  audience: 'workforce_planning';
-  groups: readonly WorkforceExportRow[];
-};
+export type PrepareWorkforceReportExportInput =
+  | { audience: 'workforce_planning'; detail?: 'aggregate'; groups: readonly WorkforceExportRow[] }
+  | { audience: 'workforce_planning'; detail: 'identifiable'; reportId: string };
 type DisclosureControl = 'department_level_only' | 'small_departments_suppressed' | 'total_withheld';
 
 export type WorkforceReportExport = {
@@ -50,8 +49,10 @@ export async function prepareWorkforceReportExport(
     return err({ code: 'forbidden' });
   }
   if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
-  const { audience, groups } = input as Record<string, unknown>;
-  if (audience !== 'workforce_planning') return err({ code: 'invalid_input' });
+  const request = input as Record<string, unknown>;
+  if (request.detail === 'identifiable') return err({ code: 'forbidden' });
+  const { audience, detail, groups } = request;
+  if ((detail !== undefined && detail !== 'aggregate') || audience !== 'workforce_planning') return err({ code: 'invalid_input' });
   const departments = aggregateDepartments(groups);
   if (!departments) return err({ code: 'invalid_input' });
 
