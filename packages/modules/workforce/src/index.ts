@@ -10,9 +10,9 @@ export type { GrievanceMeetingCompanion, InviteToGrievanceMeetingInput, RequestG
 import { getEmployeeGrievanceForAssessment, submitEmployeeGrievance } from './application/employee-grievance.ts';
 import { PostgresEmployeeGrievanceRepository } from './infrastructure/postgres-employee-grievance-repository.ts';
 export type { EmployeeGrievanceForAssessment, SubmitEmployeeGrievanceInput } from './application/employee-grievance.ts';
-import { acknowledgeEmployeeManagerConcern, getOwnEmployeeConcernConfidentialityNotice, sendEmployeeConcernConfidentialityNotice, routeEmployeeManagerConcern, reportPossibleRetaliation, listRetaliationReportsForAssessment, addEmployeeManagerConcernEvidence, designateEmployeeConcernContact, getEmployeeManagerConcernForTriage, getOwnEmployeeManagerConcern, submitEmployeeManagerConcern } from './application/employee-manager-concern.ts';
+import { discloseEmployeeConcernConflict, listEmployeeConcernConflictReferrals, reassignEmployeeConcern, acknowledgeEmployeeManagerConcern, getOwnEmployeeConcernConfidentialityNotice, sendEmployeeConcernConfidentialityNotice, routeEmployeeManagerConcern, reportPossibleRetaliation, listRetaliationReportsForAssessment, addEmployeeManagerConcernEvidence, designateEmployeeConcernContact, getEmployeeManagerConcernForTriage, getOwnEmployeeManagerConcern, submitEmployeeManagerConcern } from './application/employee-manager-concern.ts';
 import { PostgresEmployeeManagerConcernRepository } from './infrastructure/postgres-employee-manager-concern-repository.ts';
-export type { EmployeeConcernConfidentialityNotice, RouteEmployeeManagerConcernInput, EmployeeRetaliationReport, ReportPossibleRetaliationInput, AddEmployeeManagerConcernEvidenceInput, EmployeeManagerConcernEvidenceReceipt, DesignateEmployeeConcernContactInput, EmployeeManagerConcernForTriage, EmployeeManagerConcernReceipt, SubmitEmployeeManagerConcernInput } from './application/employee-manager-concern.ts';
+export type { DiscloseEmployeeConcernConflictInput, EmployeeConcernConflictReferral, ReassignEmployeeConcernInput, EmployeeConcernConfidentialityNotice, RouteEmployeeManagerConcernInput, EmployeeRetaliationReport, ReportPossibleRetaliationInput, AddEmployeeManagerConcernEvidenceInput, EmployeeManagerConcernEvidenceReceipt, DesignateEmployeeConcernContactInput, EmployeeManagerConcernForTriage, EmployeeManagerConcernReceipt, SubmitEmployeeManagerConcernInput } from './application/employee-manager-concern.ts';
 import { reviewEmployeeWrittenParticulars } from './application/employee-written-particulars-review.ts';
 export type { EmployeeWrittenParticularsReview, ReviewEmployeeWrittenParticularsInput } from './application/employee-written-particulars-review.ts';
 import { getOwnEmployeeAgreementAmendment, proposeEmployeeAgreementAmendment, publishEmployeeAgreementAmendment } from './application/employee-agreement-amendment.ts';
@@ -535,6 +535,12 @@ export function createWorkforceModule(): WorkforceModule {
         escalateUrgentSafetyConcern(context, input, new PostgresUrgentSafetyRepository(uow.transaction as DatabaseTransaction)),
       listUrgentSafetyAlerts: async (context, _input, uow) =>
         listUrgentSafetyAlerts(context, new PostgresUrgentSafetyRepository(uow.transaction as DatabaseTransaction)),
+      discloseEmployeeConcernConflict: async (context, input, uow) =>
+        discloseEmployeeConcernConflict(context, input, new PostgresEmployeeManagerConcernRepository(uow.transaction as DatabaseTransaction)),
+      listEmployeeConcernConflictReferrals: async (context, _input, uow) =>
+        listEmployeeConcernConflictReferrals(context, new PostgresEmployeeManagerConcernRepository(uow.transaction as DatabaseTransaction)),
+      reassignEmployeeConcern: async (context, input, uow) =>
+        reassignEmployeeConcern(context, input, new PostgresEmployeeManagerConcernRepository(uow.transaction as DatabaseTransaction)),
       acknowledgeEmployeeManagerConcern: async (context, input, uow) =>
         acknowledgeEmployeeManagerConcern(context, input, new PostgresEmployeeManagerConcernRepository(uow.transaction as DatabaseTransaction)),
       sendEmployeeConcernConfidentialityNotice: async (context, input, uow) =>

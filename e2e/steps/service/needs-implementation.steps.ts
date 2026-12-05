@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an assigned handler identifies a personal or reporting-line conflict', async ({}) => {
-  // Step: Given an assigned handler identifies a personal or reporting-line conflict
-  // From: e2e/features/employee-service-relations/people-operations.feature:26:7
-  throw new Error("Needs implementation");
-});
-
-When('the handler discloses the conflict', async ({}) => {
-  // Step: When the handler discloses the conflict
-  // From: e2e/features/employee-service-relations/people-operations.feature:27:7
-  throw new Error("Needs implementation");
-});
-
-Then('the case is referred for assignment to an impartial handler', async ({}) => {
-  // Step: Then the case is referred for assignment to an impartial handler
-  // From: e2e/features/employee-service-relations/people-operations.feature:28:7
-  throw new Error("Needs implementation");
-});
-
-Then('the conflicted handler does not decide the case', async ({}) => {
-  // Step: And the conflicted handler does not decide the case
-  // From: e2e/features/employee-service-relations/people-operations.feature:29:7
-  throw new Error("Needs implementation");
-});
-
 Given('a case handler has received a concern but key evidence is unavailable', async ({}) => {
   // Step: Given a case handler has received a concern but key evidence is unavailable
   // From: e2e/features/employee-service-relations/people-operations.feature:34:7

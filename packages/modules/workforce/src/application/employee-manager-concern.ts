@@ -10,6 +10,21 @@ export type SubmitEmployeeManagerConcernInput = {
   readonly concernText: string;
 };
 
+export type DiscloseEmployeeConcernConflictInput = {
+  readonly concernId: string;
+  readonly kind: 'personal' | 'reporting_line';
+};
+
+export type ReassignEmployeeConcernInput = {
+  readonly concernId: string;
+  readonly contactPrincipalId: string;
+};
+
+export type EmployeeConcernConflictReferral = DiscloseEmployeeConcernConflictInput & {
+  readonly disclosedAt: Date;
+  readonly handlerPrincipalId: string;
+};
+
 export type EmployeeConcernConfidentialityNotice = {
   readonly message: string;
   readonly sentAt: Date;
@@ -71,6 +86,9 @@ export interface EmployeeManagerConcernRepository {
   submit(context: ExecutionContext, input: SubmitEmployeeManagerConcernInput & { employeeProfileId: string; managerId: string }): Promise<string | undefined>;
   reportPossibleRetaliation(context: ExecutionContext, input: ReportPossibleRetaliationInput): Promise<string | undefined>;
   findRetaliationReports(context: ExecutionContext, concernId: string): Promise<readonly Omit<EmployeeRetaliationReport, 'assessmentStatus'>[] | undefined>;
+  discloseConflict(context: ExecutionContext, input: DiscloseEmployeeConcernConflictInput): Promise<boolean>;
+  listConflictReferrals(context: ExecutionContext): Promise<readonly EmployeeConcernConflictReferral[]>;
+  reassign(context: ExecutionContext, input: ReassignEmployeeConcernInput): Promise<boolean>;
   acknowledge(context: ExecutionContext, concernId: string): Promise<boolean>;
   sendConfidentialityNotice(context: ExecutionContext, concernId: string, message: string): Promise<boolean>;
   findOwnConfidentialityNotice(context: ExecutionContext, concernId: string): Promise<EmployeeConcernConfidentialityNotice | undefined>;
@@ -259,4 +277,40 @@ export async function acknowledgeEmployeeManagerConcern(
   const id = readConcernId(input);
   if (!id) return err({ code: 'invalid_input' });
   return await repository.acknowledge(context, id) ? ok(true) : err({ code: 'not_found' });
+}
+
+export async function discloseEmployeeConcernConflict(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeManagerConcernRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_manager_concern.triage')) {
+    return err({ code: 'forbidden' });
+  }
+  const concernId = readConcernId(input);
+  const kind = input && typeof input === 'object' && 'kind' in input ? input.kind : undefined;
+  if (!concernId || (kind !== 'personal' && kind !== 'reporting_line')) return err({ code: 'invalid_input' });
+  return await repository.discloseConflict(context, { concernId, kind }) ? ok(true) : err({ code: 'not_found' });
+}
+
+export async function listEmployeeConcernConflictReferrals(context: ExecutionContext, repository: EmployeeManagerConcernRepository) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_manager_concern.reassign')) {
+    return err({ code: 'forbidden' });
+  }
+  return ok(await repository.listConflictReferrals(context));
+}
+
+export async function reassignEmployeeConcern(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeManagerConcernRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_manager_concern.reassign')) {
+    return err({ code: 'forbidden' });
+  }
+  const concernId = readConcernId(input);
+  const contact = input && typeof input === 'object' && 'contactPrincipalId' in input ? input.contactPrincipalId : undefined;
+  if (!concernId || typeof contact !== 'string' || !UUID.test(contact)) return err({ code: 'invalid_input' });
+  return await repository.reassign(context, { concernId, contactPrincipalId: contact.toLowerCase() })
+    ? ok(true) : err({ code: 'conflict' });
 }

@@ -2,6 +2,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
+  DiscloseEmployeeConcernConflictInput, EmployeeConcernConflictReferral, ReassignEmployeeConcernInput,
   RouteEmployeeManagerConcernInput, ReportPossibleRetaliationInput, AddEmployeeManagerConcernEvidenceInput, DesignateEmployeeConcernContactInput, EmployeeManagerConcernForTriage, EmployeeManagerConcernRepository, SubmitEmployeeManagerConcernInput,
 } from '../application/employee-manager-concern.ts';
 
@@ -117,7 +118,7 @@ export class PostgresEmployeeManagerConcernRepository implements EmployeeManager
         WHERE report.organization_id = concern.organization_id AND report.concern_id = concern.id
           AND report.received_at <= ${context.now}
       ) AS reports`,
-      sql`concern.contact_principal_id = ${context.principal.id}`,
+      sql`concern.contact_principal_id = ${context.principal.id} AND NOT concern.handling_suspended`,
     );
     return record?.reports.map(report => ({ ...report, receivedAt: new Date(report.receivedAt) }));
   }
@@ -136,14 +137,73 @@ export class PostgresEmployeeManagerConcernRepository implements EmployeeManager
     return row && { concernId: input.concernId, evidenceId: row.evidenceId, receivedAt: new Date(row.receivedAt) };
   }
 
+  async discloseConflict(context: ExecutionContext, input: DiscloseEmployeeConcernConflictInput) {
+    const result = await this.transaction.execute(sql`
+      WITH suspended AS (
+        UPDATE workforce.employee_manager_concerns
+        SET handling_suspended = true
+        WHERE organization_id = ${context.organizationId}::uuid AND id = ${input.concernId}::uuid
+          AND contact_principal_id = ${context.principal.id} AND received_at <= ${context.now} AND NOT handling_suspended
+        RETURNING organization_id, id, contact_principal_id
+      )
+      INSERT INTO workforce.employee_concern_conflicts (organization_id, concern_id, handler_principal_id, kind, disclosed_at)
+      SELECT organization_id, id, contact_principal_id, ${input.kind}, ${context.now}
+      FROM suspended
+      RETURNING concern_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async listConflictReferrals(context: ExecutionContext) {
+    const result = await this.transaction.execute<Omit<EmployeeConcernConflictReferral, 'disclosedAt'> & { disclosedAt: Date | string }>(sql`
+      SELECT concern_id AS "concernId", handler_principal_id AS "handlerPrincipalId", kind, disclosed_at AS "disclosedAt"
+      FROM workforce.employee_concern_conflicts
+      WHERE organization_id = ${context.organizationId}::uuid
+        AND disclosed_at <= ${context.now} AND reassigned_at IS NULL
+        AND handler_principal_id <> ${context.principal.id}
+      ORDER BY disclosed_at, concern_id
+    `);
+    return result.rows.map(row => ({ ...row, disclosedAt: new Date(row.disclosedAt) }));
+  }
+
+  async reassign(context: ExecutionContext, input: ReassignEmployeeConcernInput) {
+    const result = await this.transaction.execute(sql`
+      WITH reassigned AS (
+        UPDATE workforce.employee_manager_concerns concern
+        SET contact_principal_id = destination.principal_id, handling_suspended = false
+        FROM workforce.employee_concern_conflicts conflict, workforce.employee_concern_contacts destination
+        WHERE concern.organization_id = ${context.organizationId}::uuid AND concern.id = ${input.concernId}::uuid AND concern.handling_suspended
+          AND conflict.organization_id = concern.organization_id AND conflict.concern_id = concern.id
+          AND conflict.handler_principal_id = concern.contact_principal_id AND conflict.reassigned_at IS NULL
+          AND conflict.disclosed_at <= ${context.now} AND conflict.handler_principal_id <> ${context.principal.id}
+          AND destination.organization_id = concern.organization_id AND destination.principal_id = ${input.contactPrincipalId}
+          AND destination.designated_at <= ${context.now}
+          AND destination.principal_id NOT IN (concern.reporter_principal_id, concern.manager_id, coalesce(concern.routed_by, ''))
+          AND NOT EXISTS (
+            SELECT 1 FROM workforce.employee_concern_conflicts previous
+            WHERE previous.organization_id = concern.organization_id AND previous.concern_id = concern.id
+              AND previous.handler_principal_id IN (destination.principal_id, ${context.principal.id})
+          )
+        RETURNING concern.organization_id, concern.id, conflict.handler_principal_id
+      )
+      UPDATE workforce.employee_concern_conflicts conflict
+      SET reassigned_to = ${input.contactPrincipalId}, reassigned_by = ${context.principal.id}, reassigned_at = ${context.now}
+      FROM reassigned
+      WHERE conflict.organization_id = reassigned.organization_id AND conflict.concern_id = reassigned.id
+        AND conflict.handler_principal_id = reassigned.handler_principal_id
+      RETURNING conflict.concern_id
+    `);
+    return result.rows.length > 0;
+  }
+
   async acknowledge(context: ExecutionContext, concernId: string) {
     const result = await this.transaction.execute(sql`
-      UPDATE workforce.employee_manager_concerns
+      UPDATE workforce.employee_manager_concerns concern
       SET acknowledged_at = coalesce(acknowledged_at, ${context.now}),
         acknowledged_by = coalesce(acknowledged_by, ${context.principal.id})
       WHERE organization_id = ${context.organizationId}::uuid AND id = ${concernId}::uuid
         AND contact_principal_id = ${context.principal.id} AND received_at <= ${context.now}
-        AND (acknowledged_at IS NULL OR acknowledged_at <= ${context.now})
+        AND (acknowledged_at IS NULL OR acknowledged_at <= ${context.now}) AND NOT concern.handling_suspended
       RETURNING id
     `);
     return result.rows.length > 0;
@@ -169,7 +229,7 @@ export class PostgresEmployeeManagerConcernRepository implements EmployeeManager
         WHERE evidence.organization_id = concern.organization_id AND evidence.concern_id = concern.id
           AND evidence.received_at <= ${context.now}
       ) AS evidence`,
-      sql`concern.contact_principal_id = ${context.principal.id}`,
+      sql`concern.contact_principal_id = ${context.principal.id} AND NOT concern.handling_suspended`,
     );
   }
 
