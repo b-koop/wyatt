@@ -337,3 +337,33 @@ Then('unloading does not proceed until the hazard is controlled under the site s
   });
   expect(await procurementScenario.receiveGoods(12)).toMatchObject({ ok: true, value: { acceptedQuantity: 12 } });
 });
+
+Given('two suppliers have responded to a request for quotation for the same stated requirement', async ({ procurementScenario }) => {
+  await procurementScenario.setUpRequester('procurement.supplier_evaluation.record');
+});
+
+When('the buyer records the evaluation against the published criteria', async ({ procurementScenario }) => {
+  const evaluation = procurementScenario.supplierEvaluation;
+  expect(await procurementScenario.recordSupplierEvaluation(evaluation, false)).toEqual({
+    ok: false, error: { code: 'forbidden' },
+  });
+  const [first, ...otherResponses] = evaluation.responses;
+  if (!first) throw new Error('Expected a supplier response to evaluate');
+  expect(await procurementScenario.recordSupplierEvaluation({
+    ...evaluation, responses: [{ ...first, assessments: first.assessments.slice(0, 1) }, ...otherResponses],
+  })).toEqual({ ok: false, error: { code: 'invalid_input' } });
+  expect(await procurementScenario.recordSupplierEvaluation({
+    ...evaluation, recommendation: { ...evaluation.recommendation, supplierReference: 'SUP-NOT-EVALUATED' },
+  })).toEqual({ ok: false, error: { code: 'invalid_input' } });
+  expect(await procurementScenario.recordSupplierEvaluation()).toEqual({ ok: true, value: true });
+  expect(await procurementScenario.recordSupplierEvaluation({
+    ...evaluation, recommendation: { ...evaluation.recommendation, reason: 'Replacement recommendation' },
+  })).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then('the evaluation shows each response, its evidence; the resulting recommendation', async ({ procurementScenario }) => {
+  expect(await procurementScenario.readSupplierEvaluation()).toEqual({
+    ok: true,
+    value: { ...procurementScenario.supplierEvaluation, recordedAt: expect.any(Date) },
+  });
+});

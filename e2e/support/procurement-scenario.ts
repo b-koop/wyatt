@@ -3,6 +3,7 @@ import { createDatabase, withOrganization, type Database } from '@wyatt/db';
 import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { organizationMigrations } from '@wyatt/organization/migrations';
+import type { RecordSupplierEvaluationInput } from '@wyatt/procurement';
 import { procurementMigrations } from '@wyatt/procurement/migrations';
 import { createWyattApplication, type WyattApplication } from '@wyatt/service';
 
@@ -60,6 +61,53 @@ export class ProcurementScenario {
     await this.setUpRequester('procurement.supplier.propose');
   }
 
+
+  readonly supplierEvaluation: RecordSupplierEvaluationInput = {
+    evaluationReference: 'EVAL-410',
+    quotationRequestReference: 'RFQ-410',
+    requirement: 'Supply twelve pairs of safety glasses for North Plant',
+    criteria: [
+      { reference: 'specification', description: 'Meets the published equipment specification' },
+      { reference: 'delivery', description: 'Can deliver by the requested date' },
+    ],
+    responses: [
+      {
+        supplierReference: 'SUP-NORTH',
+        responseReference: 'QUOTE-NORTH-410',
+        assessments: [
+          { criterionReference: 'specification', evidenceReference: 'NORTH-DATASHEET', finding: 'Meets specification' },
+          { criterionReference: 'delivery', evidenceReference: 'NORTH-QUOTE-SCHEDULE', finding: 'Can deliver on time' },
+        ],
+      },
+      {
+        supplierReference: 'SUP-WEST',
+        responseReference: 'QUOTE-WEST-410',
+        assessments: [
+          { criterionReference: 'specification', evidenceReference: 'WEST-DATASHEET', finding: 'Meets specification' },
+          { criterionReference: 'delivery', evidenceReference: 'WEST-QUOTE-SCHEDULE', finding: 'Delivery after deadline' },
+        ],
+      },
+    ],
+    recommendation: { supplierReference: 'SUP-NORTH', reason: 'Meets both the specification and delivery date' },
+  };
+
+  async recordSupplierEvaluation(input = this.supplierEvaluation, authorized = true) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a supplier evaluation organization');
+    return wyatt.modules.procurement.recordSupplierEvaluation(authorized ? context : {
+      ...context,
+      principal: { ...context.principal, permissions: ['procurement.supplier_evaluation.read'] },
+    }, input);
+  }
+
+  async readSupplierEvaluation() {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a supplier evaluation organization');
+    return wyatt.modules.procurement.getSupplierEvaluation({
+      ...context,
+      principal: { ...context.principal, permissions: ['procurement.supplier_evaluation.read'] },
+    }, { evaluationReference: this.supplierEvaluation.evaluationReference });
+  }
 
   private receivingOrderReference?: string;
   readonly receiptReference = 'DELIVERY-901';

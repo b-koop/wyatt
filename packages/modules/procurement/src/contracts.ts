@@ -146,3 +146,31 @@ export interface ReceivingSafetyHold extends PlaceReceivingSafetyHoldInput {
   readonly reportedAt: Date;
   readonly clearance?: { readonly clearanceReference: string; readonly clearedAt: Date };
 }
+
+export interface SupplierEvaluationCriterion {
+  readonly reference: string;
+  readonly description: string;
+}
+
+export interface SupplierEvaluationResponse {
+  readonly supplierReference: string;
+  readonly responseReference: string;
+  readonly assessments: readonly {
+    readonly criterionReference: string;
+    readonly evidenceReference: string;
+    readonly finding: string;
+  }[];
+}
+
+export interface RecordSupplierEvaluationInput {
+  readonly evaluationReference: string;
+  readonly quotationRequestReference: string;
+  readonly requirement: string;
+  readonly criteria: readonly SupplierEvaluationCriterion[];
+  readonly responses: readonly SupplierEvaluationResponse[];
+  readonly recommendation: { readonly supplierReference: string; readonly reason: string };
+}
+
+export interface SupplierEvaluation extends RecordSupplierEvaluationInput {
+  readonly recordedAt: Date;
+}

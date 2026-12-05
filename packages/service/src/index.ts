@@ -14,6 +14,8 @@ import type { ApprovalGateInput, ApprovalGateResult, ApprovalRequestSummary, App
 import { createProcurementModule } from '@wyatt/procurement';
 import type {
   BusinessNeedRequest,
+  RecordSupplierEvaluationInput,
+  SupplierEvaluation,
   GoodsReceipt,
   ClearReceivingSafetyHoldInput,
   PlaceReceivingSafetyHoldInput,
@@ -233,6 +235,8 @@ export interface WyattApplication extends Wyatt {
       >;
     }>;
     readonly procurement: Readonly<{
+      recordSupplierEvaluation: PublicOperation<true, RecordSupplierEvaluationInput>;
+      getSupplierEvaluation: PublicOperation<SupplierEvaluation, { readonly evaluationReference: string }>;
       placeReceivingSafetyHold: PublicOperation<true, PlaceReceivingSafetyHoldInput>;
       clearReceivingSafetyHold: PublicOperation<true, ClearReceivingSafetyHoldInput>;
       getReceivingSafetyHold: PublicOperation<ReceivingSafetyHold, ReceivingSafetyHoldKey>;

@@ -14,7 +14,12 @@ import { PostgresSupplierInvoiceReviewRepository } from './infrastructure/postgr
 import { clearReceivingSafetyHold, getReceivingSafetyHold, placeReceivingSafetyHold, getReceivingOrderStatus, getStockCountDiscrepancy, recordGoodsReceipt, registerReceivingOrder, reportStockCountDiscrepancy } from './application/goods-receipt.ts';
 import { PostgresGoodsReceiptRepository } from './infrastructure/postgres-goods-receipt-repository.ts';
 
+import { getSupplierEvaluation, recordSupplierEvaluation } from './application/supplier-evaluation.ts';
+import { PostgresSupplierEvaluationRepository } from './infrastructure/postgres-supplier-evaluation-repository.ts';
+
 export type {
+  RecordSupplierEvaluationInput,
+  SupplierEvaluation,
   ClearReceivingSafetyHoldInput,
   PlaceReceivingSafetyHoldInput,
   ReceivingSafetyHold,
@@ -41,6 +46,10 @@ export type {
 export function createProcurementModule() {
   return {
     operations: {
+      recordSupplierEvaluation: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        recordSupplierEvaluation(context, input, new PostgresSupplierEvaluationRepository(uow.transaction as DatabaseTransaction)),
+      getSupplierEvaluation: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getSupplierEvaluation(context, input, new PostgresSupplierEvaluationRepository(uow.transaction as DatabaseTransaction)),
       placeReceivingSafetyHold: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         placeReceivingSafetyHold(context, input, new PostgresGoodsReceiptRepository(uow.transaction as DatabaseTransaction)),
       clearReceivingSafetyHold: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

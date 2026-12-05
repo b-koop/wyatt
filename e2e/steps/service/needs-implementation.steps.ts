@@ -3549,24 +3549,6 @@ Then('the record distinguishes the missed deadline from any documented context o
 });
 
 
-Given('two suppliers have responded to a request for quotation for the same stated requirement', async ({}) => {
-  // Step: Given two suppliers have responded to a request for quotation for the same stated requirement
-  // From: e2e/features/procurement-and-supply-chain/buyer.feature:17:5
-  throw new Error("Needs implementation");
-});
-
-When('the buyer records the evaluation against the published criteria', async ({}) => {
-  // Step: When the buyer records the evaluation against the published criteria
-  // From: e2e/features/procurement-and-supply-chain/buyer.feature:18:5
-  throw new Error("Needs implementation");
-});
-
-Then('the evaluation shows each response, its evidence; the resulting recommendation', async ({}) => {
-  // Step: Then the evaluation shows each response, its evidence; the resulting recommendation
-  // From: e2e/features/procurement-and-supply-chain/buyer.feature:19:5
-  throw new Error("Needs implementation");
-});
-
 Given('a supplier review identifies a credible labor-risk allegation in its supply chain', async ({}) => {
   // Step: Given a supplier review identifies a credible labor-risk allegation in its supply chain
   // From: e2e/features/procurement-and-supply-chain/buyer.feature:26:5
