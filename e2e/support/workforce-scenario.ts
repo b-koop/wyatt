@@ -1,3 +1,4 @@
+import { talentMigrations } from '@wyatt/talent/migrations';
 import { onboardingMigrations } from '@wyatt/onboarding/migrations';
 import { accessMigrations } from '@wyatt/access/migrations';
 import type { ResolveRoutinePolicyQuestionInput } from '@wyatt/workflow';
@@ -1648,6 +1649,16 @@ export class WorkforceScenario {
         permissions: authorized ? ['workforce.employee_grievance.assess'] : [],
       },
     }, { grievanceId });
+  }
+
+  async prepareEmployeeOrientationAccounts() {
+    await this.prepareOwnEmployeeProfile();
+    const ownerUrl = process.env.DATABASE_OWNER_URL;
+    if (!ownerUrl) throw new Error('Expected the service test database owner connection');
+    await migrateModule(ownerUrl, 'talent', talentMigrations);
+    const { wyatt, context: employee, employeeRecordOwnerContext: administrator } = this;
+    if (!wyatt || !employee || !administrator) throw new Error('Expected linked employee orientation accounts');
+    return { talent: wyatt.modules.talent, employee, administrator };
   }
 
   async prepareEmployeeOnboardingAccounts() {

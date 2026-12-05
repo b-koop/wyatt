@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('the employee\'s role or work context is known', async ({}) => {
-  // Step: Given the employee's role or work context is known
-  // From: e2e/features/onboarding/admin.feature:43:7
-  throw new Error("Needs implementation");
-});
-
-When('the administrator assigns the relevant orientation activities', async ({}) => {
-  // Step: When the administrator assigns the relevant orientation activities
-  // From: e2e/features/onboarding/admin.feature:44:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee can identify the activities, their owner, or any stated completion timing', async ({}) => {
-  // Step: Then the employee can identify the activities, their owner, or any stated completion timing
-  // From: e2e/features/onboarding/admin.feature:45:7
-  throw new Error("Needs implementation");
-});
-
 Given('an administrator lacks authority to change an employee\'s approved engagement details', async ({}) => {
   // Step: Given an administrator lacks authority to change an employee's approved engagement details
   // From: e2e/features/onboarding/admin.feature:50:7
