@@ -143,6 +143,8 @@ import type {
   EmployeeProfileCorrectionRequestSubmission,
   EmployeeProfileAccountLink,
   EmployeeSelfProfile,
+  EmployeeEnrollment,
+  PublishEmployeeEnrollmentInput,
   DecideEmployeeInformationRequestInput,
   EmployeeInformationRequest,
   PendingEmployeeInformationRequest,
@@ -280,6 +282,8 @@ export interface WyattApplication extends Wyatt {
       getOwnEmployeeInformationRequest: PublicOperation<EmployeeInformationRequest, { readonly requestId: string }>;
       listEmployeeInformationRequestsForReview: PublicOperation<readonly PendingEmployeeInformationRequest[], Record<string, never>>;
       decideEmployeeInformationRequest: PublicOperation<true, DecideEmployeeInformationRequestInput>;
+      publishEmployeeEnrollment: PublicOperation<string, PublishEmployeeEnrollmentInput>;
+      getOwnEmployeeEnrollment: PublicOperation<EmployeeEnrollment, { readonly enrollmentId: string }>;
       getOwnEmployeeProfile: PublicOperation<EmployeeSelfProfile>;
       submitEmployeeProfileCorrectionRequest: PublicOperation<
         EmployeeProfileCorrectionRequestSubmission,

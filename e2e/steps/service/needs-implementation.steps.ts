@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee receives enrollment information about a specific plan for a defined period', async ({}) => {
-  // Step: Given an employee receives enrollment information about a specific plan for a defined period
-  // From: e2e/features/benefits-and-retirement/employee.feature:10:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee reviews the available choices', async ({}) => {
-  // Step: When the employee reviews the available choices
-  // From: e2e/features/benefits-and-retirement/employee.feature:11:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee can distinguish the plan options, eligibility terms, plus the election deadline', async ({}) => {
-  // Step: Then the employee can distinguish the plan options, eligibility terms, plus the election deadline
-  // From: e2e/features/benefits-and-retirement/employee.feature:12:7
-  throw new Error("Needs implementation");
-});
-
-Then('the information does not imply coverage beyond the plan documents', async ({}) => {
-  // Step: And the information does not imply coverage beyond the plan documents
-  // From: e2e/features/benefits-and-retirement/employee.feature:13:7
-  throw new Error("Needs implementation");
-});
-
 Given('an eligible employee has the required information for an open enrollment event', async ({}) => {
   // Step: Given an eligible employee has the required information for an open enrollment event
   // From: e2e/features/benefits-and-retirement/employee.feature:18:7

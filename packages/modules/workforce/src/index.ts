@@ -1,3 +1,6 @@
+import { getOwnEmployeeEnrollment, publishEmployeeEnrollment } from './application/employee-enrollment.ts';
+import { PostgresEmployeeEnrollmentRepository } from './infrastructure/postgres-employee-enrollment-repository.ts';
+export type { EmployeeEnrollment, EnrollmentPlanTerms, PublishEmployeeEnrollmentInput } from './application/employee-enrollment.ts';
 import { err, type ExecutionContext, type Result } from '@wyatt/kernel';
 import type { DatabaseTransaction } from '@wyatt/db';
 import { establishOrganizationStructure as establish, listOrganizationStructure as list } from './application/establish-organization-structure.ts';
@@ -309,6 +312,10 @@ export function createWorkforceModule(): WorkforceModule {
         listEmployeeInformationRequestsForReview(context, new PostgresEmployeeInformationRequestRepository(uow.transaction as DatabaseTransaction)),
       submitEmployeeInformationRequest: async (context, input, uow) =>
         submitEmployeeInformationRequest(context, input, new PostgresEmployeeInformationRequestRepository(uow.transaction as DatabaseTransaction)),
+      getOwnEmployeeEnrollment: async (context, input, uow) =>
+        getOwnEmployeeEnrollment(context, input, new PostgresEmployeeEnrollmentRepository(uow.transaction as DatabaseTransaction)),
+      publishEmployeeEnrollment: async (context, input, uow) =>
+        publishEmployeeEnrollment(context, input, new PostgresEmployeeEnrollmentRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeeProfile: async (context, _input, uow) =>
         getOwnProfile(context, new PostgresEmployeeProfileRepository(uow.transaction as DatabaseTransaction)),
       submitEmployeeProfileCorrectionRequest: async (context, input, uow) => {

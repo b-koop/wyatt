@@ -1059,6 +1059,50 @@ export class WorkforceScenario {
     return this.employeeOwnProfileCommandResult;
   }
 
+  employeeEnrollmentId?: string;
+
+  get enrollmentTerms() {
+    if (!this.context) throw new Error('Expected a linked employee');
+    const cutoff = new Date(this.context.now);
+    cutoff.setUTCDate(cutoff.getUTCDate() + 14);
+    return {
+      planName: 'Example Dental Plan',
+      planDocumentReference: 'Dental plan terms, revision 2026-A',
+      eligibilityTerms: 'Available to employees assigned to the dental plan under section 2.',
+      options: [
+        { code: 'individual', label: 'Employee only', coverageDescription: 'Employee dental benefits as described in section 4.' },
+        { code: 'waive', label: 'Waive election', coverageDescription: 'No dental coverage is elected.' },
+      ],
+      opensOn: this.context.now.toISOString().slice(0, 10),
+      electionDeadline: cutoff.toISOString().slice(0, 10),
+    };
+  }
+
+  async publishOwnEmployeeEnrollment(authorized = true, reversedDates = false) {
+    const { wyatt, employeeRecordOwnerContext, employeeProfileId, enrollmentTerms } = this;
+    if (!wyatt || !employeeRecordOwnerContext || !employeeProfileId) throw new Error('Expected a linked employee');
+    return wyatt.modules.workforce.publishEmployeeEnrollment({
+      ...employeeRecordOwnerContext,
+      principal: {
+        ...employeeRecordOwnerContext.principal,
+        permissions: authorized ? ['workforce.employee_enrollment.publish'] : [],
+      },
+    }, {
+      ...enrollmentTerms, employeeProfileId,
+      opensOn: reversedDates ? enrollmentTerms.electionDeadline : enrollmentTerms.opensOn,
+      electionDeadline: reversedDates ? enrollmentTerms.opensOn : enrollmentTerms.electionDeadline,
+    });
+  }
+
+  async readOwnEmployeeEnrollment(viewer: 'employee' | 'unlinked' | 'other_organization' = 'employee') {
+    const { wyatt, context, employeeRecordOwnerContext, employeeEnrollmentId } = this;
+    if (!wyatt || !context || !employeeRecordOwnerContext || !employeeEnrollmentId) throw new Error('Expected an enrollment offer');
+    return wyatt.modules.workforce.getOwnEmployeeEnrollment({
+      ...(viewer === 'unlinked' ? employeeRecordOwnerContext : context),
+      organizationId: viewer === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : context.organizationId,
+    }, { enrollmentId: employeeEnrollmentId });
+  }
+
   employeeInformationRequestId?: string;
 
   async submitOwnEmployeeInformationRequest(requestedInformation: string, asUnlinkedUser = false) {
