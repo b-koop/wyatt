@@ -120,3 +120,46 @@ Then('the employee is told whether the election is unavailable or requires an au
     ok: true, value: { optionCode: 'individual', status: 'recorded' },
   });
 });
+
+Given('an employee experiences a life event that may permit a plan election change', async ({ workforceScenario }) => {
+  await workforceScenario.prepareOwnEmployeeProfile();
+  const published = await workforceScenario.publishOwnEmployeeEnrollment(true, false, true, undefined, workforceScenario.enrollmentLifeEventRules);
+  if (!published.ok) throw new Error('Expected an enrollment offer with a life event policy');
+  workforceScenario.employeeEnrollmentId = published.value;
+});
+
+When('the employee reports the event with its date', async ({ workforceScenario }) => {
+  expect(await workforceScenario.reportOwnEnrollmentLifeEvent('marriage', undefined, false)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.reportOwnEnrollmentLifeEvent('unlisted-event')).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.reportOwnEnrollmentLifeEvent('marriage', '2026-02-30')).toEqual({ ok: false, error: { code: 'invalid_input' } });
+  const result = await workforceScenario.reportOwnEnrollmentLifeEvent('marriage');
+  if (!result.ok) throw new Error('Expected a life event report');
+  workforceScenario.enrollmentLifeEventReportId = result.value.reportId;
+  expect(await workforceScenario.reportOwnEnrollmentLifeEvent('marriage')).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then('the employee receives the reporting deadline with applicable evidence requirements', async ({ workforceScenario }) => {
+  const occurredOn = workforceScenario.enrollmentLifeEventDate;
+  const rule = workforceScenario.enrollmentLifeEventRules[0];
+  const deadline = new Date(occurredOn);
+  deadline.setUTCDate(deadline.getUTCDate() + rule.reportingWindowDays);
+  expect(await workforceScenario.readOwnEnrollmentLifeEvent()).toEqual({
+    ok: true,
+    value: {
+      reportId: workforceScenario.enrollmentLifeEventReportId, enrollmentId: workforceScenario.employeeEnrollmentId,
+      eventCode: rule.eventCode, occurredOn, reportingDeadline: deadline.toISOString().slice(0, 10),
+      evidenceRequirements: rule.evidenceRequirements,
+      status: 'pending_eligibility_review', reviewBasis: 'plan_and_applicable_law',
+    },
+  });
+  expect(await workforceScenario.readOwnEnrollmentLifeEvent(false)).toEqual({ ok: false, error: { code: 'not_found' } });
+});
+
+Then('the plan plus applicable law determine whether the event permits a change', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readOwnEnrollmentLifeEvent()).toMatchObject({
+    ok: true, value: { status: 'pending_eligibility_review', reviewBasis: 'plan_and_applicable_law' },
+  });
+  expect(await workforceScenario.submitOwnEmployeeEnrollmentElection('individual', undefined, 15)).toMatchObject({
+    ok: false, error: { details: { reason: 'deadline_passed' } },
+  });
+});

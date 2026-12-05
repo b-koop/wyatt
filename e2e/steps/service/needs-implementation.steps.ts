@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee experiences a life event that may permit a plan election change', async ({}) => {
-  // Step: Given an employee experiences a life event that may permit a plan election change
-  // From: e2e/features/benefits-and-retirement/employee.feature:33:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee reports the event with its date', async ({}) => {
-  // Step: When the employee reports the event with its date
-  // From: e2e/features/benefits-and-retirement/employee.feature:34:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee receives the reporting deadline with applicable evidence requirements', async ({}) => {
-  // Step: Then the employee receives the reporting deadline with applicable evidence requirements
-  // From: e2e/features/benefits-and-retirement/employee.feature:35:7
-  throw new Error("Needs implementation");
-});
-
-Then('the plan plus applicable law determine whether the event permits a change', async ({}) => {
-  // Step: And the plan plus applicable law determine whether the event permits a change
-  // From: e2e/features/benefits-and-retirement/employee.feature:36:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employee elects dependent coverage after the plan requests evidence', async ({}) => {
   // Step: Given an employee elects dependent coverage after the plan requests evidence
   // From: e2e/features/benefits-and-retirement/employee.feature:41:7

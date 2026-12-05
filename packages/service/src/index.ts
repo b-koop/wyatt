@@ -145,6 +145,8 @@ import type {
   EmployeeSelfProfile,
   EmployeeEnrollment,
   EmployeeEnrollmentElection,
+  EmployeeEnrollmentLifeEventReport,
+  ReportEmployeeEnrollmentLifeEventInput,
   SubmitEmployeeEnrollmentElectionInput,
   PublishEmployeeEnrollmentInput,
   DecideEmployeeInformationRequestInput,
@@ -286,6 +288,8 @@ export interface WyattApplication extends Wyatt {
       decideEmployeeInformationRequest: PublicOperation<true, DecideEmployeeInformationRequestInput>;
       submitEmployeeEnrollmentElection: PublicOperation<EmployeeEnrollmentElection, SubmitEmployeeEnrollmentElectionInput>;
       getOwnEmployeeEnrollmentElection: PublicOperation<EmployeeEnrollmentElection, { readonly electionId: string }>;
+      reportEmployeeEnrollmentLifeEvent: PublicOperation<EmployeeEnrollmentLifeEventReport, ReportEmployeeEnrollmentLifeEventInput>;
+      getOwnEmployeeEnrollmentLifeEvent: PublicOperation<EmployeeEnrollmentLifeEventReport, { readonly reportId: string }>;
       publishEmployeeEnrollment: PublicOperation<string, PublishEmployeeEnrollmentInput>;
       getOwnEmployeeEnrollment: PublicOperation<EmployeeEnrollment, { readonly enrollmentId: string }>;
       getOwnEmployeeProfile: PublicOperation<EmployeeSelfProfile>;

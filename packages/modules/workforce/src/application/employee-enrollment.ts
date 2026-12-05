@@ -13,6 +13,12 @@ export interface ElectionTerms {
   readonly lateElectionPolicy?: 'closed' | 'exception_review';
 }
 
+export interface LifeEventRule {
+  readonly eventCode: string;
+  readonly reportingWindowDays: number;
+  readonly evidenceRequirements: readonly string[];
+}
+
 export interface EnrollmentPlanTerms {
   readonly planName: string;
   readonly planDocumentReference: string;
@@ -21,6 +27,7 @@ export interface EnrollmentPlanTerms {
   readonly opensOn: string;
   readonly electionDeadline: string;
   readonly electionTerms?: ElectionTerms;
+  readonly lifeEventRules?: readonly LifeEventRule[];
 }
 
 export interface PublishEmployeeEnrollmentInput extends EnrollmentPlanTerms {
@@ -43,10 +50,26 @@ export interface EmployeeEnrollmentElection extends SubmitEmployeeEnrollmentElec
   readonly status: 'recorded' | 'pending_confirmation';
 }
 
+export interface ReportEmployeeEnrollmentLifeEventInput {
+  readonly enrollmentId: string;
+  readonly eventCode: string;
+  readonly occurredOn: string;
+}
+
+export interface EmployeeEnrollmentLifeEventReport extends ReportEmployeeEnrollmentLifeEventInput {
+  readonly reportId: string;
+  readonly reportingDeadline: string;
+  readonly evidenceRequirements: readonly string[];
+  readonly status: 'pending_eligibility_review';
+  readonly reviewBasis: 'plan_and_applicable_law';
+}
+
 export interface EmployeeEnrollmentRepository {
   publish(context: ExecutionContext, input: PublishEmployeeEnrollmentInput): Promise<string | undefined>;
   elect(context: ExecutionContext, input: SubmitEmployeeEnrollmentElectionInput): Promise<EmployeeEnrollmentElection | undefined>;
   findOwnElection(context: ExecutionContext, electionId: string): Promise<EmployeeEnrollmentElection | undefined>;
+  reportLifeEvent(context: ExecutionContext, input: ReportEmployeeEnrollmentLifeEventInput): Promise<EmployeeEnrollmentLifeEventReport | undefined>;
+  findOwnLifeEvent(context: ExecutionContext, reportId: string): Promise<EmployeeEnrollmentLifeEventReport | undefined>;
   findOwn(context: ExecutionContext, enrollmentId: string): Promise<EmployeeEnrollment | undefined>;
 }
 
@@ -83,6 +106,23 @@ function readElectionTerms(input: unknown): ElectionTerms | undefined {
   };
 }
 
+function readLifeEventRules(input: unknown): LifeEventRule[] | undefined {
+  if (!Array.isArray(input) || input.length > 50) return undefined;
+  const rules = new Map<string, LifeEventRule>();
+  for (const rule of input) {
+    if (!rule || typeof rule !== 'object') return undefined;
+    const eventCode = readText(rule.eventCode);
+    const { reportingWindowDays, evidenceRequirements } = rule as Record<string, unknown>;
+    if (!eventCode || rules.has(eventCode) || typeof reportingWindowDays !== 'number'
+      || !Number.isInteger(reportingWindowDays) || reportingWindowDays < 0 || reportingWindowDays > 3660
+      || !Array.isArray(evidenceRequirements) || evidenceRequirements.length > 50) return undefined;
+    const evidence = evidenceRequirements.map(readText);
+    if (!evidence.every((item): item is string => item !== undefined)) return undefined;
+    rules.set(eventCode, { eventCode, reportingWindowDays, evidenceRequirements: evidence });
+  }
+  return [...rules.values()];
+}
+
 export async function publishEmployeeEnrollment(
   context: ExecutionContext,
   input: unknown,
@@ -99,15 +139,17 @@ export async function publishEmployeeEnrollment(
   const eligibilityTerms = readText(values.eligibilityTerms);
   const options = readOptions(values.options);
   const electionTerms = readElectionTerms(values.electionTerms);
+  const lifeEventRules = readLifeEventRules(values.lifeEventRules);
 
   if (typeof employeeProfileId !== 'string' || !UUID.test(employeeProfileId)
     || typeof opensOn !== 'string' || !isDateOnly(opensOn) || opensOn.startsWith('0000')
     || typeof electionDeadline !== 'string' || !isDateOnly(electionDeadline) || electionDeadline < opensOn
     || (values.electionTerms !== undefined && !electionTerms)
+    || (values.lifeEventRules !== undefined && !lifeEventRules)
     || !planName || !planDocumentReference || !eligibilityTerms || !options) return err({ code: 'invalid_input' });
 
   const enrollmentId = await repository.publish(context, {
-    employeeProfileId, opensOn, electionDeadline, planName, planDocumentReference, eligibilityTerms, options, electionTerms,
+    employeeProfileId, opensOn, electionDeadline, planName, planDocumentReference, eligibilityTerms, options, electionTerms, lifeEventRules,
   });
   return enrollmentId ? ok(enrollmentId) : err({ code: 'not_found' });
 }
@@ -166,4 +208,33 @@ export async function getOwnEmployeeEnrollmentElection(
   if (typeof id !== 'string' || !UUID.test(id)) return err({ code: 'invalid_input' });
   const election = await repository.findOwnElection(context, id);
   return election ? ok(election) : err({ code: 'not_found' });
+}
+
+export async function reportEmployeeEnrollmentLifeEvent(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeEnrollmentRepository,
+): Promise<Result<EmployeeEnrollmentLifeEventReport>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { enrollmentId, occurredOn, eventCode: value } = input as Record<string, unknown>;
+  const eventCode = readText(value);
+  if (typeof enrollmentId !== 'string' || !UUID.test(enrollmentId) || !eventCode
+    || typeof occurredOn !== 'string' || !isDateOnly(occurredOn) || occurredOn.startsWith('0000')
+    || occurredOn > context.now.toISOString().slice(0, 10)) return err({ code: 'invalid_input' });
+
+  const report = await repository.reportLifeEvent(context, { enrollmentId, occurredOn, eventCode });
+  return report ? ok(report) : err({ code: 'conflict' });
+}
+
+export async function getOwnEmployeeEnrollmentLifeEvent(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeEnrollmentRepository,
+): Promise<Result<EmployeeEnrollmentLifeEventReport>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const id = input && typeof input === 'object' && 'reportId' in input ? input.reportId : undefined;
+  if (typeof id !== 'string' || !UUID.test(id)) return err({ code: 'invalid_input' });
+  const report = await repository.findOwnLifeEvent(context, id);
+  return report ? ok(report) : err({ code: 'not_found' });
 }

@@ -1078,7 +1078,7 @@ export class WorkforceScenario {
     };
   }
 
-  async publishOwnEmployeeEnrollment(authorized = true, reversedDates = false, confirmationRequired?: boolean, lateElectionPolicy?: 'closed' | 'exception_review') {
+  async publishOwnEmployeeEnrollment(authorized = true, reversedDates = false, confirmationRequired?: boolean, lateElectionPolicy?: 'closed' | 'exception_review', lifeEventRules?: typeof this.enrollmentLifeEventRules) {
     const { wyatt, employeeRecordOwnerContext, employeeProfileId, enrollmentTerms } = this;
     if (!wyatt || !employeeRecordOwnerContext || !employeeProfileId) throw new Error('Expected a linked employee');
     return wyatt.modules.workforce.publishEmployeeEnrollment({
@@ -1088,7 +1088,7 @@ export class WorkforceScenario {
         permissions: authorized ? ['workforce.employee_enrollment.publish'] : [],
       },
     }, {
-      ...enrollmentTerms, employeeProfileId,
+      ...enrollmentTerms, employeeProfileId, lifeEventRules,
       electionTerms: confirmationRequired === undefined ? undefined : {
         effectiveOn: this.employeeElectionEffectiveOn, confirmationRequired, lateElectionPolicy,
       },
@@ -1139,6 +1139,36 @@ export class WorkforceScenario {
     now.setUTCDate(now.getUTCDate() + dayOffset);
     return wyatt.modules.workforce.getOwnEmployeeEnrollmentElection({ ...(owner ? context : employeeRecordOwnerContext), now }, {
       electionId: employeeElectionId,
+    });
+  }
+
+  enrollmentLifeEventReportId?: string;
+  readonly enrollmentLifeEventRules = [{
+    eventCode: 'marriage',
+    reportingWindowDays: 30,
+    evidenceRequirements: ['Marriage documentation required by section 5 of the plan'],
+  }];
+
+  get enrollmentLifeEventDate() {
+    if (!this.context) throw new Error('Expected an employee enrollment');
+    const date = new Date(this.context.now);
+    date.setUTCDate(date.getUTCDate() - 5);
+    return date.toISOString().slice(0, 10);
+  }
+
+  async reportOwnEnrollmentLifeEvent(eventCode: string, occurredOn = this.enrollmentLifeEventDate, owner = true) {
+    const { wyatt, context, employeeRecordOwnerContext, employeeEnrollmentId } = this;
+    if (!wyatt || !context || !employeeRecordOwnerContext || !employeeEnrollmentId) throw new Error('Expected an employee enrollment');
+    return wyatt.modules.workforce.reportEmployeeEnrollmentLifeEvent(
+      owner ? context : employeeRecordOwnerContext, { enrollmentId: employeeEnrollmentId, eventCode, occurredOn },
+    );
+  }
+
+  async readOwnEnrollmentLifeEvent(owner = true) {
+    const { wyatt, context, employeeRecordOwnerContext, enrollmentLifeEventReportId } = this;
+    if (!wyatt || !context || !employeeRecordOwnerContext || !enrollmentLifeEventReportId) throw new Error('Expected a life event report');
+    return wyatt.modules.workforce.getOwnEmployeeEnrollmentLifeEvent(owner ? context : employeeRecordOwnerContext, {
+      reportId: enrollmentLifeEventReportId,
     });
   }
 
