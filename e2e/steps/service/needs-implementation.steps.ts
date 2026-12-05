@@ -218,30 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('two report users use different documented definitions for workforce turnover', async ({}) => {
-  // Step: Given two report users use different documented definitions for workforce turnover
-  // From: e2e/features/people-analytics/analyst.feature:31:5
-  throw new Error("Needs implementation");
-});
-
-When('the analyst prepares a turnover report', async ({}) => {
-  // Step: When the analyst prepares a turnover report
-  // From: e2e/features/people-analytics/analyst.feature:32:5
-  throw new Error("Needs implementation");
-});
-
-Then('the report states the selected definition for the reporting period', async ({}) => {
-  // Step: Then the report states the selected definition for the reporting period
-  // From: e2e/features/people-analytics/analyst.feature:33:5
-  throw new Error("Needs implementation");
-});
-
-Then('the analyst flags the definition dispute for owner review rather than presenting the figures as directly comparable', async ({}) => {
-  // Step: And the analyst flags the definition dispute for owner review rather than presenting the figures as directly comparable
-  // From: e2e/features/people-analytics/analyst.feature:34:5
-  throw new Error("Needs implementation");
-});
-
 Given('an analyst can export a workforce report that contains detailed groups', async ({}) => {
   // Step: Given an analyst can export a workforce report that contains detailed groups
   // From: e2e/features/people-analytics/analyst.feature:39:5

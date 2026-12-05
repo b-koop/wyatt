@@ -138,3 +138,64 @@ Then('the report owner can identify the period alongside its source', async ({ w
     ...analyst, organizationId: randomUUID() as ExecutionContext['organizationId'],
   }, {})).toMatchObject({ ok: true, value: { measures: [] } });
 });
+
+type TurnoverInput = Parameters<Accounts['workforce']['prepareTurnoverDefinitionDispute']>[1];
+const disputes = new WeakMap<WorkforceScenario, { input: TurnoverInput; owner: ExecutionContext }>();
+const disputeDrafts = new WeakMap<WorkforceScenario, Awaited<ReturnType<Accounts['workforce']['prepareTurnoverDefinitionDispute']>>>();
+
+function disputeFor(scenario: WorkforceScenario) {
+  const dispute = disputes.get(scenario);
+  if (!dispute) throw new Error('Expected conflicting turnover definitions');
+  return dispute;
+}
+
+Given('two report users use different documented definitions for workforce turnover', async ({ workforceScenario }) => {
+  const fixture = await workforceScenario.prepareStaffingReportAccounts();
+  const { administrator } = fixture;
+  const analyst = {
+    ...administrator, principal: { ...administrator.principal, permissions: ['workforce.turnover_report.prepare'] },
+  };
+  const owner = {
+    ...administrator, principal: {
+      ...administrator.principal, id: randomUUID() as ExecutionContext['principal']['id'], permissions: ['workforce.turnover_definition.review'],
+    },
+  };
+  accounts.set(workforceScenario, { ...fixture, analyst });
+  disputes.set(workforceScenario, {
+    owner, input: {
+      reportId: randomUUID(), periodStart: '2026-01-01', periodEnd: '2026-03-31', ownerPrincipalId: owner.principal.id,
+      selectedDefinition: 'Workforce handbook v2 counts voluntary departures divided by opening employee headcount.',
+      alternateDefinition: 'Quarterly operations notes count all departures divided by average employee headcount.',
+    },
+  });
+});
+
+When('the analyst prepares a turnover report', async ({ workforceScenario }) => {
+  const { workforce, analyst, employee } = reportAccounts(workforceScenario);
+  const { input } = disputeFor(workforceScenario);
+  expect(await workforce.prepareTurnoverDefinitionDispute(employee, input)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  const result = await workforce.prepareTurnoverDefinitionDispute(analyst, input);
+  expect(await workforce.prepareTurnoverDefinitionDispute(analyst, input)).toEqual(result);
+  expect(await workforce.prepareTurnoverDefinitionDispute(analyst, { ...input, selectedDefinition: 'A different definition' }))
+    .toEqual({ ok: false, error: { code: 'conflict' } });
+  disputeDrafts.set(workforceScenario, result);
+});
+
+Then('the report states the selected definition for the reporting period', async ({ workforceScenario }) => {
+  const { input } = disputeFor(workforceScenario);
+  expect(disputeDrafts.get(workforceScenario)).toEqual({
+    ok: true, value: { ...input, comparison: 'withheld_pending_owner_review' },
+  });
+});
+
+Then('the analyst flags the definition dispute for owner review rather than presenting the figures as directly comparable', async ({ workforceScenario }) => {
+  const { workforce, analyst } = reportAccounts(workforceScenario);
+  const { owner, input } = disputeFor(workforceScenario);
+  expect(await workforce.listAssignedTurnoverDefinitionDisputes(analyst, {})).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforce.listAssignedTurnoverDefinitionDisputes(owner, {})).toEqual({
+    ok: true, value: [{ ...input, comparison: 'withheld_pending_owner_review' }],
+  });
+  expect(await workforce.listAssignedTurnoverDefinitionDisputes({
+    ...owner, organizationId: randomUUID() as ExecutionContext['organizationId'],
+  }, {})).toEqual({ ok: true, value: [] });
+});

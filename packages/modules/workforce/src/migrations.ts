@@ -309,4 +309,8 @@ export const workforceMigrations = [
     version: '0077-contractor-evidence-corrections',
     sql: readFileSync(new URL('../migrations/0077-contractor-evidence-corrections.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0078-turnover-definition-disputes',
+    sql: readFileSync(new URL('../migrations/0078-turnover-definition-disputes.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

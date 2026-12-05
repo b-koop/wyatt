@@ -274,3 +274,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-people-analytics-select-measures.md
 !/.feature-tdd/runs/2026-12-05-people-analytics-small-group.md
 !/.feature-tdd/runs/2026-12-05-people-analytics-correct-measure.md
+!/.feature-tdd/runs/2026-12-05-people-analytics-disputed-metric.md
