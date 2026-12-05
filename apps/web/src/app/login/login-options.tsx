@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { ContactEmailVerificationForm } from "../onboarding/organization/contact-email-verification-form";
 import { startSocialSignIn } from "@wyatt/auth-adapter-better-auth/client";
 import type { SocialProviderChoice } from "@wyatt/auth-adapter-better-auth";
@@ -16,7 +16,13 @@ interface LoginOptionsProps {
 
 }
 
+const subscribeToHydration = () => () => {};
+const clientHasHydrated = () => true;
+const serverHasHydrated = () => false;
+
 export function LoginOptions({ providers, callbackURL, initialError, showInvitationEmailPrompt, verificationCallbackURL }: LoginOptionsProps) {
+  // Provider buttons require client event handlers, so keep them disabled in the server HTML.
+  const canStartSignIn = useSyncExternalStore(subscribeToHydration, clientHasHydrated, serverHasHydrated);
   const [error, setError] = useState<string | undefined>(initialError);
   const hasDevelopmentProvider = providers.some((provider) => provider.providerId === "development-github");
 
@@ -29,12 +35,14 @@ export function LoginOptions({ providers, callbackURL, initialError, showInvitat
     }
   }
 
-  async function signInWithLocalTestAccount(): Promise<void> {
+  async function signInWithLocalTestAccount(account: "local" | "small-business-admin" | "contractor"): Promise<void> {
     setError(undefined);
     try {
       const response = await fetch("/api/dev-oauth/test-account", {
         method: "POST",
         credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ account }),
       });
       if (!response.ok) throw new Error("Local test-account sign-in is unavailable");
       await startSocialSignIn("development-github", callbackURL, "/login");
@@ -62,12 +70,14 @@ export function LoginOptions({ providers, callbackURL, initialError, showInvitat
           <ul className={styles.providerList}>
             {providers.map((provider) => (
               <li key={provider.providerId}>
-                <Button onClick={() => signUpWith(provider)}>Sign up with {provider.name}</Button>
+                <Button disabled={!canStartSignIn} onClick={() => signUpWith(provider)}>Sign up with {provider.name}</Button>
               </li>
             ))}
             {hasDevelopmentProvider && (
               <li>
-                <Button onClick={signInWithLocalTestAccount}>Use local test account</Button>
+                <Button disabled={!canStartSignIn} onClick={() => signInWithLocalTestAccount("local")}>Use local test account</Button>
+                <Button disabled={!canStartSignIn} onClick={() => signInWithLocalTestAccount("small-business-admin")}>Use small-business test account</Button>
+                <Button disabled={!canStartSignIn} onClick={() => signInWithLocalTestAccount("contractor")}>Use contractor test account</Button>
               </li>
             )}
           </ul>

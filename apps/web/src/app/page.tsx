@@ -1,14 +1,12 @@
-import { readdir } from "node:fs/promises";
-import path from "node:path";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 import type { OrganizationId } from "@wyatt/kernel";
 import { workspaceIdFromHost } from "@wyatt/organization/contracts";
-import { Button } from "@wyatt/ui";
 import { createWorkspaceExecutionContext, getWorkspaceAccount } from "@/server/workspace-auth";
 import { getWyatt } from "@/server/wyatt";
 import * as s from "./page.css";
+import * as homeStyles from "./public-home.css";
 
 async function workspaceHome(organizationId: OrganizationId, requestHeaders: Headers) {
   const account = await getWorkspaceAccount(requestHeaders);
@@ -69,6 +67,75 @@ export default function Home() {
   );
 }
 
+function PublicHome() {
+  return (
+    <>
+      <header className={homeStyles.navbar}>
+        <div className={homeStyles.navInner}>
+          <Link className={homeStyles.wordmark} href="/" aria-label="Wyatt home">Wyatt</Link>
+          <nav className={homeStyles.navLinks} aria-label="Main navigation">
+            <Link className={homeStyles.navLink} href="/tracking">Tracking</Link>
+            <Link className={homeStyles.navLink} href="#customization">Customization</Link>
+            <Link className={`${homeStyles.navLink} ${homeStyles.navSignIn}`} href="/login">Sign in</Link>
+          </nav>
+        </div>
+      </header>
+      <main className={homeStyles.main}>
+        <section className={homeStyles.hero} aria-labelledby="home-title">
+          <div className={homeStyles.heroArtwork} aria-hidden="true" />
+          <div className={homeStyles.heroContent}>
+            <h1 className={homeStyles.title} id="home-title">A clearer home for people operations.</h1>
+            <p className={homeStyles.lede}>
+              Teams manage people and business operations in an adaptable workspace, tailored to how their organization works.
+            </p>
+            <div className={homeStyles.actions}>
+              <Link className={homeStyles.primaryAction} href="/login?next=%2Fonboarding%2Forganization">
+                Create a workspace
+              </Link>
+              <Link className={homeStyles.secondaryAction} href="/login">Sign in</Link>
+            </div>
+            <p className={homeStyles.actionNote}>You’ll sign in to get started.</p>
+          </div>
+        </section>
+
+        <section className={homeStyles.areas} id="product-areas" aria-labelledby="areas-title">
+          <h2 className={homeStyles.sectionTitle} id="areas-title">Run your organization, together.</h2>
+          <ul className={homeStyles.areaGrid}>
+            <li className={homeStyles.areaCard}>
+              <svg className={homeStyles.areaIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="9" cy="8" r="3.25" />
+                <path d="M3 20v-1.5a6 6 0 0 1 12 0V20M16 5.2a3.3 3.3 0 0 1 0 6.4M18 14a4.5 4.5 0 0 1 3 4.25V20" />
+              </svg>
+              <h3 className={homeStyles.areaTitle}>People</h3>
+              <p className={homeStyles.areaDescription}>Keep your people information organized and accessible.</p>
+            </li>
+            <li className={homeStyles.areaCard}>
+              <svg className={homeStyles.areaIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="7" width="18" height="14" rx="2" />
+                <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2" />
+              </svg>
+              <h3 className={homeStyles.areaTitle}>Work</h3>
+              <p className={homeStyles.areaDescription}>Coordinate teams, time, and everyday work across your organization.</p>
+            </li>
+            <li className={homeStyles.areaCard}>
+              <svg className={homeStyles.areaIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m12 3 9 5-9 5-9-5 9-5Z" />
+                <path d="m3 12 9 5 9-5M3 16l9 5 9-5" />
+              </svg>
+              <h3 className={homeStyles.areaTitle}>Operations</h3>
+              <p className={homeStyles.areaDescription}>Bring core business operations together in one workspace.</p>
+            </li>
+          </ul>
+          <div className={homeStyles.customization} id="customization">
+            <p className={homeStyles.customizationText}>Each workspace can reflect its organization with its own brand and terminology.</p>
+            <Link className={homeStyles.customizationLink} href="/products">Explore product areas</Link>
+          </div>
+        </section>
+      </main>
+    </>
+  );
+}
+
 async function HomeContent() {
   const requestHeaders = await headers();
   const organizationId = workspaceIdFromHost(
@@ -77,51 +144,6 @@ async function HomeContent() {
   );
   if (organizationId) return workspaceHome(organizationId, requestHeaders);
 
-  const areas = await featureAreas();
-  return (
-    <main className={s.main}>
-      <header className={s.header}>
-        <h1 className={s.title}>Wyatt</h1>
-        <p className={s.lede}>{areas.length} domain areas specified. Pick one to start building.</p>
-        <div className={s.actions}>
-          <Button>Primary</Button>
-          <Button tone="secondary">Secondary</Button>
-          <Button tone="ghost">Ghost</Button>
-          <Button tone="danger">Danger</Button>
-        </div>
-      </header>
-      <ul className={s.grid}>
-        {areas.map((a) => (
-          <li key={a.slug} className={s.card}>
-            <h2 className={s.cardTitle}>{a.name}</h2>
-            <p className={s.cardMeta}>{a.personas.join(" · ")}</p>
-          </li>
-        ))}
-      </ul>
-    </main>
-  );
-}
-const ACRONYMS = new Set(["hr", "erp"]);
-const titleCase = (slug: string) =>
-  slug
-    .split("-")
-    .map((w, i) => (ACRONYMS.has(w) ? w.toUpperCase() : w === "and" ? "&" : i === 0 ? w[0].toUpperCase() + w.slice(1) : w))
-    .join(" ");
-
-// Lists the domain areas (folders in e2e/features) so the app shell mirrors the specs.
-async function featureAreas() {
-  "use cache";
-  const root = path.join(process.cwd(), "../../e2e", "features");
-  const dirs = (await readdir(root, { withFileTypes: true })).filter((d) => d.isDirectory());
-  return Promise.all(
-    dirs.map(async (d) => {
-      const files = await readdir(path.join(root, d.name));
-      return {
-        slug: d.name,
-        name: titleCase(d.name),
-        personas: files.filter((f) => f.endsWith(".feature")).map((f) => f.replace(".feature", "")),
-      };
-    }),
-  ).then((a) => a.sort((x, y) => x.name.localeCompare(y.name)));
+  return <PublicHome />;
 }
 

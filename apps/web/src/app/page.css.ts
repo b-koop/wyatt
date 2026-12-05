@@ -26,3 +26,16 @@ export const card = style({
 });
 export const cardTitle = style({ margin: 0, fontSize: vars.font.size.md });
 export const cardMeta = style({ margin: `${vars.space["1"]} 0 0`, fontSize: vars.font.size.sm, color: vars.color.text.muted });
+export const publicHomeLink = style({
+  display: "inline-flex",
+  alignItems: "center",
+  width: "fit-content",
+  minHeight: "2.75rem",
+  color: vars.color.text.link,
+  fontWeight: vars.font.weight.semibold,
+  textDecoration: "none",
+  selectors: {
+    "&:hover": { color: vars.color.text.linkHover, textDecoration: "underline" },
+    "&:focus-visible": { outline: `3px solid ${vars.color.focus.ring}`, outlineOffset: "3px", borderRadius: vars.radius.sm },
+  },
+});

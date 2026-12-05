@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { cucumberReporter, defineBddProject } from "playwright-bdd";
 import path from "node:path";
 
-const PORT = Number(process.env.PORT ?? 3000);
+const PORT = Number(process.env.PORT ?? 3100);
 const baseURL = process.env.BASE_URL ?? `http://localhost:${PORT}`;
 const checkpointFeature = process.env.WYATT_BDD_CHECKPOINT_FEATURE;
 const appFeatures = checkpointFeature ?? "e2e/features/*.feature";
@@ -13,7 +13,12 @@ const CI = !!process.env.CI;
 // UI features use browser steps; domain scenarios are in-process service specs.
 const steps = ["e2e/support/**/*.ts", "e2e/steps/ui/**/*.ts"];
 
-const serviceOnly = process.argv.includes("--project=service") || (process.argv.includes("--project") && process.argv.includes("service"));
+const requestedProjects = process.argv.flatMap((argument, index) => {
+  if (argument.startsWith("--project=")) return [argument.slice("--project=".length)];
+  return argument === "--project" ? [process.argv[index + 1]] : [];
+});
+const needsUiServer = requestedProjects.length === 0 || requestedProjects.includes("ui");
+
 export default defineConfig({
   fullyParallel: true,
   forbidOnly: true,
@@ -68,14 +73,23 @@ export default defineConfig({
       use: {},
     },
   ],
-  webServer: serviceOnly || (process.env.BASE_URL && process.env.PLAYWRIGHT_START_WEB_SERVER !== "true")
+  webServer: !needsUiServer || (process.env.BASE_URL && process.env.PLAYWRIGHT_START_WEB_SERVER !== "true")
     ? undefined
     : {
-        command: CI ? "pnpm build && pnpm start" : "pnpm dev",
+        command: "pnpm --filter @wyatt/web dev --hostname 127.0.0.1",
         url: baseURL,
-        reuseExistingServer: !CI,
+        reuseExistingServer: false,
         timeout: 180_000,
-        env: { WYATT_AUTH_E2E_MOCKS: "true" },
+        env: {
+          PORT: String(PORT),
+          WYATT_NEXT_DIST_DIR: ".next-auth-test",
+          WYATT_E2E_TEST_ACCOUNTS: "true",
+          WYATT_AUTH_E2E_MOCKS: "true",
+          WYATT_AUTH_DEV_PROVIDER: "true",
+          WYATT_ORGANIZATION_BASE_DOMAIN: "test.localhost",
+          BETTER_AUTH_URL: `http://auth.test.localhost:${PORT}`,
+          BETTER_AUTH_SECRET: "wyatt-ui-test-only-unused-auth-secret",
+          DATABASE_AUTH_URL: "postgres://unused:unused@127.0.0.1:1/unused",
+        },
       },
 });
-

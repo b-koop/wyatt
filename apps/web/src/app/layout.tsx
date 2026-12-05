@@ -9,7 +9,7 @@ import { organizationStyle } from "@/lib/organization";
 
 export const metadata: Metadata = {
   title: "Wyatt",
-  description: "Wyatt ERP",
+  description: "A clearer home for people operations.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

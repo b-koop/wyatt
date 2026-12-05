@@ -1,5 +1,12 @@
 import "server-only";
-import { LOCAL_DEVELOPMENT_TEST_ACCOUNT_EMAIL, LOCAL_DEVELOPMENT_TEST_ACCOUNT_PERSONA_ID } from "./dev-oauth-test-account";
+import {
+  CONTRACTOR_TEST_ACCOUNT_EMAIL,
+  CONTRACTOR_TEST_ACCOUNT_PERSONA_ID,
+  LOCAL_DEVELOPMENT_TEST_ACCOUNT_EMAIL,
+  LOCAL_DEVELOPMENT_TEST_ACCOUNT_PERSONA_ID,
+  SMALL_BUSINESS_TEST_ACCOUNT_EMAIL,
+  SMALL_BUSINESS_TEST_ACCOUNT_PERSONA_ID,
+} from "./dev-oauth-test-account";
 
 import { createHash, randomUUID } from "node:crypto";
 
@@ -61,7 +68,7 @@ const { authorizationCodes, accessTokens } = state;
 const personaPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function developmentOAuthAuthorize(request: Request): Response {
-  if (process.env.NODE_ENV === "production") return notFound();
+  if (process.env.NODE_ENV === "production" || process.env.WYATT_AUTH_DEV_PROVIDER !== "true") return notFound();
 
   const url = new URL(request.url);
   const client = clients.find((candidate) => candidate.clientId === url.searchParams.get("client_id"));
@@ -100,7 +107,7 @@ export function developmentOAuthAuthorize(request: Request): Response {
 }
 
 export async function developmentOAuthToken(request: Request): Promise<Response> {
-  if (process.env.NODE_ENV === "production") return notFound();
+  if (process.env.NODE_ENV === "production" || process.env.WYATT_AUTH_DEV_PROVIDER !== "true") return notFound();
 
   const body = new URLSearchParams(await request.text());
   const code = body.get("code");
@@ -130,7 +137,7 @@ export async function developmentOAuthToken(request: Request): Promise<Response>
 }
 
 export function developmentOAuthUserInfo(request: Request): Response {
-  if (process.env.NODE_ENV === "production") return notFound();
+  if (process.env.NODE_ENV === "production" || process.env.WYATT_AUTH_DEV_PROVIDER !== "true") return notFound();
 
   const token = /^Bearer\s+(.+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
   const grant = token ? accessTokens.get(token) : undefined;
@@ -138,14 +145,21 @@ export function developmentOAuthUserInfo(request: Request): Response {
 
   accessTokens.delete(token!);
   const localTestAccount = grant.personaId === LOCAL_DEVELOPMENT_TEST_ACCOUNT_PERSONA_ID;
-  const matchesExistingEmail = localTestAccount || grant.emailMode === "matching" || grant.client.providerId === "development-github";
+  const smallBusinessTestAccount = grant.personaId === SMALL_BUSINESS_TEST_ACCOUNT_PERSONA_ID;
+  const contractorTestAccount = grant.personaId === CONTRACTOR_TEST_ACCOUNT_PERSONA_ID;
+  const isLocalTestAccount = localTestAccount || smallBusinessTestAccount || contractorTestAccount;
+  const matchesExistingEmail = isLocalTestAccount || grant.emailMode === "matching" || grant.client.providerId === "development-github";
   const email = localTestAccount
     ? LOCAL_DEVELOPMENT_TEST_ACCOUNT_EMAIL
+    : smallBusinessTestAccount
+      ? SMALL_BUSINESS_TEST_ACCOUNT_EMAIL
+      : contractorTestAccount
+        ? CONTRACTOR_TEST_ACCOUNT_EMAIL
     : `${matchesExistingEmail ? "existing" : "external"}-${grant.personaId}@${matchesExistingEmail ? "wyatt.test" : grant.client.emailDomain}`;
   return Response.json({
     id: `${grant.client.providerId}:${grant.personaId}`,
     email,
-    name: localTestAccount ? "Local Wyatt Test Account" : matchesExistingEmail ? "Existing Wyatt account" : "Linked provider identity",
+    name: localTestAccount ? "Local Wyatt Test Account" : smallBusinessTestAccount ? "Small Business Administrator" : contractorTestAccount ? "Contractor Test Account" : matchesExistingEmail ? "Existing Wyatt account" : "Linked provider identity",
     email_verified: grant.emailMode !== "unverified",
   });
 }
