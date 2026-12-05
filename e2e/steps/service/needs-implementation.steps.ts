@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a concern has reached an authorized case handler', async ({}) => {
-  // Step: Given a concern has reached an authorized case handler
-  // From: e2e/features/employee-service-relations/people-operations.feature:18:7
-  throw new Error("Needs implementation");
-});
-
-When('the case handler records receipt', async ({}) => {
-  // Step: When the case handler records receipt
-  // From: e2e/features/employee-service-relations/people-operations.feature:19:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee receives an acknowledgement; the next contact point is provided', async ({}) => {
-  // Step: Then the employee receives an acknowledgement; the next contact point is provided
-  // From: e2e/features/employee-service-relations/people-operations.feature:20:7
-  throw new Error("Needs implementation");
-});
-
-Then('unrelated staff cannot view the sensitive case details', async ({}) => {
-  // Step: And unrelated staff cannot view the sensitive case details
-  // From: e2e/features/employee-service-relations/people-operations.feature:21:7
-  throw new Error("Needs implementation");
-});
-
 Given('an assigned handler identifies a personal or reporting-line conflict', async ({}) => {
   // Step: Given an assigned handler identifies a personal or reporting-line conflict
   // From: e2e/features/employee-service-relations/people-operations.feature:26:7

@@ -447,6 +447,7 @@ export interface WyattApplication extends Wyatt {
       designateUrgentSafetyResponder: PublicOperation<true, DesignateUrgentSafetyResponderInput>;
       escalateUrgentSafetyConcern: PublicOperation<string, EscalateUrgentSafetyConcernInput>;
       listUrgentSafetyAlerts: PublicOperation<readonly UrgentSafetyAlert[], Record<string, never>>;
+      acknowledgeEmployeeManagerConcern: PublicOperation<true, { readonly concernId: string }>;
       sendEmployeeConcernConfidentialityNotice: PublicOperation<true, { readonly concernId: string }>;
       getOwnEmployeeConcernConfidentialityNotice: PublicOperation<EmployeeConcernConfidentialityNotice, { readonly concernId: string }>;
       routeEmployeeManagerConcern: PublicOperation<string, RouteEmployeeManagerConcernInput>;

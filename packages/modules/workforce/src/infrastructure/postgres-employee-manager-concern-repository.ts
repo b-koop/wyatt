@@ -136,8 +136,28 @@ export class PostgresEmployeeManagerConcernRepository implements EmployeeManager
     return row && { concernId: input.concernId, evidenceId: row.evidenceId, receivedAt: new Date(row.receivedAt) };
   }
 
+  async acknowledge(context: ExecutionContext, concernId: string) {
+    const result = await this.transaction.execute(sql`
+      UPDATE workforce.employee_manager_concerns
+      SET acknowledged_at = coalesce(acknowledged_at, ${context.now}),
+        acknowledged_by = coalesce(acknowledged_by, ${context.principal.id})
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${concernId}::uuid
+        AND contact_principal_id = ${context.principal.id} AND received_at <= ${context.now}
+        AND (acknowledged_at IS NULL OR acknowledged_at <= ${context.now})
+      RETURNING id
+    `);
+    return result.rows.length > 0;
+  }
+
   async findOwn(context: ExecutionContext, concernId: string) {
-    return this.find<ReceiptRow>(context, concernId, receiptColumns, sql`concern.reporter_principal_id = ${context.principal.id}`);
+    const row = await this.find<ReceiptRow & { acknowledgedAt: string | Date | null }>(context, concernId,
+      sql`${receiptColumns}, CASE WHEN concern.acknowledged_at <= ${context.now}
+        THEN concern.acknowledged_at END AS "acknowledgedAt"`,
+      sql`concern.reporter_principal_id = ${context.principal.id}`,
+    );
+    if (!row) return undefined;
+    const { acknowledgedAt, ...receipt } = row;
+    return { ...receipt, ...(acknowledgedAt ? { acknowledgedAt: new Date(acknowledgedAt) } : {}) };
   }
 
   async findForTriage(context: ExecutionContext, concernId: string) {

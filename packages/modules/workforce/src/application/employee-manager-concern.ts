@@ -30,6 +30,7 @@ export type EmployeeManagerConcernReceipt = {
   readonly contactPrincipalId: string;
   readonly receivedAt: Date;
   readonly intakeStatus: 'received';
+  readonly acknowledgedAt?: Date;
 };
 
 export type AddEmployeeManagerConcernEvidenceInput = {
@@ -70,6 +71,7 @@ export interface EmployeeManagerConcernRepository {
   submit(context: ExecutionContext, input: SubmitEmployeeManagerConcernInput & { employeeProfileId: string; managerId: string }): Promise<string | undefined>;
   reportPossibleRetaliation(context: ExecutionContext, input: ReportPossibleRetaliationInput): Promise<string | undefined>;
   findRetaliationReports(context: ExecutionContext, concernId: string): Promise<readonly Omit<EmployeeRetaliationReport, 'assessmentStatus'>[] | undefined>;
+  acknowledge(context: ExecutionContext, concernId: string): Promise<boolean>;
   sendConfidentialityNotice(context: ExecutionContext, concernId: string, message: string): Promise<boolean>;
   findOwnConfidentialityNotice(context: ExecutionContext, concernId: string): Promise<EmployeeConcernConfidentialityNotice | undefined>;
   route(context: ExecutionContext, input: RouteEmployeeManagerConcernInput): Promise<string | undefined>;
@@ -244,4 +246,17 @@ export async function getOwnEmployeeConcernConfidentialityNotice(
   if (!concernId) return err({ code: 'invalid_input' });
   const notice = await repository.findOwnConfidentialityNotice(context, concernId);
   return notice ? ok(notice) : err({ code: 'not_found' });
+}
+
+export async function acknowledgeEmployeeManagerConcern(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeManagerConcernRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_manager_concern.triage')) {
+    return err({ code: 'forbidden' });
+  }
+  const id = readConcernId(input);
+  if (!id) return err({ code: 'invalid_input' });
+  return await repository.acknowledge(context, id) ? ok(true) : err({ code: 'not_found' });
 }
