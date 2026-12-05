@@ -1017,6 +1017,20 @@ export class WorkforceScenario {
     }, { draftId });
   }
 
+  async readContractorAgreementStatus(viewer: 'contractor' | 'administrator' | 'unlinked' | 'other_organization') {
+    const { wyatt, context, proposedContractorAgreementId: draftId } = this;
+    if (!wyatt || !context || !draftId) throw new Error('Expected a contractor agreement draft');
+    return wyatt.modules.workforce.getContractorAgreementStatus({
+      ...context,
+      organizationId: viewer === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : context.organizationId,
+      principal: {
+        ...context.principal,
+        id: viewer === 'contractor' ? this.contractorPrincipalId : context.principal.id,
+        permissions: viewer === 'administrator' || viewer === 'other_organization' ? ['workforce.contractor_agreement_draft.read'] : [],
+      },
+    }, { draftId });
+  }
+
   async readOwnContractorAgreementTerms(viewer: 'contractor' | 'unlinked' | 'other_organization' = 'contractor') {
     const { wyatt, context, proposedContractorAgreementId: draftId } = this;
     if (!wyatt || !context || !draftId) throw new Error('Expected a recorded contractor agreement draft');

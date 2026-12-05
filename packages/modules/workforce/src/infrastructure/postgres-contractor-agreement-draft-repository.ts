@@ -45,6 +45,23 @@ export class PostgresContractorAgreementDraftRepository implements ContractorAgr
     return this.readDraft(context, draftId, sql``);
   }
 
+  async canReadPublishedStatus(context: ExecutionContext, draftId: string, canReadAsAdministrator: boolean) {
+    const result = await this.transaction.execute(sql`
+      SELECT draft.id
+      FROM workforce.contractor_agreement_drafts draft
+      JOIN workforce.contractor_agreement_publications publication
+        ON publication.organization_id = draft.organization_id AND publication.draft_id = draft.id
+      WHERE draft.organization_id = ${context.organizationId}::uuid AND draft.id = ${draftId}::uuid
+        AND publication.published_at <= ${context.now}
+        AND (${canReadAsAdministrator} OR EXISTS (
+          SELECT 1 FROM workforce.contractor_profile_account_links link
+          WHERE link.organization_id = draft.organization_id AND link.contractor_profile_id = draft.contractor_profile_id
+            AND link.contractor_principal_id = ${context.principal.id} AND link.linked_at <= ${context.now}
+        ))
+    `);
+    return result.rows.length > 0;
+  }
+
   async findPublishedForContractor(context: ExecutionContext, draftId: string) {
     return this.readDraft(context, draftId, sql`
       AND EXISTS (

@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('the required signatures remain outstanding from one or both parties', async ({}) => {
-  // Step: Given the required signatures remain outstanding from one or both parties
-  // From: e2e/features/onboarding/contractor.feature:92:7
-  throw new Error("Needs implementation");
-});
-
-When('either party checks the agreement status', async ({}) => {
-  // Step: When either party checks the agreement status
-  // From: e2e/features/onboarding/contractor.feature:93:7
-  throw new Error("Needs implementation");
-});
-
-Then('the outstanding signature or next responsible party is identifiable', async ({}) => {
-  // Step: Then the outstanding signature or next responsible party is identifiable
-  // From: e2e/features/onboarding/contractor.feature:94:7
-  throw new Error("Needs implementation");
-});
-
 Given('the engagement process requests personal or business information', async ({}) => {
   // Step: Given the engagement process requests personal or business information
   // From: e2e/features/onboarding/contractor.feature:101:7

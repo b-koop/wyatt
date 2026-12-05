@@ -81,7 +81,14 @@ export type OwnContractorAgreementTerms = RecordContractorAgreementDraftInput & 
   readonly effectiveDate: 'unknown';
 };
 
+export type ContractorAgreementStatus = {
+  draftId: string;
+  responseStatus: 'awaiting_contractor';
+  nextResponsibleParty: 'contractor';
+};
+
 interface ContractorAgreementPublicationRepository {
+  canReadPublishedStatus(context: ExecutionContext, draftId: string, canReadAsAdministrator: boolean): Promise<boolean>;
   publish(context: ExecutionContext, draftId: string): Promise<boolean>;
   findPublishedForContractor(context: ExecutionContext, draftId: string): Promise<RecordContractorAgreementDraftInput | undefined>;
 }
@@ -120,4 +127,18 @@ export async function getOwnContractorAgreementTerms(
   return terms ? ok({
     ...terms, draftId, responseStatus: 'awaiting_contractor', signatureSequence: 'unknown', effectiveDate: 'unknown',
   }) : err({ code: 'not_found' });
+}
+
+export async function getContractorAgreementStatus(
+  context: ExecutionContext,
+  input: unknown,
+  repository: ContractorAgreementPublicationRepository,
+): Promise<Result<ContractorAgreementStatus>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const draftId = readContractorAgreementDraftId(input);
+  if (!draftId) return err({ code: 'invalid_input' });
+  const canReadAsAdministrator = context.principal.permissions.includes('workforce.contractor_agreement_draft.read');
+  return await repository.canReadPublishedStatus(context, draftId, canReadAsAdministrator)
+    ? ok({ draftId, responseStatus: 'awaiting_contractor', nextResponsibleParty: 'contractor' })
+    : err({ code: 'not_found' });
 }

@@ -30,9 +30,9 @@ export type { EmployeeAgreementSignatureRequest, SendApprovedEmployeeAgreementIn
 import { compareOwnContractorAgreementAmendments, publishContractorAgreementAmendment, getContractorAgreementAmendment, proposeContractorAgreementAmendment } from './application/contractor-agreement-amendment.ts';
 import { PostgresContractorAgreementAmendmentRepository } from './infrastructure/postgres-contractor-agreement-amendment-repository.ts';
 export type { CompareContractorAgreementAmendmentsInput, ContractorAgreementAmendmentComparison, ContractorAgreementAmendment, ProposeContractorAgreementAmendmentInput } from './application/contractor-agreement-amendment.ts';
-import { getContractorAgreementDraft, getOwnContractorAgreementTerms, publishContractorAgreementTerms, recordContractorAgreementDraft } from './application/contractor-agreement-draft.ts';
+import { getContractorAgreementStatus, getContractorAgreementDraft, getOwnContractorAgreementTerms, publishContractorAgreementTerms, recordContractorAgreementDraft } from './application/contractor-agreement-draft.ts';
 import { PostgresContractorAgreementDraftRepository } from './infrastructure/postgres-contractor-agreement-draft-repository.ts';
-export type { ContractorAgreementDraft, OwnContractorAgreementTerms, RecordContractorAgreementDraftInput } from './application/contractor-agreement-draft.ts';
+export type { ContractorAgreementStatus, ContractorAgreementDraft, OwnContractorAgreementTerms, RecordContractorAgreementDraftInput } from './application/contractor-agreement-draft.ts';
 import { reviewAgreementRetention, scheduleAgreementRetention } from './application/agreement-retention-review.ts';
 import { PostgresAgreementRetentionRepository } from './infrastructure/postgres-agreement-retention-repository.ts';
 export type { AgreementRetentionReview, ScheduleAgreementRetentionInput } from './application/agreement-retention-review.ts';
@@ -473,6 +473,8 @@ export function createWorkforceModule(): WorkforceModule {
         reviewAgreementRetention(context, input, new PostgresAgreementRetentionRepository(uow.transaction as DatabaseTransaction)),
       publishContractorAgreementTerms: async (context, input, uow) =>
         publishContractorAgreementTerms(context, input, new PostgresContractorAgreementDraftRepository(uow.transaction as DatabaseTransaction), uow.approvalGate),
+      getContractorAgreementStatus: async (context, input, uow) =>
+        getContractorAgreementStatus(context, input, new PostgresContractorAgreementDraftRepository(uow.transaction as DatabaseTransaction)),
       getOwnContractorAgreementTerms: async (context, input, uow) =>
         getOwnContractorAgreementTerms(context, input, new PostgresContractorAgreementDraftRepository(uow.transaction as DatabaseTransaction)),
       publishContractorAgreementAmendment: async (context, input, uow) =>

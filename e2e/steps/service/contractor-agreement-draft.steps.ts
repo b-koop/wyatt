@@ -209,3 +209,29 @@ Then('the contractor can review the proposed terms before accepting them', async
   expect(await workforceScenario.readOwnContractorAgreementTerms('other_organization'))
     .toEqual({ ok: false, error: { code: 'not_found' } });
 });
+
+Given('the required signatures remain outstanding from one or both parties', async ({ workforceScenario }) => {
+  await workforceScenario.prepareContractorAgreementProposal();
+  expect(await workforceScenario.linkContractorAccount()).toEqual({ ok: true, value: true });
+  for (const viewer of ['administrator', 'contractor'] as const) {
+    expect(await workforceScenario.readContractorAgreementStatus(viewer))
+      .toEqual({ ok: false, error: { code: 'not_found' } });
+  }
+  expect(await workforceScenario.publishContractorAgreementTerms()).toEqual({ ok: true, value: true });
+});
+
+When('either party checks the agreement status', async ({ workforceScenario }) => {
+  const contractor = await workforceScenario.readContractorAgreementStatus('contractor');
+  expect(contractor).toMatchObject({ ok: true });
+  expect(await workforceScenario.readContractorAgreementStatus('administrator')).toEqual(contractor);
+});
+
+Then('the outstanding signature or next responsible party is identifiable', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readContractorAgreementStatus('contractor')).toEqual({
+    ok: true, value: { draftId: expect.any(String), responseStatus: 'awaiting_contractor', nextResponsibleParty: 'contractor' },
+  });
+  for (const viewer of ['unlinked', 'other_organization'] as const) {
+    expect(await workforceScenario.readContractorAgreementStatus(viewer))
+      .toEqual({ ok: false, error: { code: 'not_found' } });
+  }
+});
