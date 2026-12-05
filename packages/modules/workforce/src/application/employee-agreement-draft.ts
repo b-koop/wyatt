@@ -1,5 +1,6 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
 import { canPublishAgreement, type AgreementPublicationApprovalGate } from './agreement-publication-approval.ts';
+import { isDateOnly } from '../domain/employee-profile-status.ts';
 import type { EmployeeAgreementProgress } from './employee-agreement-progress.ts';
 
 export type RecordEmployeeAgreementDraftInput = {
@@ -7,6 +8,7 @@ export type RecordEmployeeAgreementDraftInput = {
   readonly proposedRole: string;
   readonly workLocation: string;
   readonly proposedTerms: string;
+  readonly responseDeadline?: string;
 };
 
 export type EmployeeAgreementDraft = RecordEmployeeAgreementDraftInput & {
@@ -19,6 +21,7 @@ export type OwnEmployeeAgreementTerms = Omit<RecordEmployeeAgreementDraftInput, 
   readonly responseStatus: EmployeeAgreementProgress['responseStatus'];
   readonly signatureSequence: 'governed_by_agreement';
   readonly legalEffect: 'requires_assessment';
+  readonly deadlineStatus?: 'within_deadline' | 'past_deadline';
 };
 
 export type SendApprovedEmployeeAgreementInput = {
@@ -37,7 +40,7 @@ export interface EmployeeAgreementDraftRepository {
   sendForSignature(context: ExecutionContext, input: SendApprovedEmployeeAgreementInput): Promise<Pick<EmployeeAgreementSignatureRequest, 'signerPrincipalId'> | undefined>;
   publish(context: ExecutionContext, agreementId: string): Promise<boolean>;
   findPublishedForEmployee(context: ExecutionContext, agreementId: string): Promise<Pick<OwnEmployeeAgreementTerms,
-    'proposedRole' | 'workLocation' | 'proposedTerms' | 'responseStatus'> | undefined>;
+    'proposedRole' | 'workLocation' | 'proposedTerms' | 'responseStatus' | 'responseDeadline'> | undefined>;
   find(context: ExecutionContext, agreementId: string): Promise<RecordEmployeeAgreementDraftInput | undefined>;
 }
 
@@ -58,14 +61,17 @@ export async function recordEmployeeAgreementDraft(
   }
   if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
   const values = input as Record<string, unknown>;
-  const { employeeProfileId } = values;
+  const { employeeProfileId, responseDeadline } = values;
   const proposedRole = readText(values.proposedRole, 200);
   const workLocation = readText(values.workLocation, 200);
   const proposedTerms = readText(values.proposedTerms, 20000);
   if (typeof employeeProfileId !== 'string' || !UUID.test(employeeProfileId)
-    || !proposedRole || !workLocation || !proposedTerms) return err({ code: 'invalid_input' });
+    || !proposedRole || !workLocation || !proposedTerms
+    || (responseDeadline !== undefined && (
+      typeof responseDeadline !== 'string' || responseDeadline.startsWith('0000') || !isDateOnly(responseDeadline)
+    ))) return err({ code: 'invalid_input' });
 
-  const agreementId = await repository.record(context, { employeeProfileId, proposedRole, workLocation, proposedTerms });
+  const agreementId = await repository.record(context, { employeeProfileId, proposedRole, workLocation, proposedTerms, responseDeadline });
   return agreementId ? ok(agreementId) : err({ code: 'not_found' });
 }
 
@@ -107,9 +113,13 @@ export async function getOwnEmployeeAgreementTerms(
   const id = input && typeof input === 'object' && 'agreementId' in input ? input.agreementId : undefined;
   if (typeof id !== 'string' || !UUID.test(id)) return err({ code: 'invalid_input' });
   const terms = await repository.findPublishedForEmployee(context, id);
-  return terms ? ok({
+  if (!terms) return err({ code: 'not_found' });
+  const deadlineStatus = terms.responseDeadline === undefined ? undefined
+    : terms.responseDeadline < context.now.toISOString().slice(0, 10) ? 'past_deadline' : 'within_deadline';
+  return ok({
     ...terms, agreementId: id, signatureSequence: 'governed_by_agreement', legalEffect: 'requires_assessment',
-  }) : err({ code: 'not_found' });
+    ...(deadlineStatus === undefined ? {} : { deadlineStatus }),
+  });
 }
 
 export type EmployeeAgreementLocationReview = {

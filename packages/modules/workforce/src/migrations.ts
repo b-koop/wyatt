@@ -197,4 +197,8 @@ export const workforceMigrations = [
     version: '0049-workforce-employee-agreement-signature-failures',
     sql: readFileSync(new URL('../migrations/0049-workforce-employee-agreement-signature-failures.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0050-workforce-employee-agreement-response-deadlines',
+    sql: readFileSync(new URL('../migrations/0050-workforce-employee-agreement-response-deadlines.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

@@ -166,11 +166,12 @@ Then('the identified signer is clear, as is the version presented; this check do
 
 const signatureName = 'Taylor Example';
 
-async function prepareRequestedEmployeeSignature(workforceScenario: WorkforceScenario) {
+async function prepareRequestedEmployeeSignature(workforceScenario: WorkforceScenario, withDeadline = false) {
   await workforceScenario.prepareOwnEmployeeProfile();
   const { employeeProfileId } = workforceScenario;
   if (!employeeProfileId) throw new Error('Expected a linked employee profile');
-  const draft = await workforceScenario.recordEmployeeAgreementDraft({ employeeProfileId, ...draftTerms });
+  const responseDeadline = withDeadline ? workforceScenario.employeeAgreementResponseDeadline : undefined;
+  const draft = await workforceScenario.recordEmployeeAgreementDraft({ employeeProfileId, ...draftTerms, responseDeadline });
   if (!draft.ok) throw new Error('Expected a recorded employee agreement draft');
   expect(await workforceScenario.recordEmployeeAgreementProgress({
     agreementId: draft.value, expectedRevision: 1, reviewStatus: 'reviewed',
@@ -281,6 +282,40 @@ Then('the employee can distinguish the failed attempt from a completed signature
     },
   });
   expect(await workforceScenario.readOwnEmployeeAgreementSignature()).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.readEmployeeAgreementProgress()).toMatchObject({
+    ok: true, value: { responseStatus: 'awaiting_response', revision: 3 },
+  });
+});
+
+Given('an employee receives an offer with a stated response deadline', async ({ workforceScenario }) => {
+  await prepareRequestedEmployeeSignature(workforceScenario, true);
+  expect(await workforceScenario.readOwnEmployeeAgreementTerms()).toMatchObject({
+    ok: true, value: { responseDeadline: workforceScenario.employeeAgreementResponseDeadline, deadlineStatus: 'within_deadline' },
+  });
+});
+
+When('the employee views the offer after that deadline', async ({ workforceScenario }) => {
+  const deadline = workforceScenario.employeeAgreementResponseDeadline;
+  const lastOnDeadline = new Date(`${deadline}T23:59:59.999Z`);
+  const afterDeadline = new Date(lastOnDeadline.getTime() + 1);
+  expect(await workforceScenario.readOwnEmployeeAgreementTerms('employee', lastOnDeadline)).toMatchObject({
+    ok: true, value: { responseDeadline: deadline, deadlineStatus: 'within_deadline' },
+  });
+  expect(await workforceScenario.readOwnEmployeeAgreementTerms('unlinked', afterDeadline)).toEqual({
+    ok: false, error: { code: 'not_found' },
+  });
+});
+
+Then("the offer's stated deadline is distinguishable from its recorded status; expiration does not imply a universal legal outcome.", async ({ workforceScenario }) => {
+  const responseDeadline = workforceScenario.employeeAgreementResponseDeadline;
+  const afterDeadline = new Date(new Date(`${responseDeadline}T23:59:59.999Z`).getTime() + 1);
+  expect(await workforceScenario.readOwnEmployeeAgreementTerms('employee', afterDeadline)).toEqual({
+    ok: true, value: {
+      ...draftTerms, agreementId: workforceScenario.employeeAgreementId, responseDeadline,
+      deadlineStatus: 'past_deadline', responseStatus: 'awaiting_response',
+      signatureSequence: 'governed_by_agreement', legalEffect: 'requires_assessment',
+    },
+  });
   expect(await workforceScenario.readEmployeeAgreementProgress()).toMatchObject({
     ok: true, value: { responseStatus: 'awaiting_response', revision: 3 },
   });

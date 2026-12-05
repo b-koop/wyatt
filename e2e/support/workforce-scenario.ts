@@ -1401,12 +1401,13 @@ export class WorkforceScenario {
     }, { agreementId });
   }
 
-  async readOwnEmployeeAgreementTerms(viewer: 'employee' | 'unlinked' | 'other_organization' = 'employee') {
+  async readOwnEmployeeAgreementTerms(viewer: 'employee' | 'unlinked' | 'other_organization' = 'employee', asOf?: Date) {
     const { wyatt, context, employeeRecordOwnerContext, employeeAgreementId: agreementId } = this;
     if (!wyatt || !context || !employeeRecordOwnerContext || !agreementId) throw new Error('Expected a linked employee and agreement');
     const actor = viewer === 'unlinked' ? employeeRecordOwnerContext : context;
     return wyatt.modules.workforce.getOwnEmployeeAgreementTerms({
       ...actor,
+      now: asOf ?? actor.now,
       organizationId: viewer === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : actor.organizationId,
     }, { agreementId });
   }
@@ -1519,6 +1520,13 @@ export class WorkforceScenario {
     return wyatt.modules.workforce.getOwnEmployeeAgreementSignatureFailure(
       viewer === 'unlinked' ? employeeRecordOwnerContext : context, { agreementId, attemptId },
     );
+  }
+
+  get employeeAgreementResponseDeadline() {
+    if (!this.employeeRecordOwnerContext) throw new Error('Expected an agreement administrator');
+    const deadline = new Date(this.employeeRecordOwnerContext.now);
+    deadline.setUTCDate(deadline.getUTCDate() + 7);
+    return deadline.toISOString().slice(0, 10);
   }
 
   get employeeProfileId(): string | undefined {

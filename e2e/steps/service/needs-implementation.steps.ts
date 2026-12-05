@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee receives an offer with a stated response deadline', async ({}) => {
-  // Step: Given an employee receives an offer with a stated response deadline
-  // From: e2e/features/contracts/employee.feature:57:5
-  throw new Error("Needs implementation");
-});
-
-When('the employee views the offer after that deadline', async ({}) => {
-  // Step: When the employee views the offer after that deadline
-  // From: e2e/features/contracts/employee.feature:58:5
-  throw new Error("Needs implementation");
-});
-
-Then('the offer\'s stated deadline is distinguishable from its recorded status; expiration does not imply a universal legal outcome.', async ({}) => {
-  // Step: Then the offer's stated deadline is distinguishable from its recorded status; expiration does not imply a universal legal outcome.
-  // From: e2e/features/contracts/employee.feature:59:5
-  throw new Error("Needs implementation");
-});
-
 Given('an employee has an existing agreement alongside a proposed amendment', async ({}) => {
   // Step: Given an employee has an existing agreement alongside a proposed amendment
   // From: e2e/features/contracts/employee.feature:64:5

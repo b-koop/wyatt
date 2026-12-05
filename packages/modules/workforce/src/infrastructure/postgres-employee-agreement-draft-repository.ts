@@ -13,9 +13,9 @@ export class PostgresEmployeeAgreementDraftRepository implements EmployeeAgreeme
     if (!progress) return undefined;
     await this.transaction.execute(sql`
       INSERT INTO workforce.employee_agreement_drafts
-        (organization_id, agreement_id, proposed_role, work_location, proposed_terms, recorded_at, recorded_by)
+        (organization_id, agreement_id, proposed_role, work_location, proposed_terms, response_deadline, recorded_at, recorded_by)
       VALUES (${context.organizationId}::uuid, ${progress.agreementId}::uuid, ${input.proposedRole},
-        ${input.workLocation}, ${input.proposedTerms}, ${context.now}, ${context.principal.id})
+        ${input.workLocation}, ${input.proposedTerms}, ${input.responseDeadline ?? null}::date, ${context.now}, ${context.principal.id})
     `);
     return progress.agreementId;
   }
@@ -76,9 +76,10 @@ export class PostgresEmployeeAgreementDraftRepository implements EmployeeAgreeme
   async findPublishedForEmployee(context: ExecutionContext, agreementId: string) {
     const result = await this.transaction.execute<Pick<OwnEmployeeAgreementTerms,
       'proposedRole' | 'workLocation' | 'proposedTerms' | 'responseStatus'
-    >>(sql`
+    > & { responseDeadline: string | null }>(sql`
       SELECT draft.proposed_role AS "proposedRole", draft.work_location AS "workLocation",
-        draft.proposed_terms AS "proposedTerms", progress.response_status AS "responseStatus"
+        draft.proposed_terms AS "proposedTerms", progress.response_status AS "responseStatus",
+        draft.response_deadline::text AS "responseDeadline"
       FROM workforce.employee_agreement_publications publication
       JOIN workforce.employee_agreement_drafts draft
         ON draft.organization_id = publication.organization_id AND draft.agreement_id = publication.agreement_id
@@ -90,19 +91,26 @@ export class PostgresEmployeeAgreementDraftRepository implements EmployeeAgreeme
         AND publication.published_at <= ${context.now} AND progress.recorded_at <= ${context.now}
         AND link.employee_principal_id = ${context.principal.id} AND link.linked_at <= ${context.now}
     `);
-    return result.rows[0];
+    const row = result.rows[0];
+    if (!row) return undefined;
+    const { responseDeadline, ...terms } = row;
+    return { ...terms, ...(responseDeadline === null ? {} : { responseDeadline }) };
   }
 
   async find(context: ExecutionContext, agreementId: string) {
-    const result = await this.transaction.execute<RecordEmployeeAgreementDraftInput>(sql`
+    const result = await this.transaction.execute<Omit<RecordEmployeeAgreementDraftInput, 'responseDeadline'> & { responseDeadline: string | null }>(sql`
       SELECT progress.employee_profile_id AS "employeeProfileId", draft.proposed_role AS "proposedRole",
-        draft.work_location AS "workLocation", draft.proposed_terms AS "proposedTerms"
+        draft.work_location AS "workLocation", draft.proposed_terms AS "proposedTerms",
+        draft.response_deadline::text AS "responseDeadline"
       FROM workforce.employee_agreement_drafts draft
       JOIN workforce.employee_agreement_progress progress
         ON progress.organization_id = draft.organization_id AND progress.id = draft.agreement_id
       WHERE draft.organization_id = ${context.organizationId}::uuid AND draft.agreement_id = ${agreementId}::uuid
         AND draft.recorded_at <= ${context.now}
     `);
-    return result.rows[0];
+    const row = result.rows[0];
+    if (!row) return undefined;
+    const { responseDeadline, ...draft } = row;
+    return { ...draft, ...(responseDeadline === null ? {} : { responseDeadline }) };
   }
 }
