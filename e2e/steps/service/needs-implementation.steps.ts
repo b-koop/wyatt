@@ -4844,21 +4844,3 @@ Then('the contractor can see the applicable dates, including assigned work perio
   // From: e2e/features/time-and-attendance/contractor.feature:10:5
   throw new Error("Needs implementation");
 });
-
-Given('the contractor\'s agreement requires time reporting', async ({}) => {
-  // Step: Given the contractor's agreement requires time reporting
-  // From: e2e/features/time-and-attendance/contractor.feature:15:5
-  throw new Error("Needs implementation");
-});
-
-When('the contractor submits time for the agreed period', async ({}) => {
-  // Step: When the contractor submits time for the agreed period
-  // From: e2e/features/time-and-attendance/contractor.feature:16:5
-  throw new Error("Needs implementation");
-});
-
-Then('the contractor can see its review status, including any requested correction', async ({}) => {
-  // Step: Then the contractor can see its review status, including any requested correction
-  // From: e2e/features/time-and-attendance/contractor.feature:17:5
-  throw new Error("Needs implementation");
-});

@@ -7,11 +7,24 @@ export interface RegisterContractorTimeEngagementInput {
   readonly endsOn: string;
 }
 
-export interface SubmitContractorTimeInput {
+export interface ContractorTimeRecordInput {
   readonly engagementId: string;
   readonly workDate: string;
+}
+
+export interface SubmitContractorTimeInput extends ContractorTimeRecordInput {
   readonly minutes: number;
 }
+
+export interface ReviewContractorTimeInput extends ContractorTimeRecordInput {
+  readonly outcome: 'approved' | 'correction_requested';
+  readonly reason: string;
+}
+
+export type ContractorTimeRecord = SubmitContractorTimeInput & (
+  | { readonly status: 'submitted' }
+  | { readonly status: ReviewContractorTimeInput['outcome']; readonly reviewReason: string }
+);
 
 export interface RequestContractorTimeCorrectionInput extends SubmitContractorTimeInput {
   readonly reason: string;
@@ -33,6 +46,8 @@ export type ContractorTimeCorrection = RequestContractorTimeCorrectionInput & {
 export interface ContractorTimeRepository {
   register(context: ExecutionContext, input: RegisterContractorTimeEngagementInput): Promise<string>;
   submit(context: ExecutionContext, input: SubmitContractorTimeInput): Promise<boolean>;
+  review(context: ExecutionContext, input: ReviewContractorTimeInput): Promise<boolean>;
+  findOwnRecord(context: ExecutionContext, input: ContractorTimeRecordInput): Promise<ContractorTimeRecord | undefined>;
   requestCorrection(context: ExecutionContext, input: RequestContractorTimeCorrectionInput): Promise<string | undefined>;
   decideCorrection(context: ExecutionContext, input: DecideContractorTimeCorrectionInput): Promise<boolean>;
   findOwnCorrection(context: ExecutionContext, correctionId: string): Promise<ContractorTimeCorrection | undefined>;
@@ -50,12 +65,18 @@ function isPrincipal(value: unknown): value is string {
   return typeof value === 'string' && value !== '' && value.trim() === value && !/[\u0000-\u001f\u007f]/.test(value);
 }
 
-function readTime(input: unknown): SubmitContractorTimeInput | undefined {
+function readTarget(input: unknown): ContractorTimeRecordInput | undefined {
   if (!input || typeof input !== 'object') return undefined;
-  const { engagementId, workDate, minutes } = input as Record<string, unknown>;
-  if (typeof engagementId !== 'string' || !UUID.test(engagementId) || !isDate(workDate) ||
-      typeof minutes !== 'number' || !Number.isInteger(minutes) || minutes < 1 || minutes > 1440) return undefined;
-  return { engagementId, workDate, minutes };
+  const { engagementId, workDate } = input as Record<string, unknown>;
+  if (typeof engagementId !== 'string' || !UUID.test(engagementId) || !isDate(workDate)) return undefined;
+  return { engagementId, workDate };
+}
+
+function readTime(input: unknown): SubmitContractorTimeInput | undefined {
+  const target = readTarget(input);
+  const minutes = input && typeof input === 'object' && 'minutes' in input ? input.minutes : undefined;
+  if (!target || typeof minutes !== 'number' || !Number.isInteger(minutes) || minutes < 1 || minutes > 1440) return undefined;
+  return { ...target, minutes };
 }
 
 function readReason(input: unknown): string | undefined {
@@ -110,4 +131,25 @@ export async function getOwnContractorTimeCorrection(context: ExecutionContext, 
   if (typeof correctionId !== 'string' || !UUID.test(correctionId)) return err({ code: 'invalid_input' });
   const correction = await repository.findOwnCorrection(context, correctionId);
   return correction ? ok(correction) : err({ code: 'not_found' });
+}
+
+export async function reviewContractorTime(context: ExecutionContext, input: unknown, repository: ContractorTimeRepository): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('timekeeping.contractor_time.review')) {
+    return err({ code: 'forbidden' });
+  }
+  const target = readTarget(input);
+  if (!target) return err({ code: 'invalid_input' });
+  const { outcome, reason: value } = input as Record<string, unknown>;
+  const reason = readReason(value);
+  if (!reason || (outcome !== 'approved' && outcome !== 'correction_requested')) return err({ code: 'invalid_input' });
+  const reviewed = await repository.review(context, { ...target, outcome, reason });
+  return reviewed ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function getOwnContractorTimeRecord(context: ExecutionContext, input: unknown, repository: ContractorTimeRepository): Promise<Result<ContractorTimeRecord>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const target = readTarget(input);
+  if (!target) return err({ code: 'invalid_input' });
+  const record = await repository.findOwnRecord(context, target);
+  return record ? ok(record) : err({ code: 'not_found' });
 }

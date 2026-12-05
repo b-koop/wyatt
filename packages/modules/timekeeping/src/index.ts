@@ -1,9 +1,10 @@
 import {
   registerContractorTimeEngagement, submitContractorTime, requestContractorTimeCorrection,
-  decideContractorTimeCorrection, getOwnContractorTimeCorrection,
+  decideContractorTimeCorrection, getOwnContractorTimeCorrection, reviewContractorTime, getOwnContractorTimeRecord,
 } from './application/contractor-time.ts';
 import { PostgresContractorTimeRepository } from './infrastructure/postgres-contractor-time-repository.ts';
 export type {
+  ContractorTimeRecordInput, ContractorTimeRecord, ReviewContractorTimeInput,
   ContractorTimeCorrection, DecideContractorTimeCorrectionInput, RegisterContractorTimeEngagementInput,
   RequestContractorTimeCorrectionInput, SubmitContractorTimeInput,
 } from './application/contractor-time.ts';
@@ -79,6 +80,16 @@ export type {
 export function createTimekeepingModule() {
   return {
     operations: {
+      getOwnContractorTimeRecord: (
+        context: Parameters<typeof getOwnContractorTimeRecord>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => getOwnContractorTimeRecord(context, input, new PostgresContractorTimeRepository(uow.transaction as DatabaseTransaction)),
+      reviewContractorTime: (
+        context: Parameters<typeof reviewContractorTime>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => reviewContractorTime(context, input, new PostgresContractorTimeRepository(uow.transaction as DatabaseTransaction)),
       getOwnContractorTimeCorrection: (
         context: Parameters<typeof getOwnContractorTimeCorrection>[0],
         input: unknown,

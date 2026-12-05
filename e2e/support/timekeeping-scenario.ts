@@ -856,7 +856,10 @@ export class TimekeepingScenario {
   contractorTimeCorrectionIds?: readonly [string, string];
 
   async setUpContractorTimeEngagement() {
-    await this.setUpEmployee(['timekeeping.contractor_time.engagement.register', 'timekeeping.contractor_time.correction.review']);
+    await this.setUpEmployee([
+      'timekeeping.contractor_time.engagement.register', 'timekeeping.contractor_time.correction.review',
+      'timekeeping.contractor_time.review',
+    ]);
     if (!this.context || !this.wyatt) throw new Error('Expected a timekeeping organization');
     const result = await this.wyatt.modules.timekeeping.registerContractorTimeEngagement(this.context, {
       contractorPrincipalId: this.contractorTimePrincipalId,
@@ -865,8 +868,30 @@ export class TimekeepingScenario {
     });
     if (!result.ok) throw new Error('Expected a contractor time engagement');
     this.contractorEngagementId = result.value;
-    return this.wyatt.modules.timekeeping.submitContractorTime(this.contractorTimeActor(), {
-      engagementId: result.value, workDate: this.contractorTimeDates.incorrect, minutes: 420,
+  }
+
+  async submitContractorTime(workDate: string, minutes: number, owner = true) {
+    if (!this.wyatt || !this.contractorEngagementId) throw new Error('Expected a contractor time engagement');
+    return this.wyatt.modules.timekeeping.submitContractorTime(this.contractorTimeActor(owner), {
+      engagementId: this.contractorEngagementId, workDate, minutes,
+    });
+  }
+
+  async readOwnContractorTimeRecord(workDate: string, owner = true) {
+    if (!this.wyatt || !this.contractorEngagementId) throw new Error('Expected a contractor time engagement');
+    return this.wyatt.modules.timekeeping.getOwnContractorTimeRecord(this.contractorTimeActor(owner), {
+      engagementId: this.contractorEngagementId, workDate,
+    });
+  }
+
+  async reviewContractorTime(workDate: string, outcome: 'approved' | 'correction_requested', reason: string, assigned = true) {
+    if (!this.wyatt || !this.context || !this.contractorEngagementId) throw new Error('Expected a contractor time engagement');
+    const reviewer = assigned ? this.context : {
+      ...this.context,
+      principal: { ...this.context.principal, id: this.contractorTimePrincipalId },
+    };
+    return this.wyatt.modules.timekeeping.reviewContractorTime(reviewer, {
+      engagementId: this.contractorEngagementId, workDate, outcome, reason,
     });
   }
 

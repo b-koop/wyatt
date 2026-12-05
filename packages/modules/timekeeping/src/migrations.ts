@@ -62,4 +62,8 @@ export const timekeepingMigrations = [
     version: '0015-timekeeping-contractor-time',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0015-timekeeping-contractor-time.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0016-timekeeping-contractor-time-reviews',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0016-timekeeping-contractor-time-reviews.sql', import.meta.url)), 'utf8'),
+  },
 ];

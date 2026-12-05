@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
+  ContractorTimeRecordInput, ContractorTimeRecord, ReviewContractorTimeInput,
   ContractorTimeCorrection, ContractorTimeRepository, DecideContractorTimeCorrectionInput,
   RegisterContractorTimeEngagementInput, RequestContractorTimeCorrectionInput, SubmitContractorTimeInput,
 } from '../application/contractor-time.ts';
@@ -30,6 +31,47 @@ export class PostgresContractorTimeRepository implements ContractorTimeRepositor
       RETURNING engagement_id
     `);
     return result.rows.length > 0;
+  }
+
+  async review(context: ExecutionContext, input: ReviewContractorTimeInput): Promise<boolean> {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO timekeeping.contractor_time_reviews
+        (organization_id, engagement_id, work_date, outcome, reason, reviewed_at, reviewed_by)
+      SELECT record.organization_id, record.engagement_id, record.work_date, ${input.outcome},
+        ${input.reason}, ${context.now}, ${context.principal.id}
+      FROM timekeeping.contractor_time_records record
+      JOIN timekeeping.contractor_time_engagements engagement
+        ON engagement.organization_id = record.organization_id AND engagement.id = record.engagement_id
+      WHERE record.organization_id = ${context.organizationId}::uuid
+        AND record.engagement_id = ${input.engagementId}::uuid AND record.work_date = ${input.workDate}::date
+        AND engagement.reviewer_principal_id = ${context.principal.id} AND record.submitted_at <= ${context.now}
+      ON CONFLICT DO NOTHING
+      RETURNING engagement_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async findOwnRecord(context: ExecutionContext, input: ContractorTimeRecordInput): Promise<ContractorTimeRecord | undefined> {
+    const result = await this.transaction.execute<{
+      minutes: number; outcome: ReviewContractorTimeInput['outcome'] | null; reviewReason: string | null;
+    }>(sql`
+      SELECT record.minutes, review.outcome, review.reason AS "reviewReason"
+      FROM timekeeping.contractor_time_records record
+      JOIN timekeeping.contractor_time_engagements engagement
+        ON engagement.organization_id = record.organization_id AND engagement.id = record.engagement_id
+      LEFT JOIN timekeeping.contractor_time_reviews review
+        ON (review.organization_id, review.engagement_id, review.work_date)
+          = (record.organization_id, record.engagement_id, record.work_date)
+      WHERE record.organization_id = ${context.organizationId}::uuid
+        AND record.engagement_id = ${input.engagementId}::uuid AND record.work_date = ${input.workDate}::date
+        AND engagement.contractor_principal_id = ${context.principal.id}
+    `);
+    const row = result.rows[0];
+    if (!row) return undefined;
+    const record = { ...input, minutes: row.minutes };
+    return row.outcome && row.reviewReason !== null
+      ? { ...record, status: row.outcome, reviewReason: row.reviewReason }
+      : { ...record, status: 'submitted' };
   }
 
   async requestCorrection(context: ExecutionContext, input: RequestContractorTimeCorrectionInput): Promise<string | undefined> {

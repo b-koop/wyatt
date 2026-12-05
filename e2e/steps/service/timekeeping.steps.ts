@@ -509,7 +509,8 @@ Then('each difference is resolved or documented before payroll is finalized', as
 });
 
 Given('a contractor identifies a missing or incorrect submitted time record', async ({ timekeepingScenario }) => {
-  expect(await timekeepingScenario.setUpContractorTimeEngagement()).toEqual({ ok: true, value: true });
+  await timekeepingScenario.setUpContractorTimeEngagement();
+  expect(await timekeepingScenario.submitContractorTime(timekeepingScenario.contractorTimeDates.incorrect, 420)).toEqual({ ok: true, value: true });
 });
 
 When('the contractor requests a correction under the engagement process', async ({ timekeepingScenario }) => {
@@ -551,5 +552,39 @@ Then('the contractor can see whether the correction was accepted or needs more i
       correctionId: needsInformation, workDate: timekeepingScenario.contractorTimeDates.missing, minutes: 60,
       status: 'needs_more_information', decisionReason: 'Provide the work log for this date',
     },
+  });
+});
+
+Given("the contractor's agreement requires time reporting", async ({ timekeepingScenario }) => {
+  await timekeepingScenario.setUpContractorTimeEngagement();
+});
+
+When('the contractor submits time for the agreed period', async ({ timekeepingScenario }) => {
+  const workDate = timekeepingScenario.contractorTimeDates.incorrect;
+  expect(await timekeepingScenario.submitContractorTime('2026-01-09', 420)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await timekeepingScenario.submitContractorTime(workDate, 420, false)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await timekeepingScenario.submitContractorTime(workDate, 420)).toEqual({ ok: true, value: true });
+  expect(await timekeepingScenario.submitContractorTime(workDate, 430)).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then('the contractor can see its review status, including any requested correction', async ({ timekeepingScenario }) => {
+  const workDate = timekeepingScenario.contractorTimeDates.incorrect;
+  const reason = 'Confirm the time spent on the afternoon work.';
+  expect(await timekeepingScenario.readOwnContractorTimeRecord(workDate)).toEqual({
+    ok: true, value: { engagementId: expect.any(String), workDate, minutes: 420, status: 'submitted' },
+  });
+  expect(await timekeepingScenario.reviewContractorTime(workDate, 'correction_requested', reason, false)).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  expect(await timekeepingScenario.reviewContractorTime(workDate, 'correction_requested', reason)).toEqual({
+    ok: true, value: true,
+  });
+  expect(await timekeepingScenario.reviewContractorTime(workDate, 'approved', 'Repeated review')).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  expect(await timekeepingScenario.readOwnContractorTimeRecord(workDate, false)).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await timekeepingScenario.readOwnContractorTimeRecord(workDate)).toEqual({
+    ok: true,
+    value: { engagementId: expect.any(String), workDate, minutes: 420, status: 'correction_requested', reviewReason: reason },
   });
 });
