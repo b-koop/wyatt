@@ -38,4 +38,8 @@ export const procurementMigrations = [
     version: '0009-procurement-disputed-receipts',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0009-procurement-disputed-receipts.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0010-procurement-stock-count-discrepancies',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0010-procurement-stock-count-discrepancies.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;

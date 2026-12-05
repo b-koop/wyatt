@@ -269,3 +269,38 @@ Then('{int} accepted units, {int} disputed units are recorded separately for fol
     },
   });
 });
+
+Given('the count shows {int} units while the recorded stock balance is {int}', async ({ procurementScenario }, counted, recorded) => {
+  await procurementScenario.setUpStockCount(counted, recorded);
+  expect(await procurementScenario.readReceivingOrder()).toMatchObject({
+    ok: true, value: { receivedStockQuantity: String(recorded) },
+  });
+  expect(await procurementScenario.reportStockCount(true, recorded, 'MATCHING-COUNT')).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+});
+
+When('the receiver submits the count discrepancy', async ({ procurementScenario }) => {
+  expect(await procurementScenario.reportStockCount(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await procurementScenario.reportStockCount()).toEqual({ ok: true, value: true });
+  expect(await procurementScenario.reportStockCount(true, 40)).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then('the difference of {int} units is available for investigation; no cause is assumed', async ({ procurementScenario }, difference) => {
+  expect(await procurementScenario.readStockCountDiscrepancy()).toEqual({
+    ok: true,
+    value: {
+      countReference: procurementScenario.stockCountReference,
+      orderReference: 'PO-104',
+      itemReference: 'SAFETY-GLASSES',
+      countedQuantity: 41,
+      recordedStockQuantity: '45',
+      difference: String(difference),
+      status: 'pending_investigation',
+      reportedAt: expect.any(Date),
+    },
+  });
+  expect(await procurementScenario.readReceivingOrder()).toMatchObject({
+    ok: true, value: { receivedStockQuantity: '45' },
+  });
+});

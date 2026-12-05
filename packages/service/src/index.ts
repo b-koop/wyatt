@@ -15,6 +15,8 @@ import { createProcurementModule } from '@wyatt/procurement';
 import type {
   BusinessNeedRequest,
   GoodsReceipt,
+  ReportStockCountDiscrepancyInput,
+  StockCountDiscrepancy,
   ReceivingOrderStatus,
   RecordGoodsReceiptInput,
   RegisterReceivingOrderInput,
@@ -227,6 +229,8 @@ export interface WyattApplication extends Wyatt {
       >;
     }>;
     readonly procurement: Readonly<{
+      reportStockCountDiscrepancy: PublicOperation<true, ReportStockCountDiscrepancyInput>;
+      getStockCountDiscrepancy: PublicOperation<StockCountDiscrepancy, { readonly countReference: string }>;
       registerReceivingOrder: PublicOperation<true, RegisterReceivingOrderInput>;
       recordGoodsReceipt: PublicOperation<GoodsReceipt, RecordGoodsReceiptInput>;
       getReceivingOrderStatus: PublicOperation<ReceivingOrderStatus, { readonly orderReference: string }>;

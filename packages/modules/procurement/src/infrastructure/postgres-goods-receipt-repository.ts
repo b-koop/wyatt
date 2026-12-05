@@ -1,8 +1,16 @@
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import type { GoodsReceipt, ReceivingOrderStatus, RecordGoodsReceiptInput, RegisterReceivingOrderInput } from '../contracts.js';
+import type { GoodsReceipt, ReceivingOrderStatus, RecordGoodsReceiptInput, RegisterReceivingOrderInput, ReportStockCountDiscrepancyInput, StockCountDiscrepancy } from '../contracts.js';
 import type { GoodsReceiptRepository } from '../application/goods-receipt.js';
+
+const receivedStockQuantity = sql`(
+  SELECT COALESCE(SUM(stock.accepted_quantity), 0)
+  FROM procurement.goods_receipts stock
+  JOIN procurement.purchase_orders_for_receiving stock_order
+    ON stock_order.organization_id = stock.organization_id AND stock_order.order_reference = stock.order_reference
+  WHERE stock_order.organization_id = orders.organization_id AND stock_order.item_reference = orders.item_reference
+)`;
 
 export class PostgresGoodsReceiptRepository implements GoodsReceiptRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
@@ -42,6 +50,45 @@ export class PostgresGoodsReceiptRepository implements GoodsReceiptRepository {
     return result.rows.length > 0;
   }
 
+  async reportStockCount(context: ExecutionContext, input: ReportStockCountDiscrepancyInput): Promise<boolean> {
+    const result = await this.transaction.execute(sql`
+      WITH recorded_balance AS (
+        SELECT orders.organization_id, orders.order_reference, ${receivedStockQuantity} AS quantity
+        FROM procurement.purchase_orders_for_receiving orders
+        WHERE orders.organization_id = ${context.organizationId}::uuid AND orders.order_reference = ${input.orderReference}
+      )
+      INSERT INTO procurement.stock_count_discrepancies
+        (organization_id, order_reference, count_reference, counted_quantity, recorded_stock_quantity, reported_by, reported_at)
+      SELECT organization_id, order_reference, ${input.countReference}, ${input.countedQuantity}::bigint,
+        quantity, ${context.principal.id}, ${context.now}
+      FROM recorded_balance
+      WHERE quantity <> ${input.countedQuantity}::bigint
+      ON CONFLICT DO NOTHING
+      RETURNING count_reference
+    `);
+    return result.rows.length > 0;
+  }
+
+  async findStockCount(context: ExecutionContext, countReference: string): Promise<StockCountDiscrepancy | undefined> {
+    const result = await this.transaction.execute<
+      Omit<StockCountDiscrepancy, 'status' | 'countedQuantity' | 'reportedAt'> & { countedQuantity: string; reportedAt: string }
+    >(sql`
+      SELECT count.count_reference AS "countReference", count.order_reference AS "orderReference",
+        orders.item_reference AS "itemReference", count.counted_quantity::text AS "countedQuantity",
+        count.recorded_stock_quantity::text AS "recordedStockQuantity",
+        (count.recorded_stock_quantity - count.counted_quantity)::text AS difference,
+        count.reported_at AS "reportedAt"
+      FROM procurement.stock_count_discrepancies count
+      JOIN procurement.purchase_orders_for_receiving orders
+        ON orders.organization_id = count.organization_id AND orders.order_reference = count.order_reference
+      WHERE count.organization_id = ${context.organizationId}::uuid AND count.count_reference = ${countReference}
+    `);
+    const row = result.rows[0];
+    return row && {
+      ...row, status: 'pending_investigation', countedQuantity: Number(row.countedQuantity), reportedAt: new Date(row.reportedAt),
+    };
+  }
+
   async findOrderStatus(context: ExecutionContext, orderReference: string): Promise<ReceivingOrderStatus | undefined> {
     const result = await this.transaction.execute<{
       itemReference: string;
@@ -50,13 +97,7 @@ export class PostgresGoodsReceiptRepository implements GoodsReceiptRepository {
       receipts: (Omit<GoodsReceipt, 'receivedAt'> & { receivedAt: string })[];
     }>(sql`
       SELECT orders.item_reference AS "itemReference", orders.ordered_quantity::text AS "orderedQuantity",
-        (
-          SELECT COALESCE(SUM(stock.accepted_quantity), 0)::text
-          FROM procurement.goods_receipts stock
-          JOIN procurement.purchase_orders_for_receiving stock_order
-            ON stock_order.organization_id = stock.organization_id AND stock_order.order_reference = stock.order_reference
-          WHERE stock_order.organization_id = orders.organization_id AND stock_order.item_reference = orders.item_reference
-        ) AS "receivedStockQuantity",
+        ${receivedStockQuantity}::text AS "receivedStockQuantity",
         COALESCE(jsonb_agg(jsonb_build_object(
           'orderReference', receipts.order_reference, 'receiptReference', receipts.receipt_reference,
           'acceptedQuantity', receipts.accepted_quantity, 'receivedAt', receipts.received_at

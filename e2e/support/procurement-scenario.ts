@@ -85,6 +85,36 @@ export class ProcurementScenario {
     } : context, { orderReference: receivingOrderReference, receiptReference, acceptedQuantity, disputedQuantity });
   }
 
+  readonly stockCountReference = 'COUNT-710';
+  private countedStock?: number;
+
+  async setUpStockCount(counted: number, recorded: number) {
+    await this.setUpReceivingOrder(104, recorded);
+    const receipt = await this.receiveGoods(recorded);
+    if (!receipt.ok) throw new Error('Expected the recorded stock to be received');
+    this.countedStock = counted;
+  }
+
+  async reportStockCount(authorized = true, countedQuantity = this.countedStock, countReference = this.stockCountReference) {
+    const { wyatt, context, receivingOrderReference } = this;
+    if (!wyatt || !context || !receivingOrderReference || countedQuantity === undefined) {
+      throw new Error('Expected the stock count and receiving order');
+    }
+    return wyatt.modules.procurement.reportStockCountDiscrepancy(authorized ? {
+      ...context,
+      principal: { ...context.principal, permissions: ['procurement.stock_count.report'] },
+    } : context, { orderReference: receivingOrderReference, countReference, countedQuantity });
+  }
+
+  async readStockCountDiscrepancy() {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected the stock count organization');
+    return wyatt.modules.procurement.getStockCountDiscrepancy({
+      ...context,
+      principal: { ...context.principal, permissions: ['procurement.stock_count.read'] },
+    }, { countReference: this.stockCountReference });
+  }
+
   private damagedDelivery?: { acceptedQuantity: number; disputedQuantity: number };
 
   async setUpDamagedDelivery(deliveredQuantity: number, damagedQuantity: number) {

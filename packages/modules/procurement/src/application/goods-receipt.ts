@@ -1,9 +1,11 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
-import type { GoodsReceipt, ReceivingOrderStatus, RecordGoodsReceiptInput, RegisterReceivingOrderInput } from '../contracts.js';
+import type { GoodsReceipt, ReceivingOrderStatus, RecordGoodsReceiptInput, RegisterReceivingOrderInput, ReportStockCountDiscrepancyInput, StockCountDiscrepancy } from '../contracts.js';
 
 export interface GoodsReceiptRepository {
   registerOrder(context: ExecutionContext, input: RegisterReceivingOrderInput): Promise<boolean>;
   recordReceipt(context: ExecutionContext, input: RecordGoodsReceiptInput): Promise<boolean>;
+  reportStockCount(context: ExecutionContext, input: ReportStockCountDiscrepancyInput): Promise<boolean>;
+  findStockCount(context: ExecutionContext, countReference: string): Promise<StockCountDiscrepancy | undefined>;
   findOrderStatus(context: ExecutionContext, orderReference: string): Promise<ReceivingOrderStatus | undefined>;
 }
 
@@ -70,4 +72,36 @@ export async function getReceivingOrderStatus(
   if (!isReference(orderReference)) return err({ code: 'invalid_input' });
   const status = await repository.findOrderStatus(context, orderReference.trim());
   return status ? ok(status) : err({ code: 'not_found' });
+}
+
+export async function reportStockCountDiscrepancy(
+  context: ExecutionContext,
+  input: unknown,
+  repository: GoodsReceiptRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('procurement.stock_count.report')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { orderReference, countReference, countedQuantity } = input as Record<string, unknown>;
+  if (!isReference(orderReference) || !isReference(countReference) ||
+      !(countedQuantity === 0 || isQuantity(countedQuantity))) return err({ code: 'invalid_input' });
+  const recorded = await repository.reportStockCount(context, {
+    orderReference: orderReference.trim(), countReference: countReference.trim(), countedQuantity,
+  });
+  return recorded ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function getStockCountDiscrepancy(
+  context: ExecutionContext,
+  input: unknown,
+  repository: GoodsReceiptRepository,
+): Promise<Result<StockCountDiscrepancy>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('procurement.stock_count.read')) {
+    return err({ code: 'forbidden' });
+  }
+  const countReference = input && typeof input === 'object' && 'countReference' in input ? input.countReference : undefined;
+  if (!isReference(countReference)) return err({ code: 'invalid_input' });
+  const discrepancy = await repository.findStockCount(context, countReference.trim());
+  return discrepancy ? ok(discrepancy) : err({ code: 'not_found' });
 }

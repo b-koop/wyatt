@@ -113,3 +113,17 @@ export interface ReceivingOrderStatus extends RegisterReceivingOrderInput {
   readonly outstandingQuantity: number;
   readonly receivedStockQuantity: string;
 }
+
+export interface ReportStockCountDiscrepancyInput {
+  readonly countReference: string;
+  readonly orderReference: string;
+  readonly countedQuantity: number;
+}
+
+export interface StockCountDiscrepancy extends ReportStockCountDiscrepancyInput {
+  readonly itemReference: string;
+  readonly recordedStockQuantity: string;
+  readonly difference: string;
+  readonly status: 'pending_investigation';
+  readonly reportedAt: Date;
+}

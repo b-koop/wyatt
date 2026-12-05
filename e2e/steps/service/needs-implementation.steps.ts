@@ -3639,24 +3639,6 @@ Then('unloading does not proceed until the hazard is controlled under the site s
   throw new Error("Needs implementation");
 });
 
-Given('the count shows {int} units while the recorded stock balance is {int}', async ({}, arg: number, arg1: number) => {
-  // Step: Given the count shows 41 units while the recorded stock balance is 45
-  // From: e2e/features/procurement-and-supply-chain/receiver.feature:39:5
-  throw new Error("Needs implementation");
-});
-
-When('the receiver submits the count discrepancy', async ({}) => {
-  // Step: When the receiver submits the count discrepancy
-  // From: e2e/features/procurement-and-supply-chain/receiver.feature:40:5
-  throw new Error("Needs implementation");
-});
-
-Then('the difference of {int} units is available for investigation; no cause is assumed', async ({}, arg: number) => {
-  // Step: Then the difference of 4 units is available for investigation; no cause is assumed
-  // From: e2e/features/procurement-and-supply-chain/receiver.feature:41:5
-  throw new Error("Needs implementation");
-});
-
 Given('the supplier receives purchase order PO-{int} for {int} safety glasses', async ({}, arg: number, arg1: number) => {
   // Step: Given the supplier receives purchase order PO-104 for 12 safety glasses
   // From: e2e/features/procurement-and-supply-chain/supplier.feature:9:5
