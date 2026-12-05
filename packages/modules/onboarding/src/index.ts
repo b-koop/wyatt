@@ -1,3 +1,6 @@
+import { reportOwnOnboardingTaskBlocker, getOwnOnboardingTaskBlocker, listAssignedOnboardingTaskBlockers, respondToOnboardingTaskBlocker } from './application/employee-onboarding-task-blocker.ts';
+import { PostgresEmployeeOnboardingTaskBlockerRepository } from './infrastructure/postgres-employee-onboarding-task-blocker-repository.ts';
+export type { OnboardingTaskBlocker, ReportOnboardingTaskBlockerInput, RespondToOnboardingTaskBlockerInput } from './application/employee-onboarding-task-blocker.ts';
 import { reportOwnEmployeeStartChange, getOwnEmployeeStartChangeReport, listAssignedEmployeeStartChangeReports } from './application/employee-start-change-report.ts';
 import { PostgresEmployeeStartChangeReportRepository } from './infrastructure/postgres-employee-start-change-report-repository.ts';
 export type { AssignedEmployeeStartChangeReport, EmployeeStartChangeReport, ReportEmployeeStartChangeInput } from './application/employee-start-change-report.ts';
@@ -127,6 +130,14 @@ export function createOnboardingModule(options: OnboardingModuleOptions) {
         configureStartDateReminder(context, input, new PostgresStartDateReminderDraftRepository(uow.transaction as DatabaseTransaction)),
       getStartDateReminderDraft: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         getStartDateReminderDraft(context, input, new PostgresStartDateReminderDraftRepository(uow.transaction as DatabaseTransaction)),
+      reportOwnOnboardingTaskBlocker: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        reportOwnOnboardingTaskBlocker(context, input, new PostgresEmployeeOnboardingTaskBlockerRepository(uow.transaction as DatabaseTransaction)),
+      getOwnOnboardingTaskBlocker: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getOwnOnboardingTaskBlocker(context, input, new PostgresEmployeeOnboardingTaskBlockerRepository(uow.transaction as DatabaseTransaction)),
+      listAssignedOnboardingTaskBlockers: async (context: ExecutionContext, _input: unknown, uow: { readonly transaction: unknown }) =>
+        listAssignedOnboardingTaskBlockers(context, new PostgresEmployeeOnboardingTaskBlockerRepository(uow.transaction as DatabaseTransaction)),
+      respondToOnboardingTaskBlocker: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        respondToOnboardingTaskBlocker(context, input, new PostgresEmployeeOnboardingTaskBlockerRepository(uow.transaction as DatabaseTransaction)),
       reportOwnEmployeeStartChange: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         reportOwnEmployeeStartChange(context, input, new PostgresEmployeeStartChangeReportRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeeStartChangeReport: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

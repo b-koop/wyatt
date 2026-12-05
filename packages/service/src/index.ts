@@ -1,3 +1,4 @@
+import type { OnboardingTaskBlocker, ReportOnboardingTaskBlockerInput, RespondToOnboardingTaskBlockerInput } from '@wyatt/onboarding';
 import type { AssignedEmployeeStartChangeReport, EmployeeStartChangeReport, ReportEmployeeStartChangeInput } from '@wyatt/onboarding';
 import type { EmployeeI9SectionOneReceipt, SubmitEmployeeI9SectionOneInput } from '@wyatt/onboarding';
 import type { EmployeePayrollInformationStatus, RequestEmployeePayrollInformationInput, SubmitEmployeePayrollInformationInput } from '@wyatt/onboarding';
@@ -339,6 +340,10 @@ export interface WyattApplication extends Wyatt {
       getContractorInvitationExpiry: PublicOperation<ContractorInvitationExpiry>;
     }>;
     readonly onboarding: Readonly<{
+      reportOwnOnboardingTaskBlocker: PublicOperation<OnboardingTaskBlocker, ReportOnboardingTaskBlockerInput>;
+      getOwnOnboardingTaskBlocker: PublicOperation<OnboardingTaskBlocker, { reportId: string }>;
+      listAssignedOnboardingTaskBlockers: PublicOperation<readonly OnboardingTaskBlocker[], Record<string, never>>;
+      respondToOnboardingTaskBlocker: PublicOperation<true, RespondToOnboardingTaskBlockerInput>;
       reportOwnEmployeeStartChange: PublicOperation<EmployeeStartChangeReport, ReportEmployeeStartChangeInput>;
       getOwnEmployeeStartChangeReport: PublicOperation<EmployeeStartChangeReport, { reportId: string }>;
       listAssignedEmployeeStartChangeReports: PublicOperation<readonly AssignedEmployeeStartChangeReport[], Record<string, never>>;

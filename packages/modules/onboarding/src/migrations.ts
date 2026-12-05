@@ -85,4 +85,8 @@ export const onboardingMigrations = [
     version: '0021-employee-onboarding-start-change-reports',
     sql: readFileSync(new URL('../migrations/0021-employee-onboarding-start-change-reports.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0022-employee-onboarding-task-blockers',
+    sql: readFileSync(new URL('../migrations/0022-employee-onboarding-task-blockers.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

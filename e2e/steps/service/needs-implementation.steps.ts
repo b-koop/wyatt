@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('an employee cannot complete a required onboarding task', async ({}) => {
-  // Step: Given an employee cannot complete a required onboarding task
-  // From: e2e/features/onboarding/employee.feature:105:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee reports the problem to the responsible contact', async ({}) => {
-  // Step: When the employee reports the problem to the responsible contact
-  // From: e2e/features/onboarding/employee.feature:106:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee can identify the next step; whether the task affects their start', async ({}) => {
-  // Step: Then the employee can identify the next step; whether the task affects their start
-  // From: e2e/features/onboarding/employee.feature:107:7
-  throw new Error("Needs implementation");
-});
-
 Given('I have a Wyatt account with a verified contact email address', async ({}) => {
   // Step: Given I have a Wyatt account with a verified contact email address
   // From: e2e/features/organizations/organization-creation.feature:7:5
