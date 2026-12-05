@@ -11,3 +11,7 @@ Approved in self-review using nivoset/skills Vette revision `77790f3bb6eb384feaa
 The combined run passed all seven real-auth journeys and the 14 changed browser cases. The two mocked login cases separately passed twice with retries disabled using the default `localhost` hostname. Web lint, web type checks, and auth-adapter type checks passed.
 
 A combined run discovered 373 cases across the three projects. The service project passed 298, failed 37 placeholder-backed cases, and skipped 13 drafts. All seven real-auth cases passed. The browser project passed 14, failed the two contractor reminder placeholders, and exposed a hostname-dependent failure in both mocked login cases when using the container's numeric IP. A subsequent unified run on `localhost` passed all ten focused executions with retries disabled, including both mocked login cases, product navigation, real sign-out, and service scope-change review. Web type checks passed with a clean TypeScript compile.
+
+The full browser and real-auth run on `localhost` passed 23 of 25 cases. The two failures were the expected contractor reminder placeholders. The combined run also exposed an implemented contractor onboarding scenario whose steps were stored in the placeholder file. Moving those unchanged definitions into the implemented service suite brought the service selector to 298 runnable cases, 37 placeholders, and 13 drafts.
+
+Two consecutive corrected service regression runs each passed all 298 runnable cases with retries disabled.
