@@ -1,6 +1,6 @@
-import { askOwnContractorDetailPurpose, readContractorEvidence, reviewContractorEvidence, requestContractorDetail, submitOwnContractorDetail, listContractorDetailRequestStatuses } from './application/contractor-detail-request.ts';
+import { submitOwnContractorEvidenceCorrection, getOwnContractorEvidenceCorrectionStatus, askOwnContractorDetailPurpose, readContractorEvidence, reviewContractorEvidence, requestContractorDetail, submitOwnContractorDetail, listContractorDetailRequestStatuses } from './application/contractor-detail-request.ts';
 import { PostgresContractorDetailRequestRepository } from './infrastructure/postgres-contractor-detail-request-repository.ts';
-export type { ContractorDetailPurposeQuestion, ContractorEvidenceStatus, ReviewContractorEvidenceInput, RequestContractorDetailInput, SubmitOwnContractorDetailInput, ContractorDetailRequestStatus } from './application/contractor-detail-request.ts';
+export type { ContractorEvidenceCorrectionStatus, ContractorDetailPurposeQuestion, ContractorEvidenceStatus, ReviewContractorEvidenceInput, RequestContractorDetailInput, SubmitOwnContractorDetailInput, ContractorDetailRequestStatus } from './application/contractor-detail-request.ts';
 import { requestWorkerMobilityFollowup, listWorkerMobilityFollowups, correctWorkerMobilityRequest, recordWorkerMobilityArrangement, submitWorkerMobilityRequest, getOwnWorkerMobilityRequest, updateLocalWorkReviewHandoff, listOverdueLocalWorkReviews, reassessCrossBorderWork, recordCrossBorderWorkApproval, designateLocalWorkReviewOwner, getCrossBorderWorkReview, recordCrossBorderWorkProposal } from './application/cross-border-work-review.ts';
 import { PostgresCrossBorderWorkReviewRepository } from './infrastructure/postgres-cross-border-work-review-repository.ts';
 export type { WorkerMobilityFollowup, CorrectWorkerMobilityRequestInput, RecordWorkerMobilityArrangementInput, SubmitWorkerMobilityRequestInput, WorkerMobilityRequest, OverdueLocalWorkReview, UpdateLocalWorkReviewHandoffInput, ReassessCrossBorderWorkInput, RecordCrossBorderWorkApprovalInput, CrossBorderWorkProposalInput, CrossBorderWorkReview, DesignateLocalWorkReviewOwnerInput } from './application/cross-border-work-review.ts';
@@ -330,6 +330,10 @@ export function createWorkforceModule(): WorkforceModule {
     operations: {
       askOwnContractorDetailPurpose: async (context, input, uow) =>
         askOwnContractorDetailPurpose(context, input, new PostgresContractorDetailRequestRepository(uow.transaction as DatabaseTransaction)),
+      submitOwnContractorEvidenceCorrection: async (context, input, uow) =>
+        submitOwnContractorEvidenceCorrection(context, input, new PostgresContractorDetailRequestRepository(uow.transaction as DatabaseTransaction)),
+      getOwnContractorEvidenceCorrectionStatus: async (context, input, uow) =>
+        getOwnContractorEvidenceCorrectionStatus(context, input, new PostgresContractorDetailRequestRepository(uow.transaction as DatabaseTransaction)),
       requestContractorEvidence: async (context, input, uow) =>
         requestContractorDetail(context, input, new PostgresContractorDetailRequestRepository(uow.transaction as DatabaseTransaction), 'evidence'),
       submitOwnContractorEvidence: async (context, input, uow) =>

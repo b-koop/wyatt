@@ -18,7 +18,7 @@ export type ContractorEvidenceStatus = {
   requestId: string;
   field: string;
   documentReference: string | null;
-  status: 'missing' | 'submitted' | 'complete' | 'needs_correction';
+  status: 'missing' | 'submitted' | 'complete' | 'needs_correction' | 'correction_received';
   reason: string | null;
 };
 
@@ -28,7 +28,15 @@ export type ContractorDetailPurposeQuestion = {
   status: 'awaiting_explanation';
 };
 
+export type ContractorEvidenceCorrectionStatus = {
+  requestId: string;
+  status: 'needs_correction' | 'correction_received';
+  reason: string;
+};
+
 export interface ContractorDetailRequestRepository {
+  submitCorrection(context: ExecutionContext, input: SubmitOwnContractorDetailInput): Promise<boolean>;
+  readOwnCorrectionStatus(context: ExecutionContext, id: string): Promise<ContractorEvidenceCorrectionStatus | undefined>;
   askPurpose(context: ExecutionContext, requestId: string): Promise<ContractorDetailPurposeQuestion | undefined>;
   review(context: ExecutionContext, input: ReviewContractorEvidenceInput): Promise<boolean>;
   readEvidence(context: ExecutionContext, requestId: string): Promise<ContractorEvidenceStatus | undefined>;
@@ -98,4 +106,21 @@ export async function askOwnContractorDetailPurpose(context: ExecutionContext, i
   if (typeof id !== 'string' || !uuid.test(id)) return err({ code: 'invalid_input' });
   const question = await repository.askPurpose(context, id);
   return question ? ok(question) : err({ code: 'not_found' });
+}
+
+export async function submitOwnContractorEvidenceCorrection(context: ExecutionContext, input: unknown, repository: ContractorDetailRequestRepository) {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { requestId, value: rawValue } = input as Record<string, unknown>;
+  const value = readText(rawValue, 2000);
+  if (typeof requestId !== 'string' || !uuid.test(requestId) || !value) return err({ code: 'invalid_input' });
+  return await repository.submitCorrection(context, { requestId, value }) ? ok(true as const) : err({ code: 'not_found' });
+}
+
+export async function getOwnContractorEvidenceCorrectionStatus(context: ExecutionContext, input: unknown, repository: ContractorDetailRequestRepository) {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const id = input && typeof input === 'object' && 'requestId' in input ? input.requestId : undefined;
+  if (typeof id !== 'string' || !uuid.test(id)) return err({ code: 'invalid_input' });
+  const status = await repository.readOwnCorrectionStatus(context, id);
+  return status ? ok(status) : err({ code: 'not_found' });
 }

@@ -2,8 +2,18 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  ContractorDetailPurposeQuestion, ContractorEvidenceStatus, ReviewContractorEvidenceInput, ContractorDetailRequestRepository, ContractorDetailRequestStatus, RequestContractorDetailInput, SubmitOwnContractorDetailInput,
+  ContractorEvidenceCorrectionStatus, ContractorDetailPurposeQuestion, ContractorEvidenceStatus, ReviewContractorEvidenceInput, ContractorDetailRequestRepository, ContractorDetailRequestStatus, RequestContractorDetailInput, SubmitOwnContractorDetailInput,
 } from '../application/contractor-detail-request.ts';
+
+function ownedCorrectionRequest(context: ExecutionContext, requestId: string) {
+  return sql`
+    FROM workforce.contractor_detail_requests request
+    JOIN workforce.contractor_profile_account_links link USING (organization_id, contractor_profile_id)
+    WHERE request.organization_id = ${context.organizationId}::uuid AND request.id = ${requestId}::uuid
+      AND request.kind = 'evidence' AND request.review_outcome = 'needs_correction' AND request.reviewed_at <= ${context.now}
+      AND link.contractor_principal_id = ${context.principal.id} AND link.linked_at <= ${context.now}
+  `;
+}
 
 export class PostgresContractorDetailRequestRepository implements ContractorDetailRequestRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
@@ -65,15 +75,48 @@ export class PostgresContractorDetailRequestRepository implements ContractorDeta
     return result.rows[0];
   }
 
+  async submitCorrection(context: ExecutionContext, input: SubmitOwnContractorDetailInput) {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO workforce.contractor_evidence_corrections (organization_id, request_id, document_reference, submitted_at)
+      SELECT request.organization_id, request.id, ${input.value}, ${context.now}
+      ${ownedCorrectionRequest(context, input.requestId)}
+        AND request.submitted_value <> ${input.value}
+      ON CONFLICT DO NOTHING RETURNING request_id
+    `);
+    if (result.rows.length) return true;
+    const retry = await this.transaction.execute(sql`
+      SELECT request.id ${ownedCorrectionRequest(context, input.requestId)}
+        AND EXISTS (SELECT 1 FROM workforce.contractor_evidence_corrections correction
+          WHERE correction.organization_id = request.organization_id AND correction.request_id = request.id
+            AND correction.document_reference = ${input.value} AND correction.submitted_at <= ${context.now})
+    `);
+    return retry.rows.length > 0;
+  }
+
+  async readOwnCorrectionStatus(context: ExecutionContext, requestId: string) {
+    const result = await this.transaction.execute<ContractorEvidenceCorrectionStatus>(sql`
+      SELECT request.id AS "requestId", request.review_reason AS reason,
+        CASE WHEN EXISTS (SELECT 1 FROM workforce.contractor_evidence_corrections correction
+          WHERE correction.organization_id = request.organization_id AND correction.request_id = request.id
+            AND correction.submitted_at <= ${context.now}) THEN 'correction_received' ELSE 'needs_correction' END AS status
+      ${ownedCorrectionRequest(context, requestId)}
+    `);
+    return result.rows[0];
+  }
+
   async readEvidence(context: ExecutionContext, requestId: string) {
     const result = await this.transaction.execute<ContractorEvidenceStatus>(sql`
-      SELECT id AS "requestId", field,
-        CASE WHEN submitted_at <= ${context.now} THEN submitted_value END AS "documentReference",
-        CASE WHEN reviewed_at <= ${context.now} THEN review_outcome
-          WHEN submitted_at <= ${context.now} THEN 'submitted' ELSE 'missing' END AS status,
+      SELECT request.id AS "requestId", field,
+        coalesce(correction.document_reference, CASE WHEN request.submitted_at <= ${context.now} THEN submitted_value END) AS "documentReference",
+        CASE WHEN correction.request_id IS NOT NULL THEN 'correction_received'
+          WHEN reviewed_at <= ${context.now} THEN review_outcome
+          WHEN request.submitted_at <= ${context.now} THEN 'submitted' ELSE 'missing' END AS status,
         CASE WHEN reviewed_at <= ${context.now} THEN review_reason END AS reason
-      FROM workforce.contractor_detail_requests
-      WHERE organization_id = ${context.organizationId}::uuid AND id = ${requestId}::uuid AND kind = 'evidence'
+      FROM workforce.contractor_detail_requests request
+      LEFT JOIN workforce.contractor_evidence_corrections correction
+        ON correction.organization_id = request.organization_id AND correction.request_id = request.id
+        AND correction.submitted_at <= ${context.now}
+      WHERE request.organization_id = ${context.organizationId}::uuid AND request.id = ${requestId}::uuid AND kind = 'evidence'
         AND requested_by = ${context.principal.id} AND requested_at <= ${context.now}
     `);
     return result.rows[0];

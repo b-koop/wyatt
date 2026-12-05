@@ -174,6 +174,7 @@ import type {
   ContractorDetailRequestStatus,
   ContractorDetailPurposeQuestion,
   ContractorEvidenceStatus,
+  ContractorEvidenceCorrectionStatus,
   ReviewContractorEvidenceInput,
   RecordContractorAgreementDraftInput,
   AgreementDocument,
@@ -508,6 +509,8 @@ export interface WyattApplication extends Wyatt {
       reviewAgreementRetention: PublicOperation<AgreementRetentionReview, { readonly documentId: string }>;
       publishContractorAgreementTerms: PublicOperation<true, { readonly draftId: string }>;
       askOwnContractorDetailPurpose: PublicOperation<ContractorDetailPurposeQuestion, { readonly requestId: string }>;
+      submitOwnContractorEvidenceCorrection: PublicOperation<true, SubmitOwnContractorDetailInput>;
+      getOwnContractorEvidenceCorrectionStatus: PublicOperation<ContractorEvidenceCorrectionStatus, { readonly requestId: string }>;
       requestContractorEvidence: PublicOperation<string, RequestContractorDetailInput>;
       submitOwnContractorEvidence: PublicOperation<true, SubmitOwnContractorDetailInput>;
       readContractorEvidence: PublicOperation<ContractorEvidenceStatus, { readonly requestId: string }>;

@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('the reviewer has returned submitted engagement evidence with a correction request', async ({}) => {
-  // Step: Given the reviewer has returned submitted engagement evidence with a correction request
-  // From: e2e/features/onboarding/contractor.feature:146:7
-  throw new Error("Needs implementation");
-});
-
-When('the contractor provides corrected evidence', async ({}) => {
-  // Step: When the contractor provides corrected evidence
-  // From: e2e/features/onboarding/contractor.feature:147:7
-  throw new Error("Needs implementation");
-});
-
-Then('the contractor can identify whether the reviewer has received it or another action remains', async ({}) => {
-  // Step: Then the contractor can identify whether the reviewer has received it or another action remains
-  // From: e2e/features/onboarding/contractor.feature:148:7
-  throw new Error("Needs implementation");
-});
-
 Given('a contractor\'s engagement has ended', async ({}) => {
   // Step: Given a contractor's engagement has ended
   // From: e2e/features/onboarding/contractor.feature:155:7
