@@ -1,6 +1,6 @@
-import { getContractorAgreementAmendment, proposeContractorAgreementAmendment } from './application/contractor-agreement-amendment.ts';
+import { compareOwnContractorAgreementAmendments, publishContractorAgreementAmendment, getContractorAgreementAmendment, proposeContractorAgreementAmendment } from './application/contractor-agreement-amendment.ts';
 import { PostgresContractorAgreementAmendmentRepository } from './infrastructure/postgres-contractor-agreement-amendment-repository.ts';
-export type { ContractorAgreementAmendment, ProposeContractorAgreementAmendmentInput } from './application/contractor-agreement-amendment.ts';
+export type { CompareContractorAgreementAmendmentsInput, ContractorAgreementAmendmentComparison, ContractorAgreementAmendment, ProposeContractorAgreementAmendmentInput } from './application/contractor-agreement-amendment.ts';
 import { getContractorAgreementDraft, getOwnContractorAgreementTerms, publishContractorAgreementTerms, recordContractorAgreementDraft } from './application/contractor-agreement-draft.ts';
 import { PostgresContractorAgreementDraftRepository } from './infrastructure/postgres-contractor-agreement-draft-repository.ts';
 export type { ContractorAgreementDraft, OwnContractorAgreementTerms, RecordContractorAgreementDraftInput } from './application/contractor-agreement-draft.ts';
@@ -442,6 +442,10 @@ export function createWorkforceModule(): WorkforceModule {
         publishContractorAgreementTerms(context, input, new PostgresContractorAgreementDraftRepository(uow.transaction as DatabaseTransaction), uow.approvalGate),
       getOwnContractorAgreementTerms: async (context, input, uow) =>
         getOwnContractorAgreementTerms(context, input, new PostgresContractorAgreementDraftRepository(uow.transaction as DatabaseTransaction)),
+      publishContractorAgreementAmendment: async (context, input, uow) =>
+        publishContractorAgreementAmendment(context, input, new PostgresContractorAgreementAmendmentRepository(uow.transaction as DatabaseTransaction), uow.approvalGate),
+      compareOwnContractorAgreementAmendments: async (context, input, uow) =>
+        compareOwnContractorAgreementAmendments(context, input, new PostgresContractorAgreementAmendmentRepository(uow.transaction as DatabaseTransaction)),
       proposeContractorAgreementAmendment: async (context, input, uow) =>
         proposeContractorAgreementAmendment(context, input, new PostgresContractorAgreementAmendmentRepository(uow.transaction as DatabaseTransaction)),
       getContractorAgreementAmendment: async (context, input, uow) =>

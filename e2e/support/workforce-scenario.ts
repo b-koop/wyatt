@@ -5,7 +5,7 @@ import { migrate, migrateModule } from '@wyatt/db/migrate';
 import { createWyattApplication, type Wyatt } from '@wyatt/service';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { workflowMigrations } from '@wyatt/workflow/migrations';
-import type { ProposeContractorAgreementAmendmentInput, RecordContractorAgreementDraftInput, ScheduleAgreementRetentionInput, RecordAgreementDocumentInput, ProposeAgreementTerminationInput, RecordAgreementTermInput, ReviewAgreementRenewalInput, ProposeEmployeeAgreementCorrectionInput, RecordEmployeeAgreementProgressInput, ReviewHealthContinuationInput } from '@wyatt/workforce';
+import type { CompareContractorAgreementAmendmentsInput, ProposeContractorAgreementAmendmentInput, RecordContractorAgreementDraftInput, ScheduleAgreementRetentionInput, RecordAgreementDocumentInput, ProposeAgreementTerminationInput, RecordAgreementTermInput, ReviewAgreementRenewalInput, ProposeEmployeeAgreementCorrectionInput, RecordEmployeeAgreementProgressInput, ReviewHealthContinuationInput } from '@wyatt/workforce';
 import { workforceMigrations } from '@wyatt/workforce/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { handlers } from '../../apps/worker/src/handlers.js';
@@ -981,6 +981,30 @@ export class WorkforceScenario {
       organizationId: access === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : context.organizationId,
       principal: { ...context.principal, permissions: access === 'unauthorized' ? [] : ['workforce.contractor_agreement_amendment.read'] },
     }, { amendmentId });
+  }
+
+  contractorAmendmentPair?: CompareContractorAgreementAmendmentsInput;
+
+  async publishContractorAgreementAmendment(amendmentId: string, authorized = true) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected an agreement administrator');
+    return wyatt.modules.workforce.publishContractorAgreementAmendment({
+      ...context,
+      principal: { ...context.principal, permissions: authorized ? ['workforce.contractor_agreement_amendment.publish'] : [] },
+    }, { amendmentId });
+  }
+
+  async compareOwnContractorAgreementAmendments(
+    input: CompareContractorAgreementAmendmentsInput,
+    viewer: 'contractor' | 'unlinked' | 'other_organization' = 'contractor',
+  ) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a contractor organization');
+    return wyatt.modules.workforce.compareOwnContractorAgreementAmendments({
+      ...context,
+      organizationId: viewer === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : context.organizationId,
+      principal: { ...context.principal, id: viewer === 'unlinked' ? context.principal.id : this.contractorPrincipalId, permissions: [] },
+    }, input);
   }
 
   private readonly contractorPrincipalId = randomUUID() as ExecutionContext['principal']['id'];
@@ -2237,6 +2261,7 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.agreement_retention_schedules WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.agreement_documents WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.agreement_terms WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.contractor_amendment_publications WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.contractor_agreement_amendments WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.contractor_agreement_publications WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.contractor_agreement_drafts WHERE organization_id=$1', [context.organizationId]);

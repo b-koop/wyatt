@@ -1,5 +1,5 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
-import { readContractorAgreementCompensation, readContractorAgreementDraftId, type RecordContractorAgreementDraftInput } from './contractor-agreement-draft.ts';
+import { canPublishContractorAgreement, type ContractorAgreementApprovalGate, readContractorAgreementCompensation, readContractorAgreementDraftId, type RecordContractorAgreementDraftInput } from './contractor-agreement-draft.ts';
 
 type ContractorTerms = Pick<RecordContractorAgreementDraftInput, 'scope' | 'compensation'>;
 
@@ -22,6 +22,8 @@ export type ContractorAgreementAmendment = RecordedContractorAgreementAmendment 
 export interface ContractorAgreementAmendmentRepository {
   findPublishedTerms(context: ExecutionContext, draftId: string): Promise<ContractorTerms | undefined>;
   propose(context: ExecutionContext, input: ProposeContractorAgreementAmendmentInput): Promise<string>;
+  publish(context: ExecutionContext, amendmentId: string): Promise<boolean>;
+  findPublishedForContractor(context: ExecutionContext, amendmentIds: readonly string[]): Promise<readonly RecordedContractorAgreementAmendment[]>;
   find(context: ExecutionContext, amendmentId: string): Promise<RecordedContractorAgreementAmendment | undefined>;
 }
 
@@ -69,4 +71,58 @@ export async function getContractorAgreementAmendment(
     ...record, status: 'proposed', approvalRequirement: 'requires_assessment',
     signatureRequirement: 'requires_assessment', effectiveTiming: 'unknown',
   }) : err({ code: 'not_found' });
+}
+
+export type CompareContractorAgreementAmendmentsInput = {
+  readonly firstAmendmentId: string;
+  readonly secondAmendmentId: string;
+};
+
+export type ContractorAgreementAmendmentComparison = {
+  readonly amendments: readonly [RecordedContractorAgreementAmendment, RecordedContractorAgreementAmendment];
+  readonly conflictingTerms: readonly (keyof ContractorTerms)[];
+  readonly precedence: 'undetermined';
+};
+
+export async function publishContractorAgreementAmendment(
+  context: ExecutionContext,
+  input: unknown,
+  repository: ContractorAgreementAmendmentRepository,
+  approvalGate?: ContractorAgreementApprovalGate,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.contractor_agreement_amendment.publish')) {
+    return err({ code: 'forbidden' });
+  }
+  const id = input && typeof input === 'object' && 'amendmentId' in input ? input.amendmentId : undefined;
+  if (typeof id !== 'string' || !UUID.test(id)) return err({ code: 'invalid_input' });
+  if (!await canPublishContractorAgreement(id, approvalGate)) return err({ code: 'conflict' });
+  return await repository.publish(context, id) ? ok(true) : err({ code: 'not_found' });
+}
+
+export async function compareOwnContractorAgreementAmendments(
+  context: ExecutionContext,
+  input: unknown,
+  repository: ContractorAgreementAmendmentRepository,
+): Promise<Result<ContractorAgreementAmendmentComparison>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { firstAmendmentId, secondAmendmentId } = input as Record<string, unknown>;
+  if (typeof firstAmendmentId !== 'string' || !UUID.test(firstAmendmentId)
+    || typeof secondAmendmentId !== 'string' || !UUID.test(secondAmendmentId)
+    || firstAmendmentId.toLowerCase() === secondAmendmentId.toLowerCase()) return err({ code: 'invalid_input' });
+
+  const amendments = await repository.findPublishedForContractor(context, [firstAmendmentId, secondAmendmentId]);
+  const first = amendments.find(amendment => amendment.amendmentId === firstAmendmentId.toLowerCase());
+  const second = amendments.find(amendment => amendment.amendmentId === secondAmendmentId.toLowerCase());
+  if (!first || !second || first.draftId !== second.draftId) return err({ code: 'not_found' });
+
+  const conflictingTerms: (keyof ContractorTerms)[] = [];
+  const a = first.proposedChanges;
+  const b = second.proposedChanges;
+  if (a.scope !== undefined && b.scope !== undefined && a.scope !== b.scope) conflictingTerms.push('scope');
+  if (a.compensation && b.compensation && (
+    a.compensation.amountMinor !== b.compensation.amountMinor || a.compensation.currency !== b.compensation.currency
+    || a.compensation.paymentBasis !== b.compensation.paymentBasis
+  )) conflictingTerms.push('compensation');
+  return ok({ amendments: [first, second], conflictingTerms, precedence: 'undetermined' });
 }

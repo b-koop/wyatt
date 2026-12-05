@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a contractor receives two amendments with overlapping terms', async ({}) => {
-  // Step: Given a contractor receives two amendments with overlapping terms
-  // From: e2e/features/contracts/contractor.feature:29:5
-  throw new Error("Needs implementation");
-});
-
-When('the contractor compares the proposed amendments', async ({}) => {
-  // Step: When the contractor compares the proposed amendments
-  // From: e2e/features/contracts/contractor.feature:30:5
-  throw new Error("Needs implementation");
-});
-
-Then('the conflicting terms alongside their versions are identifiable for review; neither amendment is treated as controlling solely because it is newer.', async ({}) => {
-  // Step: Then the conflicting terms alongside their versions are identifiable for review; neither amendment is treated as controlling solely because it is newer.
-  // From: e2e/features/contracts/contractor.feature:31:5
-  throw new Error("Needs implementation");
-});
-
 Given('a contractor engagement has a stated end date', async ({}) => {
   // Step: Given a contractor engagement has a stated end date
   // From: e2e/features/contracts/contractor.feature:36:5

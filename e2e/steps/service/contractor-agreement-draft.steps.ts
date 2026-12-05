@@ -117,3 +117,61 @@ Then('the proposed change is distinguished from the existing terms; approval or 
     ok: true, value: { scope, compensation },
   });
 });
+
+const secondAmendmentChanges = {
+  scope: 'Prepare the inventory reconciliation report and conduct a follow-up count.',
+  compensation: amendmentChanges.compensation,
+};
+
+Given('a contractor receives two amendments with overlapping terms', async ({ workforceScenario }) => {
+  await workforceScenario.prepareContractorAgreementProposal();
+  expect(await workforceScenario.linkContractorAccount()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.publishContractorAgreementTerms()).toEqual({ ok: true, value: true });
+
+  const first = await workforceScenario.proposeContractorAgreementAmendment(amendmentChanges);
+  const second = await workforceScenario.proposeContractorAgreementAmendment(secondAmendmentChanges);
+  if (!first.ok || !second.ok) throw new Error('Expected both contractor amendment proposals');
+  const pair = { firstAmendmentId: first.value, secondAmendmentId: second.value };
+  workforceScenario.contractorAmendmentPair = pair;
+
+  expect(await workforceScenario.publishContractorAgreementAmendment(first.value, false)).toEqual({
+    ok: false, error: { code: 'forbidden' },
+  });
+  expect(await workforceScenario.publishContractorAgreementAmendment(first.value)).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.compareOwnContractorAgreementAmendments(pair)).toEqual({
+    ok: false, error: { code: 'not_found' },
+  });
+  expect(await workforceScenario.publishContractorAgreementAmendment(second.value)).toEqual({ ok: true, value: true });
+});
+
+When('the contractor compares the proposed amendments', async ({ workforceScenario }) => {
+  const pair = workforceScenario.contractorAmendmentPair;
+  if (!pair) throw new Error('Expected published contractor amendments');
+  expect(await workforceScenario.compareOwnContractorAgreementAmendments(pair, 'unlinked')).toEqual({
+    ok: false, error: { code: 'not_found' },
+  });
+  expect(await workforceScenario.compareOwnContractorAgreementAmendments(pair, 'other_organization')).toEqual({
+    ok: false, error: { code: 'not_found' },
+  });
+});
+
+Then('the conflicting terms alongside their versions are identifiable for review; neither amendment is treated as controlling solely because it is newer.', async ({ workforceScenario }) => {
+  const pair = workforceScenario.contractorAmendmentPair;
+  if (!pair) throw new Error('Expected published contractor amendments');
+  const { scope, compensation } = workforceScenario.contractorAgreementDraftInput;
+  expect(await workforceScenario.compareOwnContractorAgreementAmendments(pair)).toEqual({
+    ok: true, value: {
+      amendments: [
+        { amendmentId: pair.firstAmendmentId, draftId: expect.any(String), existingTerms: { scope, compensation }, proposedChanges: amendmentChanges },
+        { amendmentId: pair.secondAmendmentId, draftId: expect.any(String), existingTerms: { scope, compensation }, proposedChanges: secondAmendmentChanges },
+      ],
+      conflictingTerms: ['scope'],
+      precedence: 'undetermined',
+    },
+  });
+  expect(await workforceScenario.compareOwnContractorAgreementAmendments({
+    firstAmendmentId: pair.secondAmendmentId, secondAmendmentId: pair.firstAmendmentId,
+  })).toMatchObject({
+    ok: true, value: { amendments: [{ amendmentId: pair.secondAmendmentId }, { amendmentId: pair.firstAmendmentId }], precedence: 'undetermined' },
+  });
+});
