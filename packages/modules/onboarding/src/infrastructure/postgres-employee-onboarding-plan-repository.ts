@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  ApproveEmployeeOnboardingStartChangeInput, EmployeeOnboardingStartChange, EmployeeOnboardingInstructions, EmployeeOnboardingPlanRepository, PrepareEmployeeOnboardingInput,
+  ApproveEmployeeOnboardingStartChangeInput, EmployeeOnboardingStartChange, EmployeeOnboardingInstructions, EmployeeOnboardingPlanRepository, PrepareEmployeeOnboardingInput, EmployeeOnboardingFulfillment, SubmitEmployeeOnboardingFulfillmentInput,
 } from '../application/employee-onboarding-plan.ts';
 
 const latestStartChange = sql`
@@ -16,6 +16,30 @@ const latestStartChange = sql`
 
 export class PostgresEmployeeOnboardingPlanRepository implements EmployeeOnboardingPlanRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
+
+  async submitFulfillment(context: ExecutionContext, input: SubmitEmployeeOnboardingFulfillmentInput) {
+    const result = await this.transaction.execute<{ id: string }>(sql`
+      INSERT INTO onboarding.employee_onboarding_fulfillment
+        (organization_id, employee_principal_id, kind, item, approval_reference, fulfillment_contact, submitted_at, submitted_by)
+      SELECT plan.organization_id, plan.employee_principal_id, ${input.kind}, ${input.item}, ${input.approvalReference},
+        ${input.fulfillmentContact}, ${context.now}, ${context.principal.id}
+      FROM onboarding.employee_onboarding_plans plan
+      WHERE plan.organization_id = ${context.organizationId}::uuid AND plan.employee_principal_id = ${input.employeePrincipalId}
+        AND plan.prepared_at <= ${context.now}
+      ON CONFLICT (organization_id, employee_principal_id, kind, item, approval_reference) DO NOTHING
+      RETURNING id
+    `);
+    return result.rows[0]?.id;
+  }
+
+  async findFulfillment(context: ExecutionContext, id: string) {
+    const result = await this.transaction.execute<EmployeeOnboardingFulfillment>(sql`
+      SELECT kind, item, fulfillment_contact AS "fulfillmentContact", 'awaiting_fulfillment' AS status
+      FROM onboarding.employee_onboarding_fulfillment
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${id}::uuid AND submitted_at <= ${context.now}
+    `);
+    return result.rows[0];
+  }
 
   async prepare(context: ExecutionContext, plan: PrepareEmployeeOnboardingInput) {
     const result = await this.transaction.execute(sql`

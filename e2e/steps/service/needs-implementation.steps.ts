@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee\'s role or start date is approved; the administrator can request access or equipment', async ({}) => {
-  // Step: Given an employee's role or start date is approved; the administrator can request access or equipment
-  // From: e2e/features/onboarding/admin.feature:36:7
-  throw new Error("Needs implementation");
-});
-
-When('the administrator submits approved access or equipment requests', async ({}) => {
-  // Step: When the administrator submits approved access or equipment requests
-  // From: e2e/features/onboarding/admin.feature:37:7
-  throw new Error("Needs implementation");
-});
-
-Then('the administrator can identify the responsible fulfillment contact or outstanding handoff', async ({}) => {
-  // Step: Then the administrator can identify the responsible fulfillment contact or outstanding handoff
-  // From: e2e/features/onboarding/admin.feature:38:7
-  throw new Error("Needs implementation");
-});
-
 Given('the employee\'s role or work context is known', async ({}) => {
   // Step: Given the employee's role or work context is known
   // From: e2e/features/onboarding/admin.feature:43:7

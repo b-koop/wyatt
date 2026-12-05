@@ -17,7 +17,21 @@ export type EmployeeOnboardingStartChange = {
   previousStart: string; revisedStart: string; actionsNeedingReview: readonly string[];
 };
 
+export type SubmitEmployeeOnboardingFulfillmentInput = {
+  employeePrincipalId: string;
+  kind: 'access' | 'equipment';
+  item: string;
+  approvalReference: string;
+  fulfillmentContact: string;
+};
+
+export type EmployeeOnboardingFulfillment = Pick<SubmitEmployeeOnboardingFulfillmentInput, 'kind' | 'item' | 'fulfillmentContact'> & {
+  status: 'awaiting_fulfillment';
+};
+
 export interface EmployeeOnboardingPlanRepository {
+  submitFulfillment(context: ExecutionContext, input: SubmitEmployeeOnboardingFulfillmentInput): Promise<string | undefined>;
+  findFulfillment(context: ExecutionContext, id: string): Promise<EmployeeOnboardingFulfillment | undefined>;
   approveStartChange(context: ExecutionContext, input: ApproveEmployeeOnboardingStartChangeInput): Promise<string | undefined>;
   recordStartChange(context: ExecutionContext, changeId: string): Promise<EmployeeOnboardingStartChange | undefined>;
   prepare(context: ExecutionContext, plan: PrepareEmployeeOnboardingInput): Promise<boolean>;
@@ -93,4 +107,32 @@ export async function recordEmployeeOnboardingStartChange(context: ExecutionCont
   if (typeof id !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return err({ code: 'invalid_input' });
   const change = await repository.recordStartChange(context, id);
   return change ? ok(change) : err({ code: 'conflict' });
+}
+
+export async function submitEmployeeOnboardingFulfillment(context: ExecutionContext, input: unknown, repository: EmployeeOnboardingPlanRepository) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('onboarding.employee.fulfillment.submit')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const data = input as Record<string, unknown>;
+  const { kind } = data;
+  const employeePrincipalId = text(data.employeePrincipalId, 200);
+  const item = text(data.item, 200);
+  const approvalReference = text(data.approvalReference, 200);
+  const fulfillmentContact = text(data.fulfillmentContact, 200);
+  if (!employeePrincipalId || !item || !approvalReference || !fulfillmentContact || (kind !== 'access' && kind !== 'equipment')) {
+    return err({ code: 'invalid_input' });
+  }
+  const id = await repository.submitFulfillment(context, { employeePrincipalId, kind, item, approvalReference, fulfillmentContact });
+  return id ? ok(id) : err({ code: 'conflict' });
+}
+
+export async function getEmployeeOnboardingFulfillment(context: ExecutionContext, input: unknown, repository: EmployeeOnboardingPlanRepository) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('onboarding.employee.fulfillment.submit')) {
+    return err({ code: 'forbidden' });
+  }
+  const id = input && typeof input === 'object' && 'requestId' in input ? input.requestId : undefined;
+  if (typeof id !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return err({ code: 'invalid_input' });
+  const request = await repository.findFulfillment(context, id);
+  return request ? ok(request) : err({ code: 'not_found' });
 }
