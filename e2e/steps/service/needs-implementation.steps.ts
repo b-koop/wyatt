@@ -218,30 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('a workforce analytics dataset has a defined purpose, with a retention rule', async ({}) => {
-  // Step: Given a workforce analytics dataset has a defined purpose, with a retention rule
-  // From: e2e/features/people-analytics/people-ops.feature:24:5
-  throw new Error("Needs implementation");
-});
-
-When('the dataset reaches the end of its approved retention period', async ({}) => {
-  // Step: When the dataset reaches the end of its approved retention period
-  // From: e2e/features/people-analytics/people-ops.feature:25:5
-  throw new Error("Needs implementation");
-});
-
-Then('the responsible owner reviews deletion or continued retention under the applicable legal basis, with safeguards', async ({}) => {
-  // Step: Then the responsible owner reviews deletion or continued retention under the applicable legal basis, with safeguards
-  // From: e2e/features/people-analytics/people-ops.feature:26:5
-  throw new Error("Needs implementation");
-});
-
-Then('any approved exception has a documented reason alongside its review date', async ({}) => {
-  // Step: And any approved exception has a documented reason alongside its review date
-  // From: e2e/features/people-analytics/people-ops.feature:27:5
-  throw new Error("Needs implementation");
-});
-
 Given('a proposed workforce decision may be made solely by automated processing, with significant effects on a person', async ({}) => {
   // Step: Given a proposed workforce decision may be made solely by automated processing, with significant effects on a person
   // From: e2e/features/people-analytics/people-ops.feature:32:5

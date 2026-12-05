@@ -1,3 +1,4 @@
+import type { AnalyticsRetentionDecisionInput, AnalyticsRetentionReview, AnalyticsRetentionRule } from '@wyatt/workforce';
 import type {
   RequestWorkforceReportAccessInput, WorkforceReportAccessDecision, WorkforceReportAccessRequestId, WorkforceReportAssignmentDetail,
 } from '@wyatt/workforce';
@@ -513,6 +514,9 @@ export interface WyattApplication extends Wyatt {
       prepareOccupationStaffingReport: PublicOperation<OccupationStaffingReport, Record<string, never>>;
       prepareTurnoverDefinitionDispute: PublicOperation<TurnoverDefinitionDispute, PrepareTurnoverDefinitionDisputeInput>;
       listAssignedTurnoverDefinitionDisputes: PublicOperation<readonly TurnoverDefinitionDispute[], Record<string, never>>;
+      registerAnalyticsRetention: PublicOperation<true, AnalyticsRetentionRule>;
+      getAnalyticsRetentionReview: PublicOperation<AnalyticsRetentionReview, { datasetId: string }>;
+      recordAnalyticsRetentionDecision: PublicOperation<AnalyticsRetentionReview, AnalyticsRetentionDecisionInput>;
       requestWorkforceReportAccess: PublicOperation<true, RequestWorkforceReportAccessInput>;
       reviewWorkforceReportAccess: PublicOperation<WorkforceReportAccessDecision, WorkforceReportAccessRequestId>;
       getWorkforceReportAccessDecision: PublicOperation<WorkforceReportAccessDecision, WorkforceReportAccessRequestId>;

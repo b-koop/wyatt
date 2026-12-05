@@ -325,4 +325,8 @@ export const workforceMigrations = [
     version: '0081-workforce-report-access',
     sql: readFileSync(new URL('../migrations/0081-workforce-report-access.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0082-workforce-analytics-retention',
+    sql: readFileSync(new URL('../migrations/0082-workforce-analytics-retention.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

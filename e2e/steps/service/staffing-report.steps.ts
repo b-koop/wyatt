@@ -705,3 +705,101 @@ Then('affected reports are marked for refresh or review while the dispute remain
   });
   if (refreshed.ok) expect(refreshed.value.dataQuality).toBeUndefined();
 });
+
+type AnalyticsRetentionRule = Parameters<Accounts['workforce']['registerAnalyticsRetention']>[1];
+const analyticsRetentionRules = new WeakMap<WorkforceScenario, AnalyticsRetentionRule>();
+
+function analyticsRetentionRule(scenario: WorkforceScenario) {
+  const rule = analyticsRetentionRules.get(scenario);
+  if (!rule) throw new Error('Expected a registered analytics retention rule');
+  return rule;
+}
+
+Given('a workforce analytics dataset has a defined purpose, with a retention rule', async ({ workforceScenario }) => {
+  const fixture = await workforceScenario.prepareStaffingReportAccounts();
+  const { workforce, administrator, employee } = fixture;
+  const analyst = {
+    ...administrator, principal: { ...administrator.principal, permissions: ['workforce.analytics_retention.review'] },
+  };
+  const rule = {
+    datasetId: randomUUID(), purpose: 'Annual aggregate workforce planning',
+    policyReference: 'Workforce analytics retention policy section 4',
+    ownerPrincipalId: analyst.principal.id,
+    retentionEndsOn: new Date(analyst.now.getTime() + 86_400_000).toISOString().slice(0, 10),
+  };
+  const registrar = {
+    ...employee, principal: { ...employee.principal, permissions: ['workforce.analytics_retention.register'] },
+  };
+  expect(await workforce.registerAnalyticsRetention(registrar, rule)).toEqual({ ok: true, value: true });
+  expect(await workforce.getAnalyticsRetentionReview(analyst, { datasetId: rule.datasetId })).toMatchObject({
+    ok: true, value: { ...rule, status: 'not_due', lastDecision: null },
+  });
+  accounts.set(workforceScenario, { ...fixture, analyst });
+  analyticsRetentionRules.set(workforceScenario, rule);
+});
+
+When('the dataset reaches the end of its approved retention period', async ({ workforceScenario }) => {
+  const fixture = reportAccounts(workforceScenario);
+  const rule = analyticsRetentionRule(workforceScenario);
+  const analyst = { ...fixture.analyst, now: new Date(rule.retentionEndsOn) };
+  accounts.set(workforceScenario, { ...fixture, analyst });
+  expect(await fixture.workforce.getAnalyticsRetentionReview(analyst, { datasetId: rule.datasetId })).toEqual({
+    ok: true, value: { ...rule, status: 'review_required', reviewOn: rule.retentionEndsOn, lastDecision: null },
+  });
+});
+
+Then('the responsible owner reviews deletion or continued retention under the applicable legal basis, with safeguards', async ({ workforceScenario }) => {
+  const { workforce, analyst, employee } = reportAccounts(workforceScenario);
+  const rule = analyticsRetentionRule(workforceScenario);
+  const review = {
+    datasetId: rule.datasetId, reviewOn: rule.retentionEndsOn, outcome: 'refer_for_deletion',
+    legalBasis: 'Approved retention schedule and completed preservation check',
+    safeguards: 'Verify authorization before deleting the stored extract.',
+  } as const;
+  expect(await workforce.recordAnalyticsRetentionDecision(employee, review)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforce.recordAnalyticsRetentionDecision({
+    ...analyst, principal: { ...analyst.principal, id: employee.principal.id },
+  }, review)).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforce.recordAnalyticsRetentionDecision({
+    ...analyst, organizationId: randomUUID() as ExecutionContext['organizationId'],
+  }, review)).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforce.recordAnalyticsRetentionDecision(analyst, { ...review, safeguards: '' }))
+    .toEqual({ ok: false, error: { code: 'invalid_input' } });
+});
+
+Then('any approved exception has a documented reason alongside its review date', async ({ workforceScenario }) => {
+  const { workforce, analyst } = reportAccounts(workforceScenario);
+  const rule = analyticsRetentionRule(workforceScenario);
+  const exception = {
+    datasetId: rule.datasetId, reviewOn: rule.retentionEndsOn, outcome: 'retain_exception',
+    legalBasis: 'Documented preservation requirement for an open audit',
+    safeguards: 'Restrict the extract to the audit team and log access.',
+    exceptionReason: 'The approved audit remains open.',
+    nextReviewOn: new Date(analyst.now.getTime() + 7 * 86_400_000).toISOString().slice(0, 10),
+  } as const;
+  expect(await workforce.recordAnalyticsRetentionDecision(analyst, { ...exception, exceptionReason: '' }))
+    .toEqual({ ok: false, error: { code: 'invalid_input' } });
+  expect(await workforce.recordAnalyticsRetentionDecision(analyst, { ...exception, nextReviewOn: rule.retentionEndsOn }))
+    .toEqual({ ok: false, error: { code: 'invalid_input' } });
+  const decision = {
+    ok: true, value: {
+      ...rule, reviewOn: exception.nextReviewOn, status: 'not_due',
+      lastDecision: { ...exception, reviewedBy: analyst.principal.id, reviewedAt: analyst.now },
+    },
+  };
+  expect(await workforce.recordAnalyticsRetentionDecision(analyst, exception)).toEqual(decision);
+  expect(await workforce.getAnalyticsRetentionReview(analyst, { datasetId: rule.datasetId })).toEqual(decision);
+  expect(await workforce.recordAnalyticsRetentionDecision(analyst, exception)).toEqual({ ok: false, error: { code: 'conflict' } });
+
+  const nextReview = { ...analyst, now: new Date(exception.nextReviewOn) };
+  expect(await workforce.getAnalyticsRetentionReview(nextReview, { datasetId: rule.datasetId }))
+    .toMatchObject({ ok: true, value: { reviewOn: exception.nextReviewOn, status: 'review_required' } });
+  const referral = {
+    datasetId: rule.datasetId, reviewOn: exception.nextReviewOn, outcome: 'refer_for_deletion',
+    legalBasis: 'Approved retention schedule after the preservation requirement ended',
+    safeguards: 'Obtain deletion authorization and retain the disposition record.',
+  } as const;
+  expect(await workforce.recordAnalyticsRetentionDecision(nextReview, referral)).toMatchObject({
+    ok: true, value: { status: 'referred_for_deletion', lastDecision: referral },
+  });
+});

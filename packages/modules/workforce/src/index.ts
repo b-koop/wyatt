@@ -1,3 +1,6 @@
+import { getAnalyticsRetentionReview, recordAnalyticsRetentionDecision, registerAnalyticsRetention } from './application/analytics-retention.ts';
+import { PostgresAnalyticsRetentionRepository } from './infrastructure/postgres-analytics-retention-repository.ts';
+export type { AnalyticsRetentionDecisionInput, AnalyticsRetentionReview, AnalyticsRetentionRule } from './application/analytics-retention.ts';
 import {
   getWorkforceReportAccessDecision, readAuthorizedWorkforceReport, requestWorkforceReportAccess, reviewWorkforceReportAccess,
 } from './application/workforce-report-access.ts';
@@ -352,6 +355,12 @@ export interface WorkforceModule {
 export function createWorkforceModule(): WorkforceModule {
   return {
     operations: {
+      registerAnalyticsRetention: async (context, input, uow) =>
+        registerAnalyticsRetention(context, input, new PostgresAnalyticsRetentionRepository(uow.transaction as DatabaseTransaction)),
+      getAnalyticsRetentionReview: async (context, input, uow) =>
+        getAnalyticsRetentionReview(context, input, new PostgresAnalyticsRetentionRepository(uow.transaction as DatabaseTransaction)),
+      recordAnalyticsRetentionDecision: async (context, input, uow) =>
+        recordAnalyticsRetentionDecision(context, input, new PostgresAnalyticsRetentionRepository(uow.transaction as DatabaseTransaction)),
       requestWorkforceReportAccess: async (context, input, uow) =>
         requestWorkforceReportAccess(context, input, new PostgresWorkforceReportAccessRepository(uow.transaction as DatabaseTransaction)),
       reviewWorkforceReportAccess: async (context, input, uow) =>
