@@ -100,6 +100,8 @@ export class TimekeepingScenario {
     endDate: '2026-01-22',
   };
   private timeAwayRequestId?: string;
+  timeAwayRequestReview?: Result<unknown>;
+  readonly timeAwayDeclineReason = 'Coverage is unavailable for the requested dates';
 
   async setUpTimeAwayRequest() {
     await this.setUpEmployee(['timekeeping.time_away.submit.own', 'timekeeping.time_away.read.own']);

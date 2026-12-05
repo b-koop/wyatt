@@ -374,3 +374,29 @@ Then('the worker can see the decision, including relevant dates', async ({ timek
     },
   });
 });
+
+Given('an employee has received a decision denying requested time away', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.setUpTimeAwayRequest();
+  expect(await timekeepingScenario.submitTimeAwayRequest()).toMatchObject({ ok: true });
+  expect(await timekeepingScenario.decideTimeAwayRequest('declined', 'approver', timekeepingScenario.timeAwayDeclineReason))
+    .toEqual({ ok: true, value: true });
+});
+
+When('the employee reviews the decision', async ({ timekeepingScenario }) => {
+  expect(await timekeepingScenario.readTimeAwayRequest(false)).toEqual({ ok: false, error: { code: 'not_found' } });
+  timekeepingScenario.timeAwayRequestReview = await timekeepingScenario.readTimeAwayRequest(true);
+});
+
+Then('the employee can see the decision, including any stated reason or next review route', async ({ timekeepingScenario }) => {
+  expect(timekeepingScenario.timeAwayRequestReview).toEqual({
+    ok: true,
+    value: {
+      ...timekeepingScenario.timeAwayRequest,
+      id: expect.any(String),
+      status: 'declined',
+      submittedAt: expect.any(Date),
+      decidedAt: expect.any(Date),
+      decisionReason: timekeepingScenario.timeAwayDeclineReason,
+    },
+  });
+});

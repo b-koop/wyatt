@@ -4899,24 +4899,6 @@ Then('the contractor can see whether the correction was accepted or needs more i
   throw new Error("Needs implementation");
 });
 
-Given('an employee has received a decision denying requested time away', async ({}) => {
-  // Step: Given an employee has received a decision denying requested time away
-  // From: e2e/features/time-and-attendance/employee.feature:38:5
-  throw new Error("Needs implementation");
-});
-
-When('the employee reviews the decision', async ({}) => {
-  // Step: When the employee reviews the decision
-  // From: e2e/features/time-and-attendance/employee.feature:39:5
-  throw new Error("Needs implementation");
-});
-
-Then('the employee can see the decision, including any stated reason or next review route', async ({}) => {
-  // Step: Then the employee can see the decision, including any stated reason or next review route
-  // From: e2e/features/time-and-attendance/employee.feature:40:5
-  throw new Error("Needs implementation");
-});
-
 Given('an employee needs to plan work or time away around a public holiday', async ({}) => {
   // Step: Given an employee needs to plan work or time away around a public holiday
   // From: e2e/features/time-and-attendance/employee.feature:45:5
