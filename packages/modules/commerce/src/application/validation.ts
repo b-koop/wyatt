@@ -21,3 +21,9 @@ export function readText(value: unknown, limit: number) {
 export function readMessage(value: unknown, limit: number) {
   return typeof value === 'string' && value.length <= limit && !value.includes('\0') ? value.trim() : undefined;
 }
+
+export function isCalendarDate(value: unknown): value is string {
+  if (typeof value !== 'string' || value.startsWith('0000') || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}

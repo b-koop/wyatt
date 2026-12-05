@@ -21,3 +21,10 @@ Approved in self-review using nivoset/skills Vette revision `77790f3bb6eb384feaa
 - Evidence and decisions have separate append-only records linked by organization and review reference. The write requires both capability and ownership. The review verifies unauthorized and cross-workspace requests are denied.
 - All three outcomes persist. An earlier read still shows the original evidence with no later decision. An authorized reviewer sees the exact feedback and delivery outcomes with the recorded decision.
 - Identical evidence retries and concurrent identical decision requests are idempotent. A conflicting retry cannot replace the original evidence or outcome.
+
+## Hosted verification
+
+Both hosted runs of PR #5 head `e0fdba63374faac23b5cbb185e394d265e8e9e55` passed build and unit checks, the 19 implemented browser tests, and all 294 runnable service scenarios. Both newly merged contractor reminder scenarios failed with their explicit `Needs implementation` placeholders.
+
+- [Pull request run and artifacts](https://github.com/nivoset/wyatt/actions/runs/47536402211)
+- [Push run and artifacts](https://github.com/nivoset/wyatt/actions/runs/47536398034)

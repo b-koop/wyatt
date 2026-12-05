@@ -18,6 +18,11 @@ import { PostgresOfferingReviewsRepository } from './infrastructure/postgres-off
 
 export type { CollectOfferingReviewEvidenceInput, OfferingReview, RecordOfferingReviewDecisionInput } from './application/offering-reviews.ts';
 
+import { approveOfferingRevision, getOfferingDescriptionVersions, publishApprovedOfferingRevision } from './application/offering-descriptions.ts';
+import { PostgresOfferingDescriptionsRepository } from './infrastructure/postgres-offering-descriptions-repository.ts';
+
+export type { ApproveOfferingRevisionInput, OfferingDescriptionVersions } from './application/offering-descriptions.ts';
+
 type UnitOfWork = { transaction: unknown };
 
 export function createCommerceModule() {
@@ -79,6 +84,12 @@ export function createCommerceModule() {
         recordOfferingReviewDecision(context, input, new PostgresOfferingReviewsRepository(uow.transaction as DatabaseTransaction)),
       getOfferingReview: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         getOfferingReview(context, input, new PostgresOfferingReviewsRepository(uow.transaction as DatabaseTransaction)),
+      approveOfferingRevision: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        approveOfferingRevision(context, input, new PostgresOfferingDescriptionsRepository(uow.transaction as DatabaseTransaction)),
+      publishApprovedOfferingRevision: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        publishApprovedOfferingRevision(context, input, new PostgresOfferingDescriptionsRepository(uow.transaction as DatabaseTransaction)),
+      getOfferingDescriptionVersions: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        getOfferingDescriptionVersions(context, input, new PostgresOfferingDescriptionsRepository(uow.transaction as DatabaseTransaction)),
       getConfirmedCustomerOrder: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         getConfirmedCustomerOrder(context, input, new PostgresCustomerOrdersRepository(uow.transaction as DatabaseTransaction)),
     },

@@ -36,8 +36,8 @@ export class PostgresCustomerOrdersRepository implements CustomerOrdersRepositor
   async publish(context: ExecutionContext, input: PublishOrderOfferInput) {
     const result = await this.transaction.execute(sql`
       INSERT INTO commerce.order_offers
-        (organization_id, id, product, available_quantity, unit_price_minor, currency, delivery_date, published_at, published_by)
-      VALUES (${context.organizationId}, ${input.offerId}, ${input.product}, ${input.availableQuantity}, ${input.unitPriceMinor},
+        (organization_id, id, product, description, available_quantity, unit_price_minor, currency, delivery_date, published_at, published_by)
+      VALUES (${context.organizationId}, ${input.offerId}, ${input.product}, ${input.description ?? null}, ${input.availableQuantity}, ${input.unitPriceMinor},
         ${input.currency}, ${input.deliveryDate}, ${context.now}, ${context.principal.id})
       ON CONFLICT (organization_id, id) DO NOTHING
       RETURNING id

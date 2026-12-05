@@ -1,5 +1,5 @@
 import { err, ok, type ExecutionContext } from '@wyatt/kernel';
-import { fields, permitted, readId, readText } from './validation.ts';
+import { fields, isCalendarDate, permitted, readId, readMessage, readText } from './validation.ts';
 
 type OfferedTerms = {
   product: string;
@@ -8,7 +8,7 @@ type OfferedTerms = {
   deliveryDate: string;
 };
 
-export type PublishOrderOfferInput = OfferedTerms & { offerId: string; availableQuantity: number };
+export type PublishOrderOfferInput = OfferedTerms & { offerId: string; availableQuantity: number; description?: string };
 export type CheckOrderAvailabilityInput = { offerId: string; quantity: number; requestedDeliveryDate: string };
 
 type AvailableOrderOption = OfferedTerms & { offerId: string; status: 'option' };
@@ -115,26 +115,21 @@ function isQuantity(value: unknown, minimum: number): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= minimum && value <= 2_147_483_647;
 }
 
-function isCalendarDate(value: unknown): value is string {
-  if (typeof value !== 'string' || value.startsWith('0000') || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const parsed = new Date(`${value}T00:00:00Z`);
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-}
-
 export async function publishOrderOffer(context: ExecutionContext, input: unknown, repository: CustomerOrdersRepository) {
   if (!permitted(context, 'commerce.offer.publish')) return err({ code: 'forbidden' });
   const data = fields(input);
   const offerId = readId(data.offerId);
   const product = readText(data.product, 300);
   const { availableQuantity, unitPriceMinor, currency, deliveryDate } = data;
-  if (!offerId || !product || !isQuantity(availableQuantity, 0)
+  const description = readMessage(data.description, 4000);
+  if (!offerId || !product || (data.description !== undefined && !description) || !isQuantity(availableQuantity, 0)
     || typeof unitPriceMinor !== 'number' || !Number.isSafeInteger(unitPriceMinor) || unitPriceMinor <= 0
     || typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency) || !isCalendarDate(deliveryDate)
     || deliveryDate < context.now.toISOString().slice(0, 10)) {
     return err({ code: 'invalid_input' });
   }
 
-  return await repository.publish(context, { offerId, product, availableQuantity, unitPriceMinor, currency, deliveryDate })
+  return await repository.publish(context, { offerId, product, availableQuantity, unitPriceMinor, currency, deliveryDate, description })
     ? ok(true as const) : err({ code: 'conflict' });
 }
 
