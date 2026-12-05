@@ -13,6 +13,11 @@ export type {
   DeliverySupportRequest, DeliverySupportResolution, DeliverySupportStatus, RecordDeliverySupportResolutionInput, RecordDeliverySupportResponseCommitmentInput, SubmitDeliverySupportRequestInput,
 } from './application/delivery-support.ts';
 
+import { collectOfferingReviewEvidence, getOfferingReview, recordOfferingReviewDecision } from './application/offering-reviews.ts';
+import { PostgresOfferingReviewsRepository } from './infrastructure/postgres-offering-reviews-repository.ts';
+
+export type { CollectOfferingReviewEvidenceInput, OfferingReview, RecordOfferingReviewDecisionInput } from './application/offering-reviews.ts';
+
 type UnitOfWork = { transaction: unknown };
 
 export function createCommerceModule() {
@@ -68,6 +73,12 @@ export function createCommerceModule() {
         getOwnDeliverySupportResolution(context, input, new PostgresDeliverySupportRepository(uow.transaction as DatabaseTransaction)),
       getAssignedDeliverySupportRequest: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         getAssignedDeliverySupportRequest(context, input, new PostgresDeliverySupportRepository(uow.transaction as DatabaseTransaction)),
+      collectOfferingReviewEvidence: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        collectOfferingReviewEvidence(context, input, new PostgresOfferingReviewsRepository(uow.transaction as DatabaseTransaction)),
+      recordOfferingReviewDecision: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        recordOfferingReviewDecision(context, input, new PostgresOfferingReviewsRepository(uow.transaction as DatabaseTransaction)),
+      getOfferingReview: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        getOfferingReview(context, input, new PostgresOfferingReviewsRepository(uow.transaction as DatabaseTransaction)),
       getConfirmedCustomerOrder: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         getConfirmedCustomerOrder(context, input, new PostgresCustomerOrdersRepository(uow.transaction as DatabaseTransaction)),
     },

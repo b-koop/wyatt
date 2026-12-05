@@ -1,5 +1,5 @@
 import { err, ok, type ExecutionContext } from '@wyatt/kernel';
-import { fields, permitted, readId, readText } from './validation.ts';
+import { fields, permitted, readId, readMessage, readText } from './validation.ts';
 
 export type AssignDeliverySupportOwnerInput = { orderReference: string; supportOwnerPrincipalId: string };
 export type SubmitDeliverySupportRequestInput = { orderReference: string; requestReference: string; message: string };
@@ -72,8 +72,7 @@ export async function submitDeliverySupportRequest(context: ExecutionContext, in
   const data = fields(input);
   const orderReference = readId(data.orderReference);
   const requestReference = readId(data.requestReference);
-  const message = typeof data.message === 'string' && data.message.length <= 4000 && !data.message.includes('\0')
-    ? data.message.trim() : undefined;
+  const message = readMessage(data.message, 4000);
   if (!orderReference || !requestReference || !message) return err({ code: 'invalid_input' });
 
   const result = await repository.submit(context, { orderReference, requestReference, message });
@@ -152,8 +151,7 @@ export async function recordDeliverySupportResolution(context: ExecutionContext,
   if (!permitted(context, 'commerce.delivery_support.resolve')) return err({ code: 'forbidden' });
   const data = fields(input);
   const requestReference = readId(data.requestReference);
-  const resolution = typeof data.resolution === 'string' && data.resolution.length <= 4000 && !data.resolution.includes('\0')
-    ? data.resolution.trim() : undefined;
+  const resolution = readMessage(data.resolution, 4000);
   if (!requestReference || !resolution) return err({ code: 'invalid_input' });
 
   const result = await repository.resolve(context, { requestReference, resolution });

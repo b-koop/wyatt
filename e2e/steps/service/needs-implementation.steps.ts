@@ -320,30 +320,6 @@ Then('the seller records the cancellation; the consumer receives a prompt refund
   throw new Error("Needs implementation");
 });
 
-Given('the offering owner has collected customer feedback plus delivery outcomes', async ({}) => {
-  // Step: Given the offering owner has collected customer feedback plus delivery outcomes
-  // From: e2e/features/product-sales-customer-delivery/product-portfolio.feature:9:7
-  throw new Error("Needs implementation");
-});
-
-When('the owner reviews the offering for continued sale', async ({}) => {
-  // Step: When the owner reviews the offering for continued sale
-  // From: e2e/features/product-sales-customer-delivery/product-portfolio.feature:10:7
-  throw new Error("Needs implementation");
-});
-
-Then('the owner can record a decision to retain, change, or retire it', async ({}) => {
-  // Step: Then the owner can record a decision to retain, change, or retire it
-  // From: e2e/features/product-sales-customer-delivery/product-portfolio.feature:11:7
-  throw new Error("Needs implementation");
-});
-
-Then('the supporting feedback remains available to authorized reviewers', async ({}) => {
-  // Step: And the supporting feedback remains available to authorized reviewers
-  // From: e2e/features/product-sales-customer-delivery/product-portfolio.feature:12:7
-  throw new Error("Needs implementation");
-});
-
 Given('an offering has an approved change, plus an effective date', async ({}) => {
   // Step: Given an offering has an approved change, plus an effective date
   // From: e2e/features/product-sales-customer-delivery/product-portfolio.feature:17:7

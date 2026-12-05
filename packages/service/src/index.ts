@@ -1,4 +1,5 @@
 import { createCommerceModule, type AppliedCustomerOrderChange, type CheckOrderAvailabilityInput, type ConfirmCustomerOrderInput, type ConfirmedCustomerOrder, type ConfirmedOrderForFulfillment, type CustomerOrder, type CustomerOrderChangeReceipt, type CustomerOrderChangeReview, type FailedDeliveryAttempt, type FailedDeliveryAttemptInput, type OrderAvailability, type OrderCapacityReview, type PublishOrderOfferInput, type ReportOrderCapacityConstraintInput, type RequestCustomerOrderChangeInput } from '@wyatt/commerce';
+import type { CollectOfferingReviewEvidenceInput, OfferingReview, RecordOfferingReviewDecisionInput } from '@wyatt/commerce';
 import type {
   AssignDeliverySupportOwnerInput, ConfigureDeliverySupportRetentionInput, DeliverySupportEscalation, DeliverySupportEscalationReceipt, DeliverySupportReceipt,
   DeliverySupportRequest, DeliverySupportResolution, DeliverySupportStatus, RecordDeliverySupportResolutionInput, RecordDeliverySupportResponseCommitmentInput, SubmitDeliverySupportRequestInput,
@@ -736,6 +737,9 @@ export interface WyattApplication extends Wyatt {
       closeDeliverySupportRequest: PublicOperation<true, { requestReference: string }>;
       getOwnDeliverySupportResolution: PublicOperation<DeliverySupportResolution, { requestReference: string }>;
       getAssignedDeliverySupportRequest: PublicOperation<DeliverySupportRequest, { requestReference: string }>;
+      collectOfferingReviewEvidence: PublicOperation<true, CollectOfferingReviewEvidenceInput>;
+      recordOfferingReviewDecision: PublicOperation<true, RecordOfferingReviewDecisionInput>;
+      getOfferingReview: PublicOperation<OfferingReview, { reviewReference: string }>;
       getConfirmedCustomerOrder: PublicOperation<CustomerOrder, { orderReference: string }>;
     }>;
     readonly procurement: Readonly<{

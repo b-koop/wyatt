@@ -17,3 +17,7 @@ export function readText(value: unknown, limit: number) {
   return typeof value === 'string' && value.length <= limit && !/[\u0000-\u001f\u007f]/u.test(value)
     ? value.trim() : undefined;
 }
+
+export function readMessage(value: unknown, limit: number) {
+  return typeof value === 'string' && value.length <= limit && !value.includes('\0') ? value.trim() : undefined;
+}
