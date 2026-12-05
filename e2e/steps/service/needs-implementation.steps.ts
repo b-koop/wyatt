@@ -1370,24 +1370,6 @@ Then('the denial does not reveal the evidence or identities of people involved',
   throw new Error("Needs implementation");
 });
 
-Given('an organization acquires an asset for work use', async ({}) => {
-  // Step: Given an organization acquires an asset for work use
-  // From: e2e/features/finance-and-spend/admin.feature:57:5
-  throw new Error("Needs implementation");
-});
-
-When('an authorized user records its acquisition with the assigned custodian', async ({}) => {
-  // Step: When an authorized user records its acquisition with the assigned custodian
-  // From: e2e/features/finance-and-spend/admin.feature:58:5
-  throw new Error("Needs implementation");
-});
-
-Then('the asset\'s accounting classification alongside its custody record can be reviewed', async ({}) => {
-  // Step: Then the asset's accounting classification alongside its custody record can be reviewed
-  // From: e2e/features/finance-and-spend/admin.feature:59:5
-  throw new Error("Needs implementation");
-});
-
 Given('a proposed work arrangement identifies the worker, engagement model, employing or contracting entity, destination, work location, plus intended dates', async ({}) => {
   // Step: Given a proposed work arrangement identifies the worker, engagement model, employing or contracting entity, destination, work location, plus intended dates
   // From: e2e/features/global-workforce/people-ops.feature:8:5

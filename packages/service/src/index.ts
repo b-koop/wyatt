@@ -27,6 +27,8 @@ import { createFinanceModule } from '@wyatt/finance';
 import type {
   CorrectReturnedExpenseClaimInput,
   AccountingEntryHistory,
+  RecordWorkAssetAcquisitionInput,
+  WorkAssetAcquisition,
   FinancialReport,
   PrepareFinancialReportInput,
   RecordAccountingCorrectionInput,
@@ -247,6 +249,8 @@ export interface WyattApplication extends Wyatt {
       recordAccountingCorrection: PublicOperation<true, RecordAccountingCorrectionInput>;
       getAccountingEntryHistory: PublicOperation<AccountingEntryHistory, { readonly entryId: string }>;
       prepareFinancialReport: PublicOperation<FinancialReport, PrepareFinancialReportInput>;
+      recordWorkAssetAcquisition: PublicOperation<string, RecordWorkAssetAcquisitionInput>;
+      getWorkAssetAcquisition: PublicOperation<WorkAssetAcquisition, { readonly assetId: string }>;
       submitExpenseClaim: PublicOperation<ExpenseClaim, SubmitExpenseClaimInput>;
       getOwnExpenseClaim: PublicOperation<OwnExpenseClaimDetails, GetOwnExpenseClaimInput>;
       getExpenseClaimForReview: PublicOperation<ExpenseClaimDetails, GetOwnExpenseClaimInput>;

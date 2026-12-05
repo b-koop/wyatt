@@ -203,3 +203,17 @@ export interface FinancialReport extends PrepareFinancialReportInput {
   readonly currencyBasis: 'recorded_currency';
   readonly sources: readonly FinancialReportSource[];
 }
+
+export interface RecordWorkAssetAcquisitionInput {
+  readonly assetReference: string;
+  readonly description: string;
+  readonly amountMinor: number;
+  readonly currency: string;
+  readonly accountingClassification: string;
+  readonly custodianReference: string;
+}
+
+export interface WorkAssetAcquisition extends RecordWorkAssetAcquisitionInput {
+  readonly id: string;
+  readonly recordedAt: Date;
+}

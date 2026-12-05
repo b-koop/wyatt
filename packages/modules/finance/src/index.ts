@@ -24,7 +24,12 @@ import { PostgresAccountingCorrectionRepository } from './infrastructure/postgre
 import { prepareFinancialReport } from './application/financial-report.ts';
 import { PostgresFinancialReportRepository } from './infrastructure/postgres-financial-report-repository.ts';
 
+import { getWorkAssetAcquisition, recordWorkAssetAcquisition } from './application/work-asset.ts';
+import { PostgresWorkAssetRepository } from './infrastructure/postgres-work-asset-repository.ts';
+
 export type {
+  RecordWorkAssetAcquisitionInput,
+  WorkAssetAcquisition,
   FinancialReport,
   PrepareFinancialReportInput,
   AccountingEntryHistory,
@@ -100,6 +105,10 @@ export function createFinanceModule() {
         getAccountingEntryHistory(context, input, new PostgresAccountingCorrectionRepository(uow.transaction as DatabaseTransaction)),
       prepareFinancialReport: async (context: Parameters<typeof prepareFinancialReport>[0], input: unknown, uow: FinanceUnitOfWork) =>
         prepareFinancialReport(context, input, new PostgresFinancialReportRepository(uow.transaction as DatabaseTransaction)),
+      recordWorkAssetAcquisition: async (context: Parameters<typeof recordWorkAssetAcquisition>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        recordWorkAssetAcquisition(context, input, new PostgresWorkAssetRepository(uow.transaction as DatabaseTransaction)),
+      getWorkAssetAcquisition: async (context: Parameters<typeof getWorkAssetAcquisition>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        getWorkAssetAcquisition(context, input, new PostgresWorkAssetRepository(uow.transaction as DatabaseTransaction)),
       submitExpenseClaim: async (
         context: Parameters<typeof submitExpenseClaim>[0],
         input: unknown,

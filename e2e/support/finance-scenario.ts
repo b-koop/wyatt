@@ -97,6 +97,40 @@ export class FinanceScenario {
     };
   }
 
+  readonly workAsset = {
+    assetReference: 'ASSET-704',
+    description: 'Site inspection camera',
+    amountMinor: 34500,
+    currency: 'USD',
+    accountingClassification: 'Field equipment',
+    custodianReference: 'FIELD-OPERATIONS',
+  };
+  private workAssetId?: string;
+
+  async setUpWorkAssetAcquisition() {
+    await this.setUpFinancePrincipal(['finance.work_asset.record']);
+  }
+
+  async recordWorkAsset(authorized = true, custodianReference = this.workAsset.custodianReference) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected an organization for the work asset');
+    const result = await wyatt.modules.finance.recordWorkAssetAcquisition(authorized ? context : {
+      ...context,
+      principal: { ...context.principal, permissions: ['finance.work_asset.read'] },
+    }, { ...this.workAsset, custodianReference });
+    if (result.ok) this.workAssetId = result.value;
+    return result;
+  }
+
+  async readWorkAsset(authorized = true) {
+    const { wyatt, context, workAssetId } = this;
+    if (!wyatt || !context || !workAssetId) throw new Error('Expected the work asset acquisition first');
+    return wyatt.modules.finance.getWorkAssetAcquisition(authorized ? {
+      ...context,
+      principal: { ...context.principal, permissions: ['finance.work_asset.read'] },
+    } : context, { assetId: workAssetId });
+  }
+
   readonly financialReportSelection = { periodStart: '2026-01-01', periodEnd: '2026-01-31', currency: 'USD' };
   financialReport?: Result<unknown>;
 

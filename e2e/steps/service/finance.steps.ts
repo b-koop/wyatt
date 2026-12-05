@@ -443,3 +443,22 @@ Then('the report shows its period, currency basis, plus source records available
     },
   });
 });
+
+Given('an organization acquires an asset for work use', async ({ financeScenario }) => {
+  await financeScenario.setUpWorkAssetAcquisition();
+});
+
+When('an authorized user records its acquisition with the assigned custodian', async ({ financeScenario }) => {
+  expect(await financeScenario.recordWorkAsset(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await financeScenario.recordWorkAsset(true, ' ')).toEqual({ ok: false, error: { code: 'invalid_input' } });
+  expect(await financeScenario.recordWorkAsset()).toEqual({ ok: true, value: expect.any(String) });
+  expect(await financeScenario.recordWorkAsset(true, 'OTHER-CUSTODIAN')).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then("the asset's accounting classification alongside its custody record can be reviewed", async ({ financeScenario }) => {
+  expect(await financeScenario.readWorkAsset(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await financeScenario.readWorkAsset()).toEqual({
+    ok: true,
+    value: { ...financeScenario.workAsset, id: expect.any(String), recordedAt: expect.any(Date) },
+  });
+});
