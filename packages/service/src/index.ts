@@ -14,6 +14,8 @@ import type { ApprovalGateInput, ApprovalGateResult, ApprovalRequestSummary, App
 import { createProcurementModule } from '@wyatt/procurement';
 import type {
   BusinessNeedRequest,
+  RecordSupplierEvidenceInput,
+  SupplierEvidenceReview,
   RecordSupplierDeliveryFailureInput,
   SupplierDeliveryFailure,
   EscalateSupplierRiskFindingInput,
@@ -239,6 +241,8 @@ export interface WyattApplication extends Wyatt {
       >;
     }>;
     readonly procurement: Readonly<{
+      recordSupplierEvidence: PublicOperation<true, RecordSupplierEvidenceInput>;
+      reviewSupplierEvidence: PublicOperation<SupplierEvidenceReview, { readonly supplierId: string }>;
       recordSupplierDeliveryFailure: PublicOperation<true, RecordSupplierDeliveryFailureInput>;
       getSupplierDeliveryFailure: PublicOperation<SupplierDeliveryFailure, { readonly failureReference: string }>;
       escalateSupplierRiskFinding: PublicOperation<true, EscalateSupplierRiskFindingInput>;

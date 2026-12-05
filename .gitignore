@@ -99,3 +99,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-supplier-response-comparison.md
 !/.feature-tdd/runs/2026-12-05-supplier-risk-finding.md
 !/.feature-tdd/runs/2026-12-05-supplier-delivery-failure.md
+!/.feature-tdd/runs/2026-12-05-supplier-evidence-expiry.md

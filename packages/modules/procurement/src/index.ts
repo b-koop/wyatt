@@ -23,7 +23,12 @@ import { PostgresSupplierRiskFindingRepository } from './infrastructure/postgres
 import { getSupplierDeliveryFailure, recordSupplierDeliveryFailure } from './application/supplier-delivery-failure.ts';
 import { PostgresSupplierDeliveryFailureRepository } from './infrastructure/postgres-supplier-delivery-failure-repository.ts';
 
+import { recordSupplierEvidence, reviewSupplierEvidence } from './application/supplier-evidence.ts';
+import { PostgresSupplierEvidenceRepository } from './infrastructure/postgres-supplier-evidence-repository.ts';
+
 export type {
+  RecordSupplierEvidenceInput,
+  SupplierEvidenceReview,
   RecordSupplierDeliveryFailureInput,
   SupplierDeliveryFailure,
   EscalateSupplierRiskFindingInput,
@@ -56,6 +61,10 @@ export type {
 export function createProcurementModule() {
   return {
     operations: {
+      recordSupplierEvidence: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        recordSupplierEvidence(context, input, new PostgresSupplierEvidenceRepository(uow.transaction as DatabaseTransaction)),
+      reviewSupplierEvidence: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        reviewSupplierEvidence(context, input, new PostgresSupplierEvidenceRepository(uow.transaction as DatabaseTransaction)),
       recordSupplierDeliveryFailure: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         recordSupplierDeliveryFailure(context, input, new PostgresSupplierDeliveryFailureRepository(uow.transaction as DatabaseTransaction)),
       getSupplierDeliveryFailure: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

@@ -3549,24 +3549,6 @@ Then('the record distinguishes the missed deadline from any documented context o
 });
 
 
-Given('a supplier\'s required insurance evidence has expired', async ({}) => {
-  // Step: Given a supplier's required insurance evidence has expired
-  // From: e2e/features/procurement-and-supply-chain/buyer.feature:41:5
-  throw new Error("Needs implementation");
-});
-
-When('the buyer reviews the supplier record', async ({}) => {
-  // Step: When the buyer reviews the supplier record
-  // From: e2e/features/procurement-and-supply-chain/buyer.feature:42:5
-  throw new Error("Needs implementation");
-});
-
-Then('the record identifies expired evidence; purchasing restriction decision remains unresolved until policy is known', async ({}) => {
-  // Step: Then the record identifies expired evidence; purchasing restriction decision remains unresolved until policy is known
-  // From: e2e/features/procurement-and-supply-chain/buyer.feature:43:5
-  throw new Error("Needs implementation");
-});
-
 Given('the supplier receives purchase order PO-{int} for {int} safety glasses', async ({}, arg: number, arg1: number) => {
   // Step: Given the supplier receives purchase order PO-104 for 12 safety glasses
   // From: e2e/features/procurement-and-supply-chain/supplier.feature:9:5

@@ -62,6 +62,39 @@ export class ProcurementScenario {
   }
 
 
+  supplierEvidenceId?: string;
+  supplierEvidenceReview?: Result<unknown>;
+  readonly expiredInsurance = { evidenceReference: 'INS-EXPIRED', evidenceType: 'insurance', required: true, validThrough: '2025-12-31' };
+  readonly currentInsurance = { evidenceReference: 'INS-VALID-THROUGH-TODAY', evidenceType: 'insurance', required: true, validThrough: '2026-01-01' };
+
+  async setUpSupplierEvidence() {
+    await this.setUpBuyer();
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected an organization for the supplier');
+    const proposed = await wyatt.modules.procurement.proposeSupplier(context, this.supplierProposal);
+    if (!proposed.ok) throw new Error('Expected the supplier to be registered');
+    const supplierId = proposed.value.id;
+    this.supplierEvidenceId = supplierId;
+    const recorder = {
+      ...context,
+      principal: { ...context.principal, permissions: ['procurement.supplier_evidence.record'] },
+    };
+    const expired = await wyatt.modules.procurement.recordSupplierEvidence(recorder, { supplierId, ...this.expiredInsurance });
+    const current = await wyatt.modules.procurement.recordSupplierEvidence(recorder, { supplierId, ...this.currentInsurance });
+    if (!expired.ok || !current.ok) throw new Error('Expected both supplier evidence records to be saved');
+  }
+
+  async reviewSupplierEvidence(authorized = true) {
+    const { wyatt, context, supplierEvidenceId } = this;
+    if (!wyatt || !context || !supplierEvidenceId) throw new Error('Expected supplier evidence to be recorded first');
+    const result = await wyatt.modules.procurement.reviewSupplierEvidence(authorized ? {
+      ...context,
+      principal: { ...context.principal, permissions: ['procurement.supplier_evidence.review'] },
+    } : context, { supplierId: supplierEvidenceId });
+    if (authorized) this.supplierEvidenceReview = result;
+    return result;
+  }
+
   supplierDeliveryFailure?: RecordSupplierDeliveryFailureInput;
 
   async setUpSupplierDeliveryFailure() {

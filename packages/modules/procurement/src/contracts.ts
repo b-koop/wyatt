@@ -202,3 +202,20 @@ export interface SupplierDeliveryFailure extends RecordSupplierDeliveryFailureIn
   readonly recoveryDecision: 'unresolved';
   readonly recordedAt: Date;
 }
+
+export interface RecordSupplierEvidenceInput {
+  readonly supplierId: string;
+  readonly evidenceReference: string;
+  readonly evidenceType: string;
+  readonly required: boolean;
+  readonly validThrough: string;
+}
+
+export interface SupplierEvidenceReview {
+  readonly supplierId: string;
+  readonly reviewedOn: string;
+  readonly evidence: readonly (Omit<RecordSupplierEvidenceInput, 'supplierId'> & {
+    readonly status: 'current' | 'expired';
+  })[];
+  readonly purchasingRestrictionDecision: 'unresolved';
+}

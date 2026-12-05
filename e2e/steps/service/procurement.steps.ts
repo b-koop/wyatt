@@ -415,3 +415,27 @@ Then('the affected order, operational impact, supplier response, the unresolved 
     value: { ...procurementScenario.supplierDeliveryFailure, recoveryDecision: 'unresolved', recordedAt: expect.any(Date) },
   });
 });
+
+Given("a supplier's required insurance evidence has expired", async ({ procurementScenario }) => {
+  await procurementScenario.setUpSupplierEvidence();
+});
+
+When('the buyer reviews the supplier record', async ({ procurementScenario }) => {
+  expect(await procurementScenario.reviewSupplierEvidence(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  await procurementScenario.reviewSupplierEvidence();
+});
+
+Then('the record identifies expired evidence; purchasing restriction decision remains unresolved until policy is known', async ({ procurementScenario }) => {
+  expect(procurementScenario.supplierEvidenceReview).toEqual({
+    ok: true,
+    value: {
+      supplierId: procurementScenario.supplierEvidenceId,
+      reviewedOn: '2026-01-01',
+      evidence: [
+        { ...procurementScenario.expiredInsurance, status: 'expired' },
+        { ...procurementScenario.currentInsurance, status: 'current' },
+      ],
+      purchasingRestrictionDecision: 'unresolved',
+    },
+  });
+});
