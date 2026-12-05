@@ -360,6 +360,30 @@ export class WorkforceScenario {
     }, { transferId });
   }
 
+  readonly transferAccessReviewerId = randomUUID() as ExecutionContext['principal']['id'];
+
+  async revokeBusinessTransferPermission(authorized = true) {
+    const { wyatt, context, businessRequestId } = this;
+    if (!wyatt || !context || !businessRequestId) throw new Error('Expected a business request for transfer');
+    return wyatt.modules.workflow.revokeRecordTransferPermission({
+      ...context,
+      principal: {
+        id: this.transferAccessReviewerId, kind: 'user',
+        permissions: authorized ? ['workflow.record_transfer.permission.revoke'] : [],
+      },
+    }, { requestId: businessRequestId, recipientPrincipalId: this.transferRecipientId });
+  }
+
+  async readBusinessTransferBlock(reviewer: 'sender' | 'recipient' | 'unrelated' = 'sender') {
+    const { wyatt, context, businessRequestId } = this;
+    if (!wyatt || !context || !businessRequestId) throw new Error('Expected a business request for transfer');
+    const ids = { sender: context.principal.id, recipient: this.transferRecipientId, unrelated: this.businessApproverId };
+    return wyatt.modules.workflow.getRecordTransferBlock({
+      ...context,
+      principal: { ...context.principal, id: ids[reviewer], permissions: ['workflow.record_transfer.result.read'] },
+    }, { requestId: businessRequestId, recipientPrincipalId: this.transferRecipientId });
+  }
+
   async reportBusinessTransferMismatch(recipient = true) {
     const { wyatt, context, transferId } = this;
     if (!wyatt || !context || !transferId) throw new Error('Expected a recorded transfer');

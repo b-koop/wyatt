@@ -195,3 +195,10 @@ export type RecordTransferMismatch = ReportRecordTransferMismatchInput & {
   | { readonly status: 'unresolved' }
   | { readonly status: 'resolved'; readonly correctedValue: string; readonly decidedAt: Date }
 );
+
+export interface RecordTransferBlock {
+  readonly status: 'blocked';
+  readonly reason: 'permission_revoked';
+  readonly revokedAt: Date;
+  readonly accessReviewerPrincipalId: string;
+}

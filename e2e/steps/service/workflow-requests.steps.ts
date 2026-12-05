@@ -341,3 +341,37 @@ Then('the original value remains available to authorized reviewers; the agreed d
     ok: true, value: { record: { businessArea: workforceScenario.businessRequest.businessArea } },
   });
 });
+
+Given('the permission for a record transfer has been revoked before the transfer is authorized', async ({ workforceScenario }) => {
+  await workforceScenario.setUpAwaitingBusinessDecision();
+  expect(await workforceScenario.authorizeBusinessTransfer()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.revokeBusinessTransferPermission(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforceScenario.readBusinessTransferBlock()).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.revokeBusinessTransferPermission()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.decideBusinessApproval()).toMatchObject({ ok: true });
+});
+
+When('the integration administrator reviews the pending transfer', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readBusinessTransferBlock()).toMatchObject({
+    ok: true, value: { status: 'blocked', reason: 'permission_revoked' },
+  });
+});
+
+Then('the record is not sent under the revoked permission', async ({ workforceScenario }) => {
+  expect(await workforceScenario.sendBusinessTransfer()).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.authorizeBusinessTransfer()).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.sendBusinessTransfer()).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then('the responsible team can see the transfer block, with the access reviewer identified', async ({ workforceScenario }) => {
+  const block = await workforceScenario.readBusinessTransferBlock();
+  expect(block).toEqual({
+    ok: true,
+    value: {
+      status: 'blocked', reason: 'permission_revoked', revokedAt: expect.any(Date),
+      accessReviewerPrincipalId: workforceScenario.transferAccessReviewerId,
+    },
+  });
+  expect(await workforceScenario.readBusinessTransferBlock('recipient')).toEqual(block);
+  expect(await workforceScenario.readBusinessTransferBlock('unrelated')).toEqual({ ok: false, error: { code: 'not_found' } });
+});

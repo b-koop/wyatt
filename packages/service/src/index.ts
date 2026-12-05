@@ -10,7 +10,7 @@ import type { ContractorOnboardingPreparation, ContractingBusinessIdentity, Issu
 import { createRecruitingModule, RECRUITING_RECORD_PURGE_PERMISSION, RECRUITING_RETENTION_PURGE_JOB_NAME } from '@wyatt/recruiting';
 import type { AccommodationAssignment, AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, ApprovedRequisitionInput, AssessmentDecision, AssessmentDecisionInput, CandidateApplication, CandidateOffer, CreateOfferTermsInput, GetOfferResponseStatusInput, OfferResponseStatus, OfferTerms, PublicationInput, PublishedVacancy, RecordSelectionDecisionInput, Requisition, RespondToOfferInput, ReviewCandidateOfferInput, SelectionDecision, SendOfferInput, ShortlistDecision, ShortlistDecisionInput, SubmitCandidateApplicationInput, RecruitingLegalHold, RecruitingRecordPurgeResult, RecruitingRecordType } from '@wyatt/recruiting';
 import { createApprovalRequestForSubject, createWorkflowModule, getApprovalGate } from '@wyatt/workflow';
-import type { AuthorizeRecordTransferInput, OutstandingRecordTransfer, RecordTransferMismatch, RecordTransferMismatchInput, ReportRecordTransferMismatchInput, ResolveRecordTransferMismatchInput, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput, BusinessRequestReceipt, ManageRestrictedBusinessReviewInput, RestrictedBusinessReview, RecordRestrictedBusinessRequestInformationInput, RequestBusinessInformationInput, SupplyBusinessInformationInput, ConfigureBusinessRequestRouteInput, SubmitBusinessRequestInput, ApprovalGateInput, ApprovalGateResult, ApprovalRequestSummary, ApprovalGroup, ApprovalPolicy, ConfigureApprovalGroupInput, ConfigureApprovalPolicyInput, DecideApprovalRequestInput, PolicyApprovalAssignment, RequestApprovalInput } from '@wyatt/workflow';
+import type { AuthorizeRecordTransferInput, OutstandingRecordTransfer, RecordTransferBlock, RecordTransferMismatch, RecordTransferMismatchInput, ReportRecordTransferMismatchInput, ResolveRecordTransferMismatchInput, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput, BusinessRequestReceipt, ManageRestrictedBusinessReviewInput, RestrictedBusinessReview, RecordRestrictedBusinessRequestInformationInput, RequestBusinessInformationInput, SupplyBusinessInformationInput, ConfigureBusinessRequestRouteInput, SubmitBusinessRequestInput, ApprovalGateInput, ApprovalGateResult, ApprovalRequestSummary, ApprovalGroup, ApprovalPolicy, ConfigureApprovalGroupInput, ConfigureApprovalPolicyInput, DecideApprovalRequestInput, PolicyApprovalAssignment, RequestApprovalInput } from '@wyatt/workflow';
 import { createProcurementModule } from '@wyatt/procurement';
 import type {
   BusinessNeedRequest,
@@ -230,6 +230,8 @@ export interface WyattApplication extends Wyatt {
       rejectLateRecordTransfer: PublicOperation<true, { readonly transferId: string }>;
       listOutstandingRecordTransfers: PublicOperation<readonly OutstandingRecordTransfer[], Record<string, never>>;
       authorizeRecordTransfer: PublicOperation<true, AuthorizeRecordTransferInput>;
+      revokeRecordTransferPermission: PublicOperation<true, SendApprovedRecordInput>;
+      getRecordTransferBlock: PublicOperation<RecordTransferBlock, SendApprovedRecordInput>;
       sendApprovedRecord: PublicOperation<string, SendApprovedRecordInput>;
       getRecordTransferResult: PublicOperation<RecordTransferResult, { readonly transferId: string }>;
       getReceivedRecordTransfer: PublicOperation<ReceivedRecordTransfer, { readonly transferId: string }>;

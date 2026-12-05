@@ -4882,30 +4882,6 @@ Then('the contractor can see whether the correction was accepted or needs more i
 });
 
 
-Given('the permission for a record transfer has been revoked before the transfer is authorized', async ({}) => {
-  // Step: Given the permission for a record transfer has been revoked before the transfer is authorized
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:41:5
-  throw new Error("Needs implementation");
-});
-
-When('the integration administrator reviews the pending transfer', async ({}) => {
-  // Step: When the integration administrator reviews the pending transfer
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:42:5
-  throw new Error("Needs implementation");
-});
-
-Then('the record is not sent under the revoked permission', async ({}) => {
-  // Step: Then the record is not sent under the revoked permission
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:43:5
-  throw new Error("Needs implementation");
-});
-
-Then('the responsible team can see the transfer block, with the access reviewer identified', async ({}) => {
-  // Step: And the responsible team can see the transfer block, with the access reviewer identified
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:44:5
-  throw new Error("Needs implementation");
-});
-
 Given('some records in a transfer group have acknowledgements while others have failed', async ({}) => {
   // Step: Given some records in a transfer group have acknowledgements while others have failed
   // From: e2e/features/workflow-and-integrations/integration-admin.feature:49:5

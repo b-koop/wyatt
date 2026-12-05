@@ -1,5 +1,5 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
-import type { OutstandingRecordTransfer, RecordTransferMismatch, RecordTransferMismatchInput, ReportRecordTransferMismatchInput, ResolveRecordTransferMismatchInput, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from '../contracts.js';
+import type { OutstandingRecordTransfer, RecordTransferBlock, RecordTransferMismatch, RecordTransferMismatchInput, ReportRecordTransferMismatchInput, ResolveRecordTransferMismatchInput, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from '../contracts.js';
 
 export interface ApprovedRecordTransferRepository {
   authorize(context: ExecutionContext, requestId: string, validUntil: Date, reviewBy?: Date, businessDeadline?: Date): Promise<boolean>;
@@ -8,6 +8,8 @@ export interface ApprovedRecordTransferRepository {
   resolveMismatch(context: ExecutionContext, input: ResolveRecordTransferMismatchInput): Promise<boolean>;
   findMismatch(context: ExecutionContext, input: RecordTransferMismatchInput): Promise<RecordTransferMismatch | undefined>;
   listOutstanding(context: ExecutionContext): Promise<OutstandingRecordTransfer[]>;
+  revokePermission(context: ExecutionContext, input: SendApprovedRecordInput): Promise<boolean>;
+  findBlock(context: ExecutionContext, input: SendApprovedRecordInput): Promise<RecordTransferBlock | undefined>;
   send(context: ExecutionContext, input: SendApprovedRecordInput): Promise<string | undefined>;
   findResult(context: ExecutionContext, transferId: string): Promise<RecordTransferResult | undefined>;
   findReceived(context: ExecutionContext, transferId: string): Promise<ReceivedRecordTransfer | undefined>;
@@ -51,12 +53,46 @@ export async function sendApprovedRecord(
   if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workflow.record_transfer.send')) {
     return err({ code: 'forbidden' });
   }
-  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const transfer = readTransferTarget(input);
+  if (!transfer) return err({ code: 'invalid_input' });
+  const transferId = await repository.send(context, transfer);
+  return transferId ? ok(transferId) : err({ code: 'conflict' });
+}
+
+function readTransferTarget(input: unknown): SendApprovedRecordInput | undefined {
+  if (!input || typeof input !== 'object') return undefined;
   const { requestId, recipientPrincipalId } = input as Record<string, unknown>;
   if (!isUuid(requestId) || typeof recipientPrincipalId !== 'string' || !recipientPrincipalId.trim() ||
-      /[\u0000-\u001f\u007f]/.test(recipientPrincipalId)) return err({ code: 'invalid_input' });
-  const transferId = await repository.send(context, { requestId, recipientPrincipalId: recipientPrincipalId.trim() });
-  return transferId ? ok(transferId) : err({ code: 'conflict' });
+      /[\u0000-\u001f\u007f]/.test(recipientPrincipalId)) return undefined;
+  return { requestId, recipientPrincipalId: recipientPrincipalId.trim() };
+}
+
+export async function revokeRecordTransferPermission(
+  context: ExecutionContext,
+  input: unknown,
+  repository: ApprovedRecordTransferRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workflow.record_transfer.permission.revoke')) {
+    return err({ code: 'forbidden' });
+  }
+  const transfer = readTransferTarget(input);
+  if (!transfer) return err({ code: 'invalid_input' });
+  const revoked = await repository.revokePermission(context, transfer);
+  return revoked ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function getRecordTransferBlock(
+  context: ExecutionContext,
+  input: unknown,
+  repository: ApprovedRecordTransferRepository,
+): Promise<Result<RecordTransferBlock>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workflow.record_transfer.result.read')) {
+    return err({ code: 'forbidden' });
+  }
+  const transfer = readTransferTarget(input);
+  if (!transfer) return err({ code: 'invalid_input' });
+  const block = await repository.findBlock(context, transfer);
+  return block ? ok(block) : err({ code: 'not_found' });
 }
 
 export async function getRecordTransferResult(

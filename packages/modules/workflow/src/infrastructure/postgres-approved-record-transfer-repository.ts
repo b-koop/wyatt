@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import { BUSINESS_REQUEST_APPROVAL_ACTION, type OutstandingRecordTransfer, type RecordTransferMismatch, type RecordTransferMismatchInput, type ReportRecordTransferMismatchInput, type ResolveRecordTransferMismatchInput, type ReceivedRecordTransfer, type RecordTransferResult, type SendApprovedRecordInput } from '../contracts.js';
+import { BUSINESS_REQUEST_APPROVAL_ACTION, type OutstandingRecordTransfer, type RecordTransferBlock, type RecordTransferMismatch, type RecordTransferMismatchInput, type ReportRecordTransferMismatchInput, type ResolveRecordTransferMismatchInput, type ReceivedRecordTransfer, type RecordTransferResult, type SendApprovedRecordInput } from '../contracts.js';
 import type { ApprovedRecordTransferRepository } from '../application/approved-record-transfer.js';
 
 export class PostgresApprovedRecordTransferRepository implements ApprovedRecordTransferRepository {
@@ -22,6 +22,7 @@ export class PostgresApprovedRecordTransferRepository implements ApprovedRecordT
   }
 
   async send(context: ExecutionContext, input: SendApprovedRecordInput): Promise<string | undefined> {
+    await this.lockTransferPermission(context, input);
     const id = randomUUID();
     const result = await this.transaction.execute(sql`
       INSERT INTO workflow.record_transfers
@@ -39,10 +40,62 @@ export class PostgresApprovedRecordTransferRepository implements ApprovedRecordT
         AND approval.decided_at <= ${context.now}
         AND permission.recipient_principal_id = ${input.recipientPrincipalId}
         AND permission.authorized_at <= ${context.now} AND permission.valid_until > ${context.now}
+        AND NOT EXISTS (
+          SELECT 1 FROM workflow.record_transfer_permission_revocations revoked
+          WHERE revoked.organization_id = permission.organization_id AND revoked.request_id = permission.request_id
+            AND revoked.recipient_principal_id = permission.recipient_principal_id
+        )
       ON CONFLICT DO NOTHING
       RETURNING id
     `);
     return result.rows.length ? id : undefined;
+  }
+
+  async revokePermission(context: ExecutionContext, input: SendApprovedRecordInput): Promise<boolean> {
+    await this.lockTransferPermission(context, input);
+    const result = await this.transaction.execute(sql`
+      INSERT INTO workflow.record_transfer_permission_revocations
+        (organization_id, request_id, recipient_principal_id, revoked_at, access_reviewer_principal_id)
+      SELECT organization_id, request_id, recipient_principal_id, ${context.now}, ${context.principal.id}
+      FROM workflow.record_transfer_authorizations
+      WHERE organization_id = ${context.organizationId}::uuid AND request_id = ${input.requestId}::uuid
+        AND recipient_principal_id = ${input.recipientPrincipalId} AND authorized_at <= ${context.now}
+      ON CONFLICT DO NOTHING
+      RETURNING request_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async findBlock(context: ExecutionContext, input: SendApprovedRecordInput): Promise<RecordTransferBlock | undefined> {
+    const result = await this.transaction.execute<{ revokedAt: string; accessReviewerPrincipalId: string }>(sql`
+      SELECT revoked.revoked_at AS "revokedAt", revoked.access_reviewer_principal_id AS "accessReviewerPrincipalId"
+      FROM workflow.record_transfer_permission_revocations revoked
+      JOIN workflow.business_requests request
+        ON request.organization_id = revoked.organization_id AND request.id = revoked.request_id
+      WHERE revoked.organization_id = ${context.organizationId}::uuid AND revoked.request_id = ${input.requestId}::uuid
+        AND revoked.recipient_principal_id = ${input.recipientPrincipalId}
+        AND ${context.principal.id} IN (request.requester_principal_id, revoked.recipient_principal_id, revoked.access_reviewer_principal_id)
+        AND NOT EXISTS (
+          SELECT 1 FROM workflow.record_transfers transfer
+          WHERE transfer.organization_id = revoked.organization_id AND transfer.request_id = revoked.request_id
+            AND transfer.recipient_principal_id = revoked.recipient_principal_id
+        )
+    `);
+    const row = result.rows[0];
+    return row && {
+      status: 'blocked', reason: 'permission_revoked', revokedAt: new Date(row.revokedAt),
+      accessReviewerPrincipalId: row.accessReviewerPrincipalId,
+    };
+  }
+
+  private async lockTransferPermission(context: ExecutionContext, input: SendApprovedRecordInput): Promise<void> {
+    // Serialize sends and revocations before either operation reads the current permission.
+    await this.transaction.execute(sql`
+      SELECT pg_advisory_xact_lock(hashtextextended(jsonb_build_array(
+        'workflow.record_transfer_permission'::text, ${context.organizationId}::uuid,
+        ${input.requestId}::uuid, ${input.recipientPrincipalId}::text
+      )::text, 0))
+    `);
   }
 
   async acknowledge(context: ExecutionContext, transferId: string, disposition: 'acknowledged' | 'late_rejected'): Promise<boolean> {
