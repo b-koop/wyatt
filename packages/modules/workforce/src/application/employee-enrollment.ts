@@ -33,6 +33,7 @@ export interface EnrollmentPlanTerms {
 
 export interface PublishEmployeeEnrollmentInput extends EnrollmentPlanTerms {
   readonly employeeProfileId: string;
+  readonly amendsEnrollmentId?: string;
 }
 
 export interface EmployeeEnrollment extends EnrollmentPlanTerms {
@@ -175,7 +176,15 @@ export async function publishEmployeeEnrollment(
   }
   if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
   const values = input as Record<string, unknown>;
-  const { employeeProfileId, opensOn, electionDeadline } = values;
+  const { employeeProfileId, opensOn, electionDeadline, amendsEnrollmentId } = values;
+  if (amendsEnrollmentId !== undefined) {
+    if (!context.principal.permissions.includes('workforce.employee_enrollment.amend_plan_terms')) {
+      return err({ code: 'forbidden' });
+    }
+    if (typeof amendsEnrollmentId !== 'string' || !UUID.test(amendsEnrollmentId)) {
+      return err({ code: 'invalid_input' });
+    }
+  }
   const planName = readText(values.planName);
   const planDocumentReference = readText(values.planDocumentReference);
   const eligibilityTerms = readText(values.eligibilityTerms);
@@ -191,7 +200,7 @@ export async function publishEmployeeEnrollment(
     || !planName || !planDocumentReference || !eligibilityTerms || !options) return err({ code: 'invalid_input' });
 
   const enrollmentId = await repository.publish(context, {
-    employeeProfileId, opensOn, electionDeadline, planName, planDocumentReference, eligibilityTerms, options, electionTerms, lifeEventRules,
+    employeeProfileId, opensOn, electionDeadline, planName, planDocumentReference, eligibilityTerms, options, electionTerms, lifeEventRules, amendsEnrollmentId,
   });
   return enrollmentId ? ok(enrollmentId) : err({ code: 'not_found' });
 }

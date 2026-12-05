@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an administrator lacks authority to amend the governing plan', async ({}) => {
-  // Step: Given an administrator lacks authority to amend the governing plan
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:50:7
-  throw new Error("Needs implementation");
-});
-
-When('the administrator attempts to change eligibility or coverage terms', async ({}) => {
-  // Step: When the administrator attempts to change eligibility or coverage terms
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:51:7
-  throw new Error("Needs implementation");
-});
-
-Then('the change is blocked or referred to the authorized plan decision-maker', async ({}) => {
-  // Step: Then the change is blocked or referred to the authorized plan decision-maker
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:52:7
-  throw new Error("Needs implementation");
-});
-
-Then('the recorded plan terms remain unchanged', async ({}) => {
-  // Step: And the recorded plan terms remain unchanged
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:53:7
-  throw new Error("Needs implementation");
-});
-
 Given('a U.S. employee\'s work relationship ends, potentially affecting employer health coverage', async ({}) => {
   // Step: Given a U.S. employee's work relationship ends, potentially affecting employer health coverage
   // From: e2e/features/benefits-and-retirement/people-ops.feature:58:7

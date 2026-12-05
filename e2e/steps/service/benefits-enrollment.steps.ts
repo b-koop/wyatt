@@ -739,3 +739,38 @@ Then('outsourcing alone does not shift applicable deposit duties or employer tax
     ok: true, value: { processor: 'employer', responsibleParty: 'employer', issues: [] },
   });
 });
+
+Given('an administrator lacks authority to amend the governing plan', async ({ workforceScenario }) => {
+  await workforceScenario.prepareOwnEmployeeProfile();
+  const published = await workforceScenario.publishOwnEmployeeEnrollment();
+  if (!published.ok) throw new Error('Expected a published offer from the administrator');
+  workforceScenario.employeeEnrollmentId = published.value;
+});
+
+When('the administrator attempts to change eligibility or coverage terms', async ({ workforceScenario }) => {
+  workforceScenario.planAmendmentAttempt = await workforceScenario.publishAmendedEnrollmentTerms(false);
+});
+
+Then('the change is blocked or referred to the authorized plan decision-maker', async ({ workforceScenario }) => {
+  expect(workforceScenario.planAmendmentAttempt).toEqual({ ok: false, error: { code: 'forbidden' } });
+});
+
+Then('the recorded plan terms remain unchanged', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readOwnEmployeeEnrollment()).toEqual({
+    ok: true,
+    value: { enrollmentId: workforceScenario.employeeEnrollmentId, ...workforceScenario.enrollmentTerms },
+  });
+  expect(await workforceScenario.publishAmendedEnrollmentTerms(true, randomUUID())).toEqual({
+    ok: false, error: { code: 'not_found' },
+  });
+  const amendment = await workforceScenario.publishAmendedEnrollmentTerms(true);
+  if (!amendment.ok) throw new Error('Expected an amended offer from an authorized plan administrator');
+  expect(amendment.value).not.toBe(workforceScenario.employeeEnrollmentId);
+  expect(await workforceScenario.readOwnEmployeeEnrollment('employee', amendment.value)).toMatchObject({
+    ok: true, value: { planDocumentReference: 'Dental plan terms, revision 2026-B' },
+  });
+  expect(await workforceScenario.readOwnEmployeeEnrollment()).toEqual({
+    ok: true,
+    value: { enrollmentId: workforceScenario.employeeEnrollmentId, ...workforceScenario.enrollmentTerms },
+  });
+});

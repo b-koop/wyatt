@@ -42,6 +42,14 @@ export class PostgresEmployeeEnrollmentRepository implements EmployeeEnrollmentR
   constructor(private readonly transaction: DatabaseTransaction) {}
 
   async publish(context: ExecutionContext, input: PublishEmployeeEnrollmentInput): Promise<string | undefined> {
+    const amendmentScope = input.amendsEnrollmentId === undefined ? sql`` : sql`
+      AND EXISTS (
+        SELECT 1 FROM workforce.employee_enrollment_offers prior
+        WHERE prior.organization_id = link.organization_id AND prior.employee_profile_id = link.employee_profile_id
+          AND prior.id = ${input.amendsEnrollmentId}::uuid AND prior.published_at <= ${context.now}
+          AND prior.plan_name = ${input.planName} AND prior.plan_document_reference <> ${input.planDocumentReference}
+      )
+    `;
     const result = await this.transaction.execute<{ id: string }>(sql`
       INSERT INTO workforce.employee_enrollment_offers
         (organization_id, employee_profile_id, plan_name, plan_document_reference, eligibility_terms,
@@ -51,9 +59,10 @@ export class PostgresEmployeeEnrollmentRepository implements EmployeeEnrollmentR
         ${context.now}, ${context.principal.id}, ${input.electionTerms?.effectiveOn ?? null}::date,
         ${input.electionTerms?.confirmationRequired ?? null}, ${input.electionTerms?.lateElectionPolicy ?? null},
         ${input.lifeEventRules ? JSON.stringify(input.lifeEventRules) : null}::jsonb
-      FROM workforce.employee_profile_account_links
+      FROM workforce.employee_profile_account_links link
       WHERE organization_id = ${context.organizationId}::uuid AND employee_profile_id = ${input.employeeProfileId}::uuid
         AND linked_at <= ${context.now}
+        ${amendmentScope}
       RETURNING id
     `);
     return result.rows[0]?.id;

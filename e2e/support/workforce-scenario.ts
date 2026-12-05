@@ -1107,8 +1107,31 @@ export class WorkforceScenario {
     });
   }
 
-  async readOwnEmployeeEnrollment(viewer: 'employee' | 'unlinked' | 'other_organization' = 'employee') {
-    const { wyatt, context, employeeRecordOwnerContext, employeeEnrollmentId } = this;
+  planAmendmentAttempt?: Awaited<ReturnType<WorkforceScenario['publishAmendedEnrollmentTerms']>>;
+
+  async publishAmendedEnrollmentTerms(canAmend: boolean, amendsEnrollmentId = this.employeeEnrollmentId) {
+    const { wyatt, employeeRecordOwnerContext, employeeProfileId, enrollmentTerms } = this;
+    if (!wyatt || !employeeRecordOwnerContext || !employeeProfileId || !amendsEnrollmentId) {
+      throw new Error('Expected an existing enrollment offer');
+    }
+    return wyatt.modules.workforce.publishEmployeeEnrollment({
+      ...employeeRecordOwnerContext,
+      principal: {
+        ...employeeRecordOwnerContext.principal,
+        permissions: [
+          'workforce.employee_enrollment.publish',
+          ...(canAmend ? ['workforce.employee_enrollment.amend_plan_terms'] : []),
+        ],
+      },
+    }, {
+      ...enrollmentTerms, employeeProfileId, amendsEnrollmentId,
+      planDocumentReference: 'Dental plan terms, revision 2026-B',
+      eligibilityTerms: 'Employees assigned to the plan after the new waiting period.',
+    });
+  }
+
+  async readOwnEmployeeEnrollment(viewer: 'employee' | 'unlinked' | 'other_organization' = 'employee', employeeEnrollmentId = this.employeeEnrollmentId) {
+    const { wyatt, context, employeeRecordOwnerContext } = this;
     if (!wyatt || !context || !employeeRecordOwnerContext || !employeeEnrollmentId) throw new Error('Expected an enrollment offer');
     return wyatt.modules.workforce.getOwnEmployeeEnrollment({
       ...(viewer === 'unlinked' ? employeeRecordOwnerContext : context),
