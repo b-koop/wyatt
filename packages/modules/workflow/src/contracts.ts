@@ -102,6 +102,12 @@ export interface BusinessRequestReceipt extends SubmitBusinessRequestInput {
   readonly decision?: 'approved' | 'rejected';
   readonly moreInformationNeeded?: boolean;
   readonly informationQuestion?: string;
+  readonly restrictedInformation?: string;
+  readonly accessHelp?: {
+    readonly code: 'supporting_information_restricted';
+    readonly message: string;
+    readonly contact: string;
+  };
   readonly receivedAt: Date;
 }
 
@@ -115,4 +121,9 @@ export interface RequestBusinessInformationInput {
 export interface SupplyBusinessInformationInput {
   readonly requestId: string;
   readonly response: string;
+}
+
+export interface RecordRestrictedBusinessRequestInformationInput {
+  readonly requestId: string;
+  readonly information: string;
 }

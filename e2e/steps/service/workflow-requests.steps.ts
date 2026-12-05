@@ -96,3 +96,37 @@ Then('the requester can see what information is needed; no final decision has be
     },
   });
 });
+
+Given('a worker can view a request but cannot view all of its supporting information', async ({ workforceScenario }) => {
+  await workforceScenario.setUpRestrictedBusinessRequest();
+  expect(await workforceScenario.readBusinessRequest(true, true)).toMatchObject({
+    ok: true, value: { restrictedInformation: workforceScenario.restrictedBusinessInformation },
+  });
+});
+
+When('the worker opens the request', async ({ workforceScenario }) => {
+  workforceScenario.limitedBusinessRequest = await workforceScenario.readBusinessRequest();
+});
+
+Then('the worker sees only information they are authorized to view', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readBusinessRequest(false, true)).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(JSON.stringify(workforceScenario.limitedBusinessRequest)).not.toContain(workforceScenario.restrictedBusinessInformation);
+});
+
+Then('the worker can see how to request access or help without receiving restricted details', async ({ workforceScenario }) => {
+  expect(workforceScenario.limitedBusinessRequest).toEqual({
+    ok: true,
+    value: {
+      ...workforceScenario.businessRequest,
+      id: expect.any(String),
+      status: 'received',
+      nextStepOwner: workforceScenario.businessRequestNextStepOwner,
+      receivedAt: expect.any(Date),
+      accessHelp: {
+        code: 'supporting_information_restricted',
+        message: 'Contact the intake owner for help or to ask about access.',
+        contact: workforceScenario.businessRequestNextStepOwner,
+      },
+    },
+  });
+});

@@ -150,7 +150,26 @@ export class WorkforceScenario {
     return result;
   }
 
-  async readBusinessRequest(owner = true) {
+  readonly restrictedBusinessInformation = 'Internal-only facility review reference SECURITY-123';
+  limitedBusinessRequest?: Result<unknown>;
+
+  async setUpRestrictedBusinessRequest() {
+    await this.setUpBusinessRequestRoute();
+    const submitted = await this.submitBusinessRequest();
+    const { wyatt, context } = this;
+    if (!wyatt || !context || !submitted.ok) throw new Error('Expected a submitted request for restricted information');
+    const recorded = await wyatt.modules.workflow.recordRestrictedBusinessRequestInformation({
+      ...context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['workflow.business_request.restricted.record'],
+      },
+    }, { requestId: submitted.value, information: this.restrictedBusinessInformation });
+    if (!recorded.ok) throw new Error('Expected restricted supporting information to be recorded');
+  }
+
+  async readBusinessRequest(owner = true, includeRestricted = false) {
     const { wyatt, context, businessRequestId } = this;
     if (!wyatt || !context || !businessRequestId) throw new Error('Expected a submitted business request');
     return wyatt.modules.workflow.getOwnBusinessRequest({
@@ -158,7 +177,10 @@ export class WorkforceScenario {
       principal: {
         ...context.principal,
         id: owner ? context.principal.id : randomUUID() as ExecutionContext['principal']['id'],
-        permissions: ['workflow.business_request.read.own'],
+        permissions: [
+          'workflow.business_request.read.own',
+          ...(includeRestricted ? ['workflow.business_request.restricted.read.own'] : []),
+        ],
       },
     }, { requestId: businessRequestId });
   }

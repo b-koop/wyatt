@@ -5122,30 +5122,6 @@ Then('the responsible owner can be identified', async ({}) => {
   throw new Error("Needs implementation");
 });
 
-Given('a worker can view a request but cannot view all of its supporting information', async ({}) => {
-  // Step: Given a worker can view a request but cannot view all of its supporting information
-  // From: e2e/features/workflow-and-integrations/requester.feature:24:5
-  throw new Error("Needs implementation");
-});
-
-When('the worker opens the request', async ({}) => {
-  // Step: When the worker opens the request
-  // From: e2e/features/workflow-and-integrations/requester.feature:25:5
-  throw new Error("Needs implementation");
-});
-
-Then('the worker sees only information they are authorized to view', async ({}) => {
-  // Step: Then the worker sees only information they are authorized to view
-  // From: e2e/features/workflow-and-integrations/requester.feature:26:5
-  throw new Error("Needs implementation");
-});
-
-Then('the worker can see how to request access or help without receiving restricted details', async ({}) => {
-  // Step: And the worker can see how to request access or help without receiving restricted details
-  // From: e2e/features/workflow-and-integrations/requester.feature:27:5
-  throw new Error("Needs implementation");
-});
-
 Given('an approved worker change was entered after its effective date', async ({}) => {
   // Step: Given an approved worker change was entered after its effective date
   // From: e2e/features/workforce-records/administrator.feature:102:5

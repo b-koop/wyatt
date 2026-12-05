@@ -1,12 +1,13 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
 import { DECIDE_APPROVAL_PERMISSION } from './approval-policy-request.ts';
-import type { BusinessRequestReceipt, ConfigureBusinessRequestRouteInput, RequestBusinessInformationInput, SubmitBusinessRequestInput, SupplyBusinessInformationInput } from '../contracts.js';
+import type { BusinessRequestReceipt, ConfigureBusinessRequestRouteInput, RecordRestrictedBusinessRequestInformationInput, RequestBusinessInformationInput, SubmitBusinessRequestInput, SupplyBusinessInformationInput } from '../contracts.js';
 
 export interface BusinessRequestRepository {
   configureRoute(context: ExecutionContext, input: ConfigureBusinessRequestRouteInput): Promise<boolean>;
   submit(context: ExecutionContext, input: SubmitBusinessRequestInput): Promise<string | undefined>;
   requestInformation(context: ExecutionContext, input: RequestBusinessInformationInput): Promise<boolean>;
   supplyInformation(context: ExecutionContext, input: SupplyBusinessInformationInput): Promise<boolean>;
+  recordRestrictedInformation(context: ExecutionContext, input: RecordRestrictedBusinessRequestInformationInput): Promise<boolean>;
   findOwn(context: ExecutionContext, id: string): Promise<BusinessRequestReceipt | undefined>;
 }
 
@@ -81,6 +82,21 @@ export async function supplyBusinessInformation(
   if (!isRequestId(requestId) || !isText(response)) return err({ code: 'invalid_input' });
   const supplied = await repository.supplyInformation(context, { requestId, response: response.trim() });
   return supplied ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function recordRestrictedBusinessRequestInformation(
+  context: ExecutionContext,
+  input: unknown,
+  repository: BusinessRequestRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workflow.business_request.restricted.record')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { requestId, information } = input as Record<string, unknown>;
+  if (!isRequestId(requestId) || !isText(information)) return err({ code: 'invalid_input' });
+  const recorded = await repository.recordRestrictedInformation(context, { requestId, information: information.trim() });
+  return recorded ? ok(true) : err({ code: 'conflict' });
 }
 
 export async function getOwnBusinessRequest(

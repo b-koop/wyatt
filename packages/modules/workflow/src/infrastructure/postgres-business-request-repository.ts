@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import { BUSINESS_REQUEST_APPROVAL_ACTION, type BusinessRequestReceipt, type ConfigureBusinessRequestRouteInput,
-  type RequestBusinessInformationInput, type SubmitBusinessRequestInput, type SupplyBusinessInformationInput } from '../contracts.js';
+  type RecordRestrictedBusinessRequestInformationInput, type RequestBusinessInformationInput, type SubmitBusinessRequestInput, type SupplyBusinessInformationInput } from '../contracts.js';
 import type { BusinessRequestRepository } from '../application/business-request.js';
 
 export class PostgresBusinessRequestRepository implements BusinessRequestRepository {
@@ -82,14 +82,35 @@ export class PostgresBusinessRequestRepository implements BusinessRequestReposit
     return result.rows.length > 0;
   }
 
+  async recordRestrictedInformation(context: ExecutionContext, input: RecordRestrictedBusinessRequestInformationInput): Promise<boolean> {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO workflow.business_request_restricted_information
+        (organization_id, request_id, information, recorded_by, recorded_at)
+      SELECT organization_id, id, ${input.information}, ${context.principal.id}, ${context.now}
+      FROM workflow.business_requests
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${input.requestId}::uuid
+      ON CONFLICT DO NOTHING
+      RETURNING request_id
+    `);
+    return result.rows.length > 0;
+  }
+
   async findOwn(context: ExecutionContext, id: string): Promise<BusinessRequestReceipt | undefined> {
-    const result = await this.transaction.execute<Omit<BusinessRequestReceipt, 'status' | 'receivedAt' | 'decision' | 'moreInformationNeeded' | 'informationQuestion'> & {
+    const canReadRestricted = context.principal.permissions.includes('workflow.business_request.restricted.read.own');
+    const result = await this.transaction.execute<
+      Omit<BusinessRequestReceipt, 'status' | 'receivedAt' | 'decision' | 'moreInformationNeeded' | 'informationQuestion'
+        | 'accessHelp' | 'restrictedInformation'> & {
       receivedAt: string; approvalId: string | null; decision: 'approved' | 'rejected' | null; question: string | null;
+      hasRestrictedInformation: boolean; restrictedInformation: string | null;
     }>(sql`
       SELECT request.id, request.request_reference AS "requestReference", request.business_area AS "businessArea",
         request.description, request.supporting_information AS "supportingInformation",
         route.next_step_owner AS "nextStepOwner", request.received_at AS "receivedAt",
-        approval.id AS "approvalId", approval.decision, information.question
+        approval.id AS "approvalId", approval.decision, information.question, restricted.information AS "restrictedInformation",
+        EXISTS (
+          SELECT 1 FROM workflow.business_request_restricted_information private_information
+          WHERE private_information.organization_id = request.organization_id AND private_information.request_id = request.id
+        ) AS "hasRestrictedInformation"
       FROM workflow.business_requests request
       JOIN workflow.business_request_routes route
         ON route.organization_id = request.organization_id AND route.business_area = request.business_area
@@ -99,12 +120,14 @@ export class PostgresBusinessRequestRepository implements BusinessRequestReposit
       LEFT JOIN workflow.business_request_information information
         ON information.organization_id = approval.organization_id AND information.approval_request_id = approval.id
         AND information.answered_at IS NULL
+      LEFT JOIN workflow.business_request_restricted_information restricted
+        ON restricted.organization_id = request.organization_id AND restricted.request_id = request.id AND ${canReadRestricted}
       WHERE request.organization_id = ${context.organizationId}::uuid AND request.id = ${id}::uuid
         AND request.requester_principal_id = ${context.principal.id}
     `);
     const row = result.rows[0];
     if (!row) return undefined;
-    const { approvalId, decision, question, receivedAt, ...receipt } = row;
+    const { approvalId, decision, question, receivedAt, hasRestrictedInformation, restrictedInformation, ...receipt } = row;
     return {
       ...receipt,
       receivedAt: new Date(receivedAt),
@@ -112,6 +135,14 @@ export class PostgresBusinessRequestRepository implements BusinessRequestReposit
       ...(approvalId ? { moreInformationNeeded: question !== null } : {}),
       ...(question ? { informationQuestion: question } : {}),
       ...(decision ? { decision } : {}),
+      ...(restrictedInformation ? { restrictedInformation } : {}),
+      ...(hasRestrictedInformation && !canReadRestricted ? {
+        accessHelp: {
+          code: 'supporting_information_restricted',
+          message: 'Contact the intake owner for help or to ask about access.',
+          contact: receipt.nextStepOwner,
+        },
+      } : {}),
     };
   }
 }
