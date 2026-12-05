@@ -47,7 +47,15 @@ export type EmployeeOnboardingReminder = SendEmployeeOnboardingReminderInput & {
   status: 'available_in_app';
 };
 
+export type EmployeeOnboardingStatusReport = {
+  employees: number;
+  completed: number;
+  outstanding: number;
+  blocked: number;
+};
+
 export interface EmployeeOnboardingPlanRepository {
+  summarizeProgress(context: ExecutionContext): Promise<EmployeeOnboardingStatusReport>;
   sendReminder(context: ExecutionContext, input: SendEmployeeOnboardingReminderInput): Promise<EmployeeOnboardingReminder | undefined>;
   listOwnReminders(context: ExecutionContext): Promise<readonly EmployeeOnboardingReminder[]>;
   recordProgress(context: ExecutionContext, input: RecordEmployeeOnboardingProgressInput): Promise<boolean>;
@@ -204,4 +212,11 @@ export async function sendEmployeeOnboardingReminder(context: ExecutionContext, 
 export async function listOwnEmployeeOnboardingReminders(context: ExecutionContext, repository: EmployeeOnboardingPlanRepository) {
   if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
   return ok(await repository.listOwnReminders(context));
+}
+
+export async function getEmployeeOnboardingStatusReport(context: ExecutionContext, repository: EmployeeOnboardingPlanRepository) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('onboarding.employee.progress.report')) {
+    return err({ code: 'forbidden' });
+  }
+  return ok(await repository.summarizeProgress(context));
 }

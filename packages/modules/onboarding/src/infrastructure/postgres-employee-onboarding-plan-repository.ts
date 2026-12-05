@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  ApproveEmployeeOnboardingStartChangeInput, EmployeeOnboardingStartChange, EmployeeOnboardingInstructions, EmployeeOnboardingPlanRepository, PrepareEmployeeOnboardingInput, EmployeeOnboardingFulfillment, EmployeeOnboardingProgress, EmployeeOnboardingReminder, SendEmployeeOnboardingReminderInput, RecordEmployeeOnboardingProgressInput, SubmitEmployeeOnboardingFulfillmentInput,
+  ApproveEmployeeOnboardingStartChangeInput, EmployeeOnboardingStartChange, EmployeeOnboardingInstructions, EmployeeOnboardingPlanRepository, PrepareEmployeeOnboardingInput, EmployeeOnboardingFulfillment, EmployeeOnboardingProgress, EmployeeOnboardingStatusReport, EmployeeOnboardingReminder, SendEmployeeOnboardingReminderInput, RecordEmployeeOnboardingProgressInput, SubmitEmployeeOnboardingFulfillmentInput,
 } from '../application/employee-onboarding-plan.ts';
 
 const latestStartChange = sql`
@@ -105,6 +105,20 @@ export class PostgresEmployeeOnboardingPlanRepository implements EmployeeOnboard
       RETURNING action_number
     `);
     return result.rows.length > 0;
+  }
+
+  async summarizeProgress(context: ExecutionContext) {
+    const result = await this.transaction.execute<EmployeeOnboardingStatusReport>(sql`
+      SELECT count(DISTINCT plan.employee_principal_id)::int AS employees,
+        count(*) FILTER (WHERE progress.status = 'completed')::int AS completed,
+        count(*) FILTER (WHERE coalesce(progress.status, 'outstanding') = 'outstanding')::int AS outstanding,
+        count(*) FILTER (WHERE progress.status = 'blocked')::int AS blocked
+      FROM onboarding.employee_onboarding_plans plan
+      CROSS JOIN LATERAL jsonb_array_elements(plan.required_actions) WITH ORDINALITY AS actions(action, position)
+      LEFT JOIN LATERAL (${latestActionStatus(context.now)}) progress ON true
+      WHERE plan.organization_id = ${context.organizationId}::uuid AND plan.prepared_at <= ${context.now}
+    `);
+    return result.rows[0]!;
   }
 
   async findProgress(context: ExecutionContext, employeePrincipalId: string) {

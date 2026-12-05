@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an administrator has permission to report onboarding information', async ({}) => {
-  // Step: Given an administrator has permission to report onboarding information
-  // From: e2e/features/onboarding/admin.feature:82:7
-  throw new Error("Needs implementation");
-});
-
-When('the administrator prepares a status report', async ({}) => {
-  // Step: When the administrator prepares a status report
-  // From: e2e/features/onboarding/admin.feature:83:7
-  throw new Error("Needs implementation");
-});
-
-Then('the report contains only information the administrator is authorized to access', async ({}) => {
-  // Step: Then the report contains only information the administrator is authorized to access
-  // From: e2e/features/onboarding/admin.feature:84:7
-  throw new Error("Needs implementation");
-});
-
 Given('the organization has chosen to automate a reminder relative to a start date', async ({}) => {
   // Step: Given the organization has chosen to automate a reminder relative to a start date
   // From: e2e/features/onboarding/admin.feature:90:7
