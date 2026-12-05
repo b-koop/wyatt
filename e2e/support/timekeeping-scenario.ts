@@ -3,7 +3,7 @@ import { createDatabase, type Database } from '@wyatt/db';
 import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { withOrganization } from '@wyatt/db';
-import type { ConfigureWorkedShiftApprovalRouteInput, DecideTimeAwayRequestInput, PublishScheduleInput, ReviewScheduleConflictsInput, SubmitTimeAwayRequestInput } from '@wyatt/timekeeping';
+import type { ConfigureWorkedShiftApprovalRouteInput, DecideTimeAwayRequestInput, PublishScheduleInput, ReconcilePayrollTimeInput, ReviewScheduleConflictsInput, SubmitTimeAwayRequestInput } from '@wyatt/timekeeping';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { createWyattApplication, type WyattApplication } from '@wyatt/service';
 import { timekeepingMigrations } from '@wyatt/timekeeping/migrations';
@@ -93,6 +93,48 @@ export class TimekeepingScenario {
       && row.started_at === this.shift.startedAt && row.ended_at === this.shift.endedAt
       && row.unpaid_break_minutes === this.shift.unpaidBreakMinutes && row.status === 'submitted';
   }
+  payrollReconciliationInput?: ReconcilePayrollTimeInput;
+
+  async setUpPayrollReconciliation() {
+    await this.submitShiftsForReview();
+    await this.recordSubmittedShiftReviews();
+    const [approvedShift, returnedShift] = this.submittedShiftIds;
+    if (!approvedShift || !returnedShift || !this.submittedShiftReviews.every(review => review.ok)) {
+      throw new Error('Expected one approved shift and one returned shift');
+    }
+    this.payrollReconciliationInput = {
+      reconciliationReference: 'PAYROLL-TIME-201',
+      periodStart: '2026-01-13',
+      periodEnd: '2026-01-14',
+      prepared: [
+        { workedShiftId: approvedShift, workedMilliseconds: 30_600_000 },
+        { workedShiftId: returnedShift, workedMilliseconds: 28_800_000 },
+      ],
+      notes: [
+        { workedShiftId: approvedShift, note: 'Prepared input included the unpaid break' },
+        { workedShiftId: returnedShift, note: 'Returned shift requires correction before approval' },
+      ],
+    };
+  }
+
+  async reconcilePayrollTime(documented: boolean, authorized = true) {
+    const { wyatt, context, payrollReconciliationInput } = this;
+    if (!wyatt || !context || !payrollReconciliationInput) throw new Error('Expected prepared payroll time');
+    return wyatt.modules.timekeeping.reconcilePayrollTime(authorized ? {
+      ...context,
+      principal: { ...context.principal, permissions: ['timekeeping.payroll_reconciliation.perform'] },
+    } : context, { ...payrollReconciliationInput, notes: documented ? payrollReconciliationInput.notes : [] });
+  }
+
+  async readPayrollReconciliation() {
+    const { wyatt, context, payrollReconciliationInput } = this;
+    if (!wyatt || !context || !payrollReconciliationInput) throw new Error('Expected prepared payroll time');
+    return wyatt.modules.timekeeping.getPayrollTimeReconciliation({
+      ...context,
+      principal: { ...context.principal, permissions: ['timekeeping.payroll_reconciliation.read'] },
+    }, { reconciliationReference: payrollReconciliationInput.reconciliationReference });
+  }
+
   private transitionShiftIds: string[] = [];
   shiftTimeReviews: Result<unknown>[] = [];
 

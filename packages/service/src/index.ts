@@ -89,6 +89,8 @@ import type {
   ConfigureWorkedShiftApprovalRouteInput,
   WorkedShiftApprovalRoute,
   OwnSchedule,
+  PayrollTimeReconciliation,
+  ReconcilePayrollTimeInput,
   WorkedShiftTimeReview,
   OwnHolidayCalendar,
   RecordPublicHolidayInput,
@@ -327,6 +329,8 @@ export interface WyattApplication extends Wyatt {
       getOwnHolidayCalendar: PublicOperation<OwnHolidayCalendar, ReviewOwnScheduleInput>;
       confirmShiftDisplayPolicy: PublicOperation<true, { readonly timeZone: string }>;
       getOwnWorkedShiftTime: PublicOperation<WorkedShiftTimeReview, { readonly workedShiftId: string }>;
+      reconcilePayrollTime: PublicOperation<PayrollTimeReconciliation, ReconcilePayrollTimeInput>;
+      getPayrollTimeReconciliation: PublicOperation<PayrollTimeReconciliation, { readonly reconciliationReference: string }>;
       registerTimeAwayPolicy: PublicOperation<true, { readonly policyReference: string }>;
       submitTimeAwayRequest: PublicOperation<string, SubmitTimeAwayRequestInput>;
       getOwnTimeAwayRequest: PublicOperation<TimeAwayRequest, { readonly requestId: string }>;

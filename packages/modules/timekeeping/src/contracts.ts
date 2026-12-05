@@ -246,3 +246,29 @@ export interface WorkedShiftTimeReview {
   readonly elapsedMinutes: number;
   readonly unpaidBreakMinutes: number;
 }
+
+export interface PreparedPayrollTime {
+  readonly workedShiftId: string;
+  readonly workedMilliseconds: number;
+}
+
+export interface ReconcilePayrollTimeInput {
+  readonly reconciliationReference: string;
+  readonly periodStart: string;
+  readonly periodEnd: string;
+  readonly prepared: readonly PreparedPayrollTime[];
+  readonly notes: readonly { readonly workedShiftId: string; readonly note: string }[];
+}
+
+export interface PayrollTimeDifference {
+  readonly workedShiftId: string;
+  readonly approvedMilliseconds: number | null;
+  readonly preparedMilliseconds: number | null;
+  readonly note?: string;
+}
+
+export interface PayrollTimeReconciliation extends ReconcilePayrollTimeInput {
+  readonly approved: readonly PreparedPayrollTime[];
+  readonly differences: readonly PayrollTimeDifference[];
+  readonly status: 'needs_documentation' | 'documented';
+}

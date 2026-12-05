@@ -24,7 +24,12 @@ import { PostgresHolidayCalendarRepository } from './infrastructure/postgres-hol
 
 import { confirmShiftDisplayPolicy, getOwnWorkedShiftTime } from './application/worked-shift-time.ts';
 
+import { getPayrollTimeReconciliation, reconcilePayrollTime } from './application/payroll-time-reconciliation.ts';
+import { PostgresPayrollTimeReconciliationRepository } from './infrastructure/postgres-payroll-time-reconciliation-repository.ts';
+
 export type {
+  PayrollTimeReconciliation,
+  ReconcilePayrollTimeInput,
   WorkedShiftTimeReview,
   OwnHolidayCalendar,
   RecordPublicHolidayInput,
@@ -65,6 +70,10 @@ export type {
 export function createTimekeepingModule() {
   return {
     operations: {
+      reconcilePayrollTime: async (context: Parameters<typeof reconcilePayrollTime>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        reconcilePayrollTime(context, input, new PostgresPayrollTimeReconciliationRepository(uow.transaction as DatabaseTransaction)),
+      getPayrollTimeReconciliation: async (context: Parameters<typeof getPayrollTimeReconciliation>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        getPayrollTimeReconciliation(context, input, new PostgresPayrollTimeReconciliationRepository(uow.transaction as DatabaseTransaction)),
       confirmShiftDisplayPolicy: async (context: Parameters<typeof confirmShiftDisplayPolicy>[0], input: unknown, uow: { readonly transaction: unknown }) =>
         confirmShiftDisplayPolicy(context, input, new PostgresWorkedShiftRepository(uow.transaction as DatabaseTransaction)),
       getOwnWorkedShiftTime: async (context: Parameters<typeof getOwnWorkedShiftTime>[0], input: unknown, uow: { readonly transaction: unknown }) =>

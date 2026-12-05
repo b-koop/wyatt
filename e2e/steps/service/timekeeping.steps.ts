@@ -462,3 +462,48 @@ Then('the displayed times, elapsed hours follow the confirmed organization polic
     },
   ]);
 });
+
+Given('approved time records are prepared for a pay period', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.setUpPayrollReconciliation();
+});
+
+When('payroll staff compare the prepared pay inputs with the approved records', async ({ timekeepingScenario }) => {
+  expect(await timekeepingScenario.reconcilePayrollTime(false, false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await timekeepingScenario.reconcilePayrollTime(false)).toMatchObject({
+    ok: true,
+    value: {
+      status: 'needs_documentation',
+      differences: [
+        { approvedMilliseconds: 28_800_000, preparedMilliseconds: 30_600_000 },
+        { approvedMilliseconds: null, preparedMilliseconds: 28_800_000 },
+      ],
+    },
+  });
+  expect(await timekeepingScenario.readPayrollReconciliation()).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await timekeepingScenario.reconcilePayrollTime(true)).toMatchObject({ ok: true });
+});
+
+Then('each difference is resolved or documented before payroll is finalized', async ({ timekeepingScenario }) => {
+  const input = timekeepingScenario.payrollReconciliationInput;
+  if (!input || !input.prepared[0] || !input.prepared[1]) throw new Error('Expected both prepared shifts');
+  const [approved, returned] = input.prepared;
+  expect(await timekeepingScenario.readPayrollReconciliation()).toEqual({
+    ok: true,
+    value: {
+      ...input,
+      status: 'documented',
+      approved: [{ workedShiftId: approved.workedShiftId, workedMilliseconds: 28_800_000 }],
+      differences: [
+        {
+          workedShiftId: approved.workedShiftId, approvedMilliseconds: 28_800_000,
+          preparedMilliseconds: approved.workedMilliseconds, note: input.notes[0]?.note,
+        },
+        {
+          workedShiftId: returned.workedShiftId, approvedMilliseconds: null,
+          preparedMilliseconds: returned.workedMilliseconds, note: input.notes[1]?.note,
+        },
+      ],
+    },
+  });
+  expect(await timekeepingScenario.reconcilePayrollTime(true)).toEqual({ ok: false, error: { code: 'conflict' } });
+});

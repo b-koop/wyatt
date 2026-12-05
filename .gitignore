@@ -110,3 +110,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-denied-time-away.md
 !/.feature-tdd/runs/2026-12-05-public-holiday-calendar.md
 !/.feature-tdd/runs/2026-12-05-timezone-shift-review.md
+!/.feature-tdd/runs/2026-12-05-payroll-time-reconciliation.md

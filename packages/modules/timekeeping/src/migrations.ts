@@ -54,4 +54,8 @@ export const timekeepingMigrations = [
     version: '0013-timekeeping-shift-display-policies',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0013-timekeeping-shift-display-policies.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0014-timekeeping-payroll-time-reconciliations',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0014-timekeeping-payroll-time-reconciliations.sql', import.meta.url)), 'utf8'),
+  },
 ];

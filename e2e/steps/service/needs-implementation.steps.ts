@@ -4827,24 +4827,6 @@ Then('any outstanding required final notice remains visible as an obligation', a
   throw new Error("Needs implementation");
 });
 
-Given('approved time records are prepared for a pay period', async ({}) => {
-  // Step: Given approved time records are prepared for a pay period
-  // From: e2e/features/time-and-attendance/admin.feature:100:5
-  throw new Error("Needs implementation");
-});
-
-When('payroll staff compare the prepared pay inputs with the approved records', async ({}) => {
-  // Step: When payroll staff compare the prepared pay inputs with the approved records
-  // From: e2e/features/time-and-attendance/admin.feature:101:5
-  throw new Error("Needs implementation");
-});
-
-Then('each difference is resolved or documented before payroll is finalized', async ({}) => {
-  // Step: Then each difference is resolved or documented before payroll is finalized
-  // From: e2e/features/time-and-attendance/admin.feature:102:5
-  throw new Error("Needs implementation");
-});
-
 Given('a contractor has an agreed work schedule or availability window', async ({}) => {
   // Step: Given a contractor has an agreed work schedule or availability window
   // From: e2e/features/time-and-attendance/contractor.feature:8:5
