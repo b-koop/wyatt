@@ -184,6 +184,9 @@ import type {
   SubmitEmployeeGrievanceAppealInput,
   AssignEmployeeGrievanceAppealInput,
   EmployeeGrievanceAppealForReview,
+  RecordWorkerMobilityArrangementInput,
+  SubmitWorkerMobilityRequestInput,
+  WorkerMobilityRequest,
   OverdueLocalWorkReview,
   UpdateLocalWorkReviewHandoffInput,
   ReassessCrossBorderWorkInput,
@@ -473,6 +476,9 @@ export interface WyattApplication extends Wyatt {
       reassessCrossBorderWork: PublicOperation<string, ReassessCrossBorderWorkInput>;
       updateLocalWorkReviewHandoff: PublicOperation<true, UpdateLocalWorkReviewHandoffInput>;
       listOverdueLocalWorkReviews: PublicOperation<readonly OverdueLocalWorkReview[], Record<string, never>>;
+      recordWorkerMobilityArrangement: PublicOperation<true, RecordWorkerMobilityArrangementInput>;
+      submitWorkerMobilityRequest: PublicOperation<string, SubmitWorkerMobilityRequestInput>;
+      getOwnWorkerMobilityRequest: PublicOperation<WorkerMobilityRequest, { readonly proposalId: string }>;
       recordCrossBorderWorkProposal: PublicOperation<string, CrossBorderWorkProposalInput>;
       getCrossBorderWorkReview: PublicOperation<CrossBorderWorkReview, { readonly proposalId: string }>;
       submitEmployeeGrievance: PublicOperation<string, SubmitEmployeeGrievanceInput>;

@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a worker has an existing work arrangement, with plans to work physically from another country for stated dates', async ({}) => {
-  // Step: Given a worker has an existing work arrangement, with plans to work physically from another country for stated dates
-  // From: e2e/features/global-workforce/worker.feature:8:5
-  throw new Error("Needs implementation");
-});
-
-When('the worker submits the destination, dates, plus expected work pattern for review', async ({}) => {
-  // Step: When the worker submits the destination, dates, plus expected work pattern for review
-  // From: e2e/features/global-workforce/worker.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-Then('the request shows that it awaits organizational, qualified local review; the worker is told not to treat it as permission to work from that location.', async ({}) => {
-  // Step: Then the request shows that it awaits organizational, qualified local review; the worker is told not to treat it as permission to work from that location.
-  // From: e2e/features/global-workforce/worker.feature:10:5
-  throw new Error("Needs implementation");
-});
-
 Given('a mobility request is pending; the worker\'s planned dates or physical work location changes', async ({}) => {
   // Step: Given a mobility request is pending; the worker's planned dates or physical work location changes
   // From: e2e/features/global-workforce/worker.feature:15:5

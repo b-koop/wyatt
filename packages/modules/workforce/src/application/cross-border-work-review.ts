@@ -70,9 +70,33 @@ export type UpdateLocalWorkReviewHandoffInput = LocalReviewHandoffKey & (
 );
 export type OverdueLocalWorkReview = LocalReviewHandoffKey & { reviewerPrincipalId: string; responseDueAt: Date };
 
+export type RecordWorkerMobilityArrangementInput = {
+  workerPrincipalId: string;
+  engagementModel: 'employee' | 'contractor';
+  entityReference: string;
+  originCountry: string;
+  intakeOwnerPrincipalId: string;
+};
+export type SubmitWorkerMobilityRequestInput = {
+  destinationCountry: string;
+  workLocation: string;
+  startsOn: string;
+  endsOn: string;
+  workPattern: string;
+};
+export type WorkerMobilityRequest = {
+  reportedPlans: SubmitWorkerMobilityRequestInput;
+  status: CrossBorderWorkReview['status'];
+  guidance: string;
+};
+type RecordedWorkerMobilityArrangement = Omit<RecordWorkerMobilityArrangementInput, 'workerPrincipalId'> & { workerReference: string };
+
 export interface CrossBorderWorkReviewRepository {
   designate(context: ExecutionContext, input: DesignateLocalWorkReviewOwnerInput): Promise<boolean>;
-  record(context: ExecutionContext, input: CrossBorderWorkProposalInput, questions: readonly LocalWorkReviewQuestion[], supersedesId?: string): Promise<string | undefined>;
+  record(context: ExecutionContext, input: CrossBorderWorkProposalInput, questions: readonly LocalWorkReviewQuestion[], supersedesId?: string, workerRequest?: { intakeOwnerPrincipalId: string }): Promise<string | undefined>;
+  recordWorkerArrangement(context: ExecutionContext, input: RecordWorkerMobilityArrangementInput): Promise<boolean>;
+  findOwnWorkerArrangement(context: ExecutionContext): Promise<RecordedWorkerMobilityArrangement | undefined>;
+  findOwnMobilityRequest(context: ExecutionContext, proposalId: string): Promise<Pick<RecordedCrossBorderReview, 'facts' | 'approvalReference' | 'reassessmentId'> | undefined>;
   updateHandoff(context: ExecutionContext, input: UpdateLocalWorkReviewHandoffInput): Promise<boolean>;
   listOverdueHandoffs(context: ExecutionContext): Promise<readonly OverdueLocalWorkReview[]>;
   recordApproval(context: ExecutionContext, input: RecordCrossBorderWorkApprovalInput): Promise<boolean>;
@@ -196,4 +220,54 @@ export async function updateLocalWorkReviewHandoff(context: ExecutionContext, in
 export async function listOverdueLocalWorkReviews(context: ExecutionContext, repository: CrossBorderWorkReviewRepository) {
   if (!hasPermission(context, 'intake')) return err({ code: 'forbidden' });
   return ok(await repository.listOverdueHandoffs(context));
+}
+
+export async function recordWorkerMobilityArrangement(context: ExecutionContext, input: unknown, repository: CrossBorderWorkReviewRepository) {
+  if (!hasPermission(context, 'intake')) return err({ code: 'forbidden' });
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { workerPrincipalId, engagementModel, entityReference: entity, originCountry, intakeOwnerPrincipalId } = input as Record<string, unknown>;
+  const entityReference = readText(entity);
+  if (typeof workerPrincipalId !== 'string' || !uuid.test(workerPrincipalId) ||
+    typeof intakeOwnerPrincipalId !== 'string' || !uuid.test(intakeOwnerPrincipalId) ||
+    (engagementModel !== 'employee' && engagementModel !== 'contractor') || !entityReference || !isCountry(originCountry)) {
+    return err({ code: 'invalid_input' });
+  }
+  const recorded = await repository.recordWorkerArrangement(context, {
+    workerPrincipalId: workerPrincipalId.toLowerCase(), engagementModel, entityReference, originCountry,
+    intakeOwnerPrincipalId: intakeOwnerPrincipalId.toLowerCase(),
+  });
+  return recorded ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function submitWorkerMobilityRequest(context: ExecutionContext, input: unknown, repository: CrossBorderWorkReviewRepository) {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { destinationCountry, workLocation: location, startsOn, endsOn, workPattern: pattern } = input as Record<string, unknown>;
+  const workLocation = readText(location);
+  const workPattern = readText(pattern);
+  if (!isCountry(destinationCountry) || !workLocation || !workPattern || !isDate(startsOn) || !isDate(endsOn) || endsOn < startsOn ||
+    startsOn < context.now.toISOString().slice(0, 10)) return err({ code: 'invalid_input' });
+  const arrangement = await repository.findOwnWorkerArrangement(context);
+  if (!arrangement) return err({ code: 'not_found' });
+  if (arrangement.originCountry === destinationCountry) return err({ code: 'invalid_input' });
+  const { intakeOwnerPrincipalId, ...currentFacts } = arrangement;
+  const facts = { ...currentFacts, destinationCountry, workLocation, startsOn, endsOn, workPattern };
+  const id = await repository.record(context, facts, reviewQuestions(facts), undefined, { intakeOwnerPrincipalId });
+  return id ? ok(id) : err({ code: 'conflict' });
+}
+
+export async function getOwnWorkerMobilityRequest(context: ExecutionContext, input: unknown, repository: CrossBorderWorkReviewRepository) {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const id = input && typeof input === 'object' && 'proposalId' in input ? input.proposalId : undefined;
+  if (typeof id !== 'string' || !uuid.test(id)) return err({ code: 'invalid_input' });
+  const request = await repository.findOwnMobilityRequest(context, id);
+  if (!request || !request.facts.workPattern) return err({ code: 'not_found' });
+  const { destinationCountry, workLocation, startsOn, endsOn, workPattern } = request.facts;
+  const reportedPlans = { destinationCountry, workLocation, startsOn, endsOn, workPattern };
+  const status = request.reassessmentId ? 'needs_reassessment' : request.approvalReference ? 'approved' : 'pending_local_review';
+  return ok({
+    reportedPlans, status,
+    guidance: status === 'approved' ? 'Refer to your organization’s approval and its conditions before working from this location.'
+      : 'Wait for organizational and qualified local review. This request does not grant permission to work from this location.',
+  } satisfies WorkerMobilityRequest);
 }

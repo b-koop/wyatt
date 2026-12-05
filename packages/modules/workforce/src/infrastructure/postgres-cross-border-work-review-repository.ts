@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import {
-  type CrossBorderWorkProposalInput, type CrossBorderWorkReviewRepository, type LocalWorkReviewQuestion, type RecordCrossBorderWorkApprovalInput, type OverdueLocalWorkReview, type UpdateLocalWorkReviewHandoffInput,
+  type CrossBorderWorkProposalInput, type CrossBorderWorkReviewRepository, type LocalWorkReviewQuestion, type RecordCrossBorderWorkApprovalInput, type RecordWorkerMobilityArrangementInput, type OverdueLocalWorkReview, type UpdateLocalWorkReviewHandoffInput,
   type DesignateLocalWorkReviewOwnerInput, type LocalWorkReviewTask,
 } from '../application/cross-border-work-review.ts';
 
@@ -21,7 +21,7 @@ export class PostgresCrossBorderWorkReviewRepository implements CrossBorderWorkR
     return result.rows.length > 0;
   }
 
-  async record(context: ExecutionContext, input: CrossBorderWorkProposalInput, questions: readonly LocalWorkReviewQuestion[], supersedesId?: string) {
+  async record(context: ExecutionContext, input: CrossBorderWorkProposalInput, questions: readonly LocalWorkReviewQuestion[], supersedesId?: string, workerRequest?: { intakeOwnerPrincipalId: string }) {
     const predecessor = supersedesId ? sql`
       AND EXISTS (
         SELECT 1 FROM workforce.cross_border_work_proposals previous
@@ -37,8 +37,9 @@ export class PostgresCrossBorderWorkReviewRepository implements CrossBorderWorkR
           ON question.country = owner.country AND question.topic = owner.topic
         WHERE owner.organization_id = ${context.organizationId}::uuid AND owner.designated_at <= ${context.now}
       ), proposal AS (
-        INSERT INTO workforce.cross_border_work_proposals (organization_id, facts, recorded_by, recorded_at, supersedes_id)
-        SELECT ${context.organizationId}::uuid, ${JSON.stringify(input)}::jsonb, ${context.principal.id}, ${context.now}, ${supersedesId ?? null}::uuid
+        INSERT INTO workforce.cross_border_work_proposals (organization_id, facts, recorded_by, recorded_at, supersedes_id, worker_principal_id)
+        SELECT ${context.organizationId}::uuid, ${JSON.stringify(input)}::jsonb, ${workerRequest?.intakeOwnerPrincipalId ?? context.principal.id}, ${context.now}, ${supersedesId ?? null}::uuid,
+          ${workerRequest ? context.principal.id : null}
         WHERE (SELECT count(*) FROM owners) = ${questions.length} ${predecessor}
         ON CONFLICT (organization_id, supersedes_id) DO NOTHING
         RETURNING organization_id, id
@@ -49,6 +50,62 @@ export class PostgresCrossBorderWorkReviewRepository implements CrossBorderWorkR
       RETURNING proposal_id AS id
     `);
     return result.rows[0]?.id;
+  }
+
+  private accountLinks(organizationId: string, now: Date) {
+    return sql`
+      SELECT employee_principal_id AS principal_id, employee_profile_id::text AS worker_reference, 'employee' AS model
+      FROM workforce.employee_profile_account_links WHERE organization_id = ${organizationId}::uuid AND linked_at <= ${now}
+      UNION ALL
+      SELECT contractor_principal_id, contractor_profile_id::text, 'contractor'
+      FROM workforce.contractor_profile_account_links WHERE organization_id = ${organizationId}::uuid AND linked_at <= ${now}
+    `;
+  }
+
+  async recordWorkerArrangement(context: ExecutionContext, input: RecordWorkerMobilityArrangementInput) {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO workforce.worker_mobility_arrangements
+        (organization_id, worker_principal_id, engagement_model, entity_reference, origin_country, intake_owner_principal_id, recorded_at)
+      SELECT ${context.organizationId}::uuid, account.principal_id, account.model, ${input.entityReference},
+        ${input.originCountry}, ${input.intakeOwnerPrincipalId}, ${context.now}
+      FROM (${this.accountLinks(context.organizationId, context.now)}) account
+      WHERE account.principal_id = ${input.workerPrincipalId} AND account.model = ${input.engagementModel}
+      ON CONFLICT (organization_id, worker_principal_id) DO NOTHING
+      RETURNING worker_principal_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async findOwnWorkerArrangement(context: ExecutionContext) {
+    const result = await this.transaction.execute<Omit<RecordWorkerMobilityArrangementInput, 'workerPrincipalId'> & { workerReference: string }>(sql`
+      SELECT account.worker_reference AS "workerReference", arrangement.engagement_model AS "engagementModel",
+        arrangement.entity_reference AS "entityReference", arrangement.origin_country AS "originCountry",
+        arrangement.intake_owner_principal_id AS "intakeOwnerPrincipalId"
+      FROM workforce.worker_mobility_arrangements arrangement
+      JOIN (${this.accountLinks(context.organizationId, context.now)}) account
+        ON account.principal_id = arrangement.worker_principal_id AND account.model = arrangement.engagement_model
+      WHERE arrangement.organization_id = ${context.organizationId}::uuid
+        AND arrangement.worker_principal_id = ${context.principal.id} AND arrangement.recorded_at <= ${context.now}
+    `);
+    return result.rows[0];
+  }
+
+  async findOwnMobilityRequest(context: ExecutionContext, proposalId: string) {
+    const result = await this.transaction.execute<{ facts: CrossBorderWorkProposalInput; approvalReference: string | null; reassessmentId: string | null }>(sql`
+      SELECT proposal.facts,
+        CASE WHEN proposal.approval_recorded_at <= ${context.now} THEN proposal.approval_reference END AS "approvalReference",
+        (SELECT newer.id FROM workforce.cross_border_work_proposals newer
+          WHERE newer.organization_id = proposal.organization_id AND newer.supersedes_id = proposal.id
+            AND newer.recorded_at <= ${context.now}) AS "reassessmentId"
+      FROM workforce.cross_border_work_proposals proposal
+      WHERE proposal.organization_id = ${context.organizationId}::uuid AND proposal.id = ${proposalId}::uuid
+        AND proposal.worker_principal_id = ${context.principal.id} AND proposal.recorded_at <= ${context.now}
+    `);
+    const row = result.rows[0];
+    return row && {
+      facts: row.facts, ...(row.approvalReference ? { approvalReference: row.approvalReference } : {}),
+      ...(row.reassessmentId ? { reassessmentId: row.reassessmentId } : {}),
+    };
   }
 
   async updateHandoff(context: ExecutionContext, input: UpdateLocalWorkReviewHandoffInput) {
