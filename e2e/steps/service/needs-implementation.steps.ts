@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('organizational policy requires approval before an agreement is sent', async ({}) => {
-  // Step: Given organizational policy requires approval before an agreement is sent
-  // From: e2e/features/onboarding/admin.feature:58:7
-  throw new Error("Needs implementation");
-});
-
-When('an administrator submits the agreement for review', async ({}) => {
-  // Step: When an administrator submits the agreement for review
-  // From: e2e/features/onboarding/admin.feature:59:7
-  throw new Error("Needs implementation");
-});
-
-Then('the assigned approver can approve it or return it with a reason', async ({}) => {
-  // Step: Then the assigned approver can approve it or return it with a reason
-  // From: e2e/features/onboarding/admin.feature:60:7
-  throw new Error("Needs implementation");
-});
-
 Given('an administrator has permission to view relevant onboarding records', async ({}) => {
   // Step: Given an administrator has permission to view relevant onboarding records
   // From: e2e/features/onboarding/admin.feature:66:7

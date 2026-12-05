@@ -976,6 +976,30 @@ export class WorkforceScenario {
     }, {});
   }
 
+  async requestContractorAgreementApproval(authorized = true) {
+    const { wyatt, context, proposedContractorAgreementId: subjectId } = this;
+    if (!wyatt || !context || !subjectId) throw new Error('Expected a contractor agreement draft');
+    return wyatt.modules.workflow.requestApproval({
+      ...context,
+      principal: { ...context.principal, permissions: authorized ? ['workflow.approval.request'] : [] },
+    }, { action: CONTRACTOR_AGREEMENT_SEND_APPROVAL_ACTION, subjectId });
+  }
+
+  async decideContractorAgreementApproval(
+    requestId: string, decision: 'approved' | 'rejected', reason: string, assigned = true,
+  ) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected an agreement approval context');
+    return wyatt.modules.workflow.decideApprovalRequest({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: assigned ? this.businessApproverId : randomUUID() as ExecutionContext['principal']['id'],
+        permissions: ['workflow.approval.decide'],
+      },
+    }, { requestId, decision, reason });
+  }
+
   async listContractorAgreementApprovalRequests() {
     const { wyatt, context, proposedContractorAgreementId } = this;
     if (!wyatt || !context || !proposedContractorAgreementId) throw new Error('Expected a contractor agreement draft');
