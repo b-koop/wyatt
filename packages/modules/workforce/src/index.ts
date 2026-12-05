@@ -374,7 +374,8 @@ function isEmployeeProfileStatusChangeInput(value: unknown): value is EmployeePr
   return typeof candidate.profileId === 'string'
     && candidate.profileId.trim().length > 0
     && candidate.status === 'ended'
-    && typeof candidate.effectiveDate === 'string';
+    && typeof candidate.effectiveDate === 'string'
+    && (candidate.decisionDate === undefined || typeof candidate.decisionDate === 'string');
 }
 
 function isUpdateEmployeeProfileAssignmentInput(value: unknown): value is UpdateEmployeeProfileAssignmentInput {

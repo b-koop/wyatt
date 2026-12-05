@@ -487,3 +487,40 @@ Then("the record shows the stated status alongside its effective date; authorize
     }],
   });
 });
+
+Given('an approved worker change was entered after its effective date', async ({ workforceScenario }) => {
+  await workforceScenario.prepareApprovedWorkerStatusChange(true);
+  expect(await workforceScenario.scheduledEmployeeAssignments()).toMatchObject({
+    ok: true, value: [{ id: expect.any(String), effectiveDate: workforceScenario.futureAssignmentChange.effectiveDate }],
+  });
+});
+
+When('an authorized administrator records the late change', async ({ workforceScenario }) => {
+  const change = workforceScenario.lateWorkerStatusChange;
+  await workforceScenario.recordApprovedWorkerStatusChange(change, false);
+  expect(workforceScenario.workerStatusChangeResult).toEqual({ ok: false, error: { code: 'forbidden' } });
+  await workforceScenario.recordApprovedWorkerStatusChange({ ...change, decisionDate: '2026-02-30' });
+  expect(workforceScenario.workerStatusChangeResult).toEqual({ ok: false, error: { code: 'invalid_input' } });
+  expect(await workforceScenario.workerStatusHistory()).toEqual({ ok: true, value: [] });
+  await workforceScenario.recordApprovedWorkerStatusChange(change);
+  expect(workforceScenario.workerStatusChangeResult).toMatchObject({ ok: true });
+});
+
+Then('the record shows the decision date alongside the effective date; it identifies any affected downstream work for review.', async ({ workforceScenario }) => {
+  const scheduled = await workforceScenario.scheduledEmployeeAssignments();
+  if (!scheduled.ok) throw new Error('Expected a scheduled assignment');
+  const [assignment] = scheduled.value as Array<{ id: string }>;
+  const { effectiveDate, decisionDate, recordedAt } = workforceScenario.lateWorkerStatusChange;
+  expect(await workforceScenario.workerStatusHistory()).toEqual({
+    ok: true,
+    value: [{
+      id: expect.any(String),
+      profileId: workforceScenario.employeeProfileId,
+      previousStatus: 'active', status: 'ended', effectiveDate, decisionDate, recordedAt,
+      affectedAssignmentIds: [assignment.id],
+    }],
+  });
+  await workforceScenario.recordApprovedWorkerStatusChange(workforceScenario.lateWorkerStatusChange);
+  expect(workforceScenario.workerStatusChangeResult).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.workerStatusHistory()).toMatchObject({ ok: true, value: [{ decisionDate }] });
+});

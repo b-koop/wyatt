@@ -1097,7 +1097,7 @@ export class WorkforceScenario {
     return this.commandResult;
   }
 
-  async prepareApprovedWorkerStatusChange(): Promise<void> {
+  async prepareApprovedWorkerStatusChange(scheduleDownstreamAssignment = false): Promise<void> {
     await this.confirmEmployeeEngagementDetails();
     await this.createEmployeeProfile();
     const context = this.context;
@@ -1108,21 +1108,36 @@ export class WorkforceScenario {
       ...context,
       principal: {
         ...context.principal,
-        permissions: [...context.principal.permissions, RECORD_EMPLOYEE_STATUS_CHANGE_PERMISSION],
+        permissions: [
+          ...context.principal.permissions, RECORD_EMPLOYEE_STATUS_CHANGE_PERMISSION,
+          ...(scheduleDownstreamAssignment ? [SCHEDULE_FUTURE_EMPLOYEE_ASSIGNMENT_PERMISSION] : []),
+        ],
       },
+    };
+    if (scheduleDownstreamAssignment) await this.recordFutureAssignmentChange();
+  }
+
+  get lateWorkerStatusChange() {
+    if (!this.context) throw new Error('Expected a worker profile');
+    const day = 24 * 60 * 60 * 1000;
+    return {
+      effectiveDate: new Date(this.context.now.getTime() - 10 * day).toISOString().slice(0, 10),
+      decisionDate: new Date(this.context.now.getTime() - 5 * day).toISOString().slice(0, 10),
+      recordedAt: this.context.now,
     };
   }
 
-  async recordApprovedWorkerStatusChange(): Promise<void> {
+  async recordApprovedWorkerStatusChange(dates?: { effectiveDate: string; decisionDate: string }, authorized = true): Promise<void> {
     if (!this.wyatt || !this.context || !this.employeeProfileValue) {
       throw new Error('Given step must create the active employee profile first');
     }
     this.workerStatusChangeCommandResult = await this.wyatt.modules.workforce.recordEmployeeProfileStatusChange(
-      this.context,
+      authorized ? this.context : { ...this.context, principal: { ...this.context.principal, permissions: [] } },
       {
         profileId: this.employeeProfileValue.id,
         status: this.workerStatusChange.status,
-        effectiveDate: this.workerStatusChange.effectiveDate,
+        effectiveDate: dates?.effectiveDate ?? this.workerStatusChange.effectiveDate,
+        decisionDate: dates?.decisionDate,
       },
     );
     this.commandResult = this.workerStatusChangeCommandResult;

@@ -4882,24 +4882,6 @@ Then('the contractor can see whether the correction was accepted or needs more i
 });
 
 
-Given('an approved worker change was entered after its effective date', async ({}) => {
-  // Step: Given an approved worker change was entered after its effective date
-  // From: e2e/features/workforce-records/administrator.feature:102:5
-  throw new Error("Needs implementation");
-});
-
-When('an authorized administrator records the late change', async ({}) => {
-  // Step: When an authorized administrator records the late change
-  // From: e2e/features/workforce-records/administrator.feature:103:5
-  throw new Error("Needs implementation");
-});
-
-Then('the record shows the decision date alongside the effective date; it identifies any affected downstream work for review.', async ({}) => {
-  // Step: Then the record shows the decision date alongside the effective date; it identifies any affected downstream work for review.
-  // From: e2e/features/workforce-records/administrator.feature:104:5
-  throw new Error("Needs implementation");
-});
-
 Given('a contractor has an active workforce profile', async ({}) => {
   // Step: Given a contractor has an active workforce profile
   // From: e2e/features/workforce-records/contractor.feature:8:5
