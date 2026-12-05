@@ -433,36 +433,6 @@ Then('the deliverable remains pending acceptance until an authorized resolution 
   throw new Error("Needs implementation");
 });
 
-Given('a project milestone has a target date', async ({}) => {
-  // Step: Given a project milestone has a target date
-  // From: e2e/features/projects-assets-operations/project-lead.feature:45:5
-  throw new Error("Needs implementation");
-});
-
-Given('it remains incomplete after that date', async ({}) => {
-  // Step: And it remains incomplete after that date
-  // From: e2e/features/projects-assets-operations/project-lead.feature:46:5
-  throw new Error("Needs implementation");
-});
-
-When('the project lead reviews the milestone', async ({}) => {
-  // Step: When the project lead reviews the milestone
-  // From: e2e/features/projects-assets-operations/project-lead.feature:47:5
-  throw new Error("Needs implementation");
-});
-
-Then('the milestone is shown as late with its owner', async ({}) => {
-  // Step: Then the milestone is shown as late with its owner
-  // From: e2e/features/projects-assets-operations/project-lead.feature:48:5
-  throw new Error("Needs implementation");
-});
-
-Then('the current forecast is shown', async ({}) => {
-  // Step: And the current forecast is shown
-  // From: e2e/features/projects-assets-operations/project-lead.feature:49:5
-  throw new Error("Needs implementation");
-});
-
 Given('all required deliverables have recorded acceptance', async ({}) => {
   // Step: Given all required deliverables have recorded acceptance
   // From: e2e/features/projects-assets-operations/project-lead.feature:53:5

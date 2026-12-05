@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  BudgetExceptionRecord, ProjectPlan, ProjectPlanDecisionInput, ProjectPlansRepository, ProjectScopeChange, ProposeScopeChangeInput, SubmitProjectPlanInput, ProjectRiskRecord, RecordProjectRiskInput,
+  BudgetExceptionRecord, ProjectMilestoneInput, RecordMilestoneProgressInput, ProjectPlan, ProjectPlanDecisionInput, ProjectPlansRepository, ProjectScopeChange, ProposeScopeChangeInput, SubmitProjectPlanInput, ProjectRiskRecord, RecordProjectRiskInput,
 } from '../application/project-plans.ts';
 
 export class PostgresProjectPlansRepository implements ProjectPlansRepository {
@@ -24,6 +24,42 @@ export class PostgresProjectPlansRepository implements ProjectPlansRepository {
         AND submitted_at <= ${context.now}
     `);
     return existing.rows.length ? 'retry' : 'conflict';
+  }
+
+  async recordMilestoneProgress(context: ExecutionContext, input: RecordMilestoneProgressInput): Promise<boolean> {
+    const { planId, milestoneIndex, ownerPrincipalId, forecastDate, completed } = input;
+    const inserted = await this.transaction.execute(sql`
+      INSERT INTO projects.milestone_progress (
+        organization_id, plan_id, milestone_index, recorded_at, owner_principal_id, forecast_date, completed
+      ) VALUES (${context.organizationId}, ${planId}, ${milestoneIndex}, ${context.now}, ${ownerPrincipalId}, ${forecastDate}, ${completed})
+      ON CONFLICT (organization_id, plan_id, milestone_index, recorded_at) DO NOTHING RETURNING plan_id
+    `);
+    if (inserted.rows.length) return true;
+    const retry = await this.transaction.execute(sql`
+      SELECT 1 FROM projects.milestone_progress
+      WHERE organization_id = ${context.organizationId} AND plan_id = ${planId} AND milestone_index = ${milestoneIndex}
+        AND recorded_at = ${context.now} AND owner_principal_id = ${ownerPrincipalId}
+        AND forecast_date = ${forecastDate} AND completed = ${completed}
+    `);
+    return retry.rows.length > 0;
+  }
+
+  async readMilestoneProgress(context: ExecutionContext, { planId, milestoneIndex }: ProjectMilestoneInput) {
+    const result = await this.transaction.execute<{
+      ownerPrincipalId: string;
+      forecastDate: string;
+      completed: boolean;
+      recordedAt: Date | string;
+    }>(sql`
+      SELECT owner_principal_id AS "ownerPrincipalId", to_char(forecast_date, 'YYYY-MM-DD') AS "forecastDate",
+        completed, recorded_at AS "recordedAt"
+      FROM projects.milestone_progress
+      WHERE organization_id = ${context.organizationId} AND plan_id = ${planId} AND milestone_index = ${milestoneIndex}
+        AND recorded_at <= ${context.now}
+      ORDER BY recorded_at DESC LIMIT 1
+    `);
+    const row = result.rows[0];
+    if (row) return { ...row, recordedAt: new Date(row.recordedAt) };
   }
 
   async requestBudgetException(context: ExecutionContext, input: Omit<BudgetExceptionRecord, 'requestedAt'>): ReturnType<ProjectPlansRepository['requestBudgetException']> {
