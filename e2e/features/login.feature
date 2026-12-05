@@ -217,16 +217,20 @@ Feature: Sign in to Wyatt
   Scenario: Sign in with Wyatt's local test account during development
     Given I have no active Wyatt session
     And development OAuth is enabled for this Wyatt deployment
-    When I visit the Wyatt login page
+    And I open the home page
+    When I follow the "Sign in" account entry action
     Then I see an option to use the local development test account
     When I choose the local development test account
     Then I am signed in as Wyatt's local development test account
+    When I sign out from connected accounts
+    Then the public home is visible and my session is cleared
 
   @auth-integration @id-auth-025 @accepted @category-core @auth @dev-only
   Scenario: Sign in as the small-business account during development
     Given I am signed out using local development authentication
     And development OAuth is enabled for this Wyatt deployment
-    When I visit the Wyatt login page
+    And I open the home page
+    When I follow the "Sign in" account entry action
     Then I see an option to use the small-business administrator test account
     When I choose the small-business administrator test account
     Then I am signed in as the small-business administrator test account
@@ -235,7 +239,8 @@ Feature: Sign in to Wyatt
   Scenario: Sign in as the contractor account during development
     Given I am signed out using local development authentication
     And development OAuth is enabled for this Wyatt deployment
-    When I visit the Wyatt login page
+    And I open the home page
+    When I follow the "Sign in" account entry action
     Then I see an option to use the contractor test account
     When I choose the contractor test account
     Then I am signed in as the contractor test account

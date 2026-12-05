@@ -1,13 +1,13 @@
 @app_shell
 Feature: App shell
-  The root route introduces Wyatt to public visitors. Tracking lists each domain area and uses the active organization's theme.
+  The root route introduces Wyatt and gives visitors a way to explore the product or access their account.
 
   Scenario: Public home introduces Wyatt and offers the main entry paths
     Given I open the home page
     Then I see the "A clearer home for people operations." heading
     And I see a link to create a workspace
     And I see a link to sign in
-    And I see a link to tracking
+    And the internal tracking catalog is absent from the public home
 
   Scenario: Mobile navigation fits small screens and links are easy to tap and keyboard reachable
     Given I open the home page
@@ -24,38 +24,25 @@ Feature: App shell
       | Sign in            |
       | Create a workspace |
 
-  Scenario Outline: Product links open their destination pages
+  Scenario: Explore Wyatt and start creating a workspace
     Given I open the home page
-    When I follow the "<entry>" product link
-    Then I see the "<heading>" heading
-
-    Examples:
-      | entry                 | heading                                     |
-      | Tracking              | Wyatt                                       |
-      | Explore product areas | Make the way you work your advantage.       |
+    When I follow the Explore product areas link
+    Then I see the "Make the way you work your advantage." heading
+    When I follow the "Create a workspace" account entry action
+    Then I see the "Create a Wyatt account" heading
+    And the workspace onboarding destination is preserved
 
   Scenario: Customization link scrolls to workspace customization details
     Given I open the home page
     When I follow the customization link
     Then I see the customization details in the viewport
 
-  Scenario: Every domain area is listed
-    Given I open the tracking page
-    Then I see the "Wyatt" heading
-    And I see one card for each domain folder in the features
-
-  Scenario: Tracking page has a clear way back to the public home
-    Given I open the tracking page
-    When I follow the link to the public home
-    Then I see the "A clearer home for people operations." heading
-
-  Scenario: Buttons use the organization's accent colour
-    Given I open the tracking page
-    Then the organization theme sets the accent colour
-    And the "Primary" button background is the accent colour
+  Scenario: The workspace entry action uses the accent colour
+    Given I open the home page
+    Then the create workspace action background is the accent colour
 
   Scenario: Dark scheme follows the system preference
     Given my system prefers a dark colour scheme
-    When I open the tracking page
+    When I open the home page
     Then the page uses the dark scheme
     And the page background is the canvas colour

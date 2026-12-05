@@ -1,8 +1,7 @@
 import { expect } from "@playwright/test";
-import { Given, Then, When } from "../../support/fixtures";
+import { Then, When } from "../../support/fixtures";
 
-Given("I am signed in with the {string} test account", async ({ page }, role: string) => {
-  await page.goto("/login");
+When("I choose the {string} test account", async ({ page }, role: string) => {
   const accounts = page.getByRole("region", { name: "Test accounts" });
   await accounts.getByRole("button", { name: role, exact: true }).click();
   await expect(page).toHaveURL("/dashboard");
@@ -25,4 +24,8 @@ When("I sign out of the test account", async ({ page }) => {
 
 When("I open the dashboard", async ({ page }) => {
   await page.goto("/dashboard");
+});
+
+Then("the internal tracking catalog is absent from my dashboard", async ({ page }) => {
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(0);
 });

@@ -32,7 +32,8 @@ export function AccountLinks({ email, providers, linkedProviderIds }: AccountLin
 
   async function signOut() {
     try {
-      await signOutFromWyatt("/");
+      await signOutFromWyatt();
+      window.location.assign("/");
     } catch {
       setError("Wyatt could not sign out. Try again.");
     }

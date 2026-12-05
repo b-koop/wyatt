@@ -18,6 +18,11 @@ const requestedProjects = process.argv.flatMap((argument, index) => {
   if (argument.startsWith("--project=")) return [argument.slice("--project=".length)];
   return argument === "--project" ? [process.argv[index + 1]] : [];
 });
+const unified = process.env.WYATT_UNIFIED_E2E === "true";
+const authURL = process.env.WYATT_E2E_AUTH_URL;
+const localAuthDomain = unified && !!authURL && new URL(authURL).hostname === "auth.localtest.me";
+const needsAuthServer = unified && !!authURL && process.env.WYATT_E2E_START_AUTH_SERVER !== "false"
+  && (requestedProjects.length === 0 || requestedProjects.includes("auth-integration"));
 const needsUiServer = requestedProjects.length === 0 || requestedProjects.includes("ui");
 
 export default defineConfig({
@@ -33,8 +38,8 @@ export default defineConfig({
   ],
   use: {
     baseURL,
-    trace: CI ? "retain-on-failure" : "on-first-retry",
-    video: CI ? "on" : "off",
+    trace: CI || unified ? "retain-on-failure" : "on-first-retry",
+    video: CI || unified ? "on" : "off",
     screenshot: "only-on-failure",
   },
   projects: [
@@ -58,10 +63,18 @@ export default defineConfig({
         missingSteps: "fail-on-gen",
         tags: "@auth-integration and not @superseded",
       }),
-      use: { ...devices["Desktop Chrome"] },
+      use: {
+        ...devices["Desktop Chrome"],
+        ...(unified && authURL ? { baseURL: authURL } : {}),
+        ...(localAuthDomain ? {
+          launchOptions: { args: [
+            "--no-proxy-server",
+            "--host-resolver-rules=MAP *.localtest.me 127.0.0.1, MAP localtest.me 127.0.0.1",
+          ] },
+        } : {}),
+      },
     },
-    // The service project runs domain specs without a browser; unimplemented steps skip normal runs,
-    // so the report doubles as a coverage view while service steps get written.
+    // Service scenarios run without a browser. Defined placeholders fail and drafts with missing definitions skip.
     {
       ...defineBddProject({
         name: "service",
@@ -76,23 +89,35 @@ export default defineConfig({
       use: {},
     },
   ],
-  webServer: !needsUiServer || (process.env.BASE_URL && process.env.PLAYWRIGHT_START_WEB_SERVER !== "true")
-    ? undefined
-    : {
-        command: "pnpm --filter @wyatt/web dev --hostname 127.0.0.1",
-        url: baseURL,
-        reuseExistingServer: false,
-        timeout: 180_000,
-        env: {
-          PORT: String(PORT),
-          WYATT_NEXT_DIST_DIR: ".next-auth-test",
-          WYATT_E2E_TEST_ACCOUNTS: "true",
-          WYATT_AUTH_E2E_MOCKS: "true",
-          WYATT_AUTH_DEV_PROVIDER: "true",
-          WYATT_ORGANIZATION_BASE_DOMAIN: "test.localhost",
-          BETTER_AUTH_URL: `http://auth.test.localhost:${PORT}`,
-          BETTER_AUTH_SECRET: "wyatt-ui-test-only-unused-auth-secret",
-          DATABASE_AUTH_URL: "postgres://unused:unused@127.0.0.1:1/unused",
-        },
+  webServer: [
+    ...(needsUiServer && (!process.env.BASE_URL || process.env.PLAYWRIGHT_START_WEB_SERVER === "true") ? [{
+      command: "pnpm --filter @wyatt/web dev --hostname 127.0.0.1",
+      url: baseURL,
+      reuseExistingServer: false,
+      timeout: 180_000,
+      env: {
+        PORT: String(PORT),
+        WYATT_NEXT_DIST_DIR: ".next-auth-test",
+        WYATT_E2E_TEST_ACCOUNTS: "true",
+        WYATT_AUTH_E2E_MOCKS: "true",
+        WYATT_AUTH_DEV_PROVIDER: "true",
+        WYATT_ORGANIZATION_BASE_DOMAIN: "test.localhost",
+        BETTER_AUTH_URL: `http://auth.test.localhost:${PORT}`,
+        BETTER_AUTH_SECRET: "wyatt-ui-test-only-unused-auth-secret",
+        DATABASE_AUTH_URL: "postgres://unused:unused@127.0.0.1:1/unused",
       },
+    }] : []),
+    ...(needsAuthServer && authURL ? [{
+      command: "pnpm --filter @wyatt/web dev --hostname 127.0.0.1",
+      url: `http://127.0.0.1:${new URL(authURL).port}`,
+      reuseExistingServer: false,
+      timeout: 180_000,
+      env: {
+        PORT: new URL(authURL).port,
+        WYATT_NEXT_DIST_DIR: ".next-auth-integration-bdd",
+        WYATT_E2E_TEST_ACCOUNTS: "true",
+        WYATT_AUTH_E2E_MOCKS: "false",
+      },
+    }] : []),
+  ],
 });

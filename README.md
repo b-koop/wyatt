@@ -234,7 +234,20 @@ pnpm dev                                 # http://localhost:3000
 
 **Styling.** vanilla-extract theme rendering and components live in `packages/ui`; pure organization theme schema, validation and contrast functions live in `packages/platform/theme-core`. Import UI features through `@wyatt/ui` and styles/assets through declared package exports. `apps/web/src/app/layout.tsx` loads the layer and base styles, then injects the active organization's compiled stylesheet. The Next.js config is in `apps/web/next.config.ts`.
 
-**Tests and behavior specs.** `pnpm check` runs web lint/typecheck/build, package tests, dependency-boundary checks and `pnpm api:check`. The Playwright BDD harness has `service` and `ui` projects: `service` discovers domain scenarios without a browser/web server and skips unimplemented steps; `ui` runs top-level app-shell scenarios in the browser. Gherkin in `e2e/features/` remains the behavior contract. Checkpoint runs fail generation if the requested prefix contains an unimplemented step. Recruiting offer delivery in local E2E runs also requires `WYATT_WEB_URL` (the public web origin, e.g. `http://localhost:3000`), `MAILPIT_API_URL`, `WYATT_EMAIL_SMTP_URL`, and `WYATT_EMAIL_FROM`; `WYATT_WEB_URL` is separate from `BETTER_AUTH_URL`.
+**Tests and behavior specs.** `pnpm check` runs web lint, type checks, build, package tests, dependency boundary checks, and `pnpm api:check`. Gherkin in `e2e/features/` is the behavior contract.
+
+The unified Playwright runner includes `ui` (browser UI), `auth-integration` (real Better Auth with local development OAuth), and `service` (in-process workflows with PostgreSQL). Existing `Needs implementation` steps fail visibly. Drafts with missing steps are skipped. The runner loads connection and mail settings from `.env.example`, then `.env.local`, then the shell. It starts the default local PostgreSQL and Mailpit services with Docker Compose if needed and migrates the test database before running. If you supply custom endpoints, start them before running the suite.
+
+```bash
+pnpm exec playwright install chromium  # once per machine
+pnpm test:e2e:ui                       # interactive runner with all three projects
+pnpm test:e2e --list                   # discover cases without starting services
+pnpm test:e2e                          # run all cases with retries disabled
+```
+
+The browser UI and auth servers use ports 3100 and 3101. Set `WYATT_E2E_UI_PORT` and `WYATT_E2E_AUTH_PORT` to use different ports. To use running servers, set `BASE_URL` for the browser UI and set `WYATT_E2E_AUTH_URL` with `WYATT_E2E_START_AUTH_SERVER=false` for real auth. Headless reports are available with `pnpm test:e2e:report`. Playwright records videos for browser cases and retains failure traces.
+
+To run workspace unit tests or checks separately, use the following setup.
 
 ```bash
 pnpm exec playwright install chromium                         # once per machine
@@ -259,7 +272,6 @@ WYATT_ORGANIZATION_BASE_DOMAIN=localtest.me \
 BETTER_AUTH_SECRET=wyatt-local-development-secret-for-auth-testing-32chars \
 WYATT_AUTH_DEV_PROVIDER=true \
 pnpm check
-pnpm test:e2e                                                  # browser UI and service scenarios
 pnpm test:e2e:app                                               # browser UI with test accounts
 pnpm exec bddgen test --tags @id-workforce-001                  # single accepted workforce scenario
 pnpm exec bddgen test --tags @id-onboarding-001                 # single accepted contractor-identity scenario

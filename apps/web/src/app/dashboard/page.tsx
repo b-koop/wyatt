@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getTestAccount, testSignInEnabled } from "@/server/test-accounts";
 import { signOutOfTestAccount } from "../login/test-account-actions";
-import { TrackingCatalog } from "../tracking/tracking-catalog";
 import * as styles from "../page.css";
 
 export default function DashboardPage() {
@@ -30,12 +29,15 @@ async function TestDashboard() {
   }
 
   return (
-    <TrackingCatalog>
+    <main className={styles.main}>
+      <header className={styles.header}>
+        <h1 className={styles.title}>Wyatt</h1>
+      </header>
       <section aria-label="Test session">
         <p>Signed in as {account.email}</p>
         <p>Role: {account.role}</p>
         <form action={signOutOfTestAccount}><button type="submit">Sign out</button></form>
       </section>
-    </TrackingCatalog>
+    </main>
   );
 }

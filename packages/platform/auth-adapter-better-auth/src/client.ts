@@ -22,7 +22,7 @@ export async function requestContactEmailChange(newEmail: string, callbackURL = 
   if (result.error) throw new Error("Wyatt could not send the contact-email verification message");
 }
 
-export async function signOutFromWyatt(callbackURL: string): Promise<void> {
-  const result = await authClient.signOut({ callbackURL });
+export async function signOutFromWyatt(): Promise<void> {
+  const result = await authClient.signOut();
   if (result.error) throw new Error("The Wyatt session could not be ended");
 }

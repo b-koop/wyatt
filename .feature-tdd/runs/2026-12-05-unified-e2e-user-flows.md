@@ -1,0 +1,11 @@
+# Unified Playwright runner and public user journeys
+
+`pnpm test:e2e:ui` opens the browser, real-auth, and service projects together. `pnpm test:e2e --list` lists the cases without starting infrastructure. A normal run loads the same local database and Mailpit configuration as development, initializes PostgreSQL before the fixtures start, records browser videos, and retains failure traces. In this workspace the run used the documented existing-server options for the browser and real-auth web servers.
+
+The public home and test-account dashboard use customer-facing navigation and account content. The browser cases exercise mobile navigation, product exploration into workspace entry, theme behavior, all five test-account roles, session persistence on reload, and sign-out. Real auth starts from the public home. The sign-out journey first found that Better Auth returned success but the browser stayed on Connected Accounts. After the fix, the journey returned to the public home and verified the session was cleared.
+
+## Scoped Vette review
+
+Approved in self-review using nivoset/skills Vette revision `77790f3bb6eb384feaaef059bc1ef3c4a5e6e8e2`. The review covered public navigation, authentication state, and runner setup. The two browser servers use different origins and isolate test-account and mocked-auth settings from real auth. The new sign-out navigation runs only after the authentication client reports success and leads to the same-origin home page. The service runner uses the app account for tests and the owner account only for migration and fixture setup.
+
+The combined run passed all seven real-auth journeys and the 14 changed browser cases. The two mocked login cases separately passed twice with retries disabled using the default `localhost` hostname. Web lint, web type checks, and auth-adapter type checks passed.
