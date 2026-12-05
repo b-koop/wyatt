@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an authorized administrator has a proposed end date with a reason', async ({}) => {
-  // Step: Given an authorized administrator has a proposed end date with a reason
-  // From: e2e/features/contracts/admin.feature:36:5
-  throw new Error("Needs implementation");
-});
-
-When('the administrator records the proposed termination', async ({}) => {
-  // Step: When the administrator records the proposed termination
-  // From: e2e/features/contracts/admin.feature:37:5
-  throw new Error("Needs implementation");
-});
-
-Then('the proposed end date is distinguishable from a completed termination; notice, final payment, or access actions remain subject to applicable rules or policy.', async ({}) => {
-  // Step: Then the proposed end date is distinguishable from a completed termination; notice, final payment, or access actions remain subject to applicable rules or policy.
-  // From: e2e/features/contracts/admin.feature:38:5
-  throw new Error("Needs implementation");
-});
-
 Given('an administrator is not authorized to access a worker\'s agreement', async ({}) => {
   // Step: Given an administrator is not authorized to access a worker's agreement
   // From: e2e/features/contracts/admin.feature:43:5

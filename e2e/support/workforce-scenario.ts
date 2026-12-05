@@ -5,7 +5,7 @@ import { migrate, migrateModule } from '@wyatt/db/migrate';
 import { createWyattApplication, type Wyatt } from '@wyatt/service';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { workflowMigrations } from '@wyatt/workflow/migrations';
-import type { RecordAgreementTermInput, ReviewAgreementRenewalInput, ProposeEmployeeAgreementCorrectionInput, RecordEmployeeAgreementProgressInput, ReviewHealthContinuationInput } from '@wyatt/workforce';
+import type { ProposeAgreementTerminationInput, RecordAgreementTermInput, ReviewAgreementRenewalInput, ProposeEmployeeAgreementCorrectionInput, RecordEmployeeAgreementProgressInput, ReviewHealthContinuationInput } from '@wyatt/workforce';
 import { workforceMigrations } from '@wyatt/workforce/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { handlers } from '../../apps/worker/src/handlers.js';
@@ -1158,6 +1158,27 @@ export class WorkforceScenario {
     }, input);
   }
 
+  agreementTerminationProposalId?: string;
+
+  async proposeAgreementTermination(input: ProposeAgreementTerminationInput, authorized = true) {
+    const { wyatt, employeeRecordOwnerContext: administrator } = this;
+    if (!wyatt || !administrator) throw new Error('Expected an agreement administrator');
+    return wyatt.modules.workforce.proposeAgreementTermination({
+      ...administrator,
+      principal: { ...administrator.principal, permissions: authorized ? ['workforce.agreement_termination.propose'] : [] },
+    }, input);
+  }
+
+  async readAgreementTerminationProposal(access: 'authorized' | 'unauthorized' | 'other_organization' = 'authorized') {
+    const { wyatt, employeeRecordOwnerContext: administrator, agreementTerminationProposalId: proposalId } = this;
+    if (!wyatt || !administrator || !proposalId) throw new Error('Expected a termination proposal');
+    return wyatt.modules.workforce.getAgreementTerminationProposal({
+      ...administrator,
+      organizationId: access === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : administrator.organizationId,
+      principal: { ...administrator.principal, permissions: access === 'unauthorized' ? [] : ['workforce.agreement_termination.read'] },
+    }, { proposalId });
+  }
+
   get employeeProfileId(): string | undefined {
     return this.employeeProfileValue?.id;
   }
@@ -2088,6 +2109,7 @@ export class WorkforceScenario {
           }
           await client.query('DELETE FROM workforce.contractor_classification_reviews WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.agreement_renewal_reviews WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.agreement_termination_proposals WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.agreement_terms WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.contractor_profiles WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profile_corrections WHERE organization_id=$1', [context.organizationId]);
