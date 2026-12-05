@@ -4882,30 +4882,6 @@ Then('the contractor can see whether the correction was accepted or needs more i
 });
 
 
-Given('a transfer may have been received already or arrives after its business deadline', async ({}) => {
-  // Step: Given a transfer may have been received already or arrives after its business deadline
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:25:5
-  throw new Error("Needs implementation");
-});
-
-When('the integration administrator reconciles it with the receiving team', async ({}) => {
-  // Step: When the integration administrator reconciles it with the receiving team
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:26:5
-  throw new Error("Needs implementation");
-});
-
-Then('the existing receipt or the late-arrival decision is visible', async ({}) => {
-  // Step: Then the existing receipt or the late-arrival decision is visible
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:27:5
-  throw new Error("Needs implementation");
-});
-
-Then('the record is not presented as a confirmed new business action without reconciliation', async ({}) => {
-  // Step: And the record is not presented as a confirmed new business action without reconciliation
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:28:5
-  throw new Error("Needs implementation");
-});
-
 Given('the receiving team reports that a transferred value has an unsupported format or a different business meaning', async ({}) => {
   // Step: Given the receiving team reports that a transferred value has an unsupported format or a different business meaning
   // From: e2e/features/workflow-and-integrations/integration-admin.feature:33:5

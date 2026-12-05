@@ -224,6 +224,7 @@ export interface WyattApplication extends Wyatt {
     }>;
     readonly workflow: Readonly<{
       acknowledgeRecordTransfer: PublicOperation<true, { readonly transferId: string }>;
+      rejectLateRecordTransfer: PublicOperation<true, { readonly transferId: string }>;
       listOutstandingRecordTransfers: PublicOperation<readonly OutstandingRecordTransfer[], Record<string, never>>;
       authorizeRecordTransfer: PublicOperation<true, AuthorizeRecordTransferInput>;
       sendApprovedRecord: PublicOperation<string, SendApprovedRecordInput>;

@@ -298,22 +298,24 @@ export class WorkforceScenario {
 
   transferReviewBy?: Date;
 
-  async authorizeBusinessTransfer(reviewAfterMs?: number) {
+  async authorizeBusinessTransfer(reviewAfterMs?: number, deadlineAfterMs?: number) {
     const { wyatt, context, businessRequestId } = this;
     if (!wyatt || !context || !businessRequestId) throw new Error('Expected a business request for transfer');
     this.transferReviewBy = reviewAfterMs === undefined ? undefined : new Date(context.now.getTime() + reviewAfterMs);
     return wyatt.modules.workflow.authorizeRecordTransfer({
       ...context,
       principal: { id: this.transferRecipientId, kind: 'user', permissions: ['workflow.record_transfer.authorize.own'] },
-    }, { requestId: businessRequestId, validUntil: new Date(context.now.getTime() + 60_000).toISOString(), reviewBy: this.transferReviewBy?.toISOString() });
+    }, { requestId: businessRequestId, validUntil: new Date(context.now.getTime() + 60_000).toISOString(), reviewBy: this.transferReviewBy?.toISOString(),
+      businessDeadline: deadlineAfterMs === undefined ? undefined : new Date(context.now.getTime() + deadlineAfterMs).toISOString(),
+    });
   }
 
-  async sendBusinessTransfer(correctRecipient = true, expired = false) {
+  async sendBusinessTransfer(correctRecipient = true, expired = false, delayMs = 0) {
     const { wyatt, context, businessRequestId } = this;
     if (!wyatt || !context || !businessRequestId) throw new Error('Expected a business request for transfer');
     const result = await wyatt.modules.workflow.sendApprovedRecord({
       ...context,
-      now: expired ? new Date(context.now.getTime() + 60_000) : context.now,
+      now: new Date(context.now.getTime() + (expired ? 60_000 : delayMs)),
       principal: { ...context.principal, permissions: ['workflow.record_transfer.send'] },
     }, { requestId: businessRequestId, recipientPrincipalId: correctRecipient ? this.transferRecipientId : randomUUID() });
     if (result.ok) this.transferId = result.value;
@@ -343,10 +345,11 @@ export class WorkforceScenario {
     }, {});
   }
 
-  async acknowledgeBusinessTransfer(recipient: boolean) {
+  async acknowledgeBusinessTransfer(recipient: boolean, rejectLate = false) {
     const { wyatt, context, transferId, transferReviewBy } = this;
     if (!wyatt || !context || !transferId || !transferReviewBy) throw new Error('Expected a transfer review deadline');
-    return wyatt.modules.workflow.acknowledgeRecordTransfer({
+    const operation = rejectLate ? wyatt.modules.workflow.rejectLateRecordTransfer : wyatt.modules.workflow.acknowledgeRecordTransfer;
+    return operation({
       ...context,
       now: transferReviewBy,
       principal: {

@@ -25,6 +25,8 @@ export function createWorkflowModule() {
     operations: {
       acknowledgeRecordTransfer: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         acknowledgeRecordTransfer(context, input, new PostgresApprovedRecordTransferRepository(uow.transaction as DatabaseTransaction)),
+      rejectLateRecordTransfer: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        acknowledgeRecordTransfer(context, input, new PostgresApprovedRecordTransferRepository(uow.transaction as DatabaseTransaction), 'late_rejected'),
       listOutstandingRecordTransfers: async (context: ExecutionContext, _input: unknown, uow: { readonly transaction: unknown }) =>
         listOutstandingRecordTransfers(context, new PostgresApprovedRecordTransferRepository(uow.transaction as DatabaseTransaction)),
       authorizeRecordTransfer: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

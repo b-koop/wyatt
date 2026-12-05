@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
+import { WorkforceScenario } from '../../support/workforce-scenario';
 
 Given('a worker needs an action from another business area', async ({ workforceScenario }) => {
   await workforceScenario.setUpBusinessRequestRoute();
@@ -239,4 +240,57 @@ Then('the responsible team can identify the next recovery action', async ({ work
     ok: true,
     value: { status: 'acknowledged', acknowledgedAt: workforceScenario.transferReviewBy },
   });
+});
+
+Given('a transfer may have been received already or arrives after its business deadline', async ({ workforceScenario }) => {
+  const alreadyReceived = new WorkforceScenario();
+  try {
+    await alreadyReceived.setUpAwaitingBusinessDecision();
+    expect(await alreadyReceived.authorizeBusinessTransfer(45_000, 30_000)).toEqual({ ok: true, value: true });
+    expect(await alreadyReceived.decideBusinessApproval()).toMatchObject({ ok: true });
+    const sent = await alreadyReceived.sendBusinessTransfer();
+    if (!sent.ok) throw new Error('Expected a sent transfer');
+    expect(await alreadyReceived.acknowledgeBusinessTransfer(true, true)).toEqual({ ok: false, error: { code: 'conflict' } });
+    expect(await alreadyReceived.acknowledgeBusinessTransfer(true)).toEqual({ ok: true, value: true });
+    const originalReceipt = await alreadyReceived.readBusinessTransferResult();
+    expect(originalReceipt).toMatchObject({
+      ok: true, value: { transferId: sent.value, status: 'acknowledged', acknowledgedAt: alreadyReceived.transferReviewBy },
+    });
+    expect(await alreadyReceived.sendBusinessTransfer()).toEqual({ ok: false, error: { code: 'conflict' } });
+    expect(await alreadyReceived.acknowledgeBusinessTransfer(true)).toEqual({ ok: false, error: { code: 'conflict' } });
+    expect(await alreadyReceived.readBusinessTransferResult()).toEqual(originalReceipt);
+  } finally {
+    await alreadyReceived.close();
+  }
+
+  await workforceScenario.setUpAwaitingBusinessDecision();
+  expect(await workforceScenario.authorizeBusinessTransfer(45_000, 30_000)).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.decideBusinessApproval()).toMatchObject({ ok: true });
+  expect(await workforceScenario.sendBusinessTransfer(true, false, 31_000)).toMatchObject({ ok: true });
+});
+
+When('the integration administrator reconciles it with the receiving team', async ({ workforceScenario }) => {
+  expect(await workforceScenario.acknowledgeBusinessTransfer(true)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.acknowledgeBusinessTransfer(false, true)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.acknowledgeBusinessTransfer(true, true)).toEqual({ ok: true, value: true });
+});
+
+Then('the existing receipt or the late-arrival decision is visible', async ({ workforceScenario }) => {
+  const outcome = await workforceScenario.readBusinessTransferResult();
+  expect(outcome).toEqual({
+    ok: true,
+    value: {
+      transferId: expect.any(String), status: 'late_rejected', sentAt: expect.any(Date),
+      decidedAt: workforceScenario.transferReviewBy,
+    },
+  });
+  expect(await workforceScenario.readBusinessTransferResult(true)).toEqual(outcome);
+});
+
+Then('the record is not presented as a confirmed new business action without reconciliation', async ({ workforceScenario }) => {
+  const outcome = await workforceScenario.readBusinessTransferResult();
+  expect(await workforceScenario.sendBusinessTransfer(true, false, 46_000)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.acknowledgeBusinessTransfer(true, true)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.readBusinessTransferResult()).toEqual(outcome);
+  expect(await workforceScenario.readOutstandingBusinessTransfers(true)).toEqual({ ok: true, value: [] });
 });

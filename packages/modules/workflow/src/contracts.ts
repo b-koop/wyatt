@@ -142,6 +142,7 @@ export interface AuthorizeRecordTransferInput {
   readonly requestId: string;
   readonly validUntil: string;
   readonly reviewBy?: string;
+  readonly businessDeadline?: string;
 }
 
 export interface SendApprovedRecordInput {
@@ -151,7 +152,8 @@ export interface SendApprovedRecordInput {
 
 export interface RecordTransferResult {
   readonly transferId: string;
-  readonly status: 'awaiting_acknowledgement' | 'acknowledged';
+  readonly status: 'awaiting_acknowledgement' | 'acknowledged' | 'late_rejected';
+  readonly decidedAt?: Date;
   readonly acknowledgedAt?: Date;
   readonly sentAt: Date;
 }

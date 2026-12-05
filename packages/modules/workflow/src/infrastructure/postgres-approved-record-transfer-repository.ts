@@ -8,11 +8,11 @@ import type { ApprovedRecordTransferRepository } from '../application/approved-r
 export class PostgresApprovedRecordTransferRepository implements ApprovedRecordTransferRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
 
-  async authorize(context: ExecutionContext, requestId: string, validUntil: Date, reviewBy?: Date): Promise<boolean> {
+  async authorize(context: ExecutionContext, requestId: string, validUntil: Date, reviewBy?: Date, businessDeadline?: Date): Promise<boolean> {
     const result = await this.transaction.execute(sql`
       INSERT INTO workflow.record_transfer_authorizations
-        (organization_id, request_id, recipient_principal_id, authorized_at, valid_until, review_by)
-      SELECT organization_id, id, ${context.principal.id}, ${context.now}, ${validUntil}, ${reviewBy ?? null}
+        (organization_id, request_id, recipient_principal_id, authorized_at, valid_until, review_by, business_deadline)
+      SELECT organization_id, id, ${context.principal.id}, ${context.now}, ${validUntil}, ${reviewBy ?? null}, ${businessDeadline ?? null}
       FROM workflow.business_requests
       WHERE organization_id = ${context.organizationId}::uuid AND id = ${requestId}::uuid
       ON CONFLICT DO NOTHING
@@ -45,13 +45,18 @@ export class PostgresApprovedRecordTransferRepository implements ApprovedRecordT
     return result.rows.length ? id : undefined;
   }
 
-  async acknowledge(context: ExecutionContext, transferId: string): Promise<boolean> {
+  async acknowledge(context: ExecutionContext, transferId: string, disposition: 'acknowledged' | 'late_rejected'): Promise<boolean> {
+    const late = sql`permission.business_deadline IS NOT NULL AND transfer.sent_at > permission.business_deadline`;
     const result = await this.transaction.execute(sql`
-      INSERT INTO workflow.record_transfer_acknowledgements (organization_id, transfer_id, acknowledged_at)
-      SELECT organization_id, id, ${context.now}
-      FROM workflow.record_transfers
-      WHERE organization_id = ${context.organizationId}::uuid AND id = ${transferId}::uuid
-        AND recipient_principal_id = ${context.principal.id} AND sent_at <= ${context.now}
+      INSERT INTO workflow.record_transfer_acknowledgements (organization_id, transfer_id, acknowledged_at, disposition)
+      SELECT transfer.organization_id, transfer.id, ${context.now}, ${disposition}
+      FROM workflow.record_transfers transfer
+      JOIN workflow.record_transfer_authorizations permission
+        ON permission.organization_id = transfer.organization_id AND permission.request_id = transfer.request_id
+        AND permission.recipient_principal_id = transfer.recipient_principal_id
+      WHERE transfer.organization_id = ${context.organizationId}::uuid AND transfer.id = ${transferId}::uuid
+        AND transfer.recipient_principal_id = ${context.principal.id} AND transfer.sent_at <= ${context.now}
+        AND (${disposition === 'late_rejected' ? late : sql`NOT (${late})`})
       ON CONFLICT DO NOTHING
       RETURNING transfer_id
     `);
@@ -82,8 +87,8 @@ export class PostgresApprovedRecordTransferRepository implements ApprovedRecordT
   }
 
   async findResult(context: ExecutionContext, transferId: string): Promise<RecordTransferResult | undefined> {
-    const result = await this.transaction.execute<{ sentAt: string; acknowledgedAt: string | null }>(sql`
-      SELECT transfer.sent_at AS "sentAt", ack.acknowledged_at AS "acknowledgedAt"
+    const result = await this.transaction.execute<{ sentAt: string; acknowledgedAt: string | null; disposition: 'acknowledged' | 'late_rejected' | null }>(sql`
+      SELECT transfer.sent_at AS "sentAt", ack.acknowledged_at AS "acknowledgedAt", ack.disposition
       FROM workflow.record_transfers transfer
       LEFT JOIN workflow.record_transfer_acknowledgements ack
         ON ack.organization_id = transfer.organization_id AND ack.transfer_id = transfer.id
@@ -96,9 +101,9 @@ export class PostgresApprovedRecordTransferRepository implements ApprovedRecordT
 
   async findReceived(context: ExecutionContext, transferId: string): Promise<ReceivedRecordTransfer | undefined> {
     const result = await this.transaction.execute<{
-      record: ReceivedRecordTransfer['record']; sentAt: string; acknowledgedAt: string | null;
+      record: ReceivedRecordTransfer['record']; sentAt: string; acknowledgedAt: string | null; disposition: 'acknowledged' | 'late_rejected' | null;
     }>(sql`
-      SELECT transfer.payload AS record, transfer.sent_at AS "sentAt", ack.acknowledged_at AS "acknowledgedAt"
+      SELECT transfer.payload AS record, transfer.sent_at AS "sentAt", ack.acknowledged_at AS "acknowledgedAt", ack.disposition
       FROM workflow.record_transfers transfer
       LEFT JOIN workflow.record_transfer_acknowledgements ack
         ON ack.organization_id = transfer.organization_id AND ack.transfer_id = transfer.id
@@ -109,7 +114,10 @@ export class PostgresApprovedRecordTransferRepository implements ApprovedRecordT
     return row && { ...this.toTransferResult(transferId, row), record: row.record };
   }
 
-  private toTransferResult(transferId: string, row: { sentAt: string; acknowledgedAt: string | null }): RecordTransferResult {
+  private toTransferResult(transferId: string, row: { sentAt: string; acknowledgedAt: string | null; disposition: 'acknowledged' | 'late_rejected' | null }): RecordTransferResult {
+    if (row.disposition === 'late_rejected' && row.acknowledgedAt) {
+      return { transferId, sentAt: new Date(row.sentAt), status: 'late_rejected', decidedAt: new Date(row.acknowledgedAt) };
+    }
     return {
       transferId, sentAt: new Date(row.sentAt),
       status: row.acknowledgedAt ? 'acknowledged' : 'awaiting_acknowledgement',

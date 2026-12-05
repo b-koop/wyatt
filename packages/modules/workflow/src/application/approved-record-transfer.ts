@@ -2,8 +2,8 @@ import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
 import type { OutstandingRecordTransfer, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from '../contracts.js';
 
 export interface ApprovedRecordTransferRepository {
-  authorize(context: ExecutionContext, requestId: string, validUntil: Date, reviewBy?: Date): Promise<boolean>;
-  acknowledge(context: ExecutionContext, transferId: string): Promise<boolean>;
+  authorize(context: ExecutionContext, requestId: string, validUntil: Date, reviewBy?: Date, businessDeadline?: Date): Promise<boolean>;
+  acknowledge(context: ExecutionContext, transferId: string, disposition: 'acknowledged' | 'late_rejected'): Promise<boolean>;
   listOutstanding(context: ExecutionContext): Promise<OutstandingRecordTransfer[]>;
   send(context: ExecutionContext, input: SendApprovedRecordInput): Promise<string | undefined>;
   findResult(context: ExecutionContext, transferId: string): Promise<RecordTransferResult | undefined>;
@@ -30,11 +30,13 @@ export async function authorizeRecordTransfer(
     return err({ code: 'forbidden' });
   }
   if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
-  const { requestId, validUntil, reviewBy } = input as Record<string, unknown>;
+  const { requestId, validUntil, reviewBy, businessDeadline } = input as Record<string, unknown>;
   const expiry = readFutureInstant(validUntil, context.now);
   const reviewPoint = readFutureInstant(reviewBy, context.now);
-  if (!isUuid(requestId) || !expiry || (reviewBy !== undefined && !reviewPoint)) return err({ code: 'invalid_input' });
-  const authorized = await repository.authorize(context, requestId, expiry, reviewPoint);
+  const deadline = readFutureInstant(businessDeadline, context.now);
+  if (!isUuid(requestId) || !expiry || (reviewBy !== undefined && !reviewPoint) ||
+      (businessDeadline !== undefined && !deadline)) return err({ code: 'invalid_input' });
+  const authorized = await repository.authorize(context, requestId, expiry, reviewPoint, deadline);
   return authorized ? ok(true) : err({ code: 'conflict' });
 }
 
@@ -86,13 +88,14 @@ export async function acknowledgeRecordTransfer(
   context: ExecutionContext,
   input: unknown,
   repository: ApprovedRecordTransferRepository,
+  disposition: 'acknowledged' | 'late_rejected' = 'acknowledged',
 ): Promise<Result<true>> {
   if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workflow.record_transfer.acknowledge.own')) {
     return err({ code: 'forbidden' });
   }
   const id = input && typeof input === 'object' && 'transferId' in input ? input.transferId : undefined;
   if (!isUuid(id)) return err({ code: 'invalid_input' });
-  const acknowledged = await repository.acknowledge(context, id);
+  const acknowledged = await repository.acknowledge(context, id, disposition);
   return acknowledged ? ok(true) : err({ code: 'conflict' });
 }
 
