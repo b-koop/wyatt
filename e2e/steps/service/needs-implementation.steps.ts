@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a proposed arrangement has no confirmed legal employer or locally appropriate engagement model', async ({}) => {
-  // Step: Given a proposed arrangement has no confirmed legal employer or locally appropriate engagement model
-  // From: e2e/features/global-workforce/people-ops.feature:15:5
-  throw new Error("Needs implementation");
-});
-
-When('people operations reviews its readiness', async ({}) => {
-  // Step: When people operations reviews its readiness
-  // From: e2e/features/global-workforce/people-ops.feature:16:5
-  throw new Error("Needs implementation");
-});
-
-Then('the arrangement remains blocked from being represented as ready to start; a qualified local reviewer is asked to assess the facts, including applicable classification tests.', async ({}) => {
-  // Step: Then the arrangement remains blocked from being represented as ready to start; a qualified local reviewer is asked to assess the facts, including applicable classification tests.
-  // From: e2e/features/global-workforce/people-ops.feature:17:5
-  throw new Error("Needs implementation");
-});
-
 Given('an approved arrangement has an effective date; its planned work country or work pattern changes', async ({}) => {
   // Step: Given an approved arrangement has an effective date; its planned work country or work pattern changes
   // From: e2e/features/global-workforce/people-ops.feature:22:5

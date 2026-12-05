@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import {
-  localReviewQuestions, type CrossBorderWorkProposalInput, type CrossBorderWorkReviewRepository,
+  type CrossBorderWorkProposalInput, type CrossBorderWorkReviewRepository, type LocalWorkReviewQuestion,
   type DesignateLocalWorkReviewOwnerInput, type LocalWorkReviewTask,
 } from '../application/cross-border-work-review.ts';
 
@@ -21,18 +21,18 @@ export class PostgresCrossBorderWorkReviewRepository implements CrossBorderWorkR
     return result.rows.length > 0;
   }
 
-  async record(context: ExecutionContext, input: CrossBorderWorkProposalInput) {
+  async record(context: ExecutionContext, input: CrossBorderWorkProposalInput, questions: readonly LocalWorkReviewQuestion[]) {
     const result = await this.transaction.execute<{ id: string }>(sql`
       WITH owners AS (
-        SELECT owner.*, question.value AS question
+        SELECT owner.*, question.question
         FROM workforce.local_work_review_owners owner
-        JOIN jsonb_each_text(${JSON.stringify(localReviewQuestions)}::jsonb) question ON question.key = owner.topic
+        JOIN jsonb_to_recordset(${JSON.stringify(questions)}::jsonb) AS question(country text, topic text, question text)
+          ON question.country = owner.country AND question.topic = owner.topic
         WHERE owner.organization_id = ${context.organizationId}::uuid AND owner.designated_at <= ${context.now}
-          AND owner.country IN (${input.originCountry}, ${input.destinationCountry})
       ), proposal AS (
         INSERT INTO workforce.cross_border_work_proposals (organization_id, facts, recorded_by, recorded_at)
         SELECT ${context.organizationId}::uuid, ${JSON.stringify(input)}::jsonb, ${context.principal.id}, ${context.now}
-        WHERE (SELECT count(*) FROM owners) = ${2 * Object.keys(localReviewQuestions).length}
+        WHERE (SELECT count(*) FROM owners) = ${questions.length}
         RETURNING organization_id, id
       )
       INSERT INTO workforce.cross_border_work_review_tasks (organization_id, proposal_id, country, topic, reviewer_principal_id, question)
