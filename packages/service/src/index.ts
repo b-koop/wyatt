@@ -152,6 +152,8 @@ import type {
   IssueEmployeeEnrollmentDeadlineNoticeInput,
   BenefitEligibilityReview,
   BenefitEligibilityReviewTarget,
+  EmployeeAgreementCorrection,
+  ProposeEmployeeAgreementCorrectionInput,
   EmployeeAgreementProgress,
   RecordEmployeeAgreementProgressInput,
   ReviewHealthContinuationInput,
@@ -348,6 +350,8 @@ export interface WyattApplication extends Wyatt {
       confirmRetirementContributionCorrection: PublicOperation<true, { readonly withholdingId: string }>;
       getRetirementContributionDiscrepancy: PublicOperation<RetirementContributionDiscrepancy, { readonly withholdingId: string }>;
       getOwnRetirementContributionCorrection: PublicOperation<RetirementContributionCorrectionStatus, { readonly withholdingId: string }>;
+      proposeEmployeeAgreementCorrection: PublicOperation<string, ProposeEmployeeAgreementCorrectionInput>;
+      getEmployeeAgreementCorrection: PublicOperation<EmployeeAgreementCorrection, { readonly correctionId: string }>;
       recordEmployeeAgreementProgress: PublicOperation<EmployeeAgreementProgress, RecordEmployeeAgreementProgressInput>;
       getEmployeeAgreementProgress: PublicOperation<EmployeeAgreementProgress, { readonly agreementId: string }>;
       reviewHealthContinuation: PublicOperation<HealthContinuationReview, ReviewHealthContinuationInput>;

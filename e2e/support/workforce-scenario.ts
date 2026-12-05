@@ -5,7 +5,7 @@ import { migrate, migrateModule } from '@wyatt/db/migrate';
 import { createWyattApplication, type Wyatt } from '@wyatt/service';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { workflowMigrations } from '@wyatt/workflow/migrations';
-import type { RecordEmployeeAgreementProgressInput, ReviewHealthContinuationInput } from '@wyatt/workforce';
+import type { ProposeEmployeeAgreementCorrectionInput, RecordEmployeeAgreementProgressInput, ReviewHealthContinuationInput } from '@wyatt/workforce';
 import { workforceMigrations } from '@wyatt/workforce/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { handlers } from '../../apps/worker/src/handlers.js';
@@ -1096,6 +1096,30 @@ export class WorkforceScenario {
     }, { agreementId: employeeAgreementId });
   }
 
+  employeeAgreementCorrectionId?: string;
+
+  async proposeEmployeeAgreementCorrection(input: ProposeEmployeeAgreementCorrectionInput, authorized = true) {
+    const { wyatt, employeeRecordOwnerContext: administrator } = this;
+    if (!wyatt || !administrator) throw new Error('Expected an agreement administrator');
+    return wyatt.modules.workforce.proposeEmployeeAgreementCorrection({
+      ...administrator,
+      principal: { ...administrator.principal, permissions: authorized ? ['workforce.employee_agreement_correction.propose'] : [] },
+    }, input);
+  }
+
+  async readEmployeeAgreementCorrection(access: 'authorized' | 'unauthorized' | 'other_organization' = 'authorized') {
+    const { wyatt, employeeRecordOwnerContext: administrator, employeeAgreementCorrectionId } = this;
+    if (!wyatt || !administrator || !employeeAgreementCorrectionId) throw new Error('Expected an agreement correction proposal');
+    return wyatt.modules.workforce.getEmployeeAgreementCorrection({
+      ...administrator,
+      organizationId: access === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : administrator.organizationId,
+      principal: {
+        ...administrator.principal,
+        permissions: access === 'unauthorized' ? [] : ['workforce.employee_agreement_correction.read'],
+      },
+    }, { correctionId: employeeAgreementCorrectionId });
+  }
+
   get employeeProfileId(): string | undefined {
     return this.employeeProfileValue?.id;
   }
@@ -2033,6 +2057,7 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.future_employee_assignments WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profile_account_links WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profile_correction_requests WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_agreement_corrections WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_agreement_progress WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profiles WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.positions WHERE organization_id=$1', [context.organizationId]);

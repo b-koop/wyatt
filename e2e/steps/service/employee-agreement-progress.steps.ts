@@ -42,3 +42,57 @@ Then('the administrator can distinguish known review or response status from unk
     ok: true, value: { ...recorded, responseStatus: 'awaiting_response', revision: 2 },
   });
 });
+
+const correctedTerms = [
+  { term: 'Work location', draftValue: 'North office', proposedValue: 'South office' },
+  { term: 'Weekly hours', draftValue: '35', proposedValue: '37.5' },
+];
+
+Given('a proposed employee agreement contains information that may need correction', async ({ workforceScenario }) => {
+  await workforceScenario.prepareOwnEmployeeProfile();
+  const { employeeProfileId } = workforceScenario;
+  if (!employeeProfileId) throw new Error('Expected a recorded employee');
+  const agreement = await workforceScenario.recordEmployeeAgreementProgress({ employeeProfileId, reviewStatus: 'preparing' });
+  if (!agreement.ok) throw new Error('Expected a draft agreement progress record');
+  const { agreementId } = agreement.value;
+  workforceScenario.employeeAgreementId = agreementId;
+
+  const input = { agreementId, affectedTerms: correctedTerms };
+  expect(await workforceScenario.proposeEmployeeAgreementCorrection(input, false)).toEqual({
+    ok: false, error: { code: 'forbidden' },
+  });
+  expect(await workforceScenario.proposeEmployeeAgreementCorrection({ ...input, agreementId: randomUUID() })).toEqual({
+    ok: false, error: { code: 'not_found' },
+  });
+  expect(await workforceScenario.proposeEmployeeAgreementCorrection({ ...input, affectedTerms: [...correctedTerms, correctedTerms[0]] })).toEqual({
+    ok: false, error: { code: 'invalid_input' },
+  });
+  const correction = await workforceScenario.proposeEmployeeAgreementCorrection(input);
+  if (!correction.ok) throw new Error('Expected a recorded correction proposal');
+  workforceScenario.employeeAgreementCorrectionId = correction.value;
+});
+
+When('a people operations administrator reviews the proposed change', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readEmployeeAgreementCorrection('unauthorized')).toEqual({
+    ok: false, error: { code: 'forbidden' },
+  });
+  expect(await workforceScenario.readEmployeeAgreementCorrection('other_organization')).toEqual({
+    ok: false, error: { code: 'not_found' },
+  });
+});
+
+Then('the administrator can identify the affected terms for review; approval or signature requirements remain unknown, as does effective timing.', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readEmployeeAgreementCorrection()).toEqual({
+    ok: true, value: {
+      agreementId: workforceScenario.employeeAgreementId,
+      correctionId: workforceScenario.employeeAgreementCorrectionId,
+      affectedTerms: correctedTerms,
+      approvalRequirement: 'unknown',
+      signatureRequirement: 'unknown',
+      effectiveTiming: 'unknown',
+    },
+  });
+  expect(await workforceScenario.readEmployeeAgreementProgress()).toMatchObject({
+    ok: true, value: { reviewStatus: 'preparing', responseStatus: 'unknown', revision: 1 },
+  });
+});

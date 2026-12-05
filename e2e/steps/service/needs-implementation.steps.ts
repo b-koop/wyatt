@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a proposed employee agreement contains information that may need correction', async ({}) => {
-  // Step: Given a proposed employee agreement contains information that may need correction
-  // From: e2e/features/contracts/admin.feature:22:5
-  throw new Error("Needs implementation");
-});
-
-When('a people operations administrator reviews the proposed change', async ({}) => {
-  // Step: When a people operations administrator reviews the proposed change
-  // From: e2e/features/contracts/admin.feature:23:5
-  throw new Error("Needs implementation");
-});
-
-Then('the administrator can identify the affected terms for review; approval or signature requirements remain unknown, as does effective timing.', async ({}) => {
-  // Step: Then the administrator can identify the affected terms for review; approval or signature requirements remain unknown, as does effective timing.
-  // From: e2e/features/contracts/admin.feature:24:5
-  throw new Error("Needs implementation");
-});
-
 Given('an employee or contractor agreement has a stated end date', async ({}) => {
   // Step: Given an employee or contractor agreement has a stated end date
   // From: e2e/features/contracts/admin.feature:29:5

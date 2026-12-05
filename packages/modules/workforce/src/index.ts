@@ -1,3 +1,6 @@
+import { getEmployeeAgreementCorrection, proposeEmployeeAgreementCorrection } from './application/employee-agreement-correction.ts';
+import { PostgresEmployeeAgreementCorrectionRepository } from './infrastructure/postgres-employee-agreement-correction-repository.ts';
+export type { EmployeeAgreementCorrection, ProposeEmployeeAgreementCorrectionInput } from './application/employee-agreement-correction.ts';
 import { getEmployeeAgreementProgress, recordEmployeeAgreementProgress } from './application/employee-agreement-progress.ts';
 import { PostgresEmployeeAgreementProgressRepository } from './infrastructure/postgres-employee-agreement-progress-repository.ts';
 export type { EmployeeAgreementProgress, RecordEmployeeAgreementProgressInput } from './application/employee-agreement-progress.ts';
@@ -405,6 +408,10 @@ export function createWorkforceModule(): WorkforceModule {
         openRetirementContributionDiscrepancy(context, input, new PostgresRetirementContributionReconciliationRepository(uow.transaction as DatabaseTransaction)),
       getBenefitEligibilityReview: async (context, input, uow) =>
         getBenefitEligibilityReview(context, input, new PostgresBenefitEligibilityReviewRepository(uow.transaction as DatabaseTransaction)),
+      proposeEmployeeAgreementCorrection: async (context, input, uow) =>
+        proposeEmployeeAgreementCorrection(context, input, new PostgresEmployeeAgreementCorrectionRepository(uow.transaction as DatabaseTransaction)),
+      getEmployeeAgreementCorrection: async (context, input, uow) =>
+        getEmployeeAgreementCorrection(context, input, new PostgresEmployeeAgreementCorrectionRepository(uow.transaction as DatabaseTransaction)),
       recordEmployeeAgreementProgress: async (context, input, uow) =>
         recordEmployeeAgreementProgress(context, input, new PostgresEmployeeAgreementProgressRepository(uow.transaction as DatabaseTransaction)),
       getEmployeeAgreementProgress: async (context, input, uow) =>
