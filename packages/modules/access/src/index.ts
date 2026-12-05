@@ -1,9 +1,9 @@
 import { approveContractorEngagementScope, requestContractorEngagementAccess, submitContractorEngagementAccessReview } from './application/contractor-engagement-access.ts';
 import { PostgresContractorEngagementAccessRepository } from './infrastructure/postgres-contractor-engagement-access-repository.ts';
 export type { ApproveContractorEngagementScopeInput, ContractorEngagementAccessRequest, RequestContractorEngagementAccessInput, ContractorEngagementAccessReview, SubmitContractorEngagementAccessReviewInput } from './application/contractor-engagement-access.ts';
-import { confirmOwnWorkplaceDeviceReceipt, receiveWorkplaceDeviceReturn, getWorkplaceDeviceInventory, registerWorkplaceDevice, reportLostWorkplaceDevice, assessWorkplaceDeviceIncident, getWorkplaceDeviceIncident, getOwnWorkplaceDeviceIncidentStatus } from './application/workplace-device-incident.ts';
+import { getOwnWorkplaceDeviceReturnStatus, recordOwnWorkplaceDeviceReturnHandoff, confirmOwnWorkplaceDeviceReceipt, receiveWorkplaceDeviceReturn, getWorkplaceDeviceInventory, registerWorkplaceDevice, reportLostWorkplaceDevice, assessWorkplaceDeviceIncident, getWorkplaceDeviceIncident, getOwnWorkplaceDeviceIncidentStatus } from './application/workplace-device-incident.ts';
 import { PostgresWorkplaceDeviceIncidentRepository } from './infrastructure/postgres-workplace-device-incident-repository.ts';
-export type { ReceiveWorkplaceDeviceInput, WorkplaceDeviceInventory, RegisterWorkplaceDeviceInput, AssessWorkplaceDeviceIncidentInput, WorkplaceDeviceIncident, WorkplaceDeviceIncidentStatus } from './application/workplace-device-incident.ts';
+export type { WorkplaceDeviceReturnStatus, ReceiveWorkplaceDeviceInput, WorkplaceDeviceInventory, RegisterWorkplaceDeviceInput, AssessWorkplaceDeviceIncidentInput, WorkplaceDeviceIncident, WorkplaceDeviceIncidentStatus } from './application/workplace-device-incident.ts';
 import { createSharedAccountGroup, removeSharedAccountGroupMember, verifyOwnSharedAccountAuthenticator } from './application/shared-account-group.ts';
 import { PostgresSharedAccountGroupRepository } from './infrastructure/postgres-shared-account-group-repository.ts';
 export type { CreateSharedAccountGroupInput, RemoveSharedAccountGroupMemberInput, SharedAccountGroupCreated, SharedAccountGroupDeparture } from './application/shared-account-group.ts';
@@ -35,6 +35,10 @@ export function createAccessModule() {
         requestContractorEngagementAccess(context, input, new PostgresContractorEngagementAccessRepository(uow.transaction as DatabaseTransaction)),
       confirmOwnWorkplaceDeviceReceipt: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         confirmOwnWorkplaceDeviceReceipt(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
+      recordOwnWorkplaceDeviceReturnHandoff: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        recordOwnWorkplaceDeviceReturnHandoff(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
+      getOwnWorkplaceDeviceReturnStatus: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getOwnWorkplaceDeviceReturnStatus(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
       receiveWorkplaceDeviceReturn: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         receiveWorkplaceDeviceReturn(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
       getWorkplaceDeviceInventory: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

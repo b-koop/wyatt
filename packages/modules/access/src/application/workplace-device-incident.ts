@@ -12,7 +12,14 @@ export type WorkplaceDeviceInventory = { assetReference: string } & (
   | { custody: { kind: 'organization'; location: string }; disposition: ReturnedDeviceDisposition; receivedAt: Date }
 );
 
+export type WorkplaceDeviceReturnStatus = { assetReference: string; handedOffAt: Date } & (
+  | { status: 'awaiting_receipt' }
+  | { status: 'received'; receivedAt: Date }
+);
+
 export interface WorkplaceDeviceIncidentRepository {
+  recordOwnReturnHandoff(context: ExecutionContext, assetReference: string): Promise<boolean>;
+  findOwnReturnStatus(context: ExecutionContext, assetReference: string): Promise<WorkplaceDeviceReturnStatus | undefined>;
   confirmReceipt(context: ExecutionContext, assetReference: string): Promise<boolean>;
   receiveReturn(context: ExecutionContext, input: ReceiveWorkplaceDeviceInput): Promise<boolean>;
   findInventory(context: ExecutionContext, assetReference: string): Promise<WorkplaceDeviceInventory | undefined>;
@@ -121,4 +128,19 @@ export async function confirmOwnWorkplaceDeviceReceipt(context: ExecutionContext
   const assetReference = readText(fields(input).assetReference);
   if (!assetReference) return err({ code: 'invalid_input' });
   return await repository.confirmReceipt(context, assetReference) ? ok(true as const) : err({ code: 'not_found' });
+}
+
+export async function recordOwnWorkplaceDeviceReturnHandoff(context: ExecutionContext, input: unknown, repository: WorkplaceDeviceIncidentRepository) {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const assetReference = readText(fields(input).assetReference);
+  if (!assetReference) return err({ code: 'invalid_input' });
+  return await repository.recordOwnReturnHandoff(context, assetReference) ? ok(true as const) : err({ code: 'not_found' });
+}
+
+export async function getOwnWorkplaceDeviceReturnStatus(context: ExecutionContext, input: unknown, repository: WorkplaceDeviceIncidentRepository) {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const assetReference = readText(fields(input).assetReference);
+  if (!assetReference) return err({ code: 'invalid_input' });
+  const status = await repository.findOwnReturnStatus(context, assetReference);
+  return status ? ok(status) : err({ code: 'not_found' });
 }

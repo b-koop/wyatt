@@ -3,7 +3,7 @@ import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
   AssessWorkplaceDeviceIncidentInput, RegisterWorkplaceDeviceInput, WorkplaceDeviceIncidentRepository,
-  WorkplaceDeviceIncident, WorkplaceDeviceIncidentStatus, ReceiveWorkplaceDeviceInput, WorkplaceDeviceInventory,
+  WorkplaceDeviceIncident, WorkplaceDeviceIncidentStatus, ReceiveWorkplaceDeviceInput, WorkplaceDeviceInventory, WorkplaceDeviceReturnStatus,
 } from '../application/workplace-device-incident.ts';
 import { workerAccessIsActive } from './postgres-worker-access-separation-repository.ts';
 import { PostgresJoinerAccessRepository } from './postgres-joiner-access-repository.ts';
@@ -53,6 +53,42 @@ export class PostgresWorkplaceDeviceIncidentRepository implements WorkplaceDevic
       SELECT asset_reference FROM assignment
     `);
     return result.rows.length > 0;
+  }
+
+  async recordOwnReturnHandoff(context: ExecutionContext, assetReference: string) {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO access.workplace_device_return_handoffs (organization_id, asset_reference, handed_off_at)
+      SELECT device.organization_id, device.asset_reference, ${context.now}
+      FROM access.workplace_devices device
+      JOIN access.worker_access_separations separation
+        ON separation.organization_id = device.organization_id AND separation.worker_principal_id = device.assigned_principal_id
+      WHERE device.organization_id = ${context.organizationId}::uuid AND device.asset_reference = ${assetReference}
+        AND device.assigned_principal_id = ${context.principal.id} AND device.registered_at <= ${context.now}
+        AND separation.effective_at <= ${context.now} AND separation.recorded_at <= ${context.now}
+        AND NOT EXISTS (SELECT 1 FROM access.workplace_device_returns returned
+          WHERE returned.organization_id = device.organization_id AND returned.asset_reference = device.asset_reference)
+      ON CONFLICT (organization_id, asset_reference) DO NOTHING
+      RETURNING asset_reference
+    `);
+    return result.rows.length > 0 || !!await this.findOwnReturnStatus(context, assetReference);
+  }
+
+  async findOwnReturnStatus(context: ExecutionContext, assetReference: string): Promise<WorkplaceDeviceReturnStatus | undefined> {
+    const result = await this.transaction.execute<{ handedOffAt: Date | string; receivedAt: Date | string | null }>(sql`
+      SELECT handoff.handed_off_at AS "handedOffAt", returned.received_at AS "receivedAt"
+      FROM access.workplace_devices device
+      JOIN access.workplace_device_return_handoffs handoff USING (organization_id, asset_reference)
+      LEFT JOIN access.workplace_device_returns returned USING (organization_id, asset_reference)
+      WHERE device.organization_id = ${context.organizationId}::uuid AND device.asset_reference = ${assetReference}
+        AND device.assigned_principal_id = ${context.principal.id} AND handoff.handed_off_at <= ${context.now}
+    `);
+    const row = result.rows[0];
+    if (!row) return undefined;
+    const handedOffAt = new Date(row.handedOffAt);
+    const receivedAt = row.receivedAt && new Date(row.receivedAt);
+    return receivedAt && receivedAt <= context.now
+      ? { assetReference, handedOffAt, status: 'received', receivedAt }
+      : { assetReference, handedOffAt, status: 'awaiting_receipt' };
   }
 
   async receiveReturn(context: ExecutionContext, input: ReceiveWorkplaceDeviceInput) {
