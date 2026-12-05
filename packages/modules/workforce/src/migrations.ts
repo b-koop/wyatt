@@ -81,4 +81,8 @@ export const workforceMigrations = [
     version: '0020-workforce-employee-enrollment-elections',
     sql: readFileSync(new URL('../migrations/0020-workforce-employee-enrollment-elections.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0021-workforce-enrollment-late-election-policy',
+    sql: readFileSync(new URL('../migrations/0021-workforce-enrollment-late-election-policy.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

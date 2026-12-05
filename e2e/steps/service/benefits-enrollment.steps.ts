@@ -44,8 +44,10 @@ Given('an eligible employee has the required information for an open enrollment 
 When('the employee submits a complete election before the stated deadline', async ({ workforceScenario }) => {
   expect(await workforceScenario.submitOwnEmployeeEnrollmentElection('')).toEqual({ ok: false, error: { code: 'invalid_input' } });
   expect(await workforceScenario.submitOwnEmployeeEnrollmentElection('unlisted')).toEqual({ ok: false, error: { code: 'conflict' } });
-  expect(await workforceScenario.submitOwnEmployeeEnrollmentElection('individual', undefined, true)).toEqual({
-    ok: false, error: { code: 'conflict' },
+  expect(await workforceScenario.submitOwnEmployeeEnrollmentElection('individual', undefined, 15)).toEqual({
+    ok: false, error: { code: 'conflict', details: {
+      reason: 'deadline_passed', electionDeadline: workforceScenario.enrollmentTerms.electionDeadline, availability: 'unavailable',
+    } },
   });
   const election = await workforceScenario.submitOwnEmployeeEnrollmentElection('individual');
   if (!election.ok) throw new Error('Expected an election receipt');
@@ -73,5 +75,48 @@ Then("any confirmation or final approval requirement follows the plan's stated p
   });
   expect(await workforceScenario.readOwnEmployeeEnrollmentElection()).toMatchObject({
     ok: true, value: { status: 'pending_confirmation' },
+  });
+});
+
+Given("the plan's stated election deadline has passed", async ({ workforceScenario }) => {
+  await workforceScenario.prepareOwnEmployeeProfile();
+  const closed = await workforceScenario.publishOwnEmployeeEnrollment(true, false, false, 'closed');
+  const exception = await workforceScenario.publishOwnEmployeeEnrollment(true, false, true, 'exception_review');
+  if (!closed.ok || !exception.ok) throw new Error('Expected enrollment offers with both late election policies');
+  workforceScenario.employeeEnrollmentId = closed.value;
+  workforceScenario.lateExceptionEnrollmentId = exception.value;
+
+  const existing = await workforceScenario.submitOwnEmployeeEnrollmentElection('individual', closed.value, 14);
+  if (!existing.ok) throw new Error('Expected an election on the stated deadline');
+  workforceScenario.employeeElectionId = existing.value.electionId;
+});
+
+When('the employee attempts to submit or change an election', async ({ workforceScenario }) => {
+  expect(await workforceScenario.submitOwnEmployeeEnrollmentElection('waive', undefined, 15)).toMatchObject({
+    ok: false, error: { code: 'conflict', details: { reason: 'deadline_passed' } },
+  });
+  expect(await workforceScenario.submitOwnEmployeeEnrollmentElection('waive', workforceScenario.lateExceptionEnrollmentId, 15)).toMatchObject({
+    ok: false, error: { code: 'conflict', details: { reason: 'deadline_passed' } },
+  });
+});
+
+Then('the employee is told whether the election is unavailable or requires an authorized exception review', async ({ workforceScenario }) => {
+  const electionDeadline = workforceScenario.enrollmentTerms.electionDeadline;
+  expect(await workforceScenario.submitOwnEmployeeEnrollmentElection('waive', undefined, 15)).toEqual({
+    ok: false, error: { code: 'conflict', details: {
+      reason: 'deadline_passed', electionDeadline, availability: 'unavailable',
+    } },
+  });
+  expect(await workforceScenario.submitOwnEmployeeEnrollmentElection('waive', workforceScenario.lateExceptionEnrollmentId, 15)).toEqual({
+    ok: false, error: { code: 'conflict', details: {
+      reason: 'deadline_passed', electionDeadline, availability: 'authorized_exception_review_required',
+      nextAction: 'contact_plan_administrator',
+    } },
+  });
+  expect(await workforceScenario.submitOwnEmployeeEnrollmentElection('waive', workforceScenario.lateExceptionEnrollmentId, 15, false)).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  expect(await workforceScenario.readOwnEmployeeEnrollmentElection(true, 15)).toMatchObject({
+    ok: true, value: { optionCode: 'individual', status: 'recorded' },
   });
 });

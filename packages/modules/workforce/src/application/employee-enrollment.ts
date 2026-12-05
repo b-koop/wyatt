@@ -10,6 +10,7 @@ export interface EnrollmentOption {
 export interface ElectionTerms {
   readonly effectiveOn: string;
   readonly confirmationRequired: boolean;
+  readonly lateElectionPolicy?: 'closed' | 'exception_review';
 }
 
 export interface EnrollmentPlanTerms {
@@ -72,10 +73,14 @@ function readOptions(value: unknown): EnrollmentOption[] | undefined {
 
 function readElectionTerms(input: unknown): ElectionTerms | undefined {
   if (!input || typeof input !== 'object') return undefined;
-  const { effectiveOn, confirmationRequired } = input as Record<string, unknown>;
+  const { effectiveOn, confirmationRequired, lateElectionPolicy } = input as Record<string, unknown>;
   if (typeof effectiveOn !== 'string' || !isDateOnly(effectiveOn) || effectiveOn.startsWith('0000')
-    || typeof confirmationRequired !== 'boolean') return undefined;
-  return { effectiveOn, confirmationRequired };
+    || typeof confirmationRequired !== 'boolean'
+    || (lateElectionPolicy !== undefined && lateElectionPolicy !== 'closed' && lateElectionPolicy !== 'exception_review')) return undefined;
+  return {
+    effectiveOn, confirmationRequired,
+    ...(lateElectionPolicy === undefined ? {} : { lateElectionPolicy }),
+  };
 }
 
 export async function publishEmployeeEnrollment(
@@ -133,7 +138,22 @@ export async function submitEmployeeEnrollmentElection(
     return err({ code: 'invalid_input' });
   }
   const election = await repository.elect(context, { enrollmentId, optionCode });
-  return election ? ok(election) : err({ code: 'conflict' });
+  if (election) return ok(election);
+
+  const enrollment = await repository.findOwn(context, enrollmentId);
+  if (enrollment?.electionTerms && context.now.toISOString().slice(0, 10) > enrollment.electionDeadline) {
+    const exceptionReview = enrollment.electionTerms.lateElectionPolicy === 'exception_review';
+    return err({
+      code: 'conflict',
+      details: {
+        reason: 'deadline_passed',
+        electionDeadline: enrollment.electionDeadline,
+        availability: exceptionReview ? 'authorized_exception_review_required' : 'unavailable',
+        ...(exceptionReview ? { nextAction: 'contact_plan_administrator' } : {}),
+      },
+    });
+  }
+  return err({ code: 'conflict' });
 }
 
 export async function getOwnEmployeeEnrollmentElection(

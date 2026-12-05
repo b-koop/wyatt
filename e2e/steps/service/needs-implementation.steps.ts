@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('the plan\'s stated election deadline has passed', async ({}) => {
-  // Step: Given the plan's stated election deadline has passed
-  // From: e2e/features/benefits-and-retirement/employee.feature:26:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee attempts to submit or change an election', async ({}) => {
-  // Step: When the employee attempts to submit or change an election
-  // From: e2e/features/benefits-and-retirement/employee.feature:27:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee is told whether the election is unavailable or requires an authorized exception review', async ({}) => {
-  // Step: Then the employee is told whether the election is unavailable or requires an authorized exception review
-  // From: e2e/features/benefits-and-retirement/employee.feature:28:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employee experiences a life event that may permit a plan election change', async ({}) => {
   // Step: Given an employee experiences a life event that may permit a plan election change
   // From: e2e/features/benefits-and-retirement/employee.feature:33:7

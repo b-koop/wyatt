@@ -135,3 +135,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-contractor-review-agreed-schedule.md
 !/.feature-tdd/runs/2026-12-05-benefits-review-enrollment-choices.md
 !/.feature-tdd/runs/2026-12-05-benefits-submit-timely-election.md
+!/.feature-tdd/runs/2026-12-05-benefits-election-after-deadline.md
