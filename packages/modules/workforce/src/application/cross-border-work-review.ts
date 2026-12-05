@@ -21,7 +21,7 @@ export type CrossBorderWorkProposalInput = {
   startsOn: string;
   endsOn: string;
 };
-export type LocalWorkReviewTask = DesignateLocalWorkReviewOwnerInput & { question: string };
+export type LocalWorkReviewTask = DesignateLocalWorkReviewOwnerInput & { question: string; response?: string };
 export type CrossBorderWorkReview = {
   facts: CrossBorderWorkProposalInput;
   status: 'pending_local_review' | 'blocked_pending_classification' | 'approved' | 'needs_reassessment';
@@ -32,7 +32,7 @@ export type CrossBorderWorkReview = {
   tasks: readonly LocalWorkReviewTask[];
 };
 
-export type LocalWorkReviewQuestion = Omit<LocalWorkReviewTask, 'reviewerPrincipalId'>;
+export type LocalWorkReviewQuestion = Pick<LocalWorkReviewTask, 'country' | 'topic' | 'question'>;
 
 function readiness(facts: CrossBorderWorkProposalInput) {
   const blockers: NonNullable<CrossBorderWorkReview['blockers']>[number][] = [];
@@ -61,9 +61,20 @@ export type ReassessCrossBorderWorkInput = { proposalId: string; destinationCoun
 
 type RecordedCrossBorderReview = Pick<CrossBorderWorkReview, 'facts' | 'tasks' | 'approvalReference' | 'supersedesId' | 'reassessmentId'>;
 
+type LocalReviewHandoffKey = { proposalId: string; country: string; topic: LocalWorkReviewTopic };
+
+export type UpdateLocalWorkReviewHandoffInput = LocalReviewHandoffKey & (
+  | { action: 'schedule'; responseDueAt: Date }
+  | { action: 'respond'; response: string }
+  | { action: 'reassign'; reviewerPrincipalId: string; responseDueAt: Date }
+);
+export type OverdueLocalWorkReview = LocalReviewHandoffKey & { reviewerPrincipalId: string; responseDueAt: Date };
+
 export interface CrossBorderWorkReviewRepository {
   designate(context: ExecutionContext, input: DesignateLocalWorkReviewOwnerInput): Promise<boolean>;
   record(context: ExecutionContext, input: CrossBorderWorkProposalInput, questions: readonly LocalWorkReviewQuestion[], supersedesId?: string): Promise<string | undefined>;
+  updateHandoff(context: ExecutionContext, input: UpdateLocalWorkReviewHandoffInput): Promise<boolean>;
+  listOverdueHandoffs(context: ExecutionContext): Promise<readonly OverdueLocalWorkReview[]>;
   recordApproval(context: ExecutionContext, input: RecordCrossBorderWorkApprovalInput): Promise<boolean>;
   find(context: ExecutionContext, proposalId: string, intakeAccess: boolean): Promise<RecordedCrossBorderReview | undefined>;
 }
@@ -153,4 +164,36 @@ export async function reassessCrossBorderWork(context: ExecutionContext, input: 
     workLocation === previous.facts.workLocation && facts.workPattern === previous.facts.workPattern)) return err({ code: 'invalid_input' });
   const id = await repository.record(context, facts, reviewQuestions(facts, previous.facts.destinationCountry), proposalId);
   return id ? ok(id) : err({ code: 'conflict' });
+}
+
+export async function updateLocalWorkReviewHandoff(context: ExecutionContext, input: unknown, repository: CrossBorderWorkReviewRepository) {
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { proposalId, country, topic, action, response: rawResponse, responseDueAt, reviewerPrincipalId } = input as Record<string, unknown>;
+  if (!hasPermission(context, action === 'respond' ? 'review' : 'intake')) return err({ code: 'forbidden' });
+  if (typeof proposalId !== 'string' || !uuid.test(proposalId) || !isCountry(country) ||
+    typeof topic !== 'string' || !Object.hasOwn(localReviewQuestions, topic)) return err({ code: 'invalid_input' });
+  const key = { proposalId, country, topic: topic as LocalWorkReviewTopic };
+  let update: UpdateLocalWorkReviewHandoffInput;
+  if (action === 'respond') {
+    const response = readText(rawResponse);
+    if (!response) return err({ code: 'invalid_input' });
+    update = { ...key, action, response };
+  } else {
+    if (!(responseDueAt instanceof Date) || !Number.isFinite(responseDueAt.getTime()) || responseDueAt <= context.now) {
+      return err({ code: 'invalid_input' });
+    }
+    if (action === 'schedule') {
+      update = { ...key, action, responseDueAt };
+    } else if (action === 'reassign' && typeof reviewerPrincipalId === 'string' && uuid.test(reviewerPrincipalId)) {
+      update = { ...key, action, reviewerPrincipalId: reviewerPrincipalId.toLowerCase(), responseDueAt };
+    } else {
+      return err({ code: 'invalid_input' });
+    }
+  }
+  return await repository.updateHandoff(context, update) ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function listOverdueLocalWorkReviews(context: ExecutionContext, repository: CrossBorderWorkReviewRepository) {
+  if (!hasPermission(context, 'intake')) return err({ code: 'forbidden' });
+  return ok(await repository.listOverdueHandoffs(context));
 }

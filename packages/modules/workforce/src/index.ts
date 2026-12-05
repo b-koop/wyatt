@@ -1,6 +1,6 @@
-import { reassessCrossBorderWork, recordCrossBorderWorkApproval, designateLocalWorkReviewOwner, getCrossBorderWorkReview, recordCrossBorderWorkProposal } from './application/cross-border-work-review.ts';
+import { updateLocalWorkReviewHandoff, listOverdueLocalWorkReviews, reassessCrossBorderWork, recordCrossBorderWorkApproval, designateLocalWorkReviewOwner, getCrossBorderWorkReview, recordCrossBorderWorkProposal } from './application/cross-border-work-review.ts';
 import { PostgresCrossBorderWorkReviewRepository } from './infrastructure/postgres-cross-border-work-review-repository.ts';
-export type { ReassessCrossBorderWorkInput, RecordCrossBorderWorkApprovalInput, CrossBorderWorkProposalInput, CrossBorderWorkReview, DesignateLocalWorkReviewOwnerInput } from './application/cross-border-work-review.ts';
+export type { OverdueLocalWorkReview, UpdateLocalWorkReviewHandoffInput, ReassessCrossBorderWorkInput, RecordCrossBorderWorkApprovalInput, CrossBorderWorkProposalInput, CrossBorderWorkReview, DesignateLocalWorkReviewOwnerInput } from './application/cross-border-work-review.ts';
 import { escalateEmployeeConcernRisk, designateUrgentSafetyResponder, escalateUrgentSafetyConcern, listUrgentSafetyAlerts } from './application/urgent-safety-escalation.ts';
 import { PostgresUrgentSafetyRepository } from './infrastructure/postgres-urgent-safety-repository.ts';
 export type { EscalateEmployeeConcernRiskInput, DesignateUrgentSafetyResponderInput, EscalateUrgentSafetyConcernInput, UrgentSafetyAlert } from './application/urgent-safety-escalation.ts';
@@ -539,6 +539,10 @@ export function createWorkforceModule(): WorkforceModule {
         recordCrossBorderWorkApproval(context, input, new PostgresCrossBorderWorkReviewRepository(uow.transaction as DatabaseTransaction)),
       reassessCrossBorderWork: async (context, input, uow) =>
         reassessCrossBorderWork(context, input, new PostgresCrossBorderWorkReviewRepository(uow.transaction as DatabaseTransaction)),
+      updateLocalWorkReviewHandoff: async (context, input, uow) =>
+        updateLocalWorkReviewHandoff(context, input, new PostgresCrossBorderWorkReviewRepository(uow.transaction as DatabaseTransaction)),
+      listOverdueLocalWorkReviews: async (context, _input, uow) =>
+        listOverdueLocalWorkReviews(context, new PostgresCrossBorderWorkReviewRepository(uow.transaction as DatabaseTransaction)),
       recordCrossBorderWorkProposal: async (context, input, uow) =>
         recordCrossBorderWorkProposal(context, input, new PostgresCrossBorderWorkReviewRepository(uow.transaction as DatabaseTransaction)),
       getCrossBorderWorkReview: async (context, input, uow) =>

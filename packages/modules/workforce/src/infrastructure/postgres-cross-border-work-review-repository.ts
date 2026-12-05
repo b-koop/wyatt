@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import {
-  type CrossBorderWorkProposalInput, type CrossBorderWorkReviewRepository, type LocalWorkReviewQuestion, type RecordCrossBorderWorkApprovalInput,
+  type CrossBorderWorkProposalInput, type CrossBorderWorkReviewRepository, type LocalWorkReviewQuestion, type RecordCrossBorderWorkApprovalInput, type OverdueLocalWorkReview, type UpdateLocalWorkReviewHandoffInput,
   type DesignateLocalWorkReviewOwnerInput, type LocalWorkReviewTask,
 } from '../application/cross-border-work-review.ts';
 
@@ -51,6 +51,59 @@ export class PostgresCrossBorderWorkReviewRepository implements CrossBorderWorkR
     return result.rows[0]?.id;
   }
 
+  async updateHandoff(context: ExecutionContext, input: UpdateLocalWorkReviewHandoffInput) {
+    const owner = input.action === 'respond' ? sql.empty() : sql`AND recorded_by = ${context.principal.id}`;
+    const proposal = await this.transaction.execute(sql`
+      SELECT id FROM workforce.cross_border_work_proposals
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${input.proposalId}::uuid
+        AND recorded_at <= ${context.now} AND approval_recorded_at IS NULL ${owner}
+      FOR UPDATE
+    `);
+    if (!proposal.rows.length) return false;
+
+    let changes;
+    let eligibility;
+    if (input.action === 'respond') {
+      changes = sql`response = ${input.response}, responded_at = ${context.now}`;
+      eligibility = sql`task.reviewer_principal_id = ${context.principal.id}`;
+    } else if (input.action === 'schedule') {
+      changes = sql`response_due_at = ${input.responseDueAt}`;
+      eligibility = sql`task.response_due_at IS NULL`;
+    } else {
+      changes = sql`reviewer_principal_id = ${input.reviewerPrincipalId}, response_due_at = ${input.responseDueAt}`;
+      eligibility = sql`task.response_due_at <= ${context.now} AND task.reviewer_principal_id <> ${input.reviewerPrincipalId}
+        AND EXISTS (
+          SELECT 1 FROM workforce.local_work_review_owners owner
+          WHERE owner.organization_id = task.organization_id AND owner.country = task.country AND owner.topic = task.topic
+            AND owner.reviewer_principal_id = ${input.reviewerPrincipalId} AND owner.designated_at <= ${context.now}
+        )`;
+    }
+    const result = await this.transaction.execute(sql`
+      UPDATE workforce.cross_border_work_review_tasks task SET ${changes}
+      WHERE task.organization_id = ${context.organizationId}::uuid AND task.proposal_id = ${input.proposalId}::uuid
+        AND task.country = ${input.country} AND task.topic = ${input.topic}
+        AND task.responded_at IS NULL AND ${eligibility}
+      RETURNING task.proposal_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async listOverdueHandoffs(context: ExecutionContext) {
+    const result = await this.transaction.execute<Omit<OverdueLocalWorkReview, 'responseDueAt'> & { responseDueAt: Date | string }>(sql`
+      SELECT task.proposal_id AS "proposalId", task.country, task.topic,
+        task.reviewer_principal_id AS "reviewerPrincipalId", task.response_due_at AS "responseDueAt"
+      FROM workforce.cross_border_work_review_tasks task
+      JOIN workforce.cross_border_work_proposals proposal
+        ON proposal.organization_id = task.organization_id AND proposal.id = task.proposal_id
+      WHERE proposal.organization_id = ${context.organizationId}::uuid AND proposal.recorded_by = ${context.principal.id}
+        AND proposal.recorded_at <= ${context.now}
+        AND (proposal.approval_recorded_at IS NULL OR proposal.approval_recorded_at > ${context.now})
+        AND task.response_due_at <= ${context.now} AND (task.responded_at IS NULL OR task.responded_at > ${context.now})
+      ORDER BY task.response_due_at, task.proposal_id, task.country, task.topic
+    `);
+    return result.rows.map(row => ({ ...row, responseDueAt: new Date(row.responseDueAt) }));
+  }
+
   async recordApproval(context: ExecutionContext, input: RecordCrossBorderWorkApprovalInput) {
     const result = await this.transaction.execute(sql`
       UPDATE workforce.cross_border_work_proposals
@@ -71,7 +124,9 @@ export class PostgresCrossBorderWorkReviewRepository implements CrossBorderWorkR
           WHERE newer.organization_id = proposal.organization_id AND newer.supersedes_id = proposal.id
             AND newer.recorded_at <= ${context.now}) AS "reassessmentId",
         jsonb_agg(jsonb_build_object('country', task.country, 'topic', task.topic,
-          'reviewerPrincipalId', task.reviewer_principal_id, 'question', task.question) ORDER BY task.country, task.topic) AS tasks
+          'reviewerPrincipalId', task.reviewer_principal_id, 'question', task.question)
+          || CASE WHEN task.responded_at <= ${context.now} THEN jsonb_build_object('response', task.response)
+            ELSE '{}'::jsonb END ORDER BY task.country, task.topic) AS tasks
       FROM workforce.cross_border_work_proposals proposal
       JOIN workforce.cross_border_work_review_tasks task
         ON proposal.organization_id = task.organization_id AND proposal.id = task.proposal_id

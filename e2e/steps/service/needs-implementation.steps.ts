@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a proposed cross-border arrangement is awaiting a named local reviewer', async ({}) => {
-  // Step: Given a proposed cross-border arrangement is awaiting a named local reviewer
-  // From: e2e/features/global-workforce/people-ops.feature:29:5
-  throw new Error("Needs implementation");
-});
-
-When('the review response deadline passes without a decision', async ({}) => {
-  // Step: When the review response deadline passes without a decision
-  // From: e2e/features/global-workforce/people-ops.feature:30:5
-  throw new Error("Needs implementation");
-});
-
-Then('the arrangement remains visibly pending, not treated as approved; the responsible people operations owner receives an escalation, with reassignment available.', async ({}) => {
-  // Step: Then the arrangement remains visibly pending, not treated as approved; the responsible people operations owner receives an escalation, with reassignment available.
-  // From: e2e/features/global-workforce/people-ops.feature:31:5
-  throw new Error("Needs implementation");
-});
-
 Given('a worker has an existing work arrangement, with plans to work physically from another country for stated dates', async ({}) => {
   // Step: Given a worker has an existing work arrangement, with plans to work physically from another country for stated dates
   // From: e2e/features/global-workforce/worker.feature:8:5
