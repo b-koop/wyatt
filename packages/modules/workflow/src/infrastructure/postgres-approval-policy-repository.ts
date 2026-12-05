@@ -8,6 +8,14 @@ import type { ApprovalPolicyConfigurationRepository } from '../application/confi
 export class PostgresApprovalPolicyRepository implements ApprovalPolicyConfigurationRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
 
+  async hasPolicy(organizationId: OrganizationId, action: string): Promise<boolean> {
+    const result = await this.transaction.execute(sql`
+      SELECT 1 FROM workflow.approval_policies
+      WHERE organization_id = ${organizationId}::uuid AND action = ${action}
+    `);
+    return result.rows.length > 0;
+  }
+
   async createGroup(organizationId: OrganizationId, input: ConfigureApprovalGroupInput, configuredBy: string, configuredAt: Date): Promise<ApprovalGroup | undefined> {
     const result = await this.transaction.execute(sql`
       INSERT INTO workflow.approval_groups (organization_id, id, name, approver_principal_ids, configured_by_principal_id, configured_at)

@@ -1,3 +1,4 @@
+import { getContractorAgreementApprovalPolicy } from './application/contractor-agreement-approval-policy.ts';
 import { acknowledgeRecordTransfer, authorizeRecordTransfer, getReceivedRecordTransfer, getRecordTransferResult, listOutstandingRecordTransfers, reportRecordTransferMismatch, resolveRecordTransferMismatch, getRecordTransferMismatch, revokeRecordTransferPermission, getRecordTransferBlock, reportRecordTransferFailure, approveRecordTransferRecovery, reconcileRecordTransferGroup, listRecordTransferExceptions, reviewRecordTransferPriorOutcome, listRecordTransferMonitoringEntries, sendApprovedRecord } from './application/approved-record-transfer.ts';
 import { PostgresApprovedRecordTransferRepository } from './infrastructure/postgres-approved-record-transfer-repository.ts';
 export type { AuthorizeRecordTransferInput, OutstandingRecordTransfer, RecordTransferBlock, RecordTransferGroupEntry, RecordTransferGroupInput, RecordTransferException, RecordTransferPriorOutcome, RecordTransferMonitoringEntry, RecordTransferMismatch, RecordTransferMismatchInput, ReportRecordTransferMismatchInput, ResolveRecordTransferMismatchInput, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from './contracts.ts';
@@ -15,7 +16,8 @@ import type { ExecutionContext } from '@wyatt/kernel';
 import { PostgresApprovalPolicyRepository } from './infrastructure/postgres-approval-policy-repository.ts';
 import { PostgresPolicyApprovalRequestRepository } from './infrastructure/postgres-policy-approval-request-repository.ts';
 export { configureApprovalGroup, configureApprovalPolicy } from './application/configure-approval-policy.ts';
-export { MANAGE_APPROVAL_POLICY_PERMISSION } from './contracts.ts';
+export type { ContractorAgreementApprovalPolicy } from './contracts.ts';
+export { CONTRACTOR_AGREEMENT_SEND_APPROVAL_ACTION, MANAGE_APPROVAL_POLICY_PERMISSION } from './contracts.ts';
 export { DECIDE_APPROVAL_PERMISSION, REQUEST_APPROVAL_PERMISSION } from './application/approval-policy-request.ts';
 export type { ApprovalGate, ApprovalGateInput, ApprovalGateResult, ApprovalRule, ApprovalGroup, ApprovalPolicy, ConfigureApprovalGroupInput, ConfigureApprovalPolicyInput, ApprovalRequestSummary, RequestDecidedEvent, RequestApprovalInput, DecideApprovalRequestInput } from './contracts.ts';
 export type { PolicyApprovalAssignment } from './application/approval-policy-request.ts';
@@ -75,6 +77,8 @@ export function createWorkflowModule() {
         submitBusinessRequest(context, input, new PostgresBusinessRequestRepository(uow.transaction as DatabaseTransaction)),
       getOwnBusinessRequest: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         getOwnBusinessRequest(context, input, new PostgresBusinessRequestRepository(uow.transaction as DatabaseTransaction)),
+      getContractorAgreementApprovalPolicy: async (context: ExecutionContext, _input: unknown, uow: { readonly transaction: unknown }) =>
+        getContractorAgreementApprovalPolicy(context, new PostgresApprovalPolicyRepository(uow.transaction as DatabaseTransaction)),
       configureApprovalGroup: async (context: Parameters<typeof configureApprovalGroup>[0], input: unknown, uow: { readonly transaction: unknown }) =>
         configureApprovalGroup(context, input, new PostgresApprovalPolicyRepository(uow.transaction as DatabaseTransaction)),
       configureApprovalPolicy: async (context: Parameters<typeof configureApprovalPolicy>[0], input: unknown, uow: { readonly transaction: unknown }) =>
@@ -96,12 +100,8 @@ export async function createApprovalRequestForSubject(transaction: unknown, cont
 export async function getApprovalGate(transaction: unknown, context: ExecutionContext, input: ApprovalGateInput): Promise<ApprovalGateResult> {
   if (!isGateInput(input)) throw new TypeError('Approval gate input is invalid');
   const tx = transaction as DatabaseTransaction;
-  const policyResult = await tx.execute(sql`
-    SELECT expression FROM workflow.approval_policies
-    WHERE organization_id = ${context.organizationId}::uuid AND action = ${input.action}
-  `);
-  const policyRow = policyResult.rows[0];
-  if (!policyRow) return { configured: false, status: 'not_required', reasons: [] };
+  const configured = await new PostgresApprovalPolicyRepository(tx).hasPolicy(context.organizationId, input.action);
+  if (!configured) return { configured: false, status: 'not_required', reasons: [] };
   const requestResult = await tx.execute(sql`
     SELECT id, expression FROM workflow.approval_policy_requests
     WHERE organization_id = ${context.organizationId}::uuid AND action = ${input.action} AND subject_id = ${input.subjectId}::uuid

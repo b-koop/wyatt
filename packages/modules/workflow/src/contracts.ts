@@ -59,6 +59,12 @@ export interface RequestDecidedEvent {
 
 export const MANAGE_APPROVAL_POLICY_PERMISSION = 'organization.approval-policy.manage';
 
+export const CONTRACTOR_AGREEMENT_SEND_APPROVAL_ACTION = 'contracts.contractor_agreement.send';
+
+export type ContractorAgreementApprovalPolicy =
+  | { readonly source: 'organization_policy'; readonly reviewRequired: true }
+  | { readonly source: 'no_configured_policy'; readonly reviewRequired: false };
+
 export interface ApprovalGateInput {
   readonly action: string;
   readonly subjectId: string;

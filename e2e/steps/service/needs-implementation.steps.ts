@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an administrator prepares a proposed contractor agreement', async ({}) => {
-  // Step: Given an administrator prepares a proposed contractor agreement
-  // From: e2e/features/contracts/admin.feature:15:5
-  throw new Error("Needs implementation");
-});
-
-When('the administrator checks the applicable organizational policy', async ({}) => {
-  // Step: When the administrator checks the applicable organizational policy
-  // From: e2e/features/contracts/admin.feature:16:5
-  throw new Error("Needs implementation");
-});
-
-Then('any required review is identified before sending the agreement; the policy does not establish a universal legal requirement or product workflow.', async ({}) => {
-  // Step: Then any required review is identified before sending the agreement; the policy does not establish a universal legal requirement or product workflow.
-  // From: e2e/features/contracts/admin.feature:17:5
-  throw new Error("Needs implementation");
-});
-
 Given('a proposed employee agreement contains information that may need correction', async ({}) => {
   // Step: Given a proposed employee agreement contains information that may need correction
   // From: e2e/features/contracts/admin.feature:22:5

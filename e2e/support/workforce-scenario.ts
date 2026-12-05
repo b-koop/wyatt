@@ -1,4 +1,4 @@
-import { BUSINESS_REQUEST_APPROVAL_ACTION } from '@wyatt/workflow';
+import { BUSINESS_REQUEST_APPROVAL_ACTION, CONTRACTOR_AGREEMENT_SEND_APPROVAL_ACTION } from '@wyatt/workflow';
 import { randomUUID } from 'node:crypto';
 import { createDatabase, processClaimedWork, withOrganization, type ClaimedWork, type Database } from '@wyatt/db';
 import { migrate, migrateModule } from '@wyatt/db/migrate';
@@ -860,6 +860,52 @@ export class WorkforceScenario {
     if (this.contractorProfileCommandResult.ok && typeof this.contractorProfileCommandResult.value === 'object' && this.contractorProfileCommandResult.value !== null && 'id' in this.contractorProfileCommandResult.value) {
       this.contractorProfileValue = this.contractorProfileCommandResult.value as { readonly id: string };
     }
+  }
+
+  private proposedContractorAgreementId?: string;
+
+  async prepareContractorAgreementProposal() {
+    await this.confirmContractorEngagementDetails();
+    await this.createContractorProfile();
+    if (!this.contractorProfileValue) throw new Error('Expected a contractor profile for the agreement draft');
+    this.proposedContractorAgreementId = randomUUID();
+  }
+
+  async configureContractorAgreementApprovalPolicy(action = CONTRACTOR_AGREEMENT_SEND_APPROVAL_ACTION) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected an agreement administrator');
+    const policyAdmin = {
+      ...context,
+      principal: { ...context.principal, permissions: ['organization.approval-policy.manage'] },
+    };
+    const group = await wyatt.modules.workflow.configureApprovalGroup(policyAdmin, {
+      name: action, approverPrincipalIds: [this.businessApproverId],
+    });
+    if (!group.ok) throw new Error('Expected an approval group for the policy');
+    return wyatt.modules.workflow.configureApprovalPolicy(policyAdmin, {
+      action, expression: { groupId: group.value.id, mode: 'oneOf' },
+    });
+  }
+
+  async readContractorAgreementApprovalPolicy(access: 'authorized' | 'unauthorized' | 'other_organization' = 'authorized') {
+    const { wyatt, context, proposedContractorAgreementId } = this;
+    if (!wyatt || !context || !proposedContractorAgreementId) throw new Error('Expected a contractor agreement draft');
+    return wyatt.modules.workflow.getContractorAgreementApprovalPolicy({
+      ...context,
+      organizationId: access === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : context.organizationId,
+      principal: {
+        ...context.principal,
+        permissions: access === 'unauthorized' ? [] : ['workflow.contractor_agreement_approval_policy.read'],
+      },
+    }, {});
+  }
+
+  async listContractorAgreementApprovalRequests() {
+    const { wyatt, context, proposedContractorAgreementId } = this;
+    if (!wyatt || !context || !proposedContractorAgreementId) throw new Error('Expected a contractor agreement draft');
+    return wyatt.modules.workflow.listApprovalRequestsForSubject(context, {
+      action: CONTRACTOR_AGREEMENT_SEND_APPROVAL_ACTION, subjectId: proposedContractorAgreementId,
+    });
   }
 
   private readonly contractorPrincipalId = randomUUID() as ExecutionContext['principal']['id'];
