@@ -218,30 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('an employer has U.S. payroll reporting duties for tax year {int}', async ({}, arg: number) => {
-  // Step: Given an employer has U.S. payroll reporting duties for tax year 2025
-  // From: e2e/features/pay-and-benefits/admin.feature:33:7
-  throw new Error("Needs implementation");
-});
-
-When('an authorized administrator reviews the reporting records', async ({}) => {
-  // Step: When an authorized administrator reviews the reporting records
-  // From: e2e/features/pay-and-benefits/admin.feature:34:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employer applies the relevant current-year IRS instructions', async ({}) => {
-  // Step: Then the employer applies the relevant current-year IRS instructions
-  // From: e2e/features/pay-and-benefits/admin.feature:35:7
-  throw new Error("Needs implementation");
-});
-
-Then('a payroll service does not by itself remove the employer\'s duties', async ({}) => {
-  // Step: And a payroll service does not by itself remove the employer's duties
-  // From: e2e/features/pay-and-benefits/admin.feature:36:7
-  throw new Error("Needs implementation");
-});
-
 Given('the responsible filer confirms an error on a filed Form W-{int}', async ({}, arg: number) => {
   // Step: Given the responsible filer confirms an error on a filed Form W-2
   // From: e2e/features/pay-and-benefits/admin.feature:41:7

@@ -1,3 +1,5 @@
+import { reviewUsWageReporting } from './application/us-wage-reporting-review.ts';
+export type { ReviewUsWageReportingInput, UsWageReportingReview } from './application/us-wage-reporting-review.ts';
 import { getPayrollPaymentStatus, recordPayrollPaymentObservation } from './application/payroll-payment-status.ts';
 import { PostgresPayrollPaymentStatusRepository } from './infrastructure/postgres-payroll-payment-status-repository.ts';
 export type { PayrollPaymentStatus, RecordPayrollPaymentObservationInput } from './application/payroll-payment-status.ts';
@@ -79,6 +81,7 @@ export function createFinanceModule() {
   return {
     operations: {
       reviewPayrollInputs,
+      reviewUsWageReporting,
       recordPayrollPaymentObservation: async (context: Parameters<typeof recordPayrollPaymentObservation>[0], input: unknown, uow: FinanceUnitOfWork) =>
         recordPayrollPaymentObservation(context, input, new PostgresPayrollPaymentStatusRepository(uow.transaction as DatabaseTransaction)),
       getPayrollPaymentStatus: async (context: Parameters<typeof getPayrollPaymentStatus>[0], input: unknown, uow: FinanceUnitOfWork) =>
