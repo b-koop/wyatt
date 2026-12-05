@@ -35,7 +35,8 @@ Then('the concern is received without requiring the manager to accept it', async
   expect(await workforceScenario.readEmployeeManagerConcernForTriage()).toEqual({
     ok: true, value: {
       concernId: expect.any(String), concernText, evidence: [], receivedAt: expect.any(Date),
-      contactName: workforceScenario.employeeConcernContact.name, intakeStatus: 'received',
+      contactName: workforceScenario.employeeConcernContact.name,
+      contactPrincipalId: workforceScenario.employeeConcernContact.principalId, intakeStatus: 'received',
     },
   });
 });
@@ -47,7 +48,8 @@ Then('the employee can see that the concern was received', async ({ workforceSce
   expect(await workforceScenario.readOwnEmployeeManagerConcern()).toEqual({
     ok: true, value: {
       concernId: expect.any(String), receivedAt: expect.any(Date),
-      contactName: workforceScenario.employeeConcernContact.name, intakeStatus: 'received',
+      contactName: workforceScenario.employeeConcernContact.name,
+      contactPrincipalId: workforceScenario.employeeConcernContact.principalId, intakeStatus: 'received',
     },
   });
 });

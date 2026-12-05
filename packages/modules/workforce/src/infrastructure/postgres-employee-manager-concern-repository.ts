@@ -2,12 +2,12 @@ import { sql, type SQL } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  ReportPossibleRetaliationInput, AddEmployeeManagerConcernEvidenceInput, DesignateEmployeeConcernContactInput, EmployeeManagerConcernForTriage, EmployeeManagerConcernRepository, SubmitEmployeeManagerConcernInput,
+  RouteEmployeeManagerConcernInput, ReportPossibleRetaliationInput, AddEmployeeManagerConcernEvidenceInput, DesignateEmployeeConcernContactInput, EmployeeManagerConcernForTriage, EmployeeManagerConcernRepository, SubmitEmployeeManagerConcernInput,
 } from '../application/employee-manager-concern.ts';
 
-type ReceiptRow = { concernId: string; contactName: string; receivedAt: string | Date };
+type ReceiptRow = { concernId: string; contactName: string; contactPrincipalId: string; receivedAt: string | Date };
 
-const receiptColumns = sql`concern.id AS "concernId", contact.contact_name AS "contactName", concern.received_at AS "receivedAt"`;
+const receiptColumns = sql`concern.id AS "concernId", contact.contact_name AS "contactName", contact.principal_id AS "contactPrincipalId", concern.received_at AS "receivedAt"`;
 
 export class PostgresEmployeeManagerConcernRepository implements EmployeeManagerConcernRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
@@ -35,6 +35,36 @@ export class PostgresEmployeeManagerConcernRepository implements EmployeeManager
         AND contact.designated_at <= ${context.now}
         AND link.employee_profile_id = ${input.employeeProfileId}::uuid
         AND link.employee_principal_id = ${context.principal.id} AND link.linked_at <= ${context.now}
+      RETURNING id
+    `);
+    return result.rows[0]?.id;
+  }
+
+  async route(context: ExecutionContext, input: RouteEmployeeManagerConcernInput) {
+    const result = await this.transaction.execute<{ id: string }>(sql`
+      WITH RECURSIVE reporting_chain (origin, principal_id) AS (
+        SELECT principal_id, principal_id
+        FROM (VALUES (${input.implicatedManagerId}::text), (${input.contactPrincipalId}::text)) AS seed(principal_id)
+        UNION
+        SELECT chain.origin, profile.manager_id
+        FROM reporting_chain chain
+        JOIN workforce.employee_profile_account_links link ON link.employee_principal_id = chain.principal_id
+        JOIN workforce.employee_profiles profile
+          ON profile.organization_id = link.organization_id AND profile.id = link.employee_profile_id
+        WHERE link.organization_id = ${context.organizationId}::uuid AND link.linked_at <= ${context.now}
+      )
+      INSERT INTO workforce.employee_manager_concerns
+        (organization_id, employee_profile_id, reporter_principal_id, manager_id, contact_principal_id, concern_text, received_at, routed_by)
+      SELECT contact.organization_id, link.employee_profile_id, link.employee_principal_id, ${input.implicatedManagerId},
+        contact.principal_id, ${input.concernText}, ${context.now}, ${context.principal.id}
+      FROM workforce.employee_concern_contacts contact
+      JOIN workforce.employee_profile_account_links link ON link.organization_id = contact.organization_id
+      WHERE contact.organization_id = ${context.organizationId}::uuid AND contact.principal_id = ${input.contactPrincipalId}
+        AND contact.designated_at <= ${context.now}
+        AND link.employee_principal_id = ${input.employeePrincipalId} AND link.linked_at <= ${context.now}
+        AND NOT EXISTS (SELECT 1 FROM reporting_chain
+          WHERE origin <> principal_id
+            AND principal_id IN (${input.implicatedManagerId}, ${input.contactPrincipalId}))
       RETURNING id
     `);
     return result.rows[0]?.id;

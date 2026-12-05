@@ -1640,6 +1640,19 @@ export class WorkforceScenario {
     return { workforce: wyatt.modules.workforce, employee, assessor };
   }
 
+  async prepareReportingLineContact(principalId: string) {
+    const { wyatt, employeeRecordOwnerContext: administrator } = this;
+    if (!wyatt || !administrator) throw new Error('Expected an employee relations administrator');
+    const profile = await wyatt.modules.workforce.createEmployeeProfile(administrator, {
+      ...this.employeeProfileDetails, personId: randomUUID(),
+    });
+    if (!profile.ok) throw new Error('Expected a reporting-line employee profile');
+    return wyatt.modules.workforce.linkEmployeeProfileAccount(administrator, {
+      employeeProfileId: profile.value.id,
+      employeePrincipalId: principalId,
+    });
+  }
+
   async submitEmployeeManagerConcern(concernText: string, contactPrincipalId = this.employeeConcernContact.principalId) {
     const { wyatt, context } = this;
     if (!wyatt || !context) throw new Error('Expected an employee reporter');

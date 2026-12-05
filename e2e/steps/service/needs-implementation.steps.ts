@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee tells a manager about a workplace concern involving a different manager', async ({}) => {
-  // Step: Given an employee tells a manager about a workplace concern involving a different manager
-  // From: e2e/features/employee-service-relations/manager.feature:10:7
-  throw new Error("Needs implementation");
-});
-
-When('the receiving manager sends the concern to an authorized contact outside the implicated reporting line', async ({}) => {
-  // Step: When the receiving manager sends the concern to an authorized contact outside the implicated reporting line
-  // From: e2e/features/employee-service-relations/manager.feature:11:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee receives the contact point for follow-up', async ({}) => {
-  // Step: Then the employee receives the contact point for follow-up
-  // From: e2e/features/employee-service-relations/manager.feature:12:7
-  throw new Error("Needs implementation");
-});
-
-Then('the receiving manager does not conduct or decide the case if conflicted', async ({}) => {
-  // Step: And the receiving manager does not conduct or decide the case if conflicted
-  // From: e2e/features/employee-service-relations/manager.feature:13:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employee reports a credible immediate threat at work', async ({}) => {
   // Step: Given an employee reports a credible immediate threat at work
   // From: e2e/features/employee-service-relations/manager.feature:18:7

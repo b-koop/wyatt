@@ -10,9 +10,15 @@ export type SubmitEmployeeManagerConcernInput = {
   readonly concernText: string;
 };
 
+export type RouteEmployeeManagerConcernInput = SubmitEmployeeManagerConcernInput & {
+  readonly employeePrincipalId: string;
+  readonly implicatedManagerId: string;
+};
+
 export type EmployeeManagerConcernReceipt = {
   readonly concernId: string;
   readonly contactName: string;
+  readonly contactPrincipalId: string;
   readonly receivedAt: Date;
   readonly intakeStatus: 'received';
 };
@@ -55,6 +61,7 @@ export interface EmployeeManagerConcernRepository {
   submit(context: ExecutionContext, input: SubmitEmployeeManagerConcernInput & { employeeProfileId: string; managerId: string }): Promise<string | undefined>;
   reportPossibleRetaliation(context: ExecutionContext, input: ReportPossibleRetaliationInput): Promise<string | undefined>;
   findRetaliationReports(context: ExecutionContext, concernId: string): Promise<readonly Omit<EmployeeRetaliationReport, 'assessmentStatus'>[] | undefined>;
+  route(context: ExecutionContext, input: RouteEmployeeManagerConcernInput): Promise<string | undefined>;
   addEvidence(context: ExecutionContext, input: AddEmployeeManagerConcernEvidenceInput): Promise<EmployeeManagerConcernEvidenceReceipt | undefined>;
   findOwn(context: ExecutionContext, concernId: string): Promise<RecordedReceipt | undefined>;
   findForTriage(context: ExecutionContext, concernId: string): Promise<Omit<EmployeeManagerConcernForTriage, 'intakeStatus'> | undefined>;
@@ -175,4 +182,29 @@ export async function listRetaliationReportsForAssessment(
   const reports = await repository.findRetaliationReports(context, concernId);
   return reports ? ok(reports.map(report => ({ ...report, assessmentStatus: 'awaiting_assessment' as const })))
     : err({ code: 'not_found' });
+}
+
+export async function routeEmployeeManagerConcern(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeManagerConcernRepository,
+): Promise<Result<string>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_manager_concern.route')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { employeePrincipalId, implicatedManagerId, contactPrincipalId, concernText: rawText } = input as Record<string, unknown>;
+  const concernText = readText(rawText, 4000);
+  if (typeof employeePrincipalId !== 'string' || !UUID.test(employeePrincipalId) ||
+    typeof implicatedManagerId !== 'string' || !UUID.test(implicatedManagerId) ||
+    typeof contactPrincipalId !== 'string' || !UUID.test(contactPrincipalId) || !concernText) return err({ code: 'invalid_input' });
+  const employee = employeePrincipalId.toLowerCase();
+  const implicated = implicatedManagerId.toLowerCase();
+  const contact = contactPrincipalId.toLowerCase();
+  const receiver = context.principal.id.toLowerCase();
+  if (new Set([employee, implicated, contact, receiver]).size !== 4) return err({ code: 'conflict' });
+  const id = await repository.route(context, {
+    employeePrincipalId: employee, implicatedManagerId: implicated, contactPrincipalId: contact, concernText,
+  });
+  return id ? ok(id) : err({ code: 'not_found' });
 }
