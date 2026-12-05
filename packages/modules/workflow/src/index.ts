@@ -1,3 +1,6 @@
+import { authorizeRecordTransfer, getReceivedRecordTransfer, getRecordTransferResult, sendApprovedRecord } from './application/approved-record-transfer.ts';
+import { PostgresApprovedRecordTransferRepository } from './infrastructure/postgres-approved-record-transfer-repository.ts';
+export type { AuthorizeRecordTransferInput, ReceivedRecordTransfer, RecordTransferResult, SendApprovedRecordInput } from './contracts.ts';
 import { configureBusinessRequestRoute, getOwnBusinessRequest, getRestrictedBusinessReview, manageRestrictedBusinessReview, recordRestrictedBusinessRequestInformation, requestBusinessInformation, submitBusinessRequest, supplyBusinessInformation } from './application/business-request.ts';
 import { PostgresBusinessRequestRepository } from './infrastructure/postgres-business-request-repository.ts';
 export { BUSINESS_REQUEST_APPROVAL_ACTION } from './contracts.ts';
@@ -20,6 +23,14 @@ export type { PolicyApprovalAssignment } from './application/approval-policy-req
 export function createWorkflowModule() {
   return {
     operations: {
+      authorizeRecordTransfer: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        authorizeRecordTransfer(context, input, new PostgresApprovedRecordTransferRepository(uow.transaction as DatabaseTransaction)),
+      sendApprovedRecord: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        sendApprovedRecord(context, input, new PostgresApprovedRecordTransferRepository(uow.transaction as DatabaseTransaction)),
+      getRecordTransferResult: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getRecordTransferResult(context, input, new PostgresApprovedRecordTransferRepository(uow.transaction as DatabaseTransaction)),
+      getReceivedRecordTransfer: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getReceivedRecordTransfer(context, input, new PostgresApprovedRecordTransferRepository(uow.transaction as DatabaseTransaction)),
       manageRestrictedBusinessReview: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         manageRestrictedBusinessReview(context, input, new PostgresBusinessRequestRepository(uow.transaction as DatabaseTransaction)),
       getRestrictedBusinessReview: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

@@ -116,3 +116,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-workflow-return-for-information.md
 !/.feature-tdd/runs/2026-12-05-workflow-limited-access.md
 !/.feature-tdd/runs/2026-12-05-workflow-approver-revocation.md
+!/.feature-tdd/runs/2026-12-05-workflow-approved-transfer.md

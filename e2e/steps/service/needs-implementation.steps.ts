@@ -4882,30 +4882,6 @@ Then('the contractor can see whether the correction was accepted or needs more i
 });
 
 
-Given('a record is approved for transfer, with current authorization from the receiving party', async ({}) => {
-  // Step: Given a record is approved for transfer, with current authorization from the receiving party
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-When('the integration administrator sends the approved record', async ({}) => {
-  // Step: When the integration administrator sends the approved record
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:10:5
-  throw new Error("Needs implementation");
-});
-
-Then('the transfer result is visible to the responsible teams', async ({}) => {
-  // Step: Then the transfer result is visible to the responsible teams
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:11:5
-  throw new Error("Needs implementation");
-});
-
-Then('the result does not expose more record information than those teams are authorized to see', async ({}) => {
-  // Step: And the result does not expose more record information than those teams are authorized to see
-  // From: e2e/features/workflow-and-integrations/integration-admin.feature:12:5
-  throw new Error("Needs implementation");
-});
-
 Given('a sent record has no acknowledgement by the agreed review point', async ({}) => {
   // Step: Given a sent record has no acknowledgement by the agreed review point
   // From: e2e/features/workflow-and-integrations/integration-admin.feature:17:5

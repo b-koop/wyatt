@@ -159,3 +159,40 @@ Then('the approver can see that access is unavailable, plus how to seek authoriz
     },
   });
 });
+
+Given('a record is approved for transfer, with current authorization from the receiving party', async ({ workforceScenario }) => {
+  await workforceScenario.setUpAwaitingBusinessDecision();
+  expect(await workforceScenario.authorizeBusinessTransfer()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.sendBusinessTransfer()).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.decideBusinessApproval()).toMatchObject({ ok: true });
+});
+
+When('the integration administrator sends the approved record', async ({ workforceScenario }) => {
+  expect(await workforceScenario.sendBusinessTransfer(false)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.sendBusinessTransfer(true, true)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.sendBusinessTransfer()).toEqual({ ok: true, value: expect.any(String) });
+  expect(await workforceScenario.sendBusinessTransfer()).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then('the transfer result is visible to the responsible teams', async ({ workforceScenario }) => {
+  const senderResult = await workforceScenario.readBusinessTransferResult();
+  expect(senderResult).toEqual({
+    ok: true,
+    value: { transferId: expect.any(String), status: 'awaiting_acknowledgement', sentAt: expect.any(Date) },
+  });
+  expect(await workforceScenario.readBusinessTransferResult(true)).toEqual(senderResult);
+});
+
+Then('the result does not expose more record information than those teams are authorized to see', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readBusinessTransferInbox(false)).toEqual({ ok: false, error: { code: 'not_found' } });
+  const { requestReference, businessArea, description } = workforceScenario.businessRequest;
+  expect(await workforceScenario.readBusinessTransferInbox()).toEqual({
+    ok: true,
+    value: {
+      transferId: expect.any(String),
+      status: 'awaiting_acknowledgement',
+      sentAt: expect.any(Date),
+      record: { requestReference, businessArea, description },
+    },
+  });
+});

@@ -137,3 +137,27 @@ export interface ManageRestrictedBusinessReviewInput {
 export type RestrictedBusinessReview =
   | { readonly access: 'available'; readonly information: string }
   | { readonly access: 'unavailable'; readonly message: string; readonly contact: string };
+
+export interface AuthorizeRecordTransferInput {
+  readonly requestId: string;
+  readonly validUntil: string;
+}
+
+export interface SendApprovedRecordInput {
+  readonly requestId: string;
+  readonly recipientPrincipalId: string;
+}
+
+export interface RecordTransferResult {
+  readonly transferId: string;
+  readonly status: 'awaiting_acknowledgement';
+  readonly sentAt: Date;
+}
+
+export interface ReceivedRecordTransfer extends RecordTransferResult {
+  readonly record: {
+    readonly requestReference: string;
+    readonly businessArea: string;
+    readonly description: string;
+  };
+}

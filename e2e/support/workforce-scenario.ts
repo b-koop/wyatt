@@ -293,6 +293,56 @@ export class WorkforceScenario {
     }, { requestId: businessApprovalId, decision: 'approved', reason: 'The required information was received' });
   }
 
+  private readonly transferRecipientId = randomUUID() as ExecutionContext['principal']['id'];
+  private transferId?: string;
+
+  async authorizeBusinessTransfer() {
+    const { wyatt, context, businessRequestId } = this;
+    if (!wyatt || !context || !businessRequestId) throw new Error('Expected a business request for transfer');
+    return wyatt.modules.workflow.authorizeRecordTransfer({
+      ...context,
+      principal: { id: this.transferRecipientId, kind: 'user', permissions: ['workflow.record_transfer.authorize.own'] },
+    }, { requestId: businessRequestId, validUntil: new Date(context.now.getTime() + 60_000).toISOString() });
+  }
+
+  async sendBusinessTransfer(correctRecipient = true, expired = false) {
+    const { wyatt, context, businessRequestId } = this;
+    if (!wyatt || !context || !businessRequestId) throw new Error('Expected a business request for transfer');
+    const result = await wyatt.modules.workflow.sendApprovedRecord({
+      ...context,
+      now: expired ? new Date(context.now.getTime() + 60_000) : context.now,
+      principal: { ...context.principal, permissions: ['workflow.record_transfer.send'] },
+    }, { requestId: businessRequestId, recipientPrincipalId: correctRecipient ? this.transferRecipientId : randomUUID() });
+    if (result.ok) this.transferId = result.value;
+    return result;
+  }
+
+  async readBusinessTransferResult(recipient = false) {
+    const { wyatt, context, transferId } = this;
+    if (!wyatt || !context || !transferId) throw new Error('Expected a recorded transfer');
+    return wyatt.modules.workflow.getRecordTransferResult({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: recipient ? this.transferRecipientId : context.principal.id,
+        permissions: ['workflow.record_transfer.result.read'],
+      },
+    }, { transferId });
+  }
+
+  async readBusinessTransferInbox(recipient = true) {
+    const { wyatt, context, transferId } = this;
+    if (!wyatt || !context || !transferId) throw new Error('Expected a recorded transfer');
+    return wyatt.modules.workflow.getReceivedRecordTransfer({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: recipient ? this.transferRecipientId : context.principal.id,
+        permissions: ['workflow.record_transfer.inbox.read.own'],
+      },
+    }, { transferId });
+  }
+
   async confirmOrganizationDetails(): Promise<void> {
     const ownerUrl = process.env.DATABASE_OWNER_URL;
     const appUrl = process.env.DATABASE_APP_URL;
