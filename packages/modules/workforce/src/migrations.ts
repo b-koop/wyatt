@@ -97,4 +97,8 @@ export const workforceMigrations = [
     version: '0024-workforce-enrollment-election-corrections',
     sql: readFileSync(new URL('../migrations/0024-workforce-enrollment-election-corrections.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0025-workforce-retirement-deferrals',
+    sql: readFileSync(new URL('../migrations/0025-workforce-retirement-deferrals.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

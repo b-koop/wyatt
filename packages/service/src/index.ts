@@ -144,6 +144,9 @@ import type {
   EmployeeProfileAccountLink,
   EmployeeSelfProfile,
   EmployeeEnrollment,
+  RetirementDeferralChange,
+  RegisterRetirementDeferralTermsInput,
+  SubmitRetirementDeferralChangeInput,
   DependentEligibilityEvidenceCandidate,
   DependentEligibilityEvidenceStatus,
   ReviewDependentEligibilityEvidenceInput,
@@ -302,6 +305,9 @@ export interface WyattApplication extends Wyatt {
       reviewDependentEligibilityEvidence: PublicOperation<true, ReviewDependentEligibilityEvidenceInput>;
       requestEmployeeEnrollmentElectionCorrection: PublicOperation<true, RequestEmployeeEnrollmentElectionCorrectionInput>;
       getOwnEmployeeEnrollmentElectionCorrection: PublicOperation<EmployeeEnrollmentElectionCorrectionView, { readonly electionId: string }>;
+      registerRetirementDeferralTerms: PublicOperation<true, RegisterRetirementDeferralTermsInput>;
+      submitRetirementDeferralChange: PublicOperation<RetirementDeferralChange, SubmitRetirementDeferralChangeInput>;
+      getOwnRetirementDeferralChange: PublicOperation<RetirementDeferralChange, { readonly electionId: string; readonly effectivePayrollDate: string }>;
       publishEmployeeEnrollment: PublicOperation<string, PublishEmployeeEnrollmentInput>;
       getOwnEmployeeEnrollment: PublicOperation<EmployeeEnrollment, { readonly enrollmentId: string }>;
       getOwnEmployeeProfile: PublicOperation<EmployeeSelfProfile>;

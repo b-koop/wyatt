@@ -288,3 +288,43 @@ Then('the employee can distinguish the original submission from the correction s
     },
   });
 });
+
+Given('a U.S. employee participates in a retirement plan that permits a deferral change', async ({ workforceScenario }) => {
+  await workforceScenario.prepareOwnEmployeeProfile();
+  workforceScenario.retirementEnrollment = true;
+  const offer = await workforceScenario.publishOwnEmployeeEnrollment(true, false, false);
+  if (!offer.ok) throw new Error('Expected a U.S. retirement plan offer');
+  workforceScenario.employeeEnrollmentId = offer.value;
+  const election = await workforceScenario.submitOwnEmployeeEnrollmentElection('salary_deferral');
+  if (!election.ok) throw new Error('Expected a recorded retirement election');
+  workforceScenario.employeeElectionId = election.value.electionId;
+  expect(await workforceScenario.submitOwnRetirementDeferralChange(500)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.registerRetirementDeferralTerms(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforceScenario.registerRetirementDeferralTerms()).toEqual({ ok: true, value: true });
+});
+
+When('the employee submits a permitted contribution change', async ({ workforceScenario }) => {
+  expect(await workforceScenario.submitOwnRetirementDeferralChange(601)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.submitOwnRetirementDeferralChange(500, 'roth')).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.submitOwnRetirementDeferralChange(500)).toMatchObject({ ok: true });
+});
+
+Then('the employee receives the recorded rate or amount with its effective payroll date', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readOwnRetirementDeferralChange()).toMatchObject({
+    ok: true, value: {
+      electionId: workforceScenario.employeeElectionId, status: 'recorded',
+      rateBasisPoints: 500, effectivePayrollDate: workforceScenario.employeeElectionEffectiveOn,
+    },
+  });
+  expect(await workforceScenario.readOwnRetirementDeferralChange(false)).toEqual({ ok: false, error: { code: 'not_found' } });
+});
+
+Then("Contribution types, limits, plus tax treatment follow current law under the plan's terms", async ({ workforceScenario }) => {
+  expect(await workforceScenario.submitOwnRetirementDeferralChange(550)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.readOwnRetirementDeferralChange()).toEqual({
+    ok: true, value: {
+      electionId: workforceScenario.employeeElectionId, status: 'recorded', effectivePayrollDate: workforceScenario.employeeElectionEffectiveOn,
+      rateBasisPoints: 500, maxRateBasisPoints: 600, taxTreatment: 'pre_tax', policyReference: workforceScenario.retirementDeferralPolicyReference,
+    },
+  });
+});

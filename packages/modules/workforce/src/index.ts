@@ -1,4 +1,9 @@
 import {
+  getOwnRetirementDeferralChange, registerRetirementDeferralTerms, submitRetirementDeferralChange,
+} from './application/retirement-deferral.ts';
+import { PostgresRetirementDeferralRepository } from './infrastructure/postgres-retirement-deferral-repository.ts';
+export type { RegisterRetirementDeferralTermsInput, RetirementDeferralChange, SubmitRetirementDeferralChangeInput } from './application/retirement-deferral.ts';
+import {
   getDependentEligibilityEvidenceForReview, getOwnDependentEligibilityEvidence,
   reviewDependentEligibilityEvidence, submitDependentEligibilityEvidence,
 } from './application/dependent-eligibility-evidence.ts';
@@ -341,6 +346,12 @@ export function createWorkforceModule(): WorkforceModule {
         requestEmployeeEnrollmentElectionCorrection(context, input, new PostgresEmployeeEnrollmentRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeeEnrollmentElectionCorrection: async (context, input, uow) =>
         getOwnEmployeeEnrollmentElectionCorrection(context, input, new PostgresEmployeeEnrollmentRepository(uow.transaction as DatabaseTransaction)),
+      getOwnRetirementDeferralChange: async (context, input, uow) =>
+        getOwnRetirementDeferralChange(context, input, new PostgresRetirementDeferralRepository(uow.transaction as DatabaseTransaction)),
+      registerRetirementDeferralTerms: async (context, input, uow) =>
+        registerRetirementDeferralTerms(context, input, new PostgresRetirementDeferralRepository(uow.transaction as DatabaseTransaction)),
+      submitRetirementDeferralChange: async (context, input, uow) =>
+        submitRetirementDeferralChange(context, input, new PostgresRetirementDeferralRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeeEnrollment: async (context, input, uow) =>
         getOwnEmployeeEnrollment(context, input, new PostgresEmployeeEnrollmentRepository(uow.transaction as DatabaseTransaction)),
       publishEmployeeEnrollment: async (context, input, uow) =>

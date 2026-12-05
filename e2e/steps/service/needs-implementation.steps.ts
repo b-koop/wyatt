@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a U.S. employee participates in a retirement plan that permits a deferral change', async ({}) => {
-  // Step: Given a U.S. employee participates in a retirement plan that permits a deferral change
-  // From: e2e/features/benefits-and-retirement/employee.feature:57:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee submits a permitted contribution change', async ({}) => {
-  // Step: When the employee submits a permitted contribution change
-  // From: e2e/features/benefits-and-retirement/employee.feature:58:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee receives the recorded rate or amount with its effective payroll date', async ({}) => {
-  // Step: Then the employee receives the recorded rate or amount with its effective payroll date
-  // From: e2e/features/benefits-and-retirement/employee.feature:59:7
-  throw new Error("Needs implementation");
-});
-
-Then('Contribution types, limits, plus tax treatment follow current law under the plan\'s terms', async ({}) => {
-  // Step: And Contribution types, limits, plus tax treatment follow current law under the plan's terms
-  // From: e2e/features/benefits-and-retirement/employee.feature:60:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employee is signed in to a benefits process', async ({}) => {
   // Step: Given an employee is signed in to a benefits process
   // From: e2e/features/benefits-and-retirement/employee.feature:65:7

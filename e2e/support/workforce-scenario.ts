@@ -1060,6 +1060,7 @@ export class WorkforceScenario {
   }
 
   employeeEnrollmentId?: string;
+  retirementEnrollment = false;
   dependentEvidenceRequirement?: string;
   dependentEvidenceIds?: readonly [string, string];
 
@@ -1068,10 +1069,12 @@ export class WorkforceScenario {
     const cutoff = new Date(this.context.now);
     cutoff.setUTCDate(cutoff.getUTCDate() + 14);
     return {
-      planName: 'Example Dental Plan',
-      planDocumentReference: 'Dental plan terms, revision 2026-A',
-      eligibilityTerms: 'Available to employees assigned to the dental plan under section 2.',
-      options: [
+      planName: this.retirementEnrollment ? 'Example U.S. Retirement Plan' : 'Example Dental Plan',
+      planDocumentReference: this.retirementEnrollment ? 'Retirement plan terms, revision 2026-A' : 'Dental plan terms, revision 2026-A',
+      eligibilityTerms: 'Available to employees assigned to this plan under section 2.',
+      options: this.retirementEnrollment ? [
+        { code: 'salary_deferral', label: 'Salary deferral participation', coverageDescription: 'Participation under the published retirement plan terms.' },
+      ] : [
         { code: 'individual', label: 'Employee only', coverageDescription: 'Employee dental benefits as described in section 4.' },
         { code: 'waive', label: 'Waive election', coverageDescription: 'No dental coverage is elected.' },
         ...(this.dependentEvidenceRequirement ? [{
@@ -1229,6 +1232,39 @@ export class WorkforceScenario {
     if (!wyatt || !context || !employeeRecordOwnerContext || !employeeElectionId) throw new Error('Expected a submitted election');
     return wyatt.modules.workforce.getOwnEmployeeEnrollmentElectionCorrection(owner ? context : employeeRecordOwnerContext, {
       electionId: employeeElectionId,
+    });
+  }
+
+  readonly retirementDeferralPolicyReference = 'U.S. retirement plan administrator limits, 2026-A';
+
+  async registerRetirementDeferralTerms(authorized = true) {
+    const { wyatt, employeeRecordOwnerContext, employeeElectionId } = this;
+    if (!wyatt || !employeeRecordOwnerContext || !employeeElectionId) throw new Error('Expected a retirement election');
+    return wyatt.modules.workforce.registerRetirementDeferralTerms({
+      ...employeeRecordOwnerContext,
+      principal: {
+        ...employeeRecordOwnerContext.principal,
+        permissions: authorized ? ['workforce.retirement_deferral.terms.register'] : [],
+      },
+    }, {
+      electionId: employeeElectionId, effectivePayrollDate: this.employeeElectionEffectiveOn,
+      maxRateBasisPoints: 600, taxTreatment: 'pre_tax', policyReference: this.retirementDeferralPolicyReference,
+    });
+  }
+
+  async submitOwnRetirementDeferralChange(rateBasisPoints: number, taxTreatment: 'pre_tax' | 'roth' = 'pre_tax') {
+    const { wyatt, context, employeeElectionId } = this;
+    if (!wyatt || !context || !employeeElectionId) throw new Error('Expected a retirement election');
+    return wyatt.modules.workforce.submitRetirementDeferralChange(context, {
+      electionId: employeeElectionId, effectivePayrollDate: this.employeeElectionEffectiveOn, rateBasisPoints, taxTreatment,
+    });
+  }
+
+  async readOwnRetirementDeferralChange(owner = true) {
+    const { wyatt, context, employeeRecordOwnerContext, employeeElectionId } = this;
+    if (!wyatt || !context || !employeeRecordOwnerContext || !employeeElectionId) throw new Error('Expected a retirement election');
+    return wyatt.modules.workforce.getOwnRetirementDeferralChange(owner ? context : employeeRecordOwnerContext, {
+      electionId: employeeElectionId, effectivePayrollDate: this.employeeElectionEffectiveOn,
     });
   }
 
