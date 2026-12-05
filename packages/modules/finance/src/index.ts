@@ -1,3 +1,5 @@
+import { reviewUsContractorReporting } from './application/us-contractor-reporting-review.ts';
+export type { ReviewUsContractorReportingInput, UsContractorReportingReview } from './application/us-contractor-reporting-review.ts';
 import { confirmUsWageStatementCorrection, approveUsWageStatementCorrection, recordUsWageStatementCorrectionFiling, getUsWageStatementCorrection } from './application/us-wage-statement-correction.ts';
 import { PostgresUsWageStatementCorrectionRepository } from './infrastructure/postgres-us-wage-statement-correction-repository.ts';
 export type { ConfirmUsWageStatementCorrectionInput, RecordUsWageStatementCorrectionFilingInput, UsWageStatementCorrectionId, UsWageStatementCorrection } from './application/us-wage-statement-correction.ts';
@@ -85,6 +87,7 @@ export function createFinanceModule() {
     operations: {
       reviewPayrollInputs,
       reviewUsWageReporting,
+      reviewUsContractorReporting,
       confirmUsWageStatementCorrection: async (context: Parameters<typeof confirmUsWageStatementCorrection>[0], input: unknown, uow: FinanceUnitOfWork) =>
         confirmUsWageStatementCorrection(context, input, new PostgresUsWageStatementCorrectionRepository(uow.transaction as DatabaseTransaction)),
       approveUsWageStatementCorrection: async (context: Parameters<typeof approveUsWageStatementCorrection>[0], input: unknown, uow: FinanceUnitOfWork) =>

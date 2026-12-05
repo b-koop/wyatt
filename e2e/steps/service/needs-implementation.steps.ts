@@ -218,24 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('a payer made payments to a worker in the United States during tax year {int}', async ({}, arg: number) => {
-  // Step: Given a payer made payments to a worker in the United States during tax year 2025
-  // From: e2e/features/pay-and-benefits/contractor.feature:32:7
-  throw new Error("Needs implementation");
-});
-
-When('the payer determines federal information reporting', async ({}) => {
-  // Step: When the payer determines federal information reporting
-  // From: e2e/features/pay-and-benefits/contractor.feature:33:7
-  throw new Error("Needs implementation");
-});
-
-Then('the payer considers the actual working relationship plus current tax-year instructions; neither a contract label nor an account type alone determines worker status or form', async ({}) => {
-  // Step: Then the payer considers the actual working relationship plus current tax-year instructions; neither a contract label nor an account type alone determines worker status or form
-  // From: e2e/features/pay-and-benefits/contractor.feature:34:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employee has a completed payroll period', async ({}) => {
   // Step: Given an employee has a completed payroll period
   // From: e2e/features/pay-and-benefits/employee.feature:11:7
