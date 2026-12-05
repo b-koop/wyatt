@@ -53,4 +53,8 @@ export const onboardingMigrations = [
     version: '0013-start-date-reminder-drafts',
     sql: readFileSync(new URL('../migrations/0013-start-date-reminder-drafts.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0014-onboarding-trigger-conditions',
+    sql: readFileSync(new URL('../migrations/0014-onboarding-trigger-conditions.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

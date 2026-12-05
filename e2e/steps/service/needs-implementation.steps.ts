@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an onboarding workflow should respond to a specific worker information change', async ({}) => {
-  // Step: Given an onboarding workflow should respond to a specific worker information change
-  // From: e2e/features/onboarding/admin.feature:98:7
-  throw new Error("Needs implementation");
-});
-
-When('an administrator configures the workflow condition', async ({}) => {
-  // Step: When an administrator configures the workflow condition
-  // From: e2e/features/onboarding/admin.feature:99:7
-  throw new Error("Needs implementation");
-});
-
-Then('unrelated worker updates do not meet that specific condition', async ({}) => {
-  // Step: Then unrelated worker updates do not meet that specific condition
-  // From: e2e/features/onboarding/admin.feature:100:7
-  throw new Error("Needs implementation");
-});
-
 Given('an onboarding workflow depends on an administrator\'s access or role', async ({}) => {
   // Step: Given an onboarding workflow depends on an administrator's access or role
   // From: e2e/features/onboarding/admin.feature:106:7
