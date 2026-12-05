@@ -54,3 +54,52 @@ Then('the employee, responsible administrator, or other authorized users can see
     ok: true, value: { nextRequiredAction: second },
   });
 });
+
+const hazardTraining = {
+  name: 'Complete chemical hazard communication training',
+  instructions: 'Complete the site training with the safety trainer at initial assignment to the chemical storage area.',
+};
+const safetyInstructions = {
+  name: 'Review site safety instructions',
+  instructions: 'Use the site safety guide to locate safety data sheets and the procedure for reporting an exposure.',
+};
+
+Given('the employee is assigned to an area with hazardous chemicals; required training is outstanding', async ({ workforceScenario }) => {
+  const fixture = await workforceScenario.prepareEmployeeOnboardingAccounts();
+  const { onboarding, administrator, employee } = fixture;
+  const startsOn = employee.now.toISOString().slice(0, 10);
+  const preparer = { ...administrator, principal: { ...administrator.principal, permissions: ['onboarding.employee.prepare'] } };
+  expect(await onboarding.prepareEmployeeOnboarding(preparer, {
+    employeePrincipalId: employee.principal.id, startsOn, employmentApprovalReference: 'Approved chemical storage assignment',
+    requiredActions: [{ ...hazardTraining, employeeCompletable: true }, safetyInstructions],
+  })).toEqual({ ok: true, value: true });
+  expect(await onboarding.getOwnEmployeeOnboardingProgress(employee, {})).toMatchObject({
+    ok: true, value: { actions: [{ actionNumber: 1, name: hazardTraining.name, status: 'outstanding' }, {
+      actionNumber: 2, name: safetyInstructions.name, status: 'outstanding',
+    }] },
+  });
+  expect(await onboarding.getOwnEmployeeOnboardingInstructions(employee, {})).toEqual({
+    ok: true, value: { startsOn, nextRequiredAction: hazardTraining },
+  });
+  plans.set(workforceScenario, fixture);
+});
+
+When('the employee completes the required training at the initial assignment', async ({ workforceScenario }) => {
+  const { onboarding, administrator, employee } = planFor(workforceScenario);
+  const action = { actionNumber: 1 };
+  expect(await onboarding.completeOwnEmployeeOnboardingAction(administrator, action)).toEqual(conflict);
+  expect(await onboarding.completeOwnEmployeeOnboardingAction(employee, action)).toEqual({ ok: true, value: true });
+});
+
+Then('the employee can identify the relevant safety instructions or remaining training', async ({ workforceScenario }) => {
+  const { onboarding, employee } = planFor(workforceScenario);
+  expect(await onboarding.getOwnEmployeeOnboardingProgress(employee, {})).toEqual({
+    ok: true, value: { employeePrincipalId: employee.principal.id, actions: [
+      { actionNumber: 1, name: hazardTraining.name, status: 'completed' },
+      { actionNumber: 2, name: safetyInstructions.name, status: 'outstanding' },
+    ] },
+  });
+  expect(await onboarding.getOwnEmployeeOnboardingInstructions(employee, {})).toEqual({
+    ok: true, value: { startsOn: employee.now.toISOString().slice(0, 10), nextRequiredAction: safetyInstructions },
+  });
+});

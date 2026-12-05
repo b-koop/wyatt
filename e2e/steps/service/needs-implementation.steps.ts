@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('the employee is assigned to an area with hazardous chemicals; required training is outstanding', async ({}) => {
-  // Step: Given the employee is assigned to an area with hazardous chemicals; required training is outstanding
-  // From: e2e/features/onboarding/employee.feature:82:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee completes the required training at the initial assignment', async ({}) => {
-  // Step: When the employee completes the required training at the initial assignment
-  // From: e2e/features/onboarding/employee.feature:83:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee can identify the relevant safety instructions or remaining training', async ({}) => {
-  // Step: Then the employee can identify the relevant safety instructions or remaining training
-  // From: e2e/features/onboarding/employee.feature:84:7
-  throw new Error("Needs implementation");
-});
-
 Given('the employee\'s agreed start date has changed', async ({}) => {
   // Step: Given the employee's agreed start date has changed
   // From: e2e/features/onboarding/employee.feature:90:7
