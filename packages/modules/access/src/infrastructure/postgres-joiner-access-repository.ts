@@ -116,7 +116,7 @@ export class PostgresJoinerAccessRepository implements JoinerAccessRepository, M
     return this.listEntitlements(context, context.principal.id);
   }
 
-  private async listEntitlements(context: ExecutionContext, workerPrincipalId: string) {
+  async listEntitlements(context: ExecutionContext, workerPrincipalId: string) {
     const result = await this.transaction.execute<{ entitlement: string }>(sql`
       SELECT DISTINCT entitlement FROM access.joiner_access_requests request
       WHERE organization_id = ${context.organizationId}::uuid AND joiner_principal_id = ${workerPrincipalId}

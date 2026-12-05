@@ -29,4 +29,8 @@ export const accessMigrations = [
     version: '0007-shared-account-groups',
     sql: readFileSync(new URL('../migrations/0007-shared-account-groups.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0008-workplace-device-incidents',
+    sql: readFileSync(new URL('../migrations/0008-workplace-device-incidents.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

@@ -1,0 +1,75 @@
+import { err, ok, type ExecutionContext } from '@wyatt/kernel';
+
+export type RegisterWorkplaceDeviceInput = { assetReference: string; assignedPrincipalId: string };
+export type AssessWorkplaceDeviceIncidentInput = { incidentId: string; responseEntitlements: readonly string[] };
+export type WorkplaceDeviceIncidentStatus = { incidentId: string; assetReference: string; status: 'reported' | 'assessed' };
+export type WorkplaceDeviceIncident = WorkplaceDeviceIncidentStatus & { responseEntitlements: readonly string[] | null };
+
+export interface WorkplaceDeviceIncidentRepository {
+  register(context: ExecutionContext, input: RegisterWorkplaceDeviceInput): Promise<boolean>;
+  report(context: ExecutionContext, assetReference: string): Promise<string | undefined>;
+  assess(context: ExecutionContext, input: AssessWorkplaceDeviceIncidentInput): Promise<boolean>;
+  findOwn(context: ExecutionContext, id: string): Promise<WorkplaceDeviceIncidentStatus | undefined>;
+  findForResponse(context: ExecutionContext, id: string): Promise<WorkplaceDeviceIncident | undefined>;
+}
+
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+function fields(input: unknown) {
+  return input && typeof input === 'object' ? input as Record<string, unknown> : {};
+}
+function readText(value: unknown) {
+  return typeof value === 'string' && value.length <= 200 && !value.includes('\0') ? value.trim() || undefined : undefined;
+}
+function hasPermission(context: ExecutionContext, permission: string) {
+  return context.principal.kind === 'user' && context.principal.permissions.includes(permission);
+}
+
+export async function registerWorkplaceDevice(context: ExecutionContext, input: unknown, repository: WorkplaceDeviceIncidentRepository) {
+  if (!hasPermission(context, 'access.workplace_device.register')) return err({ code: 'forbidden' });
+  const data = fields(input);
+  const assetReference = readText(data.assetReference);
+  const { assignedPrincipalId } = data;
+  if (!assetReference || typeof assignedPrincipalId !== 'string' || !uuid.test(assignedPrincipalId)) return err({ code: 'invalid_input' });
+  return await repository.register(context, { assetReference, assignedPrincipalId: assignedPrincipalId.toLowerCase() })
+    ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function reportLostWorkplaceDevice(context: ExecutionContext, input: unknown, repository: WorkplaceDeviceIncidentRepository) {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const assetReference = readText(fields(input).assetReference);
+  if (!assetReference) return err({ code: 'invalid_input' });
+  const incidentId = await repository.report(context, assetReference);
+  return incidentId ? ok(incidentId) : err({ code: 'not_found' });
+}
+
+export async function assessWorkplaceDeviceIncident(context: ExecutionContext, input: unknown, repository: WorkplaceDeviceIncidentRepository) {
+  if (!hasPermission(context, 'access.workplace_device.assess')) return err({ code: 'forbidden' });
+  const { incidentId, responseEntitlements: entitlements } = fields(input);
+  if (typeof incidentId !== 'string' || !uuid.test(incidentId) || !Array.isArray(entitlements) || entitlements.length > 200) {
+    return err({ code: 'invalid_input' });
+  }
+  const responseEntitlements = new Set<string>();
+  for (const value of entitlements) {
+    const entitlement = readText(value);
+    if (!entitlement) return err({ code: 'invalid_input' });
+    responseEntitlements.add(entitlement);
+  }
+  return await repository.assess(context, { incidentId, responseEntitlements: [...responseEntitlements].sort() })
+    ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function getWorkplaceDeviceIncident(context: ExecutionContext, input: unknown, repository: WorkplaceDeviceIncidentRepository) {
+  if (!hasPermission(context, 'access.workplace_device.assess')) return err({ code: 'forbidden' });
+  const { incidentId } = fields(input);
+  if (typeof incidentId !== 'string' || !uuid.test(incidentId)) return err({ code: 'invalid_input' });
+  const incident = await repository.findForResponse(context, incidentId);
+  return incident ? ok(incident) : err({ code: 'not_found' });
+}
+
+export async function getOwnWorkplaceDeviceIncidentStatus(context: ExecutionContext, input: unknown, repository: WorkplaceDeviceIncidentRepository) {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const { incidentId } = fields(input);
+  if (typeof incidentId !== 'string' || !uuid.test(incidentId)) return err({ code: 'invalid_input' });
+  const incident = await repository.findOwn(context, incidentId);
+  return incident ? ok(incident) : err({ code: 'not_found' });
+}

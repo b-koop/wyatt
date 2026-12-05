@@ -2,36 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a worker reports a lost organizational device', async ({}) => {
-  // Step: Given a worker reports a lost organizational device
-  // From: e2e/features/identity-workplace-technology/administrator.feature:62:5
-  throw new Error("Needs implementation");
-});
-
-When('the administrator assesses the incident', async ({}) => {
-  // Step: When the administrator assesses the incident
-  // From: e2e/features/identity-workplace-technology/administrator.feature:63:5
-  throw new Error("Needs implementation");
-});
-
-Then('the incident record identifies affected equipment', async ({}) => {
-  // Step: Then the incident record identifies affected equipment
-  // From: e2e/features/identity-workplace-technology/administrator.feature:64:5
-  throw new Error("Needs implementation");
-});
-
-Then('the record identifies access relevant to response', async ({}) => {
-  // Step: And the record identifies access relevant to response
-  // From: e2e/features/identity-workplace-technology/administrator.feature:65:5
-  throw new Error("Needs implementation");
-});
-
-Then('the worker can see the incident status', async ({}) => {
-  // Step: And the worker can see the incident status
-  // From: e2e/features/identity-workplace-technology/administrator.feature:66:5
-  throw new Error("Needs implementation");
-});
-
 Given('a separating worker has assigned equipment', async ({}) => {
   // Step: Given a separating worker has assigned equipment
   // From: e2e/features/identity-workplace-technology/administrator.feature:71:5

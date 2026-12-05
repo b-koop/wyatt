@@ -209,3 +209,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-identity-offboarding-access-removal.md
 !/.feature-tdd/runs/2026-12-05-identity-current-role-access-review.md
 !/.feature-tdd/runs/2026-12-05-identity-shared-account-departure.md
+!/.feature-tdd/runs/2026-12-05-identity-lost-workplace-device.md

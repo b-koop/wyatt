@@ -1,3 +1,6 @@
+import { registerWorkplaceDevice, reportLostWorkplaceDevice, assessWorkplaceDeviceIncident, getWorkplaceDeviceIncident, getOwnWorkplaceDeviceIncidentStatus } from './application/workplace-device-incident.ts';
+import { PostgresWorkplaceDeviceIncidentRepository } from './infrastructure/postgres-workplace-device-incident-repository.ts';
+export type { RegisterWorkplaceDeviceInput, AssessWorkplaceDeviceIncidentInput, WorkplaceDeviceIncident, WorkplaceDeviceIncidentStatus } from './application/workplace-device-incident.ts';
 import { createSharedAccountGroup, removeSharedAccountGroupMember, verifyOwnSharedAccountAuthenticator } from './application/shared-account-group.ts';
 import { PostgresSharedAccountGroupRepository } from './infrastructure/postgres-shared-account-group-repository.ts';
 export type { CreateSharedAccountGroupInput, RemoveSharedAccountGroupMemberInput, SharedAccountGroupCreated, SharedAccountGroupDeparture } from './application/shared-account-group.ts';
@@ -21,6 +24,16 @@ export type { ContractorMembership, RecordContractorMembershipFromInvitationInpu
 export function createAccessModule() {
   return {
     operations: {
+      registerWorkplaceDevice: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        registerWorkplaceDevice(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
+      reportLostWorkplaceDevice: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        reportLostWorkplaceDevice(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
+      assessWorkplaceDeviceIncident: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        assessWorkplaceDeviceIncident(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
+      getWorkplaceDeviceIncident: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getWorkplaceDeviceIncident(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
+      getOwnWorkplaceDeviceIncidentStatus: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getOwnWorkplaceDeviceIncidentStatus(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
       createSharedAccountGroup: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         createSharedAccountGroup(context, input, new PostgresSharedAccountGroupRepository(uow.transaction as DatabaseTransaction)),
       removeSharedAccountGroupMember: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
