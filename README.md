@@ -278,7 +278,7 @@ CI= DATABASE_AUTH_URL=postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyat
 
 See the [test account guide](docs/test-accounts.md) for the five roles, manual sign-in, and browser test setup.
 
-The GitHub **Check** workflow runs on pull requests and pushes. It runs the build and workspace unit tests in one job. A second job runs the Playwright browser UI and implemented service scenarios with retries disabled, then uploads both HTML reports. Each job has its own PostgreSQL instance. The service summary counts unfinished placeholder cases and drafts with missing steps, and unexpected non-draft skips fail the job.
+The GitHub **Check** workflow runs on pull requests and pushes. One job runs the build and workspace unit tests and uploads the unit test log. A second job runs the Playwright browser UI and implemented service scenarios with retries disabled. Each job has its own PostgreSQL instance. The Playwright job uploads HTML and JSON results, traces on failure, and video for every browser test. Service scenarios run in-process without a browser. The service summary counts unfinished placeholder cases and drafts with missing steps, and unexpected non-draft skips fail the job.
 
 **AUTH-014 local browser setup:** `.localhost` does not share the Better Auth session cookie across generated subdomains in Chromium. Use `localtest.me` (resolves to loopback) for the tenant-host flow.
 

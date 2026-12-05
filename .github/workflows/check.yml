@@ -51,13 +51,25 @@ jobs:
           docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d wyatt -v ON_ERROR_STOP=1 \
             < packages/platform/db/migrations/0000-roles.sql
       - name: Migrate PostgreSQL schemas
+        id: database_setup
         run: pnpm db:migrate
         env:
           DATABASE_URL: postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt
           DATABASE_OWNER_URL: postgres://wyatt_owner:wyatt_owner_local@localhost:5432/wyatt
-      - name: Build, lint, type-check, and run unit tests
+      - name: Run workspace unit tests
         if: matrix.check == 'Build and unit tests'
-        run: pnpm check
+        shell: bash
+        run: pnpm -r --if-present test 2>&1 | tee unit-test-results.log
+      - name: Build, lint, and type-check
+        if: ${{ !cancelled() && matrix.check == 'Build and unit tests' && steps.database_setup.outcome == 'success' }}
+        run: pnpm check --skip-unit-tests
+      - name: Upload unit test results
+        if: ${{ !cancelled() && matrix.check == 'Build and unit tests' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results
+          path: unit-test-results.log
+          if-no-files-found: ignore
       - name: Install Chromium
         if: matrix.check == 'Playwright'
         run: pnpm exec playwright install --with-deps chromium
@@ -68,19 +80,23 @@ jobs:
       - name: Run browser UI scenarios
         if: matrix.check == 'Playwright'
         env:
-          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/ui
-        run: pnpm exec playwright test --project=ui --retries=0
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-artifacts/ui/html
+          PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-artifacts/ui/results.json
+          WYATT_PLAYWRIGHT_OUTPUT_DIR: playwright-artifacts/ui/test-results
+        run: pnpm exec playwright test --project=ui --retries=0 --reporter=list,html,json
       - name: Run implemented service scenarios
         if: ${{ !cancelled() && matrix.check == 'Playwright' && steps.browser_setup.outcome == 'success' }}
         env:
-          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/service
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-artifacts/service/html
+          PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-artifacts/service/results.json
+          WYATT_PLAYWRIGHT_OUTPUT_DIR: playwright-artifacts/service/test-results
         run: node scripts/run-service-e2e.mjs
-      - name: Upload Playwright reports
+      - name: Upload Playwright results, traces, and videos
         if: ${{ !cancelled() && matrix.check == 'Playwright' }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-reports
-          path: playwright-report/
+          name: playwright-results
+          path: playwright-artifacts/
           if-no-files-found: ignore
       - name: PostgreSQL logs
         if: ${{ failure() }}

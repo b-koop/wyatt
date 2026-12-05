@@ -56,6 +56,8 @@ next-env.d.ts
 /.features-gen/
 /test-results/
 /playwright-report/
+/playwright-artifacts/
+/unit-test-results.log
 /blob-report/
 /cucumber-report/
 /playwright/.cache/

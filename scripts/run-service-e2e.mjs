@@ -53,8 +53,9 @@ if (unexpectedSkips.length) {
 }
 if (!runnable.length) throw new Error('BDD generation produced no runnable service scenarios');
 
-const reportDir = mkdtempSync(path.join(tmpdir(), 'wyatt-service-e2e-'));
-const reportFile = path.join(reportDir, 'results.json');
+const requestedReport = process.env.PLAYWRIGHT_JSON_OUTPUT_FILE;
+const reportDir = requestedReport ? undefined : mkdtempSync(path.join(tmpdir(), 'wyatt-service-e2e-'));
+const reportFile = requestedReport ?? path.join(reportDir, 'results.json');
 try {
   const result = spawnSync('pnpm', [
     'exec', 'playwright', 'test', '--project=service', '--retries=0', '--reporter=list,html,json', ...runnable,
@@ -72,5 +73,5 @@ try {
     }
   }
 } finally {
-  rmSync(reportDir, { recursive: true, force: true });
+  if (reportDir) rmSync(reportDir, { recursive: true, force: true });
 }
