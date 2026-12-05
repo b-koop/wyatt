@@ -41,4 +41,8 @@ export const accessMigrations = [
     version: '0010-software-access-separation-reviews',
     sql: readFileSync(new URL('../migrations/0010-software-access-separation-reviews.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0011-contractor-engagement-access',
+    sql: readFileSync(new URL('../migrations/0011-contractor-engagement-access.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

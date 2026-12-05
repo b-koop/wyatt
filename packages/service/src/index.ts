@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { ExecutionContext, OrganizationId, Principal, Result } from '@wyatt/kernel';
-import { CONTRACTOR_MEMBERSHIP_GRANT_PERMISSION, createAccessModule, type ReceiveWorkplaceDeviceInput, type WorkplaceDeviceInventory, type RegisterWorkplaceDeviceInput, type AssessWorkplaceDeviceIncidentInput, type WorkplaceDeviceIncident, type WorkplaceDeviceIncidentStatus, type CreateSharedAccountGroupInput, type RemoveSharedAccountGroupMemberInput, type SharedAccountGroupCreated, type SharedAccountGroupDeparture, type SoftwareAccessSeparationReview, type RecordWorkerAccessSeparationInput, type ProcessWorkerAccessSeparationInput, type WorkerAccessRemoval, type RecordApprovedMoverAccessChangeInput, type MoverAccessReconciliation, type CurrentRoleAccessDecision, type ReviewJoinerProvisioningFailureInput, type AuthorizeJoinerStartInput, type RequestJoinerAccessInput, type JoinerAccessRequest } from '@wyatt/access';
+import { type ApproveContractorEngagementScopeInput, type ContractorEngagementAccessRequest, type RequestContractorEngagementAccessInput, CONTRACTOR_MEMBERSHIP_GRANT_PERMISSION, createAccessModule, type ReceiveWorkplaceDeviceInput, type WorkplaceDeviceInventory, type RegisterWorkplaceDeviceInput, type AssessWorkplaceDeviceIncidentInput, type WorkplaceDeviceIncident, type WorkplaceDeviceIncidentStatus, type CreateSharedAccountGroupInput, type RemoveSharedAccountGroupMemberInput, type SharedAccountGroupCreated, type SharedAccountGroupDeparture, type SoftwareAccessSeparationReview, type RecordWorkerAccessSeparationInput, type ProcessWorkerAccessSeparationInput, type WorkerAccessRemoval, type RecordApprovedMoverAccessChangeInput, type MoverAccessReconciliation, type CurrentRoleAccessDecision, type ReviewJoinerProvisioningFailureInput, type AuthorizeJoinerStartInput, type RequestJoinerAccessInput, type JoinerAccessRequest } from '@wyatt/access';
 import type { ContractorMembership, RecordContractorMembershipFromInvitationInput } from '@wyatt/access/contracts';
 import { withOrganization, type Database, type DatabaseTransaction } from '@wyatt/db';
 import { createOrganizationModule } from '@wyatt/organization';
@@ -344,6 +344,8 @@ export interface WyattApplication extends Wyatt {
       createSharedAccountGroup: PublicOperation<SharedAccountGroupCreated, CreateSharedAccountGroupInput>;
       removeSharedAccountGroupMember: PublicOperation<SharedAccountGroupDeparture, RemoveSharedAccountGroupMemberInput>;
       verifyOwnSharedAccountAuthenticator: PublicOperation<true, { readonly groupId: string; readonly authenticator: string }>;
+      approveContractorEngagementScope: PublicOperation<string, ApproveContractorEngagementScopeInput>;
+      requestContractorEngagementAccess: PublicOperation<ContractorEngagementAccessRequest, RequestContractorEngagementAccessInput>;
       reviewSoftwareAccessAtSeparation: PublicOperation<SoftwareAccessSeparationReview, { readonly workerPrincipalId: string }>;
       getSoftwareAccessSeparationReview: PublicOperation<SoftwareAccessSeparationReview, { readonly workerPrincipalId: string }>;
       recordWorkerAccessSeparation: PublicOperation<true, RecordWorkerAccessSeparationInput>;

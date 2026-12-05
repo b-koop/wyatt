@@ -2,42 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a contractor has an approved engagement', async ({}) => {
-  // Step: Given a contractor has an approved engagement
-  // From: e2e/features/identity-workplace-technology/contractor.feature:10:5
-  throw new Error("Needs implementation");
-});
-
-Given('the engagement has an end date', async ({}) => {
-  // Step: And the engagement has an end date
-  // From: e2e/features/identity-workplace-technology/contractor.feature:11:5
-  throw new Error("Needs implementation");
-});
-
-When('the contractor requests access for the agreed work', async ({}) => {
-  // Step: When the contractor requests access for the agreed work
-  // From: e2e/features/identity-workplace-technology/contractor.feature:12:5
-  throw new Error("Needs implementation");
-});
-
-Then('the request shows its work purpose', async ({}) => {
-  // Step: Then the request shows its work purpose
-  // From: e2e/features/identity-workplace-technology/contractor.feature:13:5
-  throw new Error("Needs implementation");
-});
-
-Then('the request shows its approval status', async ({}) => {
-  // Step: And the request shows its approval status
-  // From: e2e/features/identity-workplace-technology/contractor.feature:14:5
-  throw new Error("Needs implementation");
-});
-
-Then('access remains limited to approved work', async ({}) => {
-  // Step: And access remains limited to approved work
-  // From: e2e/features/identity-workplace-technology/contractor.feature:15:5
-  throw new Error("Needs implementation");
-});
-
 Given('equipment is assigned for the contractor\'s engagement', async ({}) => {
   // Step: Given equipment is assigned for the contractor's engagement
   // From: e2e/features/identity-workplace-technology/contractor.feature:20:5

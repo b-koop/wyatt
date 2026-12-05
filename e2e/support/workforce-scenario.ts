@@ -1651,6 +1651,19 @@ export class WorkforceScenario {
     return { access: wyatt.modules.access, joiner };
   }
 
+  async prepareContractorEngagementAccess() {
+    const { access, joiner: administrator } = await this.prepareJoinerAccess();
+    await this.confirmContractorEngagementDetails();
+    await this.createContractorProfile();
+    const linked = await this.linkContractorAccount();
+    if (!linked.ok) throw new Error('Expected a linked contractor account');
+    const contractor = {
+      ...administrator,
+      principal: { ...administrator.principal, id: this.contractorPrincipalId, permissions: [] },
+    };
+    return { access, administrator, contractor };
+  }
+
   employeeRelationsActors() {
     const { wyatt, context: employee } = this;
     if (!wyatt || !employee) throw new Error('Expected an employee relations fixture');
