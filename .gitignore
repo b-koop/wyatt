@@ -113,3 +113,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-payroll-time-reconciliation.md
 !/.feature-tdd/runs/2026-12-05-workflow-request-intake.md
 !/.feature-tdd/runs/2026-12-05-workflow-request-status.md
+!/.feature-tdd/runs/2026-12-05-workflow-return-for-information.md

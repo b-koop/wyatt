@@ -198,7 +198,7 @@ export class WorkforceScenario {
     this.businessApprovalId = approval.value[0].requestId;
   }
 
-  async requestBusinessInformation(assigned = true) {
+  async requestBusinessInformation(assigned = true, question = this.businessInformationQuestion) {
     const { wyatt, context, businessRequestId } = this;
     if (!wyatt || !context || !businessRequestId) throw new Error('Expected the business request');
     return wyatt.modules.workflow.requestBusinessInformation({
@@ -208,7 +208,7 @@ export class WorkforceScenario {
         id: assigned ? this.businessApproverId : randomUUID() as ExecutionContext['principal']['id'],
         permissions: ['workflow.approval.decide'],
       },
-    }, { requestId: businessRequestId, question: this.businessInformationQuestion });
+    }, { requestId: businessRequestId, question });
   }
 
   async supplyBusinessInformation(owner = true) {

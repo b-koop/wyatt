@@ -68,3 +68,31 @@ Then('the worker can see whether more information is needed', async ({ workforce
     ok: true, value: { status: 'completed', decision: 'approved', moreInformationNeeded: false },
   });
 });
+
+Given('an approver finds that a request lacks information needed for a decision', async ({ workforceScenario }) => {
+  await workforceScenario.setUpAwaitingBusinessDecision();
+});
+
+When('the approver asks for the missing information', async ({ workforceScenario }) => {
+  expect(await workforceScenario.requestBusinessInformation(true, ' ')).toEqual({ ok: false, error: { code: 'invalid_input' } });
+  expect(await workforceScenario.requestBusinessInformation()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.requestBusinessInformation(true, 'Replacement question')).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+});
+
+Then('the requester can see what information is needed; no final decision has been recorded', async ({ workforceScenario }) => {
+  expect(await workforceScenario.decideBusinessApproval()).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.readBusinessRequest()).toEqual({
+    ok: true,
+    value: {
+      ...workforceScenario.businessRequest,
+      id: expect.any(String),
+      status: 'awaiting_decision',
+      nextStepOwner: workforceScenario.businessRequestNextStepOwner,
+      receivedAt: expect.any(Date),
+      moreInformationNeeded: true,
+      informationQuestion: workforceScenario.businessInformationQuestion,
+    },
+  });
+});

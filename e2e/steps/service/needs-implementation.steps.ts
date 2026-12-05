@@ -4906,24 +4906,6 @@ Then('the approver can see that access is unavailable, plus how to seek authoriz
   throw new Error("Needs implementation");
 });
 
-Given('an approver finds that a request lacks information needed for a decision', async ({}) => {
-  // Step: Given an approver finds that a request lacks information needed for a decision
-  // From: e2e/features/workflow-and-integrations/approver.feature:24:5
-  throw new Error("Needs implementation");
-});
-
-When('the approver asks for the missing information', async ({}) => {
-  // Step: When the approver asks for the missing information
-  // From: e2e/features/workflow-and-integrations/approver.feature:25:5
-  throw new Error("Needs implementation");
-});
-
-Then('the requester can see what information is needed; no final decision has been recorded', async ({}) => {
-  // Step: Then the requester can see what information is needed; no final decision has been recorded
-  // From: e2e/features/workflow-and-integrations/approver.feature:26:5
-  throw new Error("Needs implementation");
-});
-
 Given('a record is approved for transfer, with current authorization from the receiving party', async ({}) => {
   // Step: Given a record is approved for transfer, with current authorization from the receiving party
   // From: e2e/features/workflow-and-integrations/integration-admin.feature:9:5
