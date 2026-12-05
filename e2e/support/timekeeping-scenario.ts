@@ -850,6 +850,54 @@ export class TimekeepingScenario {
     return this.duplicatePunchWorkedShiftIds;
   }
 
+  private contractorEngagementId?: string;
+  private readonly contractorTimePrincipalId = randomUUID() as ExecutionContext['principal']['id'];
+  readonly contractorTimeDates = { incorrect: '2026-01-12', missing: '2026-01-13' };
+  contractorTimeCorrectionIds?: readonly [string, string];
+
+  async setUpContractorTimeEngagement() {
+    await this.setUpEmployee(['timekeeping.contractor_time.engagement.register', 'timekeeping.contractor_time.correction.review']);
+    if (!this.context || !this.wyatt) throw new Error('Expected a timekeeping organization');
+    const result = await this.wyatt.modules.timekeeping.registerContractorTimeEngagement(this.context, {
+      contractorPrincipalId: this.contractorTimePrincipalId,
+      reviewerPrincipalId: this.context.principal.id,
+      startsOn: '2026-01-10', endsOn: '2026-01-14',
+    });
+    if (!result.ok) throw new Error('Expected a contractor time engagement');
+    this.contractorEngagementId = result.value;
+    return this.wyatt.modules.timekeeping.submitContractorTime(this.contractorTimeActor(), {
+      engagementId: result.value, workDate: this.contractorTimeDates.incorrect, minutes: 420,
+    });
+  }
+
+  async requestContractorTimeCorrection(workDate: string, minutes: number, reason: string, owner = true) {
+    if (!this.wyatt || !this.contractorEngagementId) throw new Error('Expected a contractor time engagement');
+    return this.wyatt.modules.timekeeping.requestContractorTimeCorrection(this.contractorTimeActor(owner), {
+      engagementId: this.contractorEngagementId, workDate, minutes, reason,
+    });
+  }
+
+  async decideContractorTimeCorrection(correctionId: string, outcome: 'accepted' | 'needs_more_information', reason: string, assigned = true) {
+    if (!this.wyatt || !this.context) throw new Error('Expected a contractor time engagement');
+    return this.wyatt.modules.timekeeping.decideContractorTimeCorrection(assigned ? this.context : {
+      ...this.context,
+      principal: { ...this.context.principal, id: this.contractorTimePrincipalId },
+    }, { correctionId, outcome, reason });
+  }
+
+  async readContractorTimeCorrection(correctionId: string, owner = true) {
+    if (!this.wyatt) throw new Error('Expected a contractor time engagement');
+    return this.wyatt.modules.timekeeping.getOwnContractorTimeCorrection(this.contractorTimeActor(owner), { correctionId });
+  }
+
+  private contractorTimeActor(owner = true): ExecutionContext {
+    if (!this.context) throw new Error('Expected a timekeeping organization');
+    return owner ? {
+      ...this.context,
+      principal: { id: this.contractorTimePrincipalId, kind: 'user', permissions: [] },
+    } : this.context;
+  }
+
   async close(): Promise<void> {
     const ownerDatabase = this.ownerDatabase;
     const database = this.database;

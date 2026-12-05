@@ -4862,21 +4862,3 @@ Then('the contractor can see its review status, including any requested correcti
   // From: e2e/features/time-and-attendance/contractor.feature:17:5
   throw new Error("Needs implementation");
 });
-
-Given('a contractor identifies a missing or incorrect submitted time record', async ({}) => {
-  // Step: Given a contractor identifies a missing or incorrect submitted time record
-  // From: e2e/features/time-and-attendance/contractor.feature:23:5
-  throw new Error("Needs implementation");
-});
-
-When('the contractor requests a correction under the engagement process', async ({}) => {
-  // Step: When the contractor requests a correction under the engagement process
-  // From: e2e/features/time-and-attendance/contractor.feature:24:5
-  throw new Error("Needs implementation");
-});
-
-Then('the contractor can see whether the correction was accepted or needs more information', async ({}) => {
-  // Step: Then the contractor can see whether the correction was accepted or needs more information
-  // From: e2e/features/time-and-attendance/contractor.feature:25:5
-  throw new Error("Needs implementation");
-});

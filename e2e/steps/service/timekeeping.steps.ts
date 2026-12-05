@@ -507,3 +507,49 @@ Then('each difference is resolved or documented before payroll is finalized', as
   });
   expect(await timekeepingScenario.reconcilePayrollTime(true)).toEqual({ ok: false, error: { code: 'conflict' } });
 });
+
+Given('a contractor identifies a missing or incorrect submitted time record', async ({ timekeepingScenario }) => {
+  expect(await timekeepingScenario.setUpContractorTimeEngagement()).toEqual({ ok: true, value: true });
+});
+
+When('the contractor requests a correction under the engagement process', async ({ timekeepingScenario }) => {
+  const { incorrect, missing } = timekeepingScenario.contractorTimeDates;
+  expect(await timekeepingScenario.requestContractorTimeCorrection(incorrect, 450, 'Add the missed half hour', false)).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  expect(await timekeepingScenario.requestContractorTimeCorrection('2026-01-09', 60, 'Outside the engagement')).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  const first = await timekeepingScenario.requestContractorTimeCorrection(incorrect, 450, 'Add the missed half hour');
+  const second = await timekeepingScenario.requestContractorTimeCorrection(missing, 60, 'Add the missing work date');
+  if (!first.ok || !second.ok) throw new Error('Expected both contractor time correction requests');
+  expect(first.value.status).toBe('pending');
+  expect(second.value.status).toBe('pending');
+  timekeepingScenario.contractorTimeCorrectionIds = [first.value.correctionId, second.value.correctionId];
+});
+
+Then('the contractor can see whether the correction was accepted or needs more information', async ({ timekeepingScenario }) => {
+  const [accepted, needsInformation] = timekeepingScenario.contractorTimeCorrectionIds ?? [];
+  if (!accepted || !needsInformation) throw new Error('Expected both contractor time correction requests');
+  expect(await timekeepingScenario.decideContractorTimeCorrection(accepted, 'accepted', 'Verified against the work log', false)).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  expect(await timekeepingScenario.decideContractorTimeCorrection(accepted, 'accepted', 'Verified against the work log')).toEqual({ ok: true, value: true });
+  expect(await timekeepingScenario.decideContractorTimeCorrection(needsInformation, 'needs_more_information', 'Provide the work log for this date')).toEqual({ ok: true, value: true });
+  expect(await timekeepingScenario.decideContractorTimeCorrection(accepted, 'needs_more_information', 'Retry cannot replace decision')).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  expect(await timekeepingScenario.readContractorTimeCorrection(accepted, false)).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await timekeepingScenario.readContractorTimeCorrection(accepted)).toMatchObject({
+    ok: true, value: {
+      correctionId: accepted, workDate: timekeepingScenario.contractorTimeDates.incorrect, minutes: 450,
+      status: 'accepted', decisionReason: 'Verified against the work log',
+    },
+  });
+  expect(await timekeepingScenario.readContractorTimeCorrection(needsInformation)).toMatchObject({
+    ok: true, value: {
+      correctionId: needsInformation, workDate: timekeepingScenario.contractorTimeDates.missing, minutes: 60,
+      status: 'needs_more_information', decisionReason: 'Provide the work log for this date',
+    },
+  });
+});

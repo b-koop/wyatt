@@ -1,3 +1,12 @@
+import {
+  registerContractorTimeEngagement, submitContractorTime, requestContractorTimeCorrection,
+  decideContractorTimeCorrection, getOwnContractorTimeCorrection,
+} from './application/contractor-time.ts';
+import { PostgresContractorTimeRepository } from './infrastructure/postgres-contractor-time-repository.ts';
+export type {
+  ContractorTimeCorrection, DecideContractorTimeCorrectionInput, RegisterContractorTimeEngagementInput,
+  RequestContractorTimeCorrectionInput, SubmitContractorTimeInput,
+} from './application/contractor-time.ts';
 import { reviewScheduleConflicts } from './application/review-schedule-conflicts.ts';
 import { configureWorkedShiftApprovalRoute, getOwnWorkedShiftReview, getPendingWorkedShiftApprovalRoute, reviewWorkedShift } from './application/worked-shift-review.ts';
 import { PostgresWorkedShiftReviewRepository } from './infrastructure/postgres-worked-shift-review-repository.ts';
@@ -70,6 +79,36 @@ export type {
 export function createTimekeepingModule() {
   return {
     operations: {
+      getOwnContractorTimeCorrection: (
+        context: Parameters<typeof getOwnContractorTimeCorrection>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => getOwnContractorTimeCorrection(context, input, new PostgresContractorTimeRepository(uow.transaction as DatabaseTransaction)),
+
+      decideContractorTimeCorrection: (
+        context: Parameters<typeof decideContractorTimeCorrection>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => decideContractorTimeCorrection(context, input, new PostgresContractorTimeRepository(uow.transaction as DatabaseTransaction)),
+
+      requestContractorTimeCorrection: (
+        context: Parameters<typeof requestContractorTimeCorrection>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => requestContractorTimeCorrection(context, input, new PostgresContractorTimeRepository(uow.transaction as DatabaseTransaction)),
+
+      submitContractorTime: (
+        context: Parameters<typeof submitContractorTime>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => submitContractorTime(context, input, new PostgresContractorTimeRepository(uow.transaction as DatabaseTransaction)),
+
+      registerContractorTimeEngagement: (
+        context: Parameters<typeof registerContractorTimeEngagement>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => registerContractorTimeEngagement(context, input, new PostgresContractorTimeRepository(uow.transaction as DatabaseTransaction)),
+
       reconcilePayrollTime: async (context: Parameters<typeof reconcilePayrollTime>[0], input: unknown, uow: { readonly transaction: unknown }) =>
         reconcilePayrollTime(context, input, new PostgresPayrollTimeReconciliationRepository(uow.transaction as DatabaseTransaction)),
       getPayrollTimeReconciliation: async (context: Parameters<typeof getPayrollTimeReconciliation>[0], input: unknown, uow: { readonly transaction: unknown }) =>

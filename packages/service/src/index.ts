@@ -81,6 +81,8 @@ import type {
 } from '@wyatt/finance';
 import { createTimekeepingModule } from '@wyatt/timekeeping';
 import type {
+  ContractorTimeCorrection, DecideContractorTimeCorrectionInput, RegisterContractorTimeEngagementInput,
+  RequestContractorTimeCorrectionInput, SubmitContractorTimeInput,
   ApproveWorkedShiftCorrectionInput,
   DeclineWorkedShiftCorrectionInput,
   DocumentTimeRecordExceptionInput,
@@ -365,6 +367,11 @@ export interface WyattApplication extends Wyatt {
       correctReturnedExpenseClaim: PublicOperation<ExpenseClaim, CorrectReturnedExpenseClaimInput>;
     }>;
     readonly timekeeping: Readonly<{
+      registerContractorTimeEngagement: PublicOperation<string, RegisterContractorTimeEngagementInput>;
+      submitContractorTime: PublicOperation<true, SubmitContractorTimeInput>;
+      requestContractorTimeCorrection: PublicOperation<ContractorTimeCorrection, RequestContractorTimeCorrectionInput>;
+      decideContractorTimeCorrection: PublicOperation<true, DecideContractorTimeCorrectionInput>;
+      getOwnContractorTimeCorrection: PublicOperation<ContractorTimeCorrection, { readonly correctionId: string }>;
       reviewWorkedShift: PublicOperation<WorkedShiftReview, ReviewWorkedShiftInput>;
       getOwnWorkedShiftReview: PublicOperation<WorkedShiftReview, { readonly workedShiftId: string }>;
       recordWorkedShift: PublicOperation<WorkedShift, RecordWorkedShiftInput>;
