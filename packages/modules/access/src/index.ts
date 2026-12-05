@@ -1,3 +1,6 @@
+import { recordWorkerAccessSeparation, processWorkerAccessSeparation, getWorkerAccessRemoval } from './application/worker-access-separation.ts';
+import { PostgresWorkerAccessSeparationRepository } from './infrastructure/postgres-worker-access-separation-repository.ts';
+export type { RecordWorkerAccessSeparationInput, ProcessWorkerAccessSeparationInput, WorkerAccessRemoval } from './application/worker-access-separation.ts';
 import { recordApprovedMoverAccessChange, reconcileMoverAccess } from './application/mover-access.ts';
 export type { RecordApprovedMoverAccessChangeInput, MoverAccessReconciliation } from './application/mover-access.ts';
 import { reviewJoinerProvisioningFailure, authorizeJoinerStart, requestJoinerAccess, approveJoinerAccess, provisionJoinerAccess, getOwnJoinerAccessRequest, listOwnJoinerEntitlements } from './application/joiner-access.ts';
@@ -15,6 +18,12 @@ export type { ContractorMembership, RecordContractorMembershipFromInvitationInpu
 export function createAccessModule() {
   return {
     operations: {
+      recordWorkerAccessSeparation: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        recordWorkerAccessSeparation(context, input, new PostgresWorkerAccessSeparationRepository(uow.transaction as DatabaseTransaction)),
+      processWorkerAccessSeparation: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        processWorkerAccessSeparation(context, input, new PostgresWorkerAccessSeparationRepository(uow.transaction as DatabaseTransaction)),
+      getWorkerAccessRemoval: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getWorkerAccessRemoval(context, input, new PostgresWorkerAccessSeparationRepository(uow.transaction as DatabaseTransaction)),
       recordApprovedMoverAccessChange: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         recordApprovedMoverAccessChange(context, input, new PostgresJoinerAccessRepository(uow.transaction as DatabaseTransaction)),
       reconcileMoverAccess: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

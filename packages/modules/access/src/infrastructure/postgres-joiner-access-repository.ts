@@ -1,3 +1,4 @@
+import { workerAccessIsActive } from './postgres-worker-access-separation-repository.ts';
 import type { MoverAccessReconciliation, MoverAccessRepository, RecordApprovedMoverAccessChangeInput } from '../application/mover-access.ts';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
@@ -27,6 +28,7 @@ export class PostgresJoinerAccessRepository implements JoinerAccessRepository, M
       FROM access.authorized_joiner_starts
       WHERE organization_id = ${context.organizationId}::uuid AND joiner_principal_id = ${input.joinerPrincipalId}
         AND authorized_at <= ${context.now}
+        AND ${workerAccessIsActive(context.organizationId, input.joinerPrincipalId, context.now)}
       RETURNING id
     `);
     return result.rows[0]?.id;
@@ -56,6 +58,7 @@ export class PostgresJoinerAccessRepository implements JoinerAccessRepository, M
       WHERE request.organization_id = ${context.organizationId}::uuid AND request.id = ${id}::uuid
         AND start.organization_id = request.organization_id AND start.joiner_principal_id = request.joiner_principal_id
         AND request.approved_at <= ${context.now} AND request.denied_at IS NULL
+        AND ${workerAccessIsActive(context.organizationId, sql`request.joiner_principal_id`, context.now)}
         AND (request.recovery_owner_principal_id IS NULL OR (request.recovery_owner_principal_id = ${context.principal.id}
           AND request.reviewed_at <= ${context.now}))
         AND (request.provisioned_at IS NULL OR request.provisioned_at <= ${context.now})
@@ -109,6 +112,7 @@ export class PostgresJoinerAccessRepository implements JoinerAccessRepository, M
       SELECT DISTINCT entitlement FROM access.joiner_access_requests
       WHERE organization_id = ${context.organizationId}::uuid AND joiner_principal_id = ${workerPrincipalId}
         AND provisioned_at <= ${context.now}
+        AND ${workerAccessIsActive(context.organizationId, workerPrincipalId, context.now)}
       ORDER BY entitlement
     `);
     return result.rows.map(row => row.entitlement);

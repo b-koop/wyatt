@@ -2,42 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee or contractor separation is effective', async ({}) => {
-  // Step: Given an employee or contractor separation is effective
-  // From: e2e/features/identity-workplace-technology/administrator.feature:36:5
-  throw new Error("Needs implementation");
-});
-
-When('the administrator receives the separation event', async ({}) => {
-  // Step: When the administrator receives the separation event
-  // From: e2e/features/identity-workplace-technology/administrator.feature:37:5
-  throw new Error("Needs implementation");
-});
-
-Then('the account removal status is recorded', async ({}) => {
-  // Step: Then the account removal status is recorded
-  // From: e2e/features/identity-workplace-technology/administrator.feature:38:5
-  throw new Error("Needs implementation");
-});
-
-Then('the credential removal status is recorded', async ({}) => {
-  // Step: And the credential removal status is recorded
-  // From: e2e/features/identity-workplace-technology/administrator.feature:39:5
-  throw new Error("Needs implementation");
-});
-
-Then('delayed removal is visible with its owner', async ({}) => {
-  // Step: And delayed removal is visible with its owner
-  // From: e2e/features/identity-workplace-technology/administrator.feature:40:5
-  throw new Error("Needs implementation");
-});
-
-Then('the reason for delayed removal is visible', async ({}) => {
-  // Step: And the reason for delayed removal is visible
-  // From: e2e/features/identity-workplace-technology/administrator.feature:41:5
-  throw new Error("Needs implementation");
-});
-
 Given('an access review finds permissions that do not match the worker\'s current duties', async ({}) => {
   // Step: Given an access review finds permissions that do not match the worker's current duties
   // From: e2e/features/identity-workplace-technology/administrator.feature:46:5

@@ -17,4 +17,8 @@ export const accessMigrations = [
     version: '0004-mover-access-reconciliation',
     sql: readFileSync(new URL('../migrations/0004-mover-access-reconciliation.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0005-worker-access-separation',
+    sql: readFileSync(new URL('../migrations/0005-worker-access-separation.sql', import.meta.url), 'utf8'),
+  },
 ] as const;
