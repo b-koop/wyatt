@@ -4882,24 +4882,6 @@ Then('the contractor can see whether the correction was accepted or needs more i
 });
 
 
-Given('a contractor believes a personal detail in the workforce profile is inaccurate', async ({}) => {
-  // Step: Given a contractor believes a personal detail in the workforce profile is inaccurate
-  // From: e2e/features/workforce-records/contractor.feature:16:5
-  throw new Error("Needs implementation");
-});
-
-When('the contractor submits a correction request with the accurate detail', async ({}) => {
-  // Step: When the contractor submits a correction request with the accurate detail
-  // From: e2e/features/workforce-records/contractor.feature:17:5
-  throw new Error("Needs implementation");
-});
-
-Then('an authorized record owner can review the request; its status is visible to the contractor while awaiting a decision.', async ({}) => {
-  // Step: Then an authorized record owner can review the request; its status is visible to the contractor while awaiting a decision.
-  // From: e2e/features/workforce-records/contractor.feature:18:5
-  throw new Error("Needs implementation");
-});
-
 Given('a contractor is signed in to the workforce record service', async ({}) => {
   // Step: Given a contractor is signed in to the workforce record service
   // From: e2e/features/workforce-records/contractor.feature:24:5

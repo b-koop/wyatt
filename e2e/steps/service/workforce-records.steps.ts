@@ -549,3 +549,40 @@ Then('the contractor can see the profile information available to them; any info
     value: { workDetails, occupation, engagementCategory: 'contractor', correctionFields: ['workDetails', 'occupation'] },
   });
 });
+
+const correctedContractorOccupation = 'Payroll implementation consultant';
+
+Given('a contractor believes a personal detail in the workforce profile is inaccurate', async ({ workforceScenario }) => {
+  await workforceScenario.confirmContractorEngagementDetails();
+  await workforceScenario.createContractorProfile();
+  expect(await workforceScenario.linkContractorAccount()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.readOwnContractorProfile()).toMatchObject({
+    ok: true, value: { occupation: workforceScenario.contractorProfileDetails.occupation },
+  });
+});
+
+When('the contractor submits a correction request with the accurate detail', async ({ workforceScenario }) => {
+  expect(await workforceScenario.submitContractorCorrection(correctedContractorOccupation, false)).toEqual({
+    ok: false, error: { code: 'not_found' },
+  });
+  expect(await workforceScenario.submitContractorCorrection('  ')).toEqual({ ok: false, error: { code: 'invalid_input' } });
+  const submitted = await workforceScenario.submitContractorCorrection(correctedContractorOccupation);
+  if (!submitted.ok) throw new Error('Expected a pending contractor correction request');
+  workforceScenario.contractorCorrectionRequestId = submitted.value.id;
+  expect(await workforceScenario.submitContractorCorrection('Different occupation')).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then('an authorized record owner can review the request; its status is visible to the contractor while awaiting a decision.', async ({ workforceScenario }) => {
+  const expectedRequest = {
+    id: workforceScenario.contractorCorrectionRequestId,
+    field: 'occupation', proposedValue: correctedContractorOccupation, status: 'pending',
+  };
+  expect(await workforceScenario.reviewContractorCorrections()).toEqual({ ok: true, value: [expectedRequest] });
+  expect(await workforceScenario.reviewContractorCorrections(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforceScenario.reviewContractorCorrections(true, false)).toEqual({ ok: true, value: [] });
+  expect(await workforceScenario.readOwnContractorCorrection()).toEqual({ ok: true, value: expectedRequest });
+  expect(await workforceScenario.readOwnContractorCorrection(false)).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.readOwnContractorProfile()).toMatchObject({
+    ok: true, value: { occupation: workforceScenario.contractorProfileDetails.occupation },
+  });
+});

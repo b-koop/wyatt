@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import type { ExecutionContext } from '@wyatt/kernel';
-import type { ContractorSelfProfileRepository, LinkContractorProfileAccountInput } from '../application/contractor-self-profile.ts';
+import type { ContractorSelfProfileRepository, LinkContractorProfileAccountInput, ContractorProfileCorrectionRequest, SubmitContractorProfileCorrectionRequestInput } from '../application/contractor-self-profile.ts';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { CreateContractorProfileInput, ContractorProfile, ContractorClassificationReview } from '../index.js';
 import type { ContractorProfileRepository } from '../application/create-contractor-profile.js';
@@ -17,6 +17,12 @@ interface ContractorClassificationReviewRow extends Record<string, unknown> {
   readonly id: string;
   readonly profileId: string;
   readonly status: 'pending';
+}
+
+interface ContractorCorrectionRow extends Record<string, unknown> {
+  id: string;
+  field: ContractorProfileCorrectionRequest['field'];
+  proposedValue: string;
 }
 
 export class PostgresContractorProfileRepository implements ContractorProfileRepository, ContractorSelfProfileRepository {
@@ -75,6 +81,57 @@ export class PostgresContractorProfileRepository implements ContractorProfileRep
         AND link.linked_at <= ${context.now}
     `);
     return result.rows[0];
+  }
+
+  async submitCorrection(
+    context: ExecutionContext,
+    input: SubmitContractorProfileCorrectionRequestInput,
+  ): Promise<'not_found' | 'conflict' | ContractorProfileCorrectionRequest> {
+    const result = await this.transaction.execute<{
+      linked: boolean;
+      id: string | null;
+    }>(sql`
+      WITH link AS (
+        SELECT organization_id, contractor_profile_id FROM workforce.contractor_profile_account_links
+        WHERE organization_id = ${context.organizationId}::uuid AND contractor_principal_id = ${context.principal.id}
+          AND linked_at <= ${context.now}
+      ), inserted AS (
+        INSERT INTO workforce.contractor_profile_correction_requests
+          (organization_id, contractor_profile_id, field, proposed_value, submitted_at)
+        SELECT organization_id, contractor_profile_id, ${input.field}, ${input.proposedValue}, ${context.now}
+        FROM link
+        ON CONFLICT DO NOTHING
+        RETURNING id
+      )
+      SELECT EXISTS (SELECT 1 FROM link) AS linked, (SELECT id FROM inserted) AS id
+    `);
+    const outcome = result.rows[0];
+    if (!outcome.linked) return 'not_found';
+    if (!outcome.id) return 'conflict';
+    return { id: outcome.id, ...input, status: 'pending' };
+  }
+
+  async getOwnCorrection(context: ExecutionContext, requestId: string): Promise<ContractorProfileCorrectionRequest | undefined> {
+    const result = await this.transaction.execute<ContractorCorrectionRow>(sql`
+      SELECT request.id, request.field, request.proposed_value AS "proposedValue"
+      FROM workforce.contractor_profile_correction_requests request
+      JOIN workforce.contractor_profile_account_links link
+        USING (organization_id, contractor_profile_id)
+      WHERE request.organization_id = ${context.organizationId}::uuid AND request.id = ${requestId}::uuid
+        AND link.contractor_principal_id = ${context.principal.id} AND link.linked_at <= ${context.now}
+    `);
+    const row = result.rows[0];
+    return row && { ...row, status: 'pending' };
+  }
+
+  async listCorrections(context: ExecutionContext, profileId: string): Promise<readonly ContractorProfileCorrectionRequest[]> {
+    const result = await this.transaction.execute<ContractorCorrectionRow>(sql`
+      SELECT id, field, proposed_value AS "proposedValue"
+      FROM workforce.contractor_profile_correction_requests
+      WHERE organization_id = ${context.organizationId}::uuid AND contractor_profile_id = ${profileId}::uuid
+      ORDER BY submitted_at, id
+    `);
+    return result.rows.map(row => ({ ...row, status: 'pending' }));
   }
 
   async listPending(organizationId: string): Promise<readonly ContractorClassificationReview[]> {

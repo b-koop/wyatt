@@ -65,4 +65,8 @@ export const workforceMigrations = [
     version: '0016-workforce-contractor-profile-account-links',
     sql: readFileSync(new URL('../migrations/0016-workforce-contractor-profile-account-links.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0017-workforce-contractor-profile-correction-requests',
+    sql: readFileSync(new URL('../migrations/0017-workforce-contractor-profile-correction-requests.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

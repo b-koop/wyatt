@@ -886,6 +886,39 @@ export class WorkforceScenario {
     });
   }
 
+  async submitContractorCorrection(proposedValue: string, linked = true) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a contractor organization');
+    return wyatt.modules.workforce.submitContractorProfileCorrectionRequest({
+      ...context,
+      principal: { kind: 'user', id: linked ? this.contractorPrincipalId : context.principal.id, permissions: [] },
+    }, { field: 'occupation', proposedValue });
+  }
+
+  contractorCorrectionRequestId?: string;
+
+  async readOwnContractorCorrection(linked = true) {
+    const { wyatt, context, contractorCorrectionRequestId } = this;
+    if (!wyatt || !context || !contractorCorrectionRequestId) throw new Error('Expected a contractor correction request');
+    return wyatt.modules.workforce.getOwnContractorProfileCorrectionRequest({
+      ...context,
+      principal: { kind: 'user', id: linked ? this.contractorPrincipalId : context.principal.id, permissions: [] },
+    }, { requestId: contractorCorrectionRequestId });
+  }
+
+  async reviewContractorCorrections(authorized = true, sameOrganization = true) {
+    const { wyatt, context, contractorProfileId } = this;
+    if (!wyatt || !context || !contractorProfileId) throw new Error('Expected a contractor profile');
+    return wyatt.modules.workforce.listContractorProfileCorrectionRequests({
+      ...context,
+      organizationId: sameOrganization ? context.organizationId : randomUUID() as ExecutionContext['organizationId'],
+      principal: {
+        ...context.principal,
+        permissions: authorized ? ['workforce.contractor_profile.correction_request.review'] : [],
+      },
+    }, { profileId: contractorProfileId });
+  }
+
   async pendingClassificationReviews(): Promise<Result<unknown>> {
     if (!this.wyatt || !this.context) throw new Error('Given step must initialize the workforce scenario first');
     const reviewerContext: ExecutionContext = {
