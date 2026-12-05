@@ -1,3 +1,4 @@
+import type { EmployeePayrollInformationStatus, RequestEmployeePayrollInformationInput, SubmitEmployeePayrollInformationInput } from '@wyatt/onboarding';
 import type { EmployeeEvidenceReview, RequestEmployeeEvidenceInput, ReviewEmployeeEvidenceInput, SubmitEmployeeEvidenceInput } from '@wyatt/onboarding';
 import type { RecordContractorStartChangeInput, ReportContractorStartChangeInput, ContractorStartChangeFollowup } from '@wyatt/onboarding';
 import type { ContractorCommercialTermsSubject, ContractorCommercialTermsReadiness, RecordContractorCommercialTermsInput } from '@wyatt/finance';
@@ -354,6 +355,9 @@ export interface WyattApplication extends Wyatt {
       restoreOnboardingTriggerOversight: PublicOperation<OnboardingTriggerOversight, OnboardingTriggerConditionInput>;
       configureOnboardingTrigger: PublicOperation<string, ConfigureOnboardingTriggerInput>;
       evaluateOnboardingTrigger: PublicOperation<OnboardingTriggerMatch, EvaluateOnboardingTriggerInput>;
+      requestEmployeePayrollInformation: PublicOperation<true, RequestEmployeePayrollInformationInput>;
+      submitOwnEmployeePayrollInformation: PublicOperation<Extract<EmployeePayrollInformationStatus, { status: 'received' }>, SubmitEmployeePayrollInformationInput>;
+      getOwnEmployeePayrollInformationStatus: PublicOperation<EmployeePayrollInformationStatus, Record<string, never>>;
       requestEmployeeEvidence: PublicOperation<string, RequestEmployeeEvidenceInput>;
       submitOwnEmployeeEvidence: PublicOperation<true, SubmitEmployeeEvidenceInput>;
       getEmployeeEvidenceForReview: PublicOperation<EmployeeEvidenceReview, { readonly requestId: string }>;
