@@ -1,4 +1,4 @@
-import { recordPerformanceFeedback, reviewPerformanceHandoff, type ReportingManagerReader } from './application/performance-handoff.ts';
+import { getMissedObjectiveDeadline, recordMissedObjectiveDeadline, recordPerformanceFeedback, reviewPerformanceHandoff, type ReportingManagerReader } from './application/performance-handoff.ts';
 import { PostgresPerformanceHandoffRepository } from './infrastructure/postgres-performance-handoff-repository.ts';
 import { recordCriticalSuccessionRole, recordSuccessionEvidence, reviewSuccessionCoverage } from './application/succession-coverage.ts';
 import { PostgresSuccessionCoverageRepository } from './infrastructure/postgres-succession-coverage-repository.ts';
@@ -38,6 +38,9 @@ export type {
   ReviewLearningAssignmentStatusInput,
   LearningCompletion,
   PerformanceObjective,
+  MissedObjectiveInput,
+  MissedObjectiveOutcome,
+  RecordMissedObjectiveInput,
   PerformanceHandoff,
   PerformanceHandoffInput,
   RecordPerformanceFeedbackInput,
@@ -57,6 +60,16 @@ export type {
 export function createTalentModule(isCurrentReportingManager?: ReportingManagerReader) {
   return {
     operations: {
+      recordMissedObjectiveDeadline: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        recordMissedObjectiveDeadline(
+          context, input, new PostgresPerformanceHandoffRepository(uow.transaction as DatabaseTransaction),
+          id => isCurrentReportingManager?.(context, id, uow.transaction) ?? Promise.resolve(false),
+        ),
+      getMissedObjectiveDeadline: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getMissedObjectiveDeadline(
+          context, input, new PostgresPerformanceHandoffRepository(uow.transaction as DatabaseTransaction),
+          id => isCurrentReportingManager?.(context, id, uow.transaction) ?? Promise.resolve(false),
+        ),
       recordPerformanceFeedback: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         recordPerformanceFeedback(
           context, input, new PostgresPerformanceHandoffRepository(uow.transaction as DatabaseTransaction),

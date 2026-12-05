@@ -142,7 +142,7 @@ import type {
   ReviewWorkedShiftInput,
   WorkedShiftReview,
 } from '@wyatt/timekeeping';
-import type { CriticalSuccessionRole, SuccessionCoverage, SuccessionEvidence, PerformanceHandoff, PerformanceHandoffInput, RecordPerformanceFeedbackInput } from '@wyatt/talent';
+import type { CriticalSuccessionRole, SuccessionCoverage, SuccessionEvidence, MissedObjectiveInput, MissedObjectiveOutcome, RecordMissedObjectiveInput, PerformanceHandoff, PerformanceHandoffInput, RecordPerformanceFeedbackInput } from '@wyatt/talent';
 import { createTalentModule } from '@wyatt/talent';
 import type {
   LearningAccessBarrierReport,
@@ -841,6 +841,8 @@ export interface WyattApplication extends Wyatt {
       >;
     }>;
     readonly talent: Readonly<{
+      recordMissedObjectiveDeadline: PublicOperation<MissedObjectiveOutcome, RecordMissedObjectiveInput>;
+      getMissedObjectiveDeadline: PublicOperation<MissedObjectiveOutcome, MissedObjectiveInput>;
       recordPerformanceFeedback: PublicOperation<true, RecordPerformanceFeedbackInput>;
       reviewPerformanceHandoff: PublicOperation<PerformanceHandoff, PerformanceHandoffInput>;
       recordCriticalSuccessionRole: PublicOperation<true, CriticalSuccessionRole>;

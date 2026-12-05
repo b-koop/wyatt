@@ -218,25 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('a worker has not met an objective deadline', async ({}) => {
-  // Step: Given a worker has not met an objective deadline
-  // From: e2e/features/performance-talent-learning/manager.feature:23:5
-  throw new Error("Needs implementation");
-});
-
-When('the manager records the outcome', async ({}) => {
-  // Step: When the manager records the outcome
-  // From: e2e/features/performance-talent-learning/manager.feature:24:5
-  throw new Error("Needs implementation");
-});
-
-Then('the record distinguishes the missed deadline from any documented context or changed priorities', async ({}) => {
-  // Step: Then the record distinguishes the missed deadline from any documented context or changed priorities
-  // From: e2e/features/performance-talent-learning/manager.feature:25:5
-  throw new Error("Needs implementation");
-});
-
-
 Given('an order has a recorded delivery or service completion', async ({}) => {
   // Step: Given an order has a recorded delivery or service completion
   // From: e2e/features/product-sales-customer-delivery/billing.feature:7:5

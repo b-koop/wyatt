@@ -180,3 +180,17 @@ export type PerformanceHandoff = {
     recordedAt: Date;
   }[];
 };
+
+export type MissedObjectiveInput = PerformanceHandoffInput & { objectiveId: string };
+export type RecordMissedObjectiveInput = MissedObjectiveInput & {
+  contextNote?: string;
+  changedPriorities?: string;
+};
+export type MissedObjectiveOutcome = MissedObjectiveInput & {
+  status: 'missed_deadline';
+  deadline: string;
+  contextNote: string | null;
+  changedPriorities: string | null;
+  recordedBy: string;
+  recordedAt: Date;
+};

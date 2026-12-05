@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import type { PerformanceHandoff, RecordPerformanceFeedbackInput } from '../contracts.ts';
+import type { MissedObjectiveInput, MissedObjectiveOutcome, PerformanceHandoff, RecordMissedObjectiveInput, RecordPerformanceFeedbackInput } from '../contracts.ts';
 import type { PerformanceHandoffRepository } from '../application/performance-handoff.ts';
 
 export class PostgresPerformanceHandoffRepository implements PerformanceHandoffRepository {
@@ -18,6 +18,36 @@ export class PostgresPerformanceHandoffRepository implements PerformanceHandoffR
       RETURNING id
     `);
     return result.rows.length > 0;
+  }
+
+  async recordMissedObjective(context: ExecutionContext, input: RecordMissedObjectiveInput) {
+    const today = context.now.toISOString().slice(0, 10);
+    await this.transaction.execute(sql`
+      INSERT INTO talent.missed_objective_deadlines
+        (organization_id, objective_id, deadline, context_note, changed_priorities, recorded_by, recorded_at)
+      SELECT organization_id, id, review_date, ${input.contextNote ?? null}, ${input.changedPriorities ?? null},
+        ${context.principal.id}, ${context.now}
+      FROM talent.performance_objectives
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${input.objectiveId}::uuid
+        AND worker_principal_id = ${input.workerPrincipalId} AND recorded_at <= ${context.now}
+        AND review_date < ${today}::date
+      ON CONFLICT (organization_id, objective_id) DO NOTHING
+    `);
+  }
+
+  async findMissedObjective(context: ExecutionContext, input: MissedObjectiveInput): Promise<MissedObjectiveOutcome | undefined> {
+    const result = await this.transaction.execute<Omit<MissedObjectiveOutcome, 'status'>>(sql`
+      SELECT missed.objective_id AS "objectiveId", objective.worker_principal_id AS "workerPrincipalId",
+        missed.deadline::text AS deadline, missed.context_note AS "contextNote", missed.changed_priorities AS "changedPriorities",
+        missed.recorded_by AS "recordedBy", missed.recorded_at AS "recordedAt"
+      FROM talent.missed_objective_deadlines missed
+      JOIN talent.performance_objectives objective
+        ON objective.organization_id = missed.organization_id AND objective.id = missed.objective_id
+      WHERE missed.organization_id = ${context.organizationId}::uuid AND missed.objective_id = ${input.objectiveId}::uuid
+        AND objective.worker_principal_id = ${input.workerPrincipalId} AND missed.recorded_at <= ${context.now}
+    `);
+    const row = result.rows[0];
+    return row && { ...row, status: 'missed_deadline', recordedAt: new Date(row.recordedAt) };
   }
 
   async read(context: ExecutionContext, workerPrincipalId: string): Promise<PerformanceHandoff> {

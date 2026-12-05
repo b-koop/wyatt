@@ -42,4 +42,8 @@ export const talentMigrations = [
     version: '0010-talent-performance-feedback',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0010-talent-performance-feedback.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0011-talent-missed-objective-deadline',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0011-talent-missed-objective-deadline.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;
