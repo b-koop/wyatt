@@ -4827,24 +4827,6 @@ Then('any outstanding required final notice remains visible as an obligation', a
   throw new Error("Needs implementation");
 });
 
-Given('a time record requires approval; its assigned approver is unavailable', async ({}) => {
-  // Step: Given a time record requires approval; its assigned approver is unavailable
-  // From: e2e/features/time-and-attendance/admin.feature:61:5
-  throw new Error("Needs implementation");
-});
-
-When('an administrator reviews the pending approval', async ({}) => {
-  // Step: When an administrator reviews the pending approval
-  // From: e2e/features/time-and-attendance/admin.feature:62:5
-  throw new Error("Needs implementation");
-});
-
-Then('the administrator can identify the pending item, including its configured reassignment or escalation route', async ({}) => {
-  // Step: Then the administrator can identify the pending item, including its configured reassignment or escalation route
-  // From: e2e/features/time-and-attendance/admin.feature:63:5
-  throw new Error("Needs implementation");
-});
-
 Given('a leave request is awaiting an authorized decision', async ({}) => {
   // Step: Given a leave request is awaiting an authorized decision
   // From: e2e/features/time-and-attendance/admin.feature:93:5

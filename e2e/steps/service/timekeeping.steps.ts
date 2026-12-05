@@ -293,3 +293,26 @@ Then('the conflicting assignments are identifiable before the schedule is finali
     },
   });
 });
+
+Given('a time record requires approval; its assigned approver is unavailable', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.setUpUnavailableApprover();
+});
+
+When('an administrator reviews the pending approval', async ({ timekeepingScenario }) => {
+  expect(await timekeepingScenario.readPendingApprovalRoute(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  await timekeepingScenario.readPendingApprovalRoute();
+});
+
+Then('the administrator can identify the pending item, including its configured reassignment or escalation route', async ({ timekeepingScenario }) => {
+  expect(timekeepingScenario.pendingApprovalRouteReview).toEqual({
+    ok: true,
+    value: {
+      ...timekeepingScenario.pendingApprovalRoute,
+      status: 'pending',
+      assignedApproverAvailability: 'unavailable',
+      configuredAt: expect.any(Date),
+    },
+  });
+  expect(await timekeepingScenario.finishRoutedApproval()).toMatchObject({ ok: true, value: { decision: 'approved' } });
+  expect(await timekeepingScenario.readPendingApprovalRoute()).toEqual({ ok: false, error: { code: 'not_found' } });
+});

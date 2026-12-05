@@ -187,3 +187,18 @@ export type ScheduleConflict =
 export interface ScheduleConflictReview {
   readonly conflicts: readonly ScheduleConflict[];
 }
+
+export interface ConfigureWorkedShiftApprovalRouteInput {
+  readonly workedShiftId: string;
+  readonly assignedApproverPrincipalId: string;
+  readonly route: {
+    readonly kind: 'reassignment' | 'escalation';
+    readonly targetPrincipalId: string;
+  };
+}
+
+export interface WorkedShiftApprovalRoute extends ConfigureWorkedShiftApprovalRouteInput {
+  readonly status: 'pending';
+  readonly assignedApproverAvailability: 'unavailable';
+  readonly configuredAt: Date;
+}

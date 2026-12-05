@@ -3,7 +3,7 @@ import { createDatabase, type Database } from '@wyatt/db';
 import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { withOrganization } from '@wyatt/db';
-import type { PublishScheduleInput, ReviewScheduleConflictsInput } from '@wyatt/timekeeping';
+import type { ConfigureWorkedShiftApprovalRouteInput, PublishScheduleInput, ReviewScheduleConflictsInput } from '@wyatt/timekeeping';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { createWyattApplication, type WyattApplication } from '@wyatt/service';
 import { timekeepingMigrations } from '@wyatt/timekeeping/migrations';
@@ -93,6 +93,55 @@ export class TimekeepingScenario {
       && row.started_at === this.shift.startedAt && row.ended_at === this.shift.endedAt
       && row.unpaid_break_minutes === this.shift.unpaidBreakMinutes && row.status === 'submitted';
   }
+  pendingApprovalRoute?: ConfigureWorkedShiftApprovalRouteInput;
+  pendingApprovalRouteReview?: Result<unknown>;
+
+  async setUpUnavailableApprover() {
+    await this.setUpEmployee();
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a worker submitting time');
+    const shift = await wyatt.modules.timekeeping.recordWorkedShift(context, this.shift);
+    if (!shift.ok) throw new Error('Expected a submitted worked shift');
+    this.pendingApprovalRoute = {
+      workedShiftId: shift.value.id,
+      assignedApproverPrincipalId: randomUUID(),
+      route: { kind: 'escalation', targetPrincipalId: randomUUID() },
+    };
+    const configured = await wyatt.modules.timekeeping.configureWorkedShiftApprovalRoute({
+      ...context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['timekeeping.shift.approval_route.configure'],
+      },
+    }, this.pendingApprovalRoute);
+    if (!configured.ok) throw new Error('Expected the organization route to be configured');
+  }
+
+  async readPendingApprovalRoute(authorized = true) {
+    const { wyatt, context, pendingApprovalRoute } = this;
+    if (!wyatt || !context || !pendingApprovalRoute) throw new Error('Expected a configured pending approval');
+    const result = await wyatt.modules.timekeeping.getPendingWorkedShiftApprovalRoute(authorized ? {
+      ...context,
+      principal: { ...context.principal, permissions: ['timekeeping.shift.approval_route.read'] },
+    } : context, { workedShiftId: pendingApprovalRoute.workedShiftId });
+    if (authorized) this.pendingApprovalRouteReview = result;
+    return result;
+  }
+
+  async finishRoutedApproval() {
+    const { wyatt, context, pendingApprovalRoute } = this;
+    if (!wyatt || !context || !pendingApprovalRoute) throw new Error('Expected a configured pending approval');
+    return wyatt.modules.timekeeping.reviewWorkedShift({
+      ...context,
+      principal: {
+        id: pendingApprovalRoute.route.targetPrincipalId as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['timekeeping.shift.review'],
+      },
+    }, { workedShiftId: pendingApprovalRoute.workedShiftId, decision: 'approved' });
+  }
+
   private scheduleConflictInput?: ReviewScheduleConflictsInput;
   scheduleConflictReview?: Result<unknown>;
 

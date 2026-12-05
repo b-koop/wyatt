@@ -34,4 +34,8 @@ export const timekeepingMigrations = [
     version: '0008-worked-shift-review',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0008-worked-shift-review.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0009-timekeeping-worked-shift-approval-routes',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0009-timekeeping-worked-shift-approval-routes.sql', import.meta.url)), 'utf8'),
+  },
 ];
