@@ -347,6 +347,18 @@ Then('any proposed individual action receives applicable human review. It also r
 
 const managerReports = new WeakMap<WorkforceScenario, Awaited<ReturnType<Accounts['workforce']['getOwnTeamPlanningReport']>>>();
 
+function saveManagerReportAccount(workforceScenario: WorkforceScenario, fixture: Accounts) {
+  const { administrator } = fixture;
+  const managerId = workforceScenario.employeeProfileDetails.managerId;
+  const manager = {
+    ...administrator, principal: {
+      ...administrator.principal, id: managerId as ExecutionContext['principal']['id'],
+      permissions: ['workforce.team_planning_report.read'],
+    },
+  };
+  accounts.set(workforceScenario, { ...fixture, analyst: manager });
+}
+
 Given('a manager has permission to view an aggregated report for a defined staffing purpose', async ({ workforceScenario }) => {
   const fixture = await workforceScenario.prepareStaffingReportAccounts();
   const { administrator, workforce } = fixture;
@@ -357,13 +369,7 @@ Given('a manager has permission to view an aggregated report for a defined staff
       ...workforceScenario.employeeProfileDetails, personId: randomUUID(), managerId: assignedManagerId,
     })).toMatchObject({ ok: true });
   }
-  const manager = {
-    ...administrator, principal: {
-      ...administrator.principal, id: managerId as ExecutionContext['principal']['id'],
-      permissions: ['workforce.team_planning_report.read'],
-    },
-  };
-  accounts.set(workforceScenario, { ...fixture, analyst: manager });
+  saveManagerReportAccount(workforceScenario, fixture);
 });
 
 When('the manager reviews the report', async ({ workforceScenario }) => {
@@ -398,4 +404,35 @@ Then('the report does not expose worker-level details the manager does not need'
   expect(await workforce.getOwnTeamPlanningReport({
     ...manager, organizationId: randomUUID() as ExecutionContext['organizationId'],
   }, {})).toMatchObject({ ok: true, value: { employeeProfileCount: null, disclosure: 'suppressed_small_team' } });
+});
+
+Given('a requested team breakdown could identify a worker because the group is small', async ({ workforceScenario }) => {
+  const fixture = await workforceScenario.prepareStaffingReportAccounts();
+  const { administrator, workforce } = fixture;
+  const analyst = {
+    ...administrator, principal: { ...administrator.principal, permissions: ['workforce.staffing_report.prepare'] },
+  };
+  expect(await workforce.prepareStaffingReport(analyst, { purpose, measures: ['employee_profile_count'] }))
+    .toMatchObject({ ok: true, value: { measures: [{ measure: 'employee_profile_count', count: 1 }] } });
+  saveManagerReportAccount(workforceScenario, fixture);
+});
+
+When('the manager views the report', async ({ workforceScenario }) => {
+  const { workforce, analyst: manager } = reportAccounts(workforceScenario);
+  managerReports.set(workforceScenario, await workforce.getOwnTeamPlanningReport(manager, {}));
+});
+
+Then('the risky detail is suppressed or combined', async ({ workforceScenario }) => {
+  const report = managerReports.get(workforceScenario);
+  if (!report?.ok) throw new Error('Expected a protected team planning report');
+  expect(report.value.employeeProfileCount).toBeNull();
+  expect(Object.keys(report.value).sort()).toEqual([
+    'disclosure', 'employeeProfileCount', 'limitations', 'metricDefinition', 'period', 'purpose',
+  ]);
+});
+
+Then('the manager sees that the detail is unavailable because disclosure risk remains', async ({ workforceScenario }) => {
+  expect(managerReports.get(workforceScenario)).toMatchObject({
+    ok: true, value: { disclosure: 'suppressed_small_team' },
+  });
 });

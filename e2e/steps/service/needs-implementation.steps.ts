@@ -218,30 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('a requested team breakdown could identify a worker because the group is small', async ({}) => {
-  // Step: Given a requested team breakdown could identify a worker because the group is small
-  // From: e2e/features/people-analytics/manager.feature:16:5
-  throw new Error("Needs implementation");
-});
-
-When('the manager views the report', async ({}) => {
-  // Step: When the manager views the report
-  // From: e2e/features/people-analytics/manager.feature:17:5
-  throw new Error("Needs implementation");
-});
-
-Then('the risky detail is suppressed or combined', async ({}) => {
-  // Step: Then the risky detail is suppressed or combined
-  // From: e2e/features/people-analytics/manager.feature:18:5
-  throw new Error("Needs implementation");
-});
-
-Then('the manager sees that the detail is unavailable because disclosure risk remains', async ({}) => {
-  // Step: And the manager sees that the detail is unavailable because disclosure risk remains
-  // From: e2e/features/people-analytics/manager.feature:19:5
-  throw new Error("Needs implementation");
-});
-
 Given('a manager proposes to use a workforce trend or automated score to make an individual employment decision', async ({}) => {
   // Step: Given a manager proposes to use a workforce trend or automated score to make an individual employment decision
   // From: e2e/features/people-analytics/manager.feature:24:5
