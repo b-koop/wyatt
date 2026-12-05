@@ -1,6 +1,6 @@
-import { getContractorAgreementDraft, recordContractorAgreementDraft } from './application/contractor-agreement-draft.ts';
+import { getContractorAgreementDraft, getOwnContractorAgreementTerms, publishContractorAgreementTerms, recordContractorAgreementDraft } from './application/contractor-agreement-draft.ts';
 import { PostgresContractorAgreementDraftRepository } from './infrastructure/postgres-contractor-agreement-draft-repository.ts';
-export type { ContractorAgreementDraft, RecordContractorAgreementDraftInput } from './application/contractor-agreement-draft.ts';
+export type { ContractorAgreementDraft, OwnContractorAgreementTerms, RecordContractorAgreementDraftInput } from './application/contractor-agreement-draft.ts';
 import { reviewAgreementRetention, scheduleAgreementRetention } from './application/agreement-retention-review.ts';
 import { PostgresAgreementRetentionRepository } from './infrastructure/postgres-agreement-retention-repository.ts';
 export type { AgreementRetentionReview, ScheduleAgreementRetentionInput } from './application/agreement-retention-review.ts';
@@ -435,6 +435,10 @@ export function createWorkforceModule(): WorkforceModule {
         scheduleAgreementRetention(context, input, new PostgresAgreementRetentionRepository(uow.transaction as DatabaseTransaction)),
       reviewAgreementRetention: async (context, input, uow) =>
         reviewAgreementRetention(context, input, new PostgresAgreementRetentionRepository(uow.transaction as DatabaseTransaction)),
+      publishContractorAgreementTerms: async (context, input, uow) =>
+        publishContractorAgreementTerms(context, input, new PostgresContractorAgreementDraftRepository(uow.transaction as DatabaseTransaction), uow.approvalGate),
+      getOwnContractorAgreementTerms: async (context, input, uow) =>
+        getOwnContractorAgreementTerms(context, input, new PostgresContractorAgreementDraftRepository(uow.transaction as DatabaseTransaction)),
       recordContractorAgreementDraft: async (context, input, uow) =>
         recordContractorAgreementDraft(context, input, new PostgresContractorAgreementDraftRepository(uow.transaction as DatabaseTransaction)),
       getContractorAgreementDraft: async (context, input, uow) =>

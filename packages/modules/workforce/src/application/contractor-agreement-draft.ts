@@ -72,3 +72,56 @@ export async function getContractorAgreementDraft(
   const draft = await repository.find(context, draftId);
   return draft ? ok({ ...draft, draftId, status: 'draft', classification: 'requires_assessment' }) : err({ code: 'not_found' });
 }
+
+export type OwnContractorAgreementTerms = RecordContractorAgreementDraftInput & {
+  readonly draftId: string;
+  readonly responseStatus: 'awaiting_contractor';
+  readonly signatureSequence: 'unknown';
+  readonly effectiveDate: 'unknown';
+};
+
+interface ContractorAgreementPublicationRepository {
+  publish(context: ExecutionContext, draftId: string): Promise<boolean>;
+  findPublishedForContractor(context: ExecutionContext, draftId: string): Promise<RecordContractorAgreementDraftInput | undefined>;
+}
+
+type ContractorAgreementApprovalGate = (input: { action: string; subjectId: string }) => Promise<unknown>;
+
+function readDraftId(input: unknown): string | undefined {
+  const draftId = input && typeof input === 'object' && 'draftId' in input ? input.draftId : undefined;
+  return typeof draftId === 'string' && UUID.test(draftId) ? draftId : undefined;
+}
+
+export async function publishContractorAgreementTerms(
+  context: ExecutionContext,
+  input: unknown,
+  repository: ContractorAgreementPublicationRepository,
+  approvalGate?: ContractorAgreementApprovalGate,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.contractor_agreement_terms.publish')) {
+    return err({ code: 'forbidden' });
+  }
+  const draftId = readDraftId(input);
+  if (!draftId) return err({ code: 'invalid_input' });
+  const approval = await approvalGate?.({ action: 'contracts.contractor_agreement.send', subjectId: draftId });
+  if (!approval || typeof approval !== 'object' || !('configured' in approval) || !('status' in approval)
+    || !((approval.configured === false && approval.status === 'not_required')
+      || (approval.configured === true && approval.status === 'approved'))) return err({ code: 'conflict' });
+
+  const published = await repository.publish(context, draftId);
+  return published ? ok(true) : err({ code: 'not_found' });
+}
+
+export async function getOwnContractorAgreementTerms(
+  context: ExecutionContext,
+  input: unknown,
+  repository: ContractorAgreementPublicationRepository,
+): Promise<Result<OwnContractorAgreementTerms>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const draftId = readDraftId(input);
+  if (!draftId) return err({ code: 'invalid_input' });
+  const terms = await repository.findPublishedForContractor(context, draftId);
+  return terms ? ok({
+    ...terms, draftId, responseStatus: 'awaiting_contractor', signatureSequence: 'unknown', effectiveDate: 'unknown',
+  }) : err({ code: 'not_found' });
+}

@@ -37,3 +37,36 @@ Then('the proposed agreement can be reviewed before it is sent or signed; engage
   });
   expect(await workforceScenario.listContractorAgreementApprovalRequests()).toEqual({ ok: true, value: [] });
 });
+
+Given('a contractor receives proposed terms for an engagement', async ({ workforceScenario }) => {
+  await workforceScenario.prepareContractorAgreementProposal();
+  expect(await workforceScenario.publishContractorAgreementTerms()).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.linkContractorAccount()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.readOwnContractorAgreementTerms()).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.publishContractorAgreementTerms(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforceScenario.publishContractorAgreementTerms()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.publishContractorAgreementTerms()).toEqual({ ok: true, value: true });
+});
+
+When('the contractor reviews the scope alongside the compensation terms', async ({ workforceScenario }) => {
+  const { scope, compensation } = workforceScenario.contractorAgreementDraftInput;
+  expect(await workforceScenario.readOwnContractorAgreementTerms()).toMatchObject({
+    ok: true, value: { scope, compensation },
+  });
+  expect(await workforceScenario.readOwnContractorAgreementTerms('unlinked')).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.readOwnContractorAgreementTerms('other_organization')).toEqual({ ok: false, error: { code: 'not_found' } });
+});
+
+Then('the contractor can identify whether a decision or response is pending; any signature sequence or effective date remains to be established.', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readOwnContractorAgreementTerms()).toEqual({
+    ok: true, value: {
+      ...workforceScenario.contractorAgreementDraftInput,
+      draftId: expect.any(String), responseStatus: 'awaiting_contractor', signatureSequence: 'unknown', effectiveDate: 'unknown',
+    },
+  });
+
+  expect(await workforceScenario.recordContractorAgreementDraft(workforceScenario.contractorAgreementDraftInput)).toMatchObject({ ok: true });
+  expect(await workforceScenario.configureContractorAgreementApprovalPolicy()).toMatchObject({ ok: true });
+  expect(await workforceScenario.publishContractorAgreementTerms()).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.readOwnContractorAgreementTerms()).toEqual({ ok: false, error: { code: 'not_found' } });
+});

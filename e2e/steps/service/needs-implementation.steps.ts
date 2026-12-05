@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a contractor receives proposed terms for an engagement', async ({}) => {
-  // Step: Given a contractor receives proposed terms for an engagement
-  // From: e2e/features/contracts/contractor.feature:15:5
-  throw new Error("Needs implementation");
-});
-
-When('the contractor reviews the scope alongside the compensation terms', async ({}) => {
-  // Step: When the contractor reviews the scope alongside the compensation terms
-  // From: e2e/features/contracts/contractor.feature:16:5
-  throw new Error("Needs implementation");
-});
-
-Then('the contractor can identify whether a decision or response is pending; any signature sequence or effective date remains to be established.', async ({}) => {
-  // Step: Then the contractor can identify whether a decision or response is pending; any signature sequence or effective date remains to be established.
-  // From: e2e/features/contracts/contractor.feature:17:5
-  throw new Error("Needs implementation");
-});
-
 Given('the parties identify a proposed change to scope or compensation', async ({}) => {
   // Step: Given the parties identify a proposed change to scope or compensation
   // From: e2e/features/contracts/contractor.feature:22:5
