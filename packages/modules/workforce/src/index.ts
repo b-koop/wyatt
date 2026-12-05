@@ -1,3 +1,6 @@
+import { getOwnEmployeeAgreementSignature, signEmployeeAgreement } from './application/employee-agreement-signature.ts';
+import { PostgresEmployeeAgreementSignatureRepository } from './infrastructure/postgres-employee-agreement-signature-repository.ts';
+export type { EmployeeAgreementSignature, SignEmployeeAgreementInput } from './application/employee-agreement-signature.ts';
 import { sendApprovedEmployeeAgreement, reviewEmployeeAgreementLocation, getOwnEmployeeAgreementTerms, publishEmployeeAgreementTerms, getEmployeeAgreementDraft, recordEmployeeAgreementDraft } from './application/employee-agreement-draft.ts';
 import { PostgresEmployeeAgreementDraftRepository } from './infrastructure/postgres-employee-agreement-draft-repository.ts';
 export type { EmployeeAgreementSignatureRequest, SendApprovedEmployeeAgreementInput, EmployeeAgreementLocationReview, OwnEmployeeAgreementTerms, EmployeeAgreementDraft, RecordEmployeeAgreementDraftInput } from './application/employee-agreement-draft.ts';
@@ -480,6 +483,10 @@ export function createWorkforceModule(): WorkforceModule {
         return reviewEmployeeAgreementLocation(context, input, drafts, async employeeProfileId =>
           (await employees.get(context.organizationId, employeeProfileId, context.now))?.workLocation);
       },
+      signEmployeeAgreement: async (context, input, uow) =>
+        signEmployeeAgreement(context, input, new PostgresEmployeeAgreementSignatureRepository(uow.transaction as DatabaseTransaction)),
+      getOwnEmployeeAgreementSignature: async (context, input, uow) =>
+        getOwnEmployeeAgreementSignature(context, input, new PostgresEmployeeAgreementSignatureRepository(uow.transaction as DatabaseTransaction)),
       sendApprovedEmployeeAgreement: async (context, input, uow) =>
         sendApprovedEmployeeAgreement(context, input, new PostgresEmployeeAgreementDraftRepository(uow.transaction as DatabaseTransaction), uow.approvalGate),
       publishEmployeeAgreementTerms: async (context, input, uow) =>

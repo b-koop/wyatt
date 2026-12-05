@@ -1462,6 +1462,26 @@ export class WorkforceScenario {
     }, { agreementId, employeeProfileId });
   }
 
+  async signEmployeeAgreement(
+    signatureName: string,
+    viewer: 'employee' | 'unlinked' | 'other_organization' = 'employee',
+    agreementId = this.employeeAgreementId,
+  ) {
+    const { wyatt, context, employeeRecordOwnerContext } = this;
+    if (!wyatt || !context || !employeeRecordOwnerContext || !agreementId) throw new Error('Expected a linked employee and agreement');
+    const actor = viewer === 'unlinked' ? employeeRecordOwnerContext : context;
+    return wyatt.modules.workforce.signEmployeeAgreement({
+      ...actor,
+      organizationId: viewer === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : actor.organizationId,
+    }, { agreementId, signatureName, intentToSign: true });
+  }
+
+  async readOwnEmployeeAgreementSignature(viewer: 'employee' | 'unlinked' = 'employee') {
+    const { wyatt, context, employeeRecordOwnerContext, employeeAgreementId: agreementId } = this;
+    if (!wyatt || !context || !employeeRecordOwnerContext || !agreementId) throw new Error('Expected a linked employee and agreement');
+    return wyatt.modules.workforce.getOwnEmployeeAgreementSignature(viewer === 'unlinked' ? employeeRecordOwnerContext : context, { agreementId });
+  }
+
   get employeeProfileId(): string | undefined {
     return this.employeeProfileValue?.id;
   }
@@ -2411,6 +2431,7 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.employee_profile_account_links WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profile_correction_requests WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_agreement_corrections WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_agreement_responses WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_agreement_signature_requests WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_agreement_publications WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_agreement_drafts WHERE organization_id=$1', [context.organizationId]);

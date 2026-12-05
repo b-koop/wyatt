@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee has reviewed the identified agreement version', async ({}) => {
-  // Step: Given an employee has reviewed the identified agreement version
-  // From: e2e/features/contracts/employee.feature:36:5
-  throw new Error("Needs implementation");
-});
-
-When('the employee completes the requested signature', async ({}) => {
-  // Step: When the employee completes the requested signature
-  // From: e2e/features/contracts/employee.feature:37:5
-  throw new Error("Needs implementation");
-});
-
-Then('the recorded response identifies the signed version alongside signing status; the record does not by itself establish enforceability or the agreement\'s effective date.', async ({}) => {
-  // Step: Then the recorded response identifies the signed version alongside signing status; the record does not by itself establish enforceability or the agreement's effective date.
-  // From: e2e/features/contracts/employee.feature:38:5
-  throw new Error("Needs implementation");
-});
-
 Given('an employee has received an unsigned proposed agreement', async ({}) => {
   // Step: Given an employee has received an unsigned proposed agreement
   // From: e2e/features/contracts/employee.feature:43:5
