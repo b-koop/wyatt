@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('the organization has arranged role-relevant orientation; any equipment assigned to the employee is arranged', async ({}) => {
-  // Step: Given the organization has arranged role-relevant orientation; any equipment assigned to the employee is arranged
-  // From: e2e/features/onboarding/employee.feature:75:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee reviews the start instructions', async ({}) => {
-  // Step: When the employee reviews the start instructions
-  // From: e2e/features/onboarding/employee.feature:76:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee can identify the orientation plan, equipment handoff, contact for missing items', async ({}) => {
-  // Step: Then the employee can identify the orientation plan, equipment handoff, contact for missing items
-  // From: e2e/features/onboarding/employee.feature:77:7
-  throw new Error("Needs implementation");
-});
-
 Given('the employee is assigned to an area with hazardous chemicals; required training is outstanding', async ({}) => {
   // Step: Given the employee is assigned to an area with hazardous chemicals; required training is outstanding
   // From: e2e/features/onboarding/employee.feature:82:7

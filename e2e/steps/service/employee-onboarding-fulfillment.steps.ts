@@ -63,3 +63,51 @@ Then('the administrator can identify the responsible fulfillment contact or outs
     }, { requestId })).toEqual({ ok: false, error: { code: 'not_found' } });
   }
 });
+
+const startDate = '2027-01-11';
+const orientation = 'Meet the workforce operations lead at reception for the intake desk walkthrough at 09:00.';
+const equipmentHandoff = 'Collect the assigned work laptop from Equipment Intake after orientation.';
+const missingItemsContact = 'Contact Equipment Intake if the laptop or charger is missing.';
+const startAction = {
+  name: 'Follow first-day orientation and equipment instructions',
+  instructions: [orientation, equipmentHandoff, missingItemsContact].join(' '),
+};
+const startInstructions = new WeakMap<WorkforceScenario, Awaited<ReturnType<Fixture['onboarding']['getOwnEmployeeOnboardingInstructions']>>>();
+
+Given('the organization has arranged role-relevant orientation; any equipment assigned to the employee is arranged', async ({ workforceScenario }) => {
+  const fixture = await workforceScenario.prepareEmployeeOnboardingAccounts();
+  const { onboarding, employee, administrator } = fixture;
+  const employeePrincipalId = employee.principal.id;
+  const coordinator = {
+    ...administrator,
+    principal: { ...administrator.principal, permissions: ['onboarding.employee.prepare', 'onboarding.employee.fulfillment.submit'] },
+  };
+  expect(await onboarding.prepareEmployeeOnboarding(coordinator, {
+    employeePrincipalId, employmentApprovalReference: 'Approved workforce operations employment',
+    startsOn: startDate, requiredActions: [startAction],
+  })).toEqual({ ok: true, value: true });
+  const equipment = approvedItems[1];
+  const handoff = await onboarding.submitEmployeeOnboardingFulfillment(coordinator, { employeePrincipalId, ...equipment });
+  if (!handoff.ok) throw new Error('Expected an approved laptop handoff request');
+  expect(await onboarding.getEmployeeOnboardingFulfillment(coordinator, { requestId: handoff.value })).toEqual({
+    ok: true, value: {
+      kind: equipment.kind, item: equipment.item, fulfillmentContact: equipment.fulfillmentContact, status: 'awaiting_fulfillment',
+    },
+  });
+  prepared.set(workforceScenario, { ...fixture, requests: [handoff.value] });
+});
+
+When('the employee reviews the start instructions', async ({ workforceScenario }) => {
+  const { onboarding, employee } = preparationFor(workforceScenario);
+  startInstructions.set(workforceScenario, await onboarding.getOwnEmployeeOnboardingInstructions(employee, {}));
+});
+
+Then('the employee can identify the orientation plan, equipment handoff, contact for missing items', async ({ workforceScenario }) => {
+  const { onboarding, administrator } = preparationFor(workforceScenario);
+  expect(startInstructions.get(workforceScenario)).toEqual({
+    ok: true, value: { startsOn: startDate, nextRequiredAction: startAction },
+  });
+  expect(await onboarding.getOwnEmployeeOnboardingInstructions(administrator, {})).toEqual({
+    ok: false, error: { code: 'not_found' },
+  });
+});
