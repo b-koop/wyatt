@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee is signed in to a benefits process', async ({}) => {
-  // Step: Given an employee is signed in to a benefits process
-  // From: e2e/features/benefits-and-retirement/employee.feature:65:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee views benefit information', async ({}) => {
-  // Step: When the employee views benefit information
-  // From: e2e/features/benefits-and-retirement/employee.feature:66:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee can access only information authorized for that employee', async ({}) => {
-  // Step: Then the employee can access only information authorized for that employee
-  // From: e2e/features/benefits-and-retirement/employee.feature:67:7
-  throw new Error("Needs implementation");
-});
-
-Then('dependent evidence is not exposed to unrelated workers', async ({}) => {
-  // Step: And dependent evidence is not exposed to unrelated workers
-  // From: e2e/features/benefits-and-retirement/employee.feature:68:7
-  throw new Error("Needs implementation");
-});
-
 Given('payroll receives an authorized benefit deduction instruction with an effective date', async ({}) => {
   // Step: Given payroll receives an authorized benefit deduction instruction with an effective date
   // From: e2e/features/benefits-and-retirement/payroll.feature:10:7

@@ -328,3 +328,32 @@ Then("Contribution types, limits, plus tax treatment follow current law under th
     },
   });
 });
+
+Given('an employee is signed in to a benefits process', async ({ workforceScenario }) => {
+  await workforceScenario.preparePrivateBenefitInformation();
+});
+
+When('the employee views benefit information', async ({ workforceScenario }) => {
+  const own = await workforceScenario.readBenefitInformation();
+  expect(own.enrollment).toMatchObject({ ok: true, value: { planName: workforceScenario.enrollmentTerms.planName } });
+  expect(own.election).toMatchObject({ ok: true, value: { optionCode: 'dependent', enrollmentId: workforceScenario.employeeEnrollmentId } });
+  expect(own.evidence).toEqual({
+    ok: true,
+    value: {
+      evidenceId: expect.any(String), electionId: workforceScenario.employeeElectionId,
+      status: 'pending', coverageStatus: 'unconfirmed',
+    },
+  });
+});
+
+Then('the employee can access only information authorized for that employee', async ({ workforceScenario }) => {
+  const other = await workforceScenario.readBenefitInformation(true);
+  expect(other.enrollment).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(other.election).toEqual({ ok: false, error: { code: 'not_found' } });
+});
+
+Then('dependent evidence is not exposed to unrelated workers', async ({ workforceScenario }) => {
+  const other = await workforceScenario.readBenefitInformation(true);
+  expect(other.evidence).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(other.reviewerEvidence).toEqual({ ok: false, error: { code: 'forbidden' } });
+});

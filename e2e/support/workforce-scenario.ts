@@ -1268,6 +1268,78 @@ export class WorkforceScenario {
     });
   }
 
+  private ownBenefitEvidenceId?: string;
+  private otherBenefitRecords?: { enrollmentId: string; electionId: string; evidenceId: string };
+
+  async preparePrivateBenefitInformation() {
+    await this.prepareOwnEmployeeProfile();
+    const { wyatt, context, employeeRecordOwnerContext } = this;
+    if (!wyatt || !context || !employeeRecordOwnerContext) throw new Error('Expected a linked employee and administrator');
+
+    this.dependentEvidenceRequirement = 'Declare the dependent relationship.';
+    const offer = await this.publishOwnEmployeeEnrollment(true, false, false);
+    if (!offer.ok) throw new Error('Expected the employee enrollment offer');
+    this.employeeEnrollmentId = offer.value;
+    const election = await this.submitOwnEmployeeEnrollmentElection('dependent');
+    if (!election.ok) throw new Error('Expected the employee election');
+    this.employeeElectionId = election.value.electionId;
+    const evidence = await this.submitDependentEnrollmentEvidence('Own dependent declaration');
+    if (!evidence.ok) throw new Error('Expected the employee evidence');
+    this.ownBenefitEvidenceId = evidence.value.evidenceId;
+
+    const otherEmployee = await wyatt.modules.workforce.createEmployeeProfile(employeeRecordOwnerContext, {
+      ...this.employeeProfileDetails, personId: randomUUID(),
+    });
+    if (!otherEmployee.ok || typeof otherEmployee.value !== 'object' || !otherEmployee.value || !('id' in otherEmployee.value)) {
+      throw new Error('Expected another employee profile');
+    }
+    const employeeProfileId = otherEmployee.value.id as string;
+    const employeePrincipalId = randomUUID() as ExecutionContext['principal']['id'];
+    const linked = await wyatt.modules.workforce.linkEmployeeProfileAccount(employeeRecordOwnerContext, {
+      employeeProfileId, employeePrincipalId,
+    });
+    if (!linked.ok) throw new Error('Expected a separate employee account link');
+
+    const published = await wyatt.modules.workforce.publishEmployeeEnrollment({
+      ...employeeRecordOwnerContext,
+      principal: { ...employeeRecordOwnerContext.principal, permissions: ['workforce.employee_enrollment.publish'] },
+    }, {
+      ...this.enrollmentTerms, planName: 'Other employee plan', employeeProfileId,
+      electionTerms: { effectiveOn: this.employeeElectionEffectiveOn, confirmationRequired: true },
+    });
+    if (!published.ok) throw new Error('Expected the other employee enrollment offer');
+    const otherContext: ExecutionContext = {
+      ...context, principal: { id: employeePrincipalId, kind: 'user', permissions: [] },
+    };
+    const otherElection = await wyatt.modules.workforce.submitEmployeeEnrollmentElection(otherContext, {
+      enrollmentId: published.value, optionCode: 'dependent',
+    });
+    if (!otherElection.ok) throw new Error('Expected the other employee election');
+    const otherEvidence = await wyatt.modules.workforce.submitDependentEligibilityEvidence(otherContext, {
+      electionId: otherElection.value.electionId, declaration: 'Other employee dependent declaration',
+    });
+    if (!otherEvidence.ok) throw new Error('Expected the other employee evidence');
+    this.otherBenefitRecords = {
+      enrollmentId: published.value, electionId: otherElection.value.electionId, evidenceId: otherEvidence.value.evidenceId,
+    };
+  }
+
+  async readBenefitInformation(requestOtherEmployeesRecords = false) {
+    const { wyatt, context, employeeEnrollmentId, employeeElectionId, ownBenefitEvidenceId, otherBenefitRecords } = this;
+    if (!wyatt || !context || !employeeEnrollmentId || !employeeElectionId || !ownBenefitEvidenceId || !otherBenefitRecords) {
+      throw new Error('Expected both employees to have benefit records');
+    }
+    const requested = requestOtherEmployeesRecords ? otherBenefitRecords : {
+      enrollmentId: employeeEnrollmentId, electionId: employeeElectionId, evidenceId: ownBenefitEvidenceId,
+    };
+    return {
+      enrollment: await wyatt.modules.workforce.getOwnEmployeeEnrollment(context, { enrollmentId: requested.enrollmentId }),
+      election: await wyatt.modules.workforce.getOwnEmployeeEnrollmentElection(context, { electionId: requested.electionId }),
+      evidence: await wyatt.modules.workforce.getOwnDependentEligibilityEvidence(context, { evidenceId: requested.evidenceId }),
+      reviewerEvidence: await wyatt.modules.workforce.getDependentEligibilityEvidenceForReview(context, { evidenceId: requested.evidenceId }),
+    };
+  }
+
   employeeInformationRequestId?: string;
 
   async submitOwnEmployeeInformationRequest(requestedInformation: string, asUnlinkedUser = false) {
