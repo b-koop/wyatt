@@ -1,3 +1,4 @@
+import type { PrepareStaffingReportInput, StaffingReport } from '@wyatt/workforce';
 import type { ReportUsWageStatementIssueInput, ReviewUsWageStatementIssueInput, UsWageStatementIssue } from '@wyatt/finance';
 import type { PrepareUsWageStatementDeliveryInput, SetUsWageStatementConsentInput, FurnishUsWageStatementInput, UsWageStatementDelivery } from '@wyatt/finance';
 import type { EmployeePayStatement, PublishEmployeePayStatementInput } from '@wyatt/finance';
@@ -497,6 +498,7 @@ export interface WyattApplication extends Wyatt {
       decideApprovalRequest: PublicOperation<PolicyApprovalAssignment, DecideApprovalRequestInput>;
     }>;
     readonly workforce: Readonly<{
+      prepareStaffingReport: PublicOperation<StaffingReport, PrepareStaffingReportInput>;
       createEmployeeProfile: PublicOperation<EmployeeProfile, CreateEmployeeProfileInput>;
       linkEmployeeProfileAccount: PublicOperation<EmployeeProfileAccountLink, LinkEmployeeProfileAccountInput>;
       submitContractorProfileCorrectionRequest: PublicOperation<ContractorProfileCorrectionRequest, SubmitContractorProfileCorrectionRequestInput>;

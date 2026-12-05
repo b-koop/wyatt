@@ -218,24 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('a people analyst prepares a workforce report for a defined staffing question', async ({}) => {
-  // Step: Given a people analyst prepares a workforce report for a defined staffing question
-  // From: e2e/features/people-analytics/analyst.feature:8:5
-  throw new Error("Needs implementation");
-});
-
-When('the analyst selects measures for that report', async ({}) => {
-  // Step: When the analyst selects measures for that report
-  // From: e2e/features/people-analytics/analyst.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-Then('the report identifies its purpose. It excludes measures unnecessary for that purpose', async ({}) => {
-  // Step: Then the report identifies its purpose. It excludes measures unnecessary for that purpose
-  // From: e2e/features/people-analytics/analyst.feature:10:5
-  throw new Error("Needs implementation");
-});
-
 Given('a workforce table contains a small cell that could reveal information about a worker', async ({}) => {
   // Step: Given a workforce table contains a small cell that could reveal information about a worker
   // From: e2e/features/people-analytics/analyst.feature:15:5

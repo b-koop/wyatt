@@ -1700,6 +1700,13 @@ export class WorkforceScenario {
     return { talent: wyatt.modules.talent, employee, administrator };
   }
 
+  async prepareStaffingReportAccounts() {
+    await this.prepareOwnEmployeeProfile();
+    const { wyatt, context: employee, employeeRecordOwnerContext: administrator } = this;
+    if (!wyatt || !employee || !administrator) throw new Error('Expected staffing report accounts');
+    return { workforce: wyatt.modules.workforce, employee, administrator };
+  }
+
   async prepareEmployeePayStatementAccounts() {
     await this.prepareOwnEmployeeProfile();
     const ownerUrl = process.env.DATABASE_OWNER_URL;

@@ -1,3 +1,6 @@
+import { prepareStaffingReport } from './application/staffing-report.ts';
+import { PostgresStaffingReportReader } from './infrastructure/postgres-staffing-report-reader.ts';
+export type { PrepareStaffingReportInput, StaffingReport } from './application/staffing-report.ts';
 import { submitOwnContractorEvidenceCorrection, getOwnContractorEvidenceCorrectionStatus, askOwnContractorDetailPurpose, readContractorEvidence, reviewContractorEvidence, requestContractorDetail, submitOwnContractorDetail, listContractorDetailRequestStatuses } from './application/contractor-detail-request.ts';
 import { PostgresContractorDetailRequestRepository } from './infrastructure/postgres-contractor-detail-request-repository.ts';
 export type { ContractorEvidenceCorrectionStatus, ContractorDetailPurposeQuestion, ContractorEvidenceStatus, ReviewContractorEvidenceInput, RequestContractorDetailInput, SubmitOwnContractorDetailInput, ContractorDetailRequestStatus } from './application/contractor-detail-request.ts';
@@ -328,6 +331,8 @@ export interface WorkforceModule {
 export function createWorkforceModule(): WorkforceModule {
   return {
     operations: {
+      prepareStaffingReport: async (context, input, uow) =>
+        prepareStaffingReport(context, input, new PostgresStaffingReportReader(uow.transaction as DatabaseTransaction)),
       askOwnContractorDetailPurpose: async (context, input, uow) =>
         askOwnContractorDetailPurpose(context, input, new PostgresContractorDetailRequestRepository(uow.transaction as DatabaseTransaction)),
       submitOwnContractorEvidenceCorrection: async (context, input, uow) =>
