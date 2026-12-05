@@ -1,4 +1,4 @@
-import { requestEmployeePayrollInformation, submitOwnEmployeePayrollInformation, getOwnEmployeePayrollInformationStatus } from './application/employee-payroll-information.ts';
+import { requestEmployeePayrollInformation, submitOwnEmployeePayrollInformation, getOwnEmployeePayrollInformationStatus, submitOwnEmployeePayrollInformationChange, getOwnEmployeePayrollInformationChangeReceipt } from './application/employee-payroll-information.ts';
 import { PostgresEmployeePayrollInformationRepository } from './infrastructure/postgres-employee-payroll-information-repository.ts';
 export type { EmployeePayrollInformationStatus, RequestEmployeePayrollInformationInput, SubmitEmployeePayrollInformationInput } from './application/employee-payroll-information.ts';
 import { requestEmployeeEvidence, submitOwnEmployeeEvidence, getEmployeeEvidenceForReview, reviewEmployeeEvidence } from './application/employee-evidence.ts';
@@ -90,6 +90,10 @@ export function createOnboardingModule(options: OnboardingModuleOptions) {
         submitOwnEmployeePayrollInformation(context, input, new PostgresEmployeePayrollInformationRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeePayrollInformationStatus: async (context: ExecutionContext, _input: unknown, uow: { readonly transaction: unknown }) =>
         getOwnEmployeePayrollInformationStatus(context, new PostgresEmployeePayrollInformationRepository(uow.transaction as DatabaseTransaction)),
+      submitOwnEmployeePayrollInformationChange: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        submitOwnEmployeePayrollInformationChange(context, input, new PostgresEmployeePayrollInformationRepository(uow.transaction as DatabaseTransaction)),
+      getOwnEmployeePayrollInformationChangeReceipt: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getOwnEmployeePayrollInformationChangeReceipt(context, input, new PostgresEmployeePayrollInformationRepository(uow.transaction as DatabaseTransaction)),
       requestEmployeeEvidence: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         requestEmployeeEvidence(context, input, new PostgresEmployeeEvidenceRepository(uow.transaction as DatabaseTransaction)),
       submitOwnEmployeeEvidence: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

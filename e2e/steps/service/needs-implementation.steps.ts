@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('the employee has already submitted payment information', async ({}) => {
-  // Step: Given the employee has already submitted payment information
-  // From: e2e/features/onboarding/employee.feature:43:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee changes the information', async ({}) => {
-  // Step: When the employee changes the information
-  // From: e2e/features/onboarding/employee.feature:44:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee is told whether the change was received or when it takes effect', async ({}) => {
-  // Step: Then the employee is told whether the change was received or when it takes effect
-  // From: e2e/features/onboarding/employee.feature:45:7
-  throw new Error("Needs implementation");
-});
-
 Given('benefits are offered to the employee under the applicable plan', async ({}) => {
   // Step: Given benefits are offered to the employee under the applicable plan
   // From: e2e/features/onboarding/employee.feature:51:7

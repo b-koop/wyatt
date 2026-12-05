@@ -73,4 +73,8 @@ export const onboardingMigrations = [
     version: '0018-employee-payroll-information',
     sql: readFileSync(new URL('../migrations/0018-employee-payroll-information.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0019-employee-payroll-information-changes',
+    sql: readFileSync(new URL('../migrations/0019-employee-payroll-information-changes.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

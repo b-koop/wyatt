@@ -15,7 +15,7 @@ function payrollAccounts(scenario: WorkforceScenario) {
   return fixture;
 }
 
-Given("the employer's payroll process requires information the employee has not submitted", async ({ workforceScenario }) => {
+async function preparePayrollRequest(workforceScenario: WorkforceScenario) {
   const fixture = await workforceScenario.prepareEmployeeOnboardingAccounts();
   const { onboarding, employee, administrator } = fixture;
   const employeePrincipalId = employee.principal.id;
@@ -40,6 +40,11 @@ Given("the employer's payroll process requires information the employee has not 
   expect(await onboarding.getOwnEmployeePayrollInformationStatus(employee, {}))
     .toEqual({ ok: true, value: { status: 'requested' } });
   accounts.set(workforceScenario, fixture);
+  return fixture;
+}
+
+Given("the employer's payroll process requires information the employee has not submitted", async ({ workforceScenario }) => {
+  await preparePayrollRequest(workforceScenario);
 });
 
 When('the employee submits the required payment information', async ({ workforceScenario }) => {
@@ -60,4 +65,43 @@ Then('the employee is told whether it was received or any applicable effective d
   const { onboarding, employee, administrator } = payrollAccounts(workforceScenario);
   expect(await onboarding.getOwnEmployeePayrollInformationStatus(employee, {})).toEqual(received);
   expect(await onboarding.getOwnEmployeePayrollInformationStatus(administrator, {})).toEqual(notFound);
+});
+
+const changes = new WeakMap<WorkforceScenario, { submissionReference: string; originalReference: string; originalReceipt: unknown }>();
+
+Given('the employee has already submitted payment information', async ({ workforceScenario }) => {
+  const { onboarding, employee } = await preparePayrollRequest(workforceScenario);
+  const submissionReference = randomUUID();
+  expect(await onboarding.submitOwnEmployeePayrollInformationChange(employee, { submissionReference })).toEqual(notFound);
+  const originalReference = randomUUID();
+  const originalReceipt = await onboarding.submitOwnEmployeePayrollInformation(employee, { submissionReference: originalReference });
+  expect(originalReceipt).toEqual(received);
+  changes.set(workforceScenario, { submissionReference, originalReference, originalReceipt });
+});
+
+When('the employee changes the information', async ({ workforceScenario }) => {
+  const { onboarding, employee, administrator } = payrollAccounts(workforceScenario);
+  const change = changes.get(workforceScenario);
+  if (!change) throw new Error("Expected a payroll information change reference");
+  const input = { submissionReference: change.submissionReference };
+  expect(await onboarding.getOwnEmployeePayrollInformationChangeReceipt(employee, input)).toEqual(notFound);
+  expect(await onboarding.submitOwnEmployeePayrollInformationChange(administrator, input)).toEqual(notFound);
+  expect(await onboarding.submitOwnEmployeePayrollInformationChange(employee, { submissionReference: change.originalReference }))
+    .toEqual(notFound);
+  const result = await onboarding.submitOwnEmployeePayrollInformationChange(employee, input);
+  expect(result).toEqual(received);
+  const later = { ...employee, now: new Date(employee.now.getTime() + 60000) };
+  expect(await onboarding.submitOwnEmployeePayrollInformationChange(later, input)).toEqual(result);
+});
+
+Then('the employee is told whether the change was received or when it takes effect', async ({ workforceScenario }) => {
+  const { onboarding, employee, administrator } = payrollAccounts(workforceScenario);
+  const change = changes.get(workforceScenario);
+  if (!change) throw new Error("Expected a payroll information change reference");
+  const input = { submissionReference: change.submissionReference };
+  expect(await onboarding.getOwnEmployeePayrollInformationChangeReceipt(employee, input)).toEqual(received);
+  expect(await onboarding.getOwnEmployeePayrollInformationChangeReceipt(administrator, input)).toEqual(notFound);
+  const elsewhere = { ...employee, organizationId: randomUUID() as ExecutionContext['organizationId'] };
+  expect(await onboarding.getOwnEmployeePayrollInformationChangeReceipt(elsewhere, input)).toEqual(notFound);
+  expect(await onboarding.getOwnEmployeePayrollInformationStatus(employee, {})).toEqual(change.originalReceipt);
 });

@@ -9,6 +9,8 @@ export type EmployeePayrollInformationStatus =
 export interface EmployeePayrollInformationRepository {
   request(context: ExecutionContext, employeePrincipalId: string): Promise<boolean>;
   submit(context: ExecutionContext, reference: string): Promise<Date | undefined>;
+  submitChange(context: ExecutionContext, reference: string): Promise<Date | undefined>;
+  readChange(context: ExecutionContext, reference: string): Promise<Date | undefined>;
   read(context: ExecutionContext): Promise<{ receivedAt: Date | null } | undefined>;
 }
 
@@ -23,14 +25,17 @@ export async function requestEmployeePayrollInformation(
   return await repository.request(context, id) ? ok(true as const) : err({ code: 'not_found' });
 }
 
+function readSubmissionReference(input: unknown) {
+  const reference = input && typeof input === 'object' && 'submissionReference' in input ? input.submissionReference : undefined;
+  return typeof reference === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(reference) ? reference : undefined;
+}
+
 export async function submitOwnEmployeePayrollInformation(
   context: ExecutionContext, input: unknown, repository: EmployeePayrollInformationRepository,
 ) {
   if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
-  const reference = input && typeof input === 'object' && 'submissionReference' in input ? input.submissionReference : undefined;
-  if (typeof reference !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(reference)) {
-    return err({ code: 'invalid_input' });
-  }
+  const reference = readSubmissionReference(input);
+  if (!reference) return err({ code: 'invalid_input' });
   const receivedAt = await repository.submit(context, reference);
   return receivedAt ? ok({ status: 'received' as const, receivedAt }) : err({ code: 'not_found' });
 }
@@ -44,4 +49,24 @@ export async function getOwnEmployeePayrollInformationStatus(
   return ok<EmployeePayrollInformationStatus>(record.receivedAt
     ? { status: 'received', receivedAt: record.receivedAt }
     : { status: 'requested' });
+}
+
+export async function submitOwnEmployeePayrollInformationChange(
+  context: ExecutionContext, input: unknown, repository: EmployeePayrollInformationRepository,
+) {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const reference = readSubmissionReference(input);
+  if (!reference) return err({ code: 'invalid_input' });
+  const receivedAt = await repository.submitChange(context, reference);
+  return receivedAt ? ok({ status: 'received' as const, receivedAt }) : err({ code: 'not_found' });
+}
+
+export async function getOwnEmployeePayrollInformationChangeReceipt(
+  context: ExecutionContext, input: unknown, repository: EmployeePayrollInformationRepository,
+) {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const reference = readSubmissionReference(input);
+  if (!reference) return err({ code: 'invalid_input' });
+  const receivedAt = await repository.readChange(context, reference);
+  return receivedAt ? ok({ status: 'received' as const, receivedAt }) : err({ code: 'not_found' });
 }

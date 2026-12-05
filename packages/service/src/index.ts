@@ -358,6 +358,8 @@ export interface WyattApplication extends Wyatt {
       requestEmployeePayrollInformation: PublicOperation<true, RequestEmployeePayrollInformationInput>;
       submitOwnEmployeePayrollInformation: PublicOperation<Extract<EmployeePayrollInformationStatus, { status: 'received' }>, SubmitEmployeePayrollInformationInput>;
       getOwnEmployeePayrollInformationStatus: PublicOperation<EmployeePayrollInformationStatus, Record<string, never>>;
+      submitOwnEmployeePayrollInformationChange: PublicOperation<Extract<EmployeePayrollInformationStatus, { status: 'received' }>, SubmitEmployeePayrollInformationInput>;
+      getOwnEmployeePayrollInformationChangeReceipt: PublicOperation<Extract<EmployeePayrollInformationStatus, { status: 'received' }>, SubmitEmployeePayrollInformationInput>;
       requestEmployeeEvidence: PublicOperation<string, RequestEmployeeEvidenceInput>;
       submitOwnEmployeeEvidence: PublicOperation<true, SubmitEmployeeEvidenceInput>;
       getEmployeeEvidenceForReview: PublicOperation<EmployeeEvidenceReview, { readonly requestId: string }>;

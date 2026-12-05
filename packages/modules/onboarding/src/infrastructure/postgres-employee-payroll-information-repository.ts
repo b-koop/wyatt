@@ -48,4 +48,29 @@ export class PostgresEmployeePayrollInformationRepository implements EmployeePay
     const row = result.rows[0];
     return row ? { receivedAt: row.receivedAt === null ? null : new Date(row.receivedAt) } : undefined;
   }
+
+  async submitChange(context: ExecutionContext, reference: string) {
+    const result = await this.transaction.execute<{ receivedAt: string | Date }>(sql`
+      INSERT INTO onboarding.employee_payroll_information_changes
+        (organization_id, employee_principal_id, submission_reference, received_at)
+      SELECT organization_id, employee_principal_id, ${reference}::uuid, ${context.now}
+      FROM onboarding.employee_payroll_information
+      WHERE organization_id = ${context.organizationId}::uuid AND employee_principal_id = ${context.principal.id}
+        AND received_at <= ${context.now} AND submission_reference <> ${reference}::uuid
+      ON CONFLICT (organization_id, employee_principal_id, submission_reference) DO NOTHING
+      RETURNING received_at AS "receivedAt"
+    `);
+    const row = result.rows[0];
+    return row ? new Date(row.receivedAt) : this.readChange(context, reference);
+  }
+
+  async readChange(context: ExecutionContext, reference: string) {
+    const result = await this.transaction.execute<{ receivedAt: string | Date }>(sql`
+      SELECT received_at AS "receivedAt" FROM onboarding.employee_payroll_information_changes
+      WHERE organization_id = ${context.organizationId}::uuid AND employee_principal_id = ${context.principal.id}
+        AND submission_reference = ${reference}::uuid AND received_at <= ${context.now}
+    `);
+    const row = result.rows[0];
+    return row ? new Date(row.receivedAt) : undefined;
+  }
 }
