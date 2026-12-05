@@ -1,3 +1,6 @@
+import { getBenefitEligibilityReview, recordBenefitEligibilityReview } from './application/benefit-eligibility-review.ts';
+import { PostgresBenefitEligibilityReviewRepository } from './infrastructure/postgres-benefit-eligibility-review-repository.ts';
+export type { BenefitEligibilityReview, BenefitEligibilityReviewTarget, RecordBenefitEligibilityReviewInput } from './application/benefit-eligibility-review.ts';
 import {
   confirmRetirementContributionCorrection, getOwnRetirementContributionCorrection,
   getRetirementContributionDiscrepancy, openRetirementContributionDiscrepancy,
@@ -388,6 +391,10 @@ export function createWorkforceModule(): WorkforceModule {
         getRetirementContributionDiscrepancy(context, input, new PostgresRetirementContributionReconciliationRepository(uow.transaction as DatabaseTransaction)),
       openRetirementContributionDiscrepancy: async (context, input, uow) =>
         openRetirementContributionDiscrepancy(context, input, new PostgresRetirementContributionReconciliationRepository(uow.transaction as DatabaseTransaction)),
+      getBenefitEligibilityReview: async (context, input, uow) =>
+        getBenefitEligibilityReview(context, input, new PostgresBenefitEligibilityReviewRepository(uow.transaction as DatabaseTransaction)),
+      recordBenefitEligibilityReview: async (context, input, uow) =>
+        recordBenefitEligibilityReview(context, input, new PostgresBenefitEligibilityReviewRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeeEnrollment: async (context, input, uow) =>
         getOwnEmployeeEnrollment(context, input, new PostgresEmployeeEnrollmentRepository(uow.transaction as DatabaseTransaction)),
       publishEmployeeEnrollment: async (context, input, uow) =>

@@ -1497,6 +1497,45 @@ export class WorkforceScenario {
     return { ...context, principal: { ...context.principal, permissions: permission ? [permission] : [] } };
   }
 
+  benefitEligibilityStatusChangeId?: string;
+  readonly benefitEligibilityRationale = 'The plan limits this election to active employees under section 2.';
+
+  async prepareBenefitEligibilityReview() {
+    await this.prepareOwnEmployeeProfile();
+    const offer = await this.publishOwnEmployeeEnrollment();
+    if (!offer.ok) throw new Error('Expected a governing benefit plan');
+    this.employeeEnrollmentId = offer.value;
+    const { wyatt, employeeProfileId } = this;
+    if (!wyatt || !employeeProfileId) throw new Error('Expected the employee profile');
+    const change = await wyatt.modules.workforce.recordEmployeeProfileStatusChange(
+      this.benefitDeductionActor(RECORD_EMPLOYEE_STATUS_CHANGE_PERMISSION),
+      { profileId: employeeProfileId, status: 'ended', effectiveDate: this.enrollmentTerms.opensOn },
+    );
+    if (!change.ok) throw new Error('Expected a recorded worker status change');
+    this.benefitEligibilityStatusChangeId = change.value.id;
+  }
+
+  async recordBenefitEligibilityReview(authorized = true, statusChangeId = this.benefitEligibilityStatusChangeId) {
+    const { wyatt, employeeEnrollmentId } = this;
+    if (!wyatt || !employeeEnrollmentId || !statusChangeId) throw new Error('Expected a benefit eligibility review');
+    return wyatt.modules.workforce.recordBenefitEligibilityReview(
+      this.benefitDeductionActor(authorized ? 'workforce.benefit_eligibility.review' : undefined),
+      {
+        enrollmentId: employeeEnrollmentId, statusChangeId, outcome: 'ineligible',
+        effectiveOn: this.enrollmentTerms.opensOn, rationale: this.benefitEligibilityRationale,
+      },
+    );
+  }
+
+  async readBenefitEligibilityReview(authorized = true) {
+    const { wyatt, employeeEnrollmentId, benefitEligibilityStatusChangeId } = this;
+    if (!wyatt || !employeeEnrollmentId || !benefitEligibilityStatusChangeId) throw new Error('Expected a benefit eligibility review');
+    return wyatt.modules.workforce.getBenefitEligibilityReview(
+      this.benefitDeductionActor(authorized ? 'workforce.benefit_eligibility.read' : undefined),
+      { enrollmentId: employeeEnrollmentId, statusChangeId: benefitEligibilityStatusChangeId },
+    );
+  }
+
   employeeInformationRequestId?: string;
 
   async submitOwnEmployeeInformationRequest(requestedInformation: string, asUnlinkedUser = false) {

@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a worker record changes in a way that may affect plan eligibility', async ({}) => {
-  // Step: Given a worker record changes in a way that may affect plan eligibility
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:10:7
-  throw new Error("Needs implementation");
-});
-
-When('an authorized administrator reviews the event against the governing plan', async ({}) => {
-  // Step: When an authorized administrator reviews the event against the governing plan
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:11:7
-  throw new Error("Needs implementation");
-});
-
-Then('authorized users can see the eligibility result plus its effective date', async ({}) => {
-  // Step: Then authorized users can see the eligibility result plus its effective date
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:12:7
-  throw new Error("Needs implementation");
-});
-
-Then('the event does not establish coverage or override plan terms', async ({}) => {
-  // Step: And the event does not establish coverage or override plan terms
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:13:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employee has an enrollment event with a defined deadline', async ({}) => {
   // Step: Given an employee has an enrollment event with a defined deadline
   // From: e2e/features/benefits-and-retirement/people-ops.feature:18:7

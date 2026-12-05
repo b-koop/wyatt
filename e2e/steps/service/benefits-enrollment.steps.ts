@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 import type { WorkforceScenario } from '../../support/workforce-scenario';
@@ -523,4 +524,39 @@ Then('payroll does not substitute an assumed deduction or contribution amount', 
   expect(await workforceScenario.applyBenefitDeduction()).toMatchObject({ ok: true, value: { outcome: 'applied', appliedAmountMinor: 1250 } });
   expect(await workforceScenario.readOwnBenefitDeductionHolds()).toEqual({ ok: true, value: [] });
   expect(await workforceScenario.readBenefitDeductionResult(-1)).toEqual(result);
+});
+
+Given('a worker record changes in a way that may affect plan eligibility', async ({ workforceScenario }) => {
+  await workforceScenario.prepareBenefitEligibilityReview();
+  expect(await workforceScenario.readBenefitEligibilityReview()).toEqual({ ok: false, error: { code: 'not_found' } });
+});
+
+When('an authorized administrator reviews the event against the governing plan', async ({ workforceScenario }) => {
+  expect(await workforceScenario.recordBenefitEligibilityReview(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforceScenario.recordBenefitEligibilityReview(true, randomUUID())).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.recordBenefitEligibilityReview()).toEqual({ ok: true, value: true });
+});
+
+Then('authorized users can see the eligibility result plus its effective date', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readBenefitEligibilityReview(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforceScenario.readBenefitEligibilityReview()).toEqual({
+    ok: true,
+    value: {
+      enrollmentId: workforceScenario.employeeEnrollmentId, statusChangeId: workforceScenario.benefitEligibilityStatusChangeId,
+      outcome: 'ineligible', effectiveOn: workforceScenario.enrollmentTerms.opensOn,
+      rationale: workforceScenario.benefitEligibilityRationale, reviewedAt: expect.any(Date),
+      planDocumentReference: workforceScenario.enrollmentTerms.planDocumentReference,
+      coverageStatus: 'unconfirmed',
+    },
+  });
+});
+
+Then('the event does not establish coverage or override plan terms', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readOwnEmployeeEnrollment()).toEqual({
+    ok: true, value: { enrollmentId: workforceScenario.employeeEnrollmentId, ...workforceScenario.enrollmentTerms },
+  });
+  expect(await workforceScenario.recordBenefitEligibilityReview()).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.readBenefitEligibilityReview()).toMatchObject({
+    ok: true, value: { outcome: 'ineligible', coverageStatus: 'unconfirmed' },
+  });
 });

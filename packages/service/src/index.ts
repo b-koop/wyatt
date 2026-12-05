@@ -144,6 +144,9 @@ import type {
   EmployeeProfileAccountLink,
   EmployeeSelfProfile,
   EmployeeEnrollment,
+  BenefitEligibilityReview,
+  BenefitEligibilityReviewTarget,
+  RecordBenefitEligibilityReviewInput,
   ApplyBenefitDeductionInput,
   AuthorizeBenefitDeductionInput,
   BenefitDeductionResult,
@@ -329,6 +332,8 @@ export interface WyattApplication extends Wyatt {
       confirmRetirementContributionCorrection: PublicOperation<true, { readonly withholdingId: string }>;
       getRetirementContributionDiscrepancy: PublicOperation<RetirementContributionDiscrepancy, { readonly withholdingId: string }>;
       getOwnRetirementContributionCorrection: PublicOperation<RetirementContributionCorrectionStatus, { readonly withholdingId: string }>;
+      recordBenefitEligibilityReview: PublicOperation<true, RecordBenefitEligibilityReviewInput>;
+      getBenefitEligibilityReview: PublicOperation<BenefitEligibilityReview, BenefitEligibilityReviewTarget>;
       publishEmployeeEnrollment: PublicOperation<string, PublishEmployeeEnrollmentInput>;
       getOwnEmployeeEnrollment: PublicOperation<EmployeeEnrollment, { readonly enrollmentId: string }>;
       getOwnEmployeeProfile: PublicOperation<EmployeeSelfProfile>;
