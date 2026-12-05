@@ -85,6 +85,47 @@ export class ProcurementScenario {
     } : context, { orderReference: receivingOrderReference, receiptReference, acceptedQuantity, disputedQuantity });
   }
 
+  readonly unloadingHold = {
+    orderReference: 'PO-104',
+    holdReference: 'DOCK-HOLD-104',
+    hazard: 'Trailer can move during unloading',
+    procedureReference: 'SITE-DOCK-PROCEDURE',
+  };
+  readonly unloadingClearanceReference = 'SITE-DOCK-CLEARANCE-104';
+
+  async placeUnloadingHold() {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a receiving order before reporting a hazard');
+    return wyatt.modules.procurement.placeReceivingSafetyHold({
+      ...context,
+      principal: { ...context.principal, permissions: ['procurement.receiving.safety_hold.place'] },
+    }, this.unloadingHold);
+  }
+
+  async clearUnloadingHold(authorized: boolean, clearanceReference = this.unloadingClearanceReference) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a receiving order before recording clearance');
+    const { orderReference, holdReference } = this.unloadingHold;
+    return wyatt.modules.procurement.clearReceivingSafetyHold({
+      ...context,
+      principal: authorized ? {
+        ...context.principal,
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: ['procurement.receiving.safety_hold.clear'],
+      } : { ...context.principal, permissions: ['procurement.receiving.safety_hold.place'] },
+    }, { orderReference, holdReference, clearanceReference });
+  }
+
+  async readUnloadingHold() {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a receiving order before reading the hold');
+    const { orderReference, holdReference } = this.unloadingHold;
+    return wyatt.modules.procurement.getReceivingSafetyHold({
+      ...context,
+      principal: { ...context.principal, permissions: ['procurement.receiving.order.read'] },
+    }, { orderReference, holdReference });
+  }
+
   readonly stockCountReference = 'COUNT-710';
   private countedStock?: number;
 

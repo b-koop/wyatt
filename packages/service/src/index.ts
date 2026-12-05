@@ -15,6 +15,10 @@ import { createProcurementModule } from '@wyatt/procurement';
 import type {
   BusinessNeedRequest,
   GoodsReceipt,
+  ClearReceivingSafetyHoldInput,
+  PlaceReceivingSafetyHoldInput,
+  ReceivingSafetyHold,
+  ReceivingSafetyHoldKey,
   ReportStockCountDiscrepancyInput,
   StockCountDiscrepancy,
   ReceivingOrderStatus,
@@ -229,6 +233,9 @@ export interface WyattApplication extends Wyatt {
       >;
     }>;
     readonly procurement: Readonly<{
+      placeReceivingSafetyHold: PublicOperation<true, PlaceReceivingSafetyHoldInput>;
+      clearReceivingSafetyHold: PublicOperation<true, ClearReceivingSafetyHoldInput>;
+      getReceivingSafetyHold: PublicOperation<ReceivingSafetyHold, ReceivingSafetyHoldKey>;
       reportStockCountDiscrepancy: PublicOperation<true, ReportStockCountDiscrepancyInput>;
       getStockCountDiscrepancy: PublicOperation<StockCountDiscrepancy, { readonly countReference: string }>;
       registerReceivingOrder: PublicOperation<true, RegisterReceivingOrderInput>;

@@ -1,11 +1,14 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
-import type { GoodsReceipt, ReceivingOrderStatus, RecordGoodsReceiptInput, RegisterReceivingOrderInput, ReportStockCountDiscrepancyInput, StockCountDiscrepancy } from '../contracts.js';
+import type { ClearReceivingSafetyHoldInput, PlaceReceivingSafetyHoldInput, ReceivingSafetyHold, ReceivingSafetyHoldKey, GoodsReceipt, ReceivingOrderStatus, RecordGoodsReceiptInput, RegisterReceivingOrderInput, ReportStockCountDiscrepancyInput, StockCountDiscrepancy } from '../contracts.js';
 
 export interface GoodsReceiptRepository {
   registerOrder(context: ExecutionContext, input: RegisterReceivingOrderInput): Promise<boolean>;
   recordReceipt(context: ExecutionContext, input: RecordGoodsReceiptInput): Promise<boolean>;
   reportStockCount(context: ExecutionContext, input: ReportStockCountDiscrepancyInput): Promise<boolean>;
   findStockCount(context: ExecutionContext, countReference: string): Promise<StockCountDiscrepancy | undefined>;
+  placeSafetyHold(context: ExecutionContext, input: PlaceReceivingSafetyHoldInput): Promise<boolean>;
+  clearSafetyHold(context: ExecutionContext, input: ClearReceivingSafetyHoldInput): Promise<boolean>;
+  findSafetyHold(context: ExecutionContext, input: ReceivingSafetyHoldKey): Promise<ReceivingSafetyHold | undefined>;
   findOrderStatus(context: ExecutionContext, orderReference: string): Promise<ReceivingOrderStatus | undefined>;
 }
 
@@ -104,4 +107,59 @@ export async function getStockCountDiscrepancy(
   if (!isReference(countReference)) return err({ code: 'invalid_input' });
   const discrepancy = await repository.findStockCount(context, countReference.trim());
   return discrepancy ? ok(discrepancy) : err({ code: 'not_found' });
+}
+
+function readSafetyHoldKey(input: unknown): ReceivingSafetyHoldKey | undefined {
+  if (!input || typeof input !== 'object') return undefined;
+  const { orderReference, holdReference } = input as Record<string, unknown>;
+  if (!isReference(orderReference) || !isReference(holdReference)) return undefined;
+  return { orderReference: orderReference.trim(), holdReference: holdReference.trim() };
+}
+
+export async function placeReceivingSafetyHold(
+  context: ExecutionContext,
+  input: unknown,
+  repository: GoodsReceiptRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('procurement.receiving.safety_hold.place')) {
+    return err({ code: 'forbidden' });
+  }
+  const key = readSafetyHoldKey(input);
+  if (!key) return err({ code: 'invalid_input' });
+  const { hazard, procedureReference } = input as Record<string, unknown>;
+  if (!isReference(hazard) || !isReference(procedureReference)) return err({ code: 'invalid_input' });
+  const recorded = await repository.placeSafetyHold(context, {
+    ...key, hazard: hazard.trim(), procedureReference: procedureReference.trim(),
+  });
+  return recorded ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function clearReceivingSafetyHold(
+  context: ExecutionContext,
+  input: unknown,
+  repository: GoodsReceiptRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('procurement.receiving.safety_hold.clear')) {
+    return err({ code: 'forbidden' });
+  }
+  const key = readSafetyHoldKey(input);
+  if (!key) return err({ code: 'invalid_input' });
+  const { clearanceReference } = input as Record<string, unknown>;
+  if (!isReference(clearanceReference)) return err({ code: 'invalid_input' });
+  const recorded = await repository.clearSafetyHold(context, { ...key, clearanceReference: clearanceReference.trim() });
+  return recorded ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function getReceivingSafetyHold(
+  context: ExecutionContext,
+  input: unknown,
+  repository: GoodsReceiptRepository,
+): Promise<Result<ReceivingSafetyHold>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('procurement.receiving.order.read')) {
+    return err({ code: 'forbidden' });
+  }
+  const key = readSafetyHoldKey(input);
+  if (!key) return err({ code: 'invalid_input' });
+  const hold = await repository.findSafetyHold(context, key);
+  return hold ? ok(hold) : err({ code: 'not_found' });
 }

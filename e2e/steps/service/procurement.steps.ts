@@ -304,3 +304,36 @@ Then('the difference of {int} units is available for investigation; no cause is 
     ok: true, value: { receivedStockQuantity: '45' },
   });
 });
+
+Given('a delivery truck is at a dock; the trailer can move while staff unload', async ({ procurementScenario }) => {
+  await procurementScenario.setUpReceivingOrder(104, 12);
+});
+
+When('the receiver identifies the unsafe condition before unloading', async ({ procurementScenario }) => {
+  expect(await procurementScenario.placeUnloadingHold()).toEqual({ ok: true, value: true });
+});
+
+Then('unloading does not proceed until the hazard is controlled under the site safety procedure', async ({ procurementScenario }) => {
+  expect(await procurementScenario.readUnloadingHold()).toEqual({
+    ok: true,
+    value: { ...procurementScenario.unloadingHold, reportedAt: expect.any(Date) },
+  });
+  expect(await procurementScenario.clearUnloadingHold(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await procurementScenario.clearUnloadingHold(true, ' ')).toEqual({ ok: false, error: { code: 'invalid_input' } });
+  expect(await procurementScenario.receiveGoods(12)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await procurementScenario.readReceivingOrder()).toMatchObject({
+    ok: true, value: { receipts: [], receivedStockQuantity: '0' },
+  });
+  expect(await procurementScenario.clearUnloadingHold(true)).toEqual({ ok: true, value: true });
+  expect(await procurementScenario.clearUnloadingHold(true, 'REPLACEMENT-CLEARANCE')).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  expect(await procurementScenario.readUnloadingHold()).toMatchObject({
+    ok: true,
+    value: {
+      ...procurementScenario.unloadingHold,
+      clearance: { clearanceReference: procurementScenario.unloadingClearanceReference, clearedAt: expect.any(Date) },
+    },
+  });
+  expect(await procurementScenario.receiveGoods(12)).toMatchObject({ ok: true, value: { acceptedQuantity: 12 } });
+});

@@ -127,3 +127,22 @@ export interface StockCountDiscrepancy extends ReportStockCountDiscrepancyInput 
   readonly status: 'pending_investigation';
   readonly reportedAt: Date;
 }
+
+export interface ReceivingSafetyHoldKey {
+  readonly orderReference: string;
+  readonly holdReference: string;
+}
+
+export interface PlaceReceivingSafetyHoldInput extends ReceivingSafetyHoldKey {
+  readonly hazard: string;
+  readonly procedureReference: string;
+}
+
+export interface ClearReceivingSafetyHoldInput extends ReceivingSafetyHoldKey {
+  readonly clearanceReference: string;
+}
+
+export interface ReceivingSafetyHold extends PlaceReceivingSafetyHoldInput {
+  readonly reportedAt: Date;
+  readonly clearance?: { readonly clearanceReference: string; readonly clearedAt: Date };
+}

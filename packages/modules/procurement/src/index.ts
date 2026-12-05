@@ -11,10 +11,14 @@ import { PostgresBusinessNeedRequestRepository } from './infrastructure/postgres
 import { getSupplierInvoiceReview, reviewSupplierInvoice } from './application/supplier-invoice-review.ts';
 import { PostgresSupplierInvoiceReviewRepository } from './infrastructure/postgres-supplier-invoice-review-repository.ts';
 
-import { getReceivingOrderStatus, getStockCountDiscrepancy, recordGoodsReceipt, registerReceivingOrder, reportStockCountDiscrepancy } from './application/goods-receipt.ts';
+import { clearReceivingSafetyHold, getReceivingSafetyHold, placeReceivingSafetyHold, getReceivingOrderStatus, getStockCountDiscrepancy, recordGoodsReceipt, registerReceivingOrder, reportStockCountDiscrepancy } from './application/goods-receipt.ts';
 import { PostgresGoodsReceiptRepository } from './infrastructure/postgres-goods-receipt-repository.ts';
 
 export type {
+  ClearReceivingSafetyHoldInput,
+  PlaceReceivingSafetyHoldInput,
+  ReceivingSafetyHold,
+  ReceivingSafetyHoldKey,
   ReportStockCountDiscrepancyInput,
   StockCountDiscrepancy,
   GoodsReceipt,
@@ -37,6 +41,12 @@ export type {
 export function createProcurementModule() {
   return {
     operations: {
+      placeReceivingSafetyHold: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        placeReceivingSafetyHold(context, input, new PostgresGoodsReceiptRepository(uow.transaction as DatabaseTransaction)),
+      clearReceivingSafetyHold: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        clearReceivingSafetyHold(context, input, new PostgresGoodsReceiptRepository(uow.transaction as DatabaseTransaction)),
+      getReceivingSafetyHold: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getReceivingSafetyHold(context, input, new PostgresGoodsReceiptRepository(uow.transaction as DatabaseTransaction)),
       reportStockCountDiscrepancy: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         reportStockCountDiscrepancy(context, input, new PostgresGoodsReceiptRepository(uow.transaction as DatabaseTransaction)),
       getStockCountDiscrepancy: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

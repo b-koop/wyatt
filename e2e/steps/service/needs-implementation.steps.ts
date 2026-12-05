@@ -3621,24 +3621,6 @@ Then('the record identifies expired evidence; purchasing restriction decision re
   throw new Error("Needs implementation");
 });
 
-Given('a delivery truck is at a dock; the trailer can move while staff unload', async ({}) => {
-  // Step: Given a delivery truck is at a dock; the trailer can move while staff unload
-  // From: e2e/features/procurement-and-supply-chain/receiver.feature:18:5
-  throw new Error("Needs implementation");
-});
-
-When('the receiver identifies the unsafe condition before unloading', async ({}) => {
-  // Step: When the receiver identifies the unsafe condition before unloading
-  // From: e2e/features/procurement-and-supply-chain/receiver.feature:19:5
-  throw new Error("Needs implementation");
-});
-
-Then('unloading does not proceed until the hazard is controlled under the site safety procedure', async ({}) => {
-  // Step: Then unloading does not proceed until the hazard is controlled under the site safety procedure
-  // From: e2e/features/procurement-and-supply-chain/receiver.feature:20:5
-  throw new Error("Needs implementation");
-});
-
 Given('the supplier receives purchase order PO-{int} for {int} safety glasses', async ({}, arg: number, arg1: number) => {
   // Step: Given the supplier receives purchase order PO-104 for 12 safety glasses
   // From: e2e/features/procurement-and-supply-chain/supplier.feature:9:5

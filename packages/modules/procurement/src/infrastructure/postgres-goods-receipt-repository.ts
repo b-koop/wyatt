@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import type { GoodsReceipt, ReceivingOrderStatus, RecordGoodsReceiptInput, RegisterReceivingOrderInput, ReportStockCountDiscrepancyInput, StockCountDiscrepancy } from '../contracts.js';
+import type { ClearReceivingSafetyHoldInput, PlaceReceivingSafetyHoldInput, ReceivingSafetyHold, ReceivingSafetyHoldKey, GoodsReceipt, ReceivingOrderStatus, RecordGoodsReceiptInput, RegisterReceivingOrderInput, ReportStockCountDiscrepancyInput, StockCountDiscrepancy } from '../contracts.js';
 import type { GoodsReceiptRepository } from '../application/goods-receipt.js';
 
 const receivedStockQuantity = sql`(
@@ -25,13 +25,17 @@ export class PostgresGoodsReceiptRepository implements GoodsReceiptRepository {
     return result.rows.length > 0;
   }
 
-  async recordReceipt(context: ExecutionContext, input: RecordGoodsReceiptInput): Promise<boolean> {
-    // Serialize receipts for the same order before checking its outstanding quantity.
+  private async lockReceivingOrder(context: ExecutionContext, orderReference: string): Promise<void> {
+    // Serialize receipt acceptance and safety hold changes for the same order.
     await this.transaction.execute(sql`
       SELECT pg_advisory_xact_lock(hashtextextended(
-        jsonb_build_array('procurement_receiving', ${context.organizationId}::uuid::text, ${input.orderReference}::text)::text, 0
+        jsonb_build_array('procurement_receiving', ${context.organizationId}::uuid::text, ${orderReference}::text)::text, 0
       ))
     `);
+  }
+
+  async recordReceipt(context: ExecutionContext, input: RecordGoodsReceiptInput): Promise<boolean> {
+    await this.lockReceivingOrder(context, input.orderReference);
     const result = await this.transaction.execute(sql`
       INSERT INTO procurement.goods_receipts
         (organization_id, order_reference, receipt_reference, accepted_quantity, disputed_quantity, received_by, received_at)
@@ -39,6 +43,11 @@ export class PostgresGoodsReceiptRepository implements GoodsReceiptRepository {
         ${input.disputedQuantity ?? 0}::bigint, ${context.principal.id}, ${context.now}
       FROM procurement.purchase_orders_for_receiving orders
       WHERE orders.organization_id = ${context.organizationId}::uuid AND orders.order_reference = ${input.orderReference}
+        AND NOT EXISTS (
+          SELECT 1 FROM procurement.receiving_safety_holds holds
+          WHERE holds.organization_id = orders.organization_id AND holds.order_reference = orders.order_reference
+            AND holds.cleared_at IS NULL
+        )
         AND orders.ordered_quantity >= ${input.acceptedQuantity + (input.disputedQuantity ?? 0)}::bigint + (
           SELECT COALESCE(SUM(receipts.accepted_quantity), 0)
           FROM procurement.goods_receipts receipts
@@ -48,6 +57,52 @@ export class PostgresGoodsReceiptRepository implements GoodsReceiptRepository {
       RETURNING receipt_reference
     `);
     return result.rows.length > 0;
+  }
+
+  async placeSafetyHold(context: ExecutionContext, input: PlaceReceivingSafetyHoldInput): Promise<boolean> {
+    await this.lockReceivingOrder(context, input.orderReference);
+    const result = await this.transaction.execute(sql`
+      INSERT INTO procurement.receiving_safety_holds
+        (organization_id, order_reference, hold_reference, hazard, procedure_reference, reported_by, reported_at)
+      SELECT organization_id, order_reference, ${input.holdReference}, ${input.hazard},
+        ${input.procedureReference}, ${context.principal.id}, ${context.now}
+      FROM procurement.purchase_orders_for_receiving
+      WHERE organization_id = ${context.organizationId}::uuid AND order_reference = ${input.orderReference}
+      ON CONFLICT DO NOTHING
+      RETURNING hold_reference
+    `);
+    return result.rows.length > 0;
+  }
+
+  async clearSafetyHold(context: ExecutionContext, input: ClearReceivingSafetyHoldInput): Promise<boolean> {
+    await this.lockReceivingOrder(context, input.orderReference);
+    const result = await this.transaction.execute(sql`
+      UPDATE procurement.receiving_safety_holds
+      SET clearance_reference = ${input.clearanceReference}, cleared_by = ${context.principal.id}, cleared_at = ${context.now}
+      WHERE organization_id = ${context.organizationId}::uuid AND order_reference = ${input.orderReference}
+        AND hold_reference = ${input.holdReference} AND cleared_at IS NULL
+      RETURNING hold_reference
+    `);
+    return result.rows.length > 0;
+  }
+
+  async findSafetyHold(context: ExecutionContext, input: ReceivingSafetyHoldKey): Promise<ReceivingSafetyHold | undefined> {
+    const result = await this.transaction.execute<{
+      hazard: string; procedureReference: string; reportedAt: string; clearanceReference: string | null; clearedAt: string | null;
+    }>(sql`
+      SELECT hazard, procedure_reference AS "procedureReference", reported_at AS "reportedAt",
+        clearance_reference AS "clearanceReference", cleared_at AS "clearedAt"
+      FROM procurement.receiving_safety_holds
+      WHERE organization_id = ${context.organizationId}::uuid AND order_reference = ${input.orderReference}
+        AND hold_reference = ${input.holdReference}
+    `);
+    const row = result.rows[0];
+    if (!row) return undefined;
+    const { hazard, procedureReference, reportedAt, clearanceReference, clearedAt } = row;
+    return {
+      ...input, hazard, procedureReference, reportedAt: new Date(reportedAt),
+      ...(clearanceReference && clearedAt ? { clearance: { clearanceReference, clearedAt: new Date(clearedAt) } } : {}),
+    };
   }
 
   async reportStockCount(context: ExecutionContext, input: ReportStockCountDiscrepancyInput): Promise<boolean> {
