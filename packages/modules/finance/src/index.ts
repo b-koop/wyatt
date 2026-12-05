@@ -1,3 +1,6 @@
+import { prepareUsWageStatementDelivery, setOwnUsWageStatementConsent, furnishUsWageStatement, getOwnUsWageStatementDelivery } from './application/us-wage-statement-delivery.ts';
+import { PostgresUsWageStatementDeliveryRepository } from './infrastructure/postgres-us-wage-statement-delivery-repository.ts';
+export type { PrepareUsWageStatementDeliveryInput, SetUsWageStatementConsentInput, FurnishUsWageStatementInput, UsWageStatementDelivery } from './application/us-wage-statement-delivery.ts';
 import { getOwnEmployeePayStatement, publishEmployeePayStatement } from './application/employee-pay-statement.ts';
 import { PostgresEmployeePayStatementRepository } from './infrastructure/postgres-employee-pay-statement-repository.ts';
 export type { EmployeePayStatement, PublishEmployeePayStatementInput } from './application/employee-pay-statement.ts';
@@ -94,6 +97,14 @@ export function createFinanceModule() {
       getOwnEmployeePayStatement: async (context: Parameters<typeof getOwnEmployeePayStatement>[0], input: unknown, uow: FinanceUnitOfWork) =>
         getOwnEmployeePayStatement(context, input, new PostgresEmployeePayStatementRepository(uow.transaction as DatabaseTransaction)),
       reviewUsWageReporting,
+      prepareUsWageStatementDelivery: async (context: Parameters<typeof prepareUsWageStatementDelivery>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        prepareUsWageStatementDelivery(context, input, new PostgresUsWageStatementDeliveryRepository(uow.transaction as DatabaseTransaction)),
+      setOwnUsWageStatementConsent: async (context: Parameters<typeof setOwnUsWageStatementConsent>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        setOwnUsWageStatementConsent(context, input, new PostgresUsWageStatementDeliveryRepository(uow.transaction as DatabaseTransaction)),
+      furnishUsWageStatement: async (context: Parameters<typeof furnishUsWageStatement>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        furnishUsWageStatement(context, input, new PostgresUsWageStatementDeliveryRepository(uow.transaction as DatabaseTransaction)),
+      getOwnUsWageStatementDelivery: async (context: Parameters<typeof getOwnUsWageStatementDelivery>[0], _input: unknown, uow: FinanceUnitOfWork) =>
+        getOwnUsWageStatementDelivery(context, new PostgresUsWageStatementDeliveryRepository(uow.transaction as DatabaseTransaction)),
       reviewUsContractorReporting,
       confirmUsWageStatementCorrection: async (context: Parameters<typeof confirmUsWageStatementCorrection>[0], input: unknown, uow: FinanceUnitOfWork) =>
         confirmUsWageStatementCorrection(context, input, new PostgresUsWageStatementCorrectionRepository(uow.transaction as DatabaseTransaction)),

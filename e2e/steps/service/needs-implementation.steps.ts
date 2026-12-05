@@ -218,30 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('a person is an employee for U.S. federal tax reporting for tax year {int}', async ({}, arg: number) => {
-  // Step: Given a person is an employee for U.S. federal tax reporting for tax year 2025
-  // From: e2e/features/pay-and-benefits/employee.feature:19:7
-  throw new Error("Needs implementation");
-});
-
-When('the employer furnishes the applicable wage statement', async ({}) => {
-  // Step: When the employer furnishes the applicable wage statement
-  // From: e2e/features/pay-and-benefits/employee.feature:20:7
-  throw new Error("Needs implementation");
-});
-
-Then('the person receives Form W-{int} under the applicable IRS instructions', async ({}, arg: number) => {
-  // Step: Then the person receives Form W-2 under the applicable IRS instructions
-  // From: e2e/features/pay-and-benefits/employee.feature:21:7
-  throw new Error("Needs implementation");
-});
-
-Then('electronic furnishing follows applicable consent rules, plus access rules', async ({}) => {
-  // Step: And electronic furnishing follows applicable consent rules, plus access rules
-  // From: e2e/features/pay-and-benefits/employee.feature:22:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employee finds a possible error on a filed U.S. Form W-{int}', async ({}, arg: number) => {
   // Step: Given an employee finds a possible error on a filed U.S. Form W-2
   // From: e2e/features/pay-and-benefits/employee.feature:27:7
