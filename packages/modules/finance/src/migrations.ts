@@ -62,4 +62,8 @@ export const financeMigrations = [
     version: '0015-contractor-commercial-terms',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0015-contractor-commercial-terms.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0016-payroll-result-reviews',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0016-payroll-result-reviews.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;

@@ -60,6 +60,17 @@ export class FinanceScenario {
     currency: 'EUR',
   };
 
+  async preparePayrollResultAccounts() {
+    await this.setUpFinancePrincipal(['finance.payroll.results.review']);
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected payroll result review accounts');
+    const approver = {
+      ...context, principal: { ...context.principal, id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: ['finance.payroll.results.decide', 'finance.payroll.results.read'] },
+    };
+    return { finance: wyatt.modules.finance, reviewer: context, approver };
+  }
+
   async setUpPayrollReview() {
     await this.setUpFinancePrincipal(['finance.payroll.inputs.review']);
   }

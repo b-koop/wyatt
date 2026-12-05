@@ -1,3 +1,6 @@
+import { decidePayrollResult, getPayrollResultReview, recordPayrollResultReview } from './application/payroll-result-review.ts';
+import { PostgresPayrollResultReviewRepository } from './infrastructure/postgres-payroll-result-review-repository.ts';
+export type { DecidePayrollResultInput, PayrollResultReview, RecordPayrollResultReviewInput } from './application/payroll-result-review.ts';
 import { reviewPayrollInputs } from './application/payroll-input-review.ts';
 export type { PayrollInputReview, ReviewPayrollInputsInput } from './application/payroll-input-review.ts';
 export type { ContractorCommercialTermsSubject, ContractorCommercialTermsReadiness, RecordContractorCommercialTermsInput } from './application/contractor-invoice.ts';
@@ -73,6 +76,12 @@ export function createFinanceModule() {
   return {
     operations: {
       reviewPayrollInputs,
+      recordPayrollResultReview: async (context: Parameters<typeof recordPayrollResultReview>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        recordPayrollResultReview(context, input, new PostgresPayrollResultReviewRepository(uow.transaction as DatabaseTransaction)),
+      decidePayrollResult: async (context: Parameters<typeof decidePayrollResult>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        decidePayrollResult(context, input, new PostgresPayrollResultReviewRepository(uow.transaction as DatabaseTransaction)),
+      getPayrollResultReview: async (context: Parameters<typeof getPayrollResultReview>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        getPayrollResultReview(context, input, new PostgresPayrollResultReviewRepository(uow.transaction as DatabaseTransaction)),
       recordContractorCommercialTerms: async (context: Parameters<typeof recordContractorCommercialTerms>[0], input: unknown, uow: FinanceUnitOfWork) =>
         recordContractorCommercialTerms(context, input, new PostgresContractorInvoiceRepository(uow.transaction as DatabaseTransaction)),
       getContractorCommercialTermsReadiness: async (context: Parameters<typeof getContractorCommercialTermsReadiness>[0], input: unknown, uow: FinanceUnitOfWork) =>

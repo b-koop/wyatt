@@ -218,24 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('calculated payroll results have completed review', async ({}) => {
-  // Step: Given calculated payroll results have completed review
-  // From: e2e/features/pay-and-benefits/admin.feature:18:7
-  throw new Error("Needs implementation");
-});
-
-When('an authorized approver records a decision', async ({}) => {
-  // Step: When an authorized approver records a decision
-  // From: e2e/features/pay-and-benefits/admin.feature:19:7
-  throw new Error("Needs implementation");
-});
-
-Then('the decision is distinguishable from payment execution', async ({}) => {
-  // Step: Then the decision is distinguishable from payment execution
-  // From: e2e/features/pay-and-benefits/admin.feature:20:7
-  throw new Error("Needs implementation");
-});
-
 Given('approved payroll is awaiting payment confirmation', async ({}) => {
   // Step: Given approved payroll is awaiting payment confirmation
   // From: e2e/features/pay-and-benefits/admin.feature:25:7
