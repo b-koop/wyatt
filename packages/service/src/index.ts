@@ -184,6 +184,9 @@ import type {
   SubmitEmployeeGrievanceAppealInput,
   AssignEmployeeGrievanceAppealInput,
   EmployeeGrievanceAppealForReview,
+  CrossBorderWorkProposalInput,
+  CrossBorderWorkReview,
+  DesignateLocalWorkReviewOwnerInput,
   EmployeeGrievanceOutcome,
   RecordEmployeeGrievanceOutcomeInput,
   EmployeeGrievanceForAssessment,
@@ -461,6 +464,9 @@ export interface WyattApplication extends Wyatt {
       recordEmployeeGrievanceOutcome: PublicOperation<true, RecordEmployeeGrievanceOutcomeInput>;
       publishEmployeeGrievanceOutcome: PublicOperation<true, { readonly grievanceId: string }>;
       getOwnEmployeeGrievanceOutcome: PublicOperation<EmployeeGrievanceOutcome, { readonly grievanceId: string }>;
+      designateLocalWorkReviewOwner: PublicOperation<true, DesignateLocalWorkReviewOwnerInput>;
+      recordCrossBorderWorkProposal: PublicOperation<string, CrossBorderWorkProposalInput>;
+      getCrossBorderWorkReview: PublicOperation<CrossBorderWorkReview, { readonly proposalId: string }>;
       submitEmployeeGrievance: PublicOperation<string, SubmitEmployeeGrievanceInput>;
       getEmployeeGrievanceForAssessment: PublicOperation<EmployeeGrievanceForAssessment, { readonly grievanceId: string }>;
       submitEmployeeManagerConcern: PublicOperation<string, SubmitEmployeeManagerConcernInput>;

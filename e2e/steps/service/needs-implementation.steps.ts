@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a proposed work arrangement identifies the worker, engagement model, employing or contracting entity, destination, work location, plus intended dates', async ({}) => {
-  // Step: Given a proposed work arrangement identifies the worker, engagement model, employing or contracting entity, destination, work location, plus intended dates
-  // From: e2e/features/global-workforce/people-ops.feature:8:5
-  throw new Error("Needs implementation");
-});
-
-When('people operations records the arrangement for review', async ({}) => {
-  // Step: When people operations records the arrangement for review
-  // From: e2e/features/global-workforce/people-ops.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-Then('the record shows reported facts, jurisdictions needing assessment, unresolved questions; it routes payroll, tax, social-security, immigration, employment questions to qualified owners, without presenting the arrangement as legally approved.', async ({}) => {
-  // Step: Then the record shows reported facts, jurisdictions needing assessment, unresolved questions; it routes payroll, tax, social-security, immigration, employment questions to qualified owners, without presenting the arrangement as legally approved.
-  // From: e2e/features/global-workforce/people-ops.feature:10:5
-  throw new Error("Needs implementation");
-});
-
 Given('a proposed arrangement has no confirmed legal employer or locally appropriate engagement model', async ({}) => {
   // Step: Given a proposed arrangement has no confirmed legal employer or locally appropriate engagement model
   // From: e2e/features/global-workforce/people-ops.feature:15:5

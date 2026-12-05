@@ -1,3 +1,6 @@
+import { designateLocalWorkReviewOwner, getCrossBorderWorkReview, recordCrossBorderWorkProposal } from './application/cross-border-work-review.ts';
+import { PostgresCrossBorderWorkReviewRepository } from './infrastructure/postgres-cross-border-work-review-repository.ts';
+export type { CrossBorderWorkProposalInput, CrossBorderWorkReview, DesignateLocalWorkReviewOwnerInput } from './application/cross-border-work-review.ts';
 import { escalateEmployeeConcernRisk, designateUrgentSafetyResponder, escalateUrgentSafetyConcern, listUrgentSafetyAlerts } from './application/urgent-safety-escalation.ts';
 import { PostgresUrgentSafetyRepository } from './infrastructure/postgres-urgent-safety-repository.ts';
 export type { EscalateEmployeeConcernRiskInput, DesignateUrgentSafetyResponderInput, EscalateUrgentSafetyConcernInput, UrgentSafetyAlert } from './application/urgent-safety-escalation.ts';
@@ -530,6 +533,12 @@ export function createWorkforceModule(): WorkforceModule {
         publishEmployeeGrievanceOutcome(context, input, new PostgresEmployeeGrievanceRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeeGrievanceOutcome: async (context, input, uow) =>
         getOwnEmployeeGrievanceOutcome(context, input, new PostgresEmployeeGrievanceRepository(uow.transaction as DatabaseTransaction)),
+      designateLocalWorkReviewOwner: async (context, input, uow) =>
+        designateLocalWorkReviewOwner(context, input, new PostgresCrossBorderWorkReviewRepository(uow.transaction as DatabaseTransaction)),
+      recordCrossBorderWorkProposal: async (context, input, uow) =>
+        recordCrossBorderWorkProposal(context, input, new PostgresCrossBorderWorkReviewRepository(uow.transaction as DatabaseTransaction)),
+      getCrossBorderWorkReview: async (context, input, uow) =>
+        getCrossBorderWorkReview(context, input, new PostgresCrossBorderWorkReviewRepository(uow.transaction as DatabaseTransaction)),
       submitEmployeeGrievance: async (context, input, uow) =>
         submitEmployeeGrievance(context, input, new PostgresEmployeeGrievanceRepository(uow.transaction as DatabaseTransaction)),
       getEmployeeGrievanceForAssessment: async (context, input, uow) =>

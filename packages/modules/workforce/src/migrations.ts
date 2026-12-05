@@ -273,4 +273,8 @@ export const workforceMigrations = [
     version: '0068-workforce-employee-concern-charge-holds',
     sql: readFileSync(new URL('../migrations/0068-workforce-employee-concern-charge-holds.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0069-workforce-cross-border-work-reviews',
+    sql: readFileSync(new URL('../migrations/0069-workforce-cross-border-work-reviews.sql', import.meta.url), 'utf8'),
+  },
 ] as const;
