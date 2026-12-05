@@ -47,6 +47,20 @@ Feature: Administrator scheduling, attendance, pay preparation
     Then the employee can see the declined status and reviewer reason in history while the submitted shift remains unchanged
     # Decline records the supplied decision; no appeal or downstream payroll policy is inferred.
 
+  @draft @gap-identified
+  Scenario Outline: Deny a decision on the approver's own correction
+    Given an employee has requested a correction to their own submitted time record and would otherwise be authorized to decide it
+    And another authorized approver can review the correction
+    When the employee tries to <action>
+    Then the employee sees that the decision was denied because they requested the correction
+    And the employee still sees it as pending and the other approver can still review it
+    And the submitted shift is unchanged and the correction history shows no approval or decline
+
+    Examples:
+      | action                                 |
+      | approve their correction               |
+      | decline their correction with a reason |
+
   # This generic correction proposal is not a legal requirement. [U.S. DOL Fact Sheet 21](https://www.dol.gov/agencies/whd/fact-sheets/21-flsa-recordkeeping)
   @actor_approver @process_approval @process_timekeeping @operation_reject @platform_generic @coverage_suggested
   Scenario: Decline an incorrect time record

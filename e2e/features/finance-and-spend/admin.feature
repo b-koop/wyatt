@@ -14,6 +14,30 @@ Feature: Finance review, payment, accounting, plus reporting
       | approves | approved | The expense is within the approved budget. |
       | rejects  | rejected | The receipt does not support this expense. |
 
+  @draft @gap-identified
+  Scenario Outline: Decide a corrected claim using its revised evidence
+    Given an organization has a workflow policy configured for expense claims
+    And a reviewer returned an employee's claim with a reason
+    And the employee resubmitted the same claim with a corrected purpose and receipt evidence
+    When an authorized reviewer other than the claimant reviews the revised evidence and <decision> that revision with a reason
+    Then the employee sees the claim as <status> with the decision reason
+    And the same claim's history shows the original submission, return reason, revision, and decision in order
+    And the original amount, transaction date, and currency are preserved
+
+    Examples:
+      | decision | status   |
+      | approves | approved |
+      | rejects  | rejected |
+
+  @draft @gap-identified
+  Scenario: Reject a decision based on the version before correction
+    Given an authorized reviewer has the earlier version of a returned expense claim open
+    And the employee has resubmitted a revision of that claim under the configured workflow policy
+    When the reviewer attempts to decide the claim from the earlier version
+    Then Wyatt asks the reviewer to review the current revision before deciding
+    And the revised claim stays pending review
+    And no decision or decision reason is added to the claim history
+
   @actor_approver @process_approval @operation_review @platform_generic @coverage_partial
   Scenario: Prevent a claimant from approving their own expense claim
     # Separation-of-duties requirements depend on the organization plus its applicable control framework; no universal approver rule is asserted. [GAO Green Book](https://www.gao.gov/greenbook)
