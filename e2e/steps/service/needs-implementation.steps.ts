@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('an employee has received onboarding instructions', async ({}) => {
-  // Step: Given an employee has received onboarding instructions
-  // From: e2e/features/onboarding/employee.feature:12:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee completes the tasks assigned for their role', async ({}) => {
-  // Step: When the employee completes the tasks assigned for their role
-  // From: e2e/features/onboarding/employee.feature:13:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee, responsible administrator, or other authorized users can see completed tasks marked complete; only remaining required tasks appear outstanding', async ({}) => {
-  // Step: Then the employee, responsible administrator, or other authorized users can see completed tasks marked complete; only remaining required tasks appear outstanding
-  // From: e2e/features/onboarding/employee.feature:14:7
-  throw new Error("Needs implementation");
-});
-
 Given('the employer\'s process requests identity or work-eligibility evidence', async ({}) => {
   // Step: Given the employer's process requests identity or work-eligibility evidence
   // From: e2e/features/onboarding/employee.feature:19:7

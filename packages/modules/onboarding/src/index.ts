@@ -7,7 +7,7 @@ export type { OnboardingTriggerOversight, OnboardingTriggerConditionInput, Suspe
 import { configureStartDateReminder, getStartDateReminderDraft } from './application/start-date-reminder-draft.ts';
 import { PostgresStartDateReminderDraftRepository } from './infrastructure/postgres-start-date-reminder-draft-repository.ts';
 export type { ConfigureStartDateReminderInput, StartDateReminderDraft } from './application/start-date-reminder-draft.ts';
-import { getEmployeeOnboardingStatusReport, sendEmployeeOnboardingReminder, listOwnEmployeeOnboardingReminders, recordEmployeeOnboardingProgress, getEmployeeOnboardingProgress, submitEmployeeOnboardingFulfillment, getEmployeeOnboardingFulfillment, approveEmployeeOnboardingStartChange, recordEmployeeOnboardingStartChange, getOwnEmployeeOnboardingInstructions, prepareEmployeeOnboarding } from './application/employee-onboarding-plan.ts';
+import { completeOwnEmployeeOnboardingAction, getOwnEmployeeOnboardingProgress, getEmployeeOnboardingStatusReport, sendEmployeeOnboardingReminder, listOwnEmployeeOnboardingReminders, recordEmployeeOnboardingProgress, getEmployeeOnboardingProgress, submitEmployeeOnboardingFulfillment, getEmployeeOnboardingFulfillment, approveEmployeeOnboardingStartChange, recordEmployeeOnboardingStartChange, getOwnEmployeeOnboardingInstructions, prepareEmployeeOnboarding } from './application/employee-onboarding-plan.ts';
 import { PostgresEmployeeOnboardingPlanRepository } from './infrastructure/postgres-employee-onboarding-plan-repository.ts';
 export type { EmployeeOnboardingStatusReport, SendEmployeeOnboardingReminderInput, EmployeeOnboardingReminder, RecordEmployeeOnboardingProgressInput, EmployeeOnboardingProgress, SubmitEmployeeOnboardingFulfillmentInput, EmployeeOnboardingFulfillment, ApproveEmployeeOnboardingStartChangeInput, EmployeeOnboardingStartChange, EmployeeOnboardingInstructions, PrepareEmployeeOnboardingInput } from './application/employee-onboarding-plan.ts';
 import { err, type ExecutionContext, type Result } from '@wyatt/kernel';
@@ -104,6 +104,10 @@ export function createOnboardingModule(options: OnboardingModuleOptions) {
         submitEmployeeOnboardingFulfillment(context, input, new PostgresEmployeeOnboardingPlanRepository(uow.transaction as DatabaseTransaction)),
       getEmployeeOnboardingFulfillment: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         getEmployeeOnboardingFulfillment(context, input, new PostgresEmployeeOnboardingPlanRepository(uow.transaction as DatabaseTransaction)),
+      completeOwnEmployeeOnboardingAction: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        completeOwnEmployeeOnboardingAction(context, input, new PostgresEmployeeOnboardingPlanRepository(uow.transaction as DatabaseTransaction)),
+      getOwnEmployeeOnboardingProgress: async (context: ExecutionContext, _input: unknown, uow: { readonly transaction: unknown }) =>
+        getOwnEmployeeOnboardingProgress(context, new PostgresEmployeeOnboardingPlanRepository(uow.transaction as DatabaseTransaction)),
       recordEmployeeOnboardingProgress: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         recordEmployeeOnboardingProgress(context, input, new PostgresEmployeeOnboardingPlanRepository(uow.transaction as DatabaseTransaction)),
       getEmployeeOnboardingProgress: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

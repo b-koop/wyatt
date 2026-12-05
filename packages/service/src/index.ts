@@ -339,6 +339,8 @@ export interface WyattApplication extends Wyatt {
       recordEmployeeOnboardingStartChange: PublicOperation<EmployeeOnboardingStartChange, { readonly changeId: string }>;
       submitEmployeeOnboardingFulfillment: PublicOperation<string, SubmitEmployeeOnboardingFulfillmentInput>;
       getEmployeeOnboardingFulfillment: PublicOperation<EmployeeOnboardingFulfillment, { readonly requestId: string }>;
+      completeOwnEmployeeOnboardingAction: PublicOperation<true, { readonly actionNumber: number }>;
+      getOwnEmployeeOnboardingProgress: PublicOperation<EmployeeOnboardingProgress, Record<string, never>>;
       recordEmployeeOnboardingProgress: PublicOperation<true, RecordEmployeeOnboardingProgressInput>;
       getEmployeeOnboardingProgress: PublicOperation<EmployeeOnboardingProgress, { readonly employeePrincipalId: string }>;
       sendEmployeeOnboardingReminder: PublicOperation<EmployeeOnboardingReminder, SendEmployeeOnboardingReminderInput>;

@@ -1,6 +1,6 @@
 import { err, ok, type ExecutionContext } from '@wyatt/kernel';
 
-type RequiredAction = { name: string; instructions: string; dependsOnStartDate?: boolean };
+type RequiredAction = { name: string; instructions: string; dependsOnStartDate?: boolean; employeeCompletable?: boolean };
 export type PrepareEmployeeOnboardingInput = {
   employeePrincipalId: string;
   employmentApprovalReference: string;
@@ -58,7 +58,7 @@ export interface EmployeeOnboardingPlanRepository {
   summarizeProgress(context: ExecutionContext): Promise<EmployeeOnboardingStatusReport>;
   sendReminder(context: ExecutionContext, input: SendEmployeeOnboardingReminderInput): Promise<EmployeeOnboardingReminder | undefined>;
   listOwnReminders(context: ExecutionContext): Promise<readonly EmployeeOnboardingReminder[]>;
-  recordProgress(context: ExecutionContext, input: RecordEmployeeOnboardingProgressInput): Promise<boolean>;
+  recordProgress(context: ExecutionContext, input: RecordEmployeeOnboardingProgressInput, ownCompletion?: boolean): Promise<boolean>;
   findProgress(context: ExecutionContext, employeePrincipalId: string): Promise<EmployeeOnboardingProgress | undefined>;
   submitFulfillment(context: ExecutionContext, input: SubmitEmployeeOnboardingFulfillmentInput): Promise<string | undefined>;
   findFulfillment(context: ExecutionContext, id: string): Promise<EmployeeOnboardingFulfillment | undefined>;
@@ -96,11 +96,12 @@ export async function prepareEmployeeOnboarding(context: ExecutionContext, input
     if (!action || typeof action !== 'object') return err({ code: 'invalid_input' });
     const name = text(action.name, 200);
     const instructions = text(action.instructions, 1000);
-    const { dependsOnStartDate } = action;
-    if (!name || !instructions || (dependsOnStartDate !== undefined && typeof dependsOnStartDate !== 'boolean')) {
+    const { dependsOnStartDate, employeeCompletable } = action;
+    if (!name || !instructions || (dependsOnStartDate !== undefined && typeof dependsOnStartDate !== 'boolean')
+        || (employeeCompletable !== undefined && typeof employeeCompletable !== 'boolean')) {
       return err({ code: 'invalid_input' });
     }
-    requiredActions.push({ name, instructions, dependsOnStartDate });
+    requiredActions.push({ name, instructions, dependsOnStartDate, employeeCompletable });
   }
   return await repository.prepare(context, { employeePrincipalId, employmentApprovalReference, startsOn, requiredActions })
     ? ok(true as const) : err({ code: 'conflict' });
@@ -219,4 +220,21 @@ export async function getEmployeeOnboardingStatusReport(context: ExecutionContex
     return err({ code: 'forbidden' });
   }
   return ok(await repository.summarizeProgress(context));
+}
+
+export async function completeOwnEmployeeOnboardingAction(context: ExecutionContext, input: unknown, repository: EmployeeOnboardingPlanRepository) {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const actionNumber = input && typeof input === 'object' && 'actionNumber' in input ? input.actionNumber : undefined;
+  if (typeof actionNumber !== 'number' || !Number.isInteger(actionNumber) || actionNumber < 1 || actionNumber > 50) {
+    return err({ code: 'invalid_input' });
+  }
+  return await repository.recordProgress(context, {
+    employeePrincipalId: context.principal.id, actionNumber, status: 'completed',
+  }, true) ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function getOwnEmployeeOnboardingProgress(context: ExecutionContext, repository: EmployeeOnboardingPlanRepository) {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const progress = await repository.findProgress(context, context.principal.id);
+  return progress ? ok(progress) : err({ code: 'not_found' });
 }

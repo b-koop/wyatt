@@ -93,7 +93,9 @@ export class PostgresEmployeeOnboardingPlanRepository implements EmployeeOnboard
     return result.rows;
   }
 
-  async recordProgress(context: ExecutionContext, input: RecordEmployeeOnboardingProgressInput) {
+  async recordProgress(context: ExecutionContext, input: RecordEmployeeOnboardingProgressInput, ownCompletion = false) {
+    const lockKey = JSON.stringify([context.organizationId, input.employeePrincipalId, input.actionNumber, 'employee_onboarding_progress']);
+    await this.transaction.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
     const result = await this.transaction.execute(sql`
       INSERT INTO onboarding.employee_onboarding_progress
         (organization_id, employee_principal_id, action_number, status, recorded_at, recorded_by)
@@ -101,6 +103,14 @@ export class PostgresEmployeeOnboardingPlanRepository implements EmployeeOnboard
       FROM onboarding.employee_onboarding_plans plan
       WHERE plan.organization_id = ${context.organizationId}::uuid AND plan.employee_principal_id = ${input.employeePrincipalId}
         AND plan.prepared_at <= ${context.now} AND ${input.actionNumber} <= jsonb_array_length(plan.required_actions)
+        AND (NOT ${ownCompletion} OR (
+          plan.employee_principal_id = ${context.principal.id}
+          AND plan.required_actions -> (${input.actionNumber}::int - 1) -> 'employeeCompletable' = 'true'::jsonb
+          AND coalesce((SELECT progress.status FROM onboarding.employee_onboarding_progress progress
+            WHERE progress.organization_id = plan.organization_id AND progress.employee_principal_id = plan.employee_principal_id
+              AND progress.action_number = ${input.actionNumber} AND progress.recorded_at <= ${context.now}
+            ORDER BY progress.recorded_at DESC LIMIT 1), 'outstanding') = 'outstanding'
+        ))
       ON CONFLICT (organization_id, employee_principal_id, action_number, recorded_at) DO NOTHING
       RETURNING action_number
     `);
@@ -205,7 +215,7 @@ export class PostgresEmployeeOnboardingPlanRepository implements EmployeeOnboard
   async findOwnInstructions(context: ExecutionContext) {
     const result = await this.transaction.execute<EmployeeOnboardingInstructions>(sql`
       SELECT to_char(coalesce(latest.revised_start, plan.starts_on), 'YYYY-MM-DD') AS "startsOn",
-        next_action.action - 'dependsOnStartDate' AS "nextRequiredAction"
+        next_action.action - 'dependsOnStartDate' - 'employeeCompletable' AS "nextRequiredAction"
       FROM onboarding.employee_onboarding_plans plan
       LEFT JOIN LATERAL (
         SELECT revised_start FROM onboarding.employee_onboarding_start_changes change
