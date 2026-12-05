@@ -146,3 +146,55 @@ Then('invoice approval is distinguishable from payment transfer or receipt', asy
     },
   });
 });
+
+const discrepancy = 'The claimed amount exceeds the fixed price. Please confirm the correct amount.';
+
+Given('a payer identifies a discrepancy in a contractor invoice', async ({ workforceScenario }) => {
+  await prepareContractorInvoiceTerms(workforceScenario);
+  const { finance, administrator, contractor } = engagementFor(workforceScenario);
+  const claim = await finance.submitContractorInvoice(contractor, { ...invoice, amountMinor: 26000 });
+  if (!claim.ok) throw new Error('Expected a submitted contractor invoice');
+  const invoiceId = claim.value.id;
+  submittedInvoiceIds.set(workforceScenario, invoiceId);
+  expect(await finance.getContractorInvoiceForReview(administrator, { invoiceId })).toMatchObject({
+    ok: true, value: { invoice: { amountMinor: 26000, status: 'pending_review' }, commercialTerms: agreedTerms },
+  });
+});
+
+When('the payer asks the contractor to clarify the discrepancy', async ({ workforceScenario }) => {
+  const { finance, administrator } = engagementFor(workforceScenario);
+  const invoiceId = submittedInvoiceIds.get(workforceScenario);
+  if (!invoiceId) throw new Error('Expected a submitted invoice identifier');
+  expect(await finance.returnContractorInvoiceForCorrection(administrator, { invoiceId, reason: discrepancy }))
+    .toEqual({ ok: true, value: true });
+});
+
+Then('the invoice remains distinguishable as disputed until the parties resolve it', async ({ workforceScenario }) => {
+  const { finance, administrator, contractor } = engagementFor(workforceScenario);
+  const invoiceId = submittedInvoiceIds.get(workforceScenario);
+  if (!invoiceId) throw new Error('Expected a disputed invoice identifier');
+  const owner = {
+    ...contractor, principal: { ...contractor.principal, permissions: ['finance.invoice.read.own', 'finance.invoice.submit.own'] },
+  };
+  const returnDecision = { reason: discrepancy, decidedAt: administrator.now };
+  expect(await finance.getOwnContractorInvoice(owner, { invoiceId })).toMatchObject({
+    ok: true, value: { amountMinor: 26000, status: 'returned_for_correction', priorDecision: returnDecision },
+  });
+  expect(await finance.approveContractorInvoice(administrator, { invoiceId })).toEqual({ ok: false, error: { code: 'conflict' } });
+
+  const correction = { invoiceId, amountMinor: agreedTerms.rateMinor, workDescription: invoice.workDescription };
+  expect(await finance.correctOwnContractorInvoice({
+    ...owner, organizationId: randomUUID() as ExecutionContext['organizationId'],
+  }, correction)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await finance.correctOwnContractorInvoice(owner, correction)).toEqual({ ok: true, value: true });
+  expect(await finance.getContractorInvoiceForReview(administrator, { invoiceId })).toMatchObject({
+    ok: true, value: { invoice: {
+      amountMinor: agreedTerms.rateMinor, status: 'corrected_pending_review', priorDecision: returnDecision,
+    }, commercialTerms: agreedTerms },
+  });
+
+  expect(await finance.approveContractorInvoice(administrator, { invoiceId })).toEqual({ ok: true, value: true });
+  expect(await finance.getOwnContractorInvoice(owner, { invoiceId })).toMatchObject({
+    ok: true, value: { amountMinor: agreedTerms.rateMinor, status: 'approved', priorDecision: returnDecision },
+  });
+});

@@ -218,24 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('a payer identifies a discrepancy in a contractor invoice', async ({}) => {
-  // Step: Given a payer identifies a discrepancy in a contractor invoice
-  // From: e2e/features/pay-and-benefits/contractor.feature:25:7
-  throw new Error("Needs implementation");
-});
-
-When('the payer asks the contractor to clarify the discrepancy', async ({}) => {
-  // Step: When the payer asks the contractor to clarify the discrepancy
-  // From: e2e/features/pay-and-benefits/contractor.feature:26:7
-  throw new Error("Needs implementation");
-});
-
-Then('the invoice remains distinguishable as disputed until the parties resolve it', async ({}) => {
-  // Step: Then the invoice remains distinguishable as disputed until the parties resolve it
-  // From: e2e/features/pay-and-benefits/contractor.feature:27:7
-  throw new Error("Needs implementation");
-});
-
 Given('a payer made payments to a worker in the United States during tax year {int}', async ({}, arg: number) => {
   // Step: Given a payer made payments to a worker in the United States during tax year 2025
   // From: e2e/features/pay-and-benefits/contractor.feature:32:7
