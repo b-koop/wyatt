@@ -1,3 +1,4 @@
+import type { ResolveRoutinePolicyQuestionInput } from '@wyatt/workflow';
 import { BUSINESS_REQUEST_APPROVAL_ACTION, CONTRACTOR_AGREEMENT_SEND_APPROVAL_ACTION } from '@wyatt/workflow';
 import { randomUUID } from 'node:crypto';
 import { createDatabase, processClaimedWork, withOrganization, type ClaimedWork, type Database } from '@wyatt/db';
@@ -155,6 +156,19 @@ export class WorkforceScenario {
     return result;
   }
 
+  async resolveRoutinePolicyQuestion(input: ResolveRoutinePolicyQuestionInput, authorized = true) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a workplace policy question handler');
+    return wyatt.modules.workflow.resolveRoutinePolicyQuestion({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: this.businessApproverId,
+        permissions: authorized ? ['workflow.routine_policy_question.triage'] : [],
+      },
+    }, input);
+  }
+
   async readRoutinePolicyQuestionForTriage(access: 'authorized' | 'unauthorized' | 'other_organization' = 'authorized') {
     const { wyatt, context, businessRequestId: requestId } = this;
     if (!wyatt || !context || !requestId) throw new Error('Expected a submitted policy question');
@@ -226,8 +240,8 @@ export class WorkforceScenario {
     }, { requestId: businessRequestId });
   }
 
-  async readBusinessRequest(owner = true, includeRestricted = false) {
-    const { wyatt, context, businessRequestId } = this;
+  async readBusinessRequest(owner = true, includeRestricted = false, businessRequestId = this.businessRequestId) {
+    const { wyatt, context } = this;
     if (!wyatt || !context || !businessRequestId) throw new Error('Expected a submitted business request');
     return wyatt.modules.workflow.getOwnBusinessRequest({
       ...context,

@@ -1,3 +1,4 @@
+import { ROUTINE_POLICY_QUESTION_AREA, type ResolveRoutinePolicyQuestionInput } from '../contracts.js';
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
 import { DECIDE_APPROVAL_PERMISSION } from './approval-policy-request.ts';
 import type { BusinessRequestReceipt, RoutinePolicyQuestionTriage, ConfigureBusinessRequestRouteInput, ManageRestrictedBusinessReviewInput, RecordRestrictedBusinessRequestInformationInput, RestrictedBusinessReview, RequestBusinessInformationInput, SubmitBusinessRequestInput, SupplyBusinessInformationInput } from '../contracts.js';
@@ -10,6 +11,7 @@ export interface BusinessRequestRepository {
   recordRestrictedInformation(context: ExecutionContext, input: RecordRestrictedBusinessRequestInformationInput): Promise<boolean>;
   manageRestrictedReview(context: ExecutionContext, input: ManageRestrictedBusinessReviewInput): Promise<boolean>;
   findRestrictedReview(context: ExecutionContext, requestId: string): Promise<RestrictedBusinessReview | undefined>;
+  resolveRoutinePolicyQuestion(context: ExecutionContext, input: ResolveRoutinePolicyQuestionInput): Promise<boolean>;
   findRoutinePolicyQuestion(context: ExecutionContext, id: string): Promise<RoutinePolicyQuestionTriage | undefined>;
   findOwn(context: ExecutionContext, id: string): Promise<BusinessRequestReceipt | undefined>;
 }
@@ -159,4 +161,26 @@ export async function getRestrictedBusinessReview(
   if (!isRequestId(requestId)) return err({ code: 'invalid_input' });
   const review = await repository.findRestrictedReview(context, requestId);
   return review ? ok(review) : err({ code: 'not_found' });
+}
+
+export async function resolveRoutinePolicyQuestion(
+  context: ExecutionContext,
+  input: unknown,
+  repository: BusinessRequestRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workflow.routine_policy_question.triage')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { requestId, kind, answer, businessArea } = input as Record<string, unknown>;
+  if (!isRequestId(requestId)) return err({ code: 'invalid_input' });
+  let resolution: ResolveRoutinePolicyQuestionInput;
+  if (kind === 'answer' && isText(answer) && answer.length <= 4000) {
+    resolution = { requestId, kind, answer: answer.trim() };
+  } else if (kind === 'handoff' && isText(businessArea) && businessArea.trim() !== ROUTINE_POLICY_QUESTION_AREA) {
+    resolution = { requestId, kind, businessArea: businessArea.trim() };
+  } else {
+    return err({ code: 'invalid_input' });
+  }
+  return await repository.resolveRoutinePolicyQuestion(context, resolution) ? ok(true) : err({ code: 'conflict' });
 }

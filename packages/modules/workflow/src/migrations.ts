@@ -66,4 +66,8 @@ export const workflowMigrations = [
     version: '0016-workflow-transfer-recovery',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0016-workflow-transfer-recovery.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0017-workflow-routine-policy-resolutions',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0017-workflow-routine-policy-resolutions.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;

@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an authorized handler has received a routine policy question', async ({}) => {
-  // Step: Given an authorized handler has received a routine policy question
-  // From: e2e/features/employee-service-relations/people-operations.feature:10:7
-  throw new Error("Needs implementation");
-});
-
-When('the handler sends an answer or routes the question to an appropriate contact', async ({}) => {
-  // Step: When the handler sends an answer or routes the question to an appropriate contact
-  // From: e2e/features/employee-service-relations/people-operations.feature:11:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee receives the answer or the next contact point', async ({}) => {
-  // Step: Then the employee receives the answer or the next contact point
-  // From: e2e/features/employee-service-relations/people-operations.feature:12:7
-  throw new Error("Needs implementation");
-});
-
-Then('the request is marked complete only when the response or handoff is recorded', async ({}) => {
-  // Step: And the request is marked complete only when the response or handoff is recorded
-  // From: e2e/features/employee-service-relations/people-operations.feature:13:7
-  throw new Error("Needs implementation");
-});
-
 Given('a concern has reached an authorized case handler', async ({}) => {
   // Step: Given a concern has reached an authorized case handler
   // From: e2e/features/employee-service-relations/people-operations.feature:18:7

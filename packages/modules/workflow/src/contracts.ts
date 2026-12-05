@@ -105,6 +105,7 @@ export interface BusinessRequestReceipt extends SubmitBusinessRequestInput {
   readonly id: string;
   readonly nextStepOwner: string;
   readonly status: 'received' | 'awaiting_decision' | 'completed';
+  readonly policyResolution?: RoutinePolicyQuestionResolution;
   readonly decision?: 'approved' | 'rejected';
   readonly moreInformationNeeded?: boolean;
   readonly informationQuestion?: string;
@@ -116,6 +117,16 @@ export interface BusinessRequestReceipt extends SubmitBusinessRequestInput {
   };
   readonly receivedAt: Date;
 }
+
+export type ResolveRoutinePolicyQuestionInput = { readonly requestId: string } & (
+  | { readonly kind: 'answer'; readonly answer: string }
+  | { readonly kind: 'handoff'; readonly businessArea: string }
+);
+
+export type RoutinePolicyQuestionResolution = { readonly completedAt: Date } & (
+  | { readonly kind: 'answer'; readonly answer: string }
+  | { readonly kind: 'handoff'; readonly businessArea: string; readonly contact: string }
+);
 
 export const ROUTINE_POLICY_QUESTION_AREA = 'Routine Workplace Policy';
 

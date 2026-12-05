@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import { BUSINESS_REQUEST_APPROVAL_ACTION, ROUTINE_POLICY_QUESTION_AREA, type RoutinePolicyQuestionTriage, type BusinessRequestReceipt, type ConfigureBusinessRequestRouteInput,
+import { BUSINESS_REQUEST_APPROVAL_ACTION, ROUTINE_POLICY_QUESTION_AREA, type ResolveRoutinePolicyQuestionInput, type RoutinePolicyQuestionTriage, type BusinessRequestReceipt, type ConfigureBusinessRequestRouteInput,
   type ManageRestrictedBusinessReviewInput, type RecordRestrictedBusinessRequestInformationInput, type RestrictedBusinessReview, type RequestBusinessInformationInput, type SubmitBusinessRequestInput, type SupplyBusinessInformationInput } from '../contracts.js';
 import type { BusinessRequestRepository } from '../application/business-request.js';
 
@@ -150,13 +150,39 @@ export class PostgresBusinessRequestRepository implements BusinessRequestReposit
       : { access: 'unavailable', message: 'Contact the intake owner to seek authorized review.', contact: row.contact };
   }
 
+  async resolveRoutinePolicyQuestion(context: ExecutionContext, input: ResolveRoutinePolicyQuestionInput) {
+    const answer = input.kind === 'answer' ? input.answer : null;
+    const handoffArea = input.kind === 'handoff' ? input.businessArea : null;
+    const result = await this.transaction.execute(sql`
+      INSERT INTO workflow.routine_policy_resolutions
+        (organization_id, request_id, answer, handoff_business_area, completed_by, completed_at)
+      SELECT request.organization_id, request.id, ${answer}, destination.business_area, ${context.principal.id}, ${context.now}
+      FROM workflow.business_requests request
+      LEFT JOIN workflow.business_request_routes destination
+        ON destination.organization_id = request.organization_id AND destination.business_area = ${handoffArea}
+        AND destination.configured_at <= ${context.now}
+      WHERE request.organization_id = ${context.organizationId}::uuid AND request.id = ${input.requestId}::uuid
+        AND request.business_area = ${ROUTINE_POLICY_QUESTION_AREA} AND request.received_at <= ${context.now}
+        AND request.requester_principal_id <> ${context.principal.id}
+        AND (${answer}::text IS NOT NULL OR destination.business_area IS NOT NULL)
+      ON CONFLICT (organization_id, request_id) DO NOTHING
+      RETURNING request_id
+    `);
+    return result.rows.length > 0;
+  }
+
   async findRoutinePolicyQuestion(context: ExecutionContext, id: string) {
     const result = await this.transaction.execute<Omit<RoutinePolicyQuestionTriage, 'receivedAt'> & { receivedAt: string | Date }>(sql`
       SELECT request.id, request.request_reference AS "requestReference", request.description,
-        route.next_step_owner AS "nextStepOwner", request.received_at AS "receivedAt"
+        coalesce(destination.next_step_owner, route.next_step_owner) AS "nextStepOwner", request.received_at AS "receivedAt"
       FROM workflow.business_requests request
       JOIN workflow.business_request_routes route
         ON route.organization_id = request.organization_id AND route.business_area = request.business_area
+      LEFT JOIN workflow.routine_policy_resolutions resolution
+        ON resolution.organization_id = request.organization_id AND resolution.request_id = request.id
+        AND resolution.completed_at <= ${context.now}
+      LEFT JOIN workflow.business_request_routes destination
+        ON destination.organization_id = resolution.organization_id AND destination.business_area = resolution.handoff_business_area
       WHERE request.organization_id = ${context.organizationId}::uuid AND request.id = ${id}::uuid
         AND request.business_area = ${ROUTINE_POLICY_QUESTION_AREA} AND request.received_at <= ${context.now}
     `);
@@ -168,13 +194,16 @@ export class PostgresBusinessRequestRepository implements BusinessRequestReposit
     const canReadRestricted = context.principal.permissions.includes('workflow.business_request.restricted.read.own');
     const result = await this.transaction.execute<
       Omit<BusinessRequestReceipt, 'status' | 'receivedAt' | 'decision' | 'moreInformationNeeded' | 'informationQuestion'
-        | 'accessHelp' | 'restrictedInformation'> & {
+        | 'accessHelp' | 'restrictedInformation' | 'policyResolution'> & {
       receivedAt: string; approvalId: string | null; decision: 'approved' | 'rejected' | null; question: string | null;
       hasRestrictedInformation: boolean; restrictedInformation: string | null;
+      policyAnswer: string | null; handoffArea: string | null; handoffContact: string | null; policyCompletedAt: Date | string | null;
     }>(sql`
       SELECT request.id, request.request_reference AS "requestReference", request.business_area AS "businessArea",
         request.description, request.supporting_information AS "supportingInformation",
-        route.next_step_owner AS "nextStepOwner", request.received_at AS "receivedAt",
+        coalesce(destination.next_step_owner, route.next_step_owner) AS "nextStepOwner", request.received_at AS "receivedAt",
+        resolution.answer AS "policyAnswer", resolution.handoff_business_area AS "handoffArea",
+        destination.next_step_owner AS "handoffContact", resolution.completed_at AS "policyCompletedAt",
         approval.id AS "approvalId", approval.decision, information.question, restricted.information AS "restrictedInformation",
         EXISTS (
           SELECT 1 FROM workflow.business_request_restricted_information private_information
@@ -183,6 +212,11 @@ export class PostgresBusinessRequestRepository implements BusinessRequestReposit
       FROM workflow.business_requests request
       JOIN workflow.business_request_routes route
         ON route.organization_id = request.organization_id AND route.business_area = request.business_area
+      LEFT JOIN workflow.routine_policy_resolutions resolution
+        ON resolution.organization_id = request.organization_id AND resolution.request_id = request.id
+        AND resolution.completed_at <= ${context.now}
+      LEFT JOIN workflow.business_request_routes destination
+        ON destination.organization_id = resolution.organization_id AND destination.business_area = resolution.handoff_business_area
       LEFT JOIN workflow.approval_policy_requests approval
         ON approval.organization_id = request.organization_id AND approval.subject_id = request.id
         AND approval.action = ${BUSINESS_REQUEST_APPROVAL_ACTION}
@@ -196,11 +230,17 @@ export class PostgresBusinessRequestRepository implements BusinessRequestReposit
     `);
     const row = result.rows[0];
     if (!row) return undefined;
-    const { approvalId, decision, question, receivedAt, hasRestrictedInformation, restrictedInformation, ...receipt } = row;
+    const { approvalId, decision, question, receivedAt, hasRestrictedInformation, restrictedInformation, policyAnswer, handoffArea, handoffContact, policyCompletedAt, ...receipt } = row;
     return {
       ...receipt,
       receivedAt: new Date(receivedAt),
-      status: decision ? 'completed' : approvalId ? 'awaiting_decision' : 'received',
+      status: policyCompletedAt || decision ? 'completed' : approvalId ? 'awaiting_decision' : 'received',
+      ...(policyCompletedAt && policyAnswer !== null ? {
+        policyResolution: { kind: 'answer', answer: policyAnswer, completedAt: new Date(policyCompletedAt) } as const,
+      } : {}),
+      ...(policyCompletedAt && handoffArea && handoffContact ? {
+        policyResolution: { kind: 'handoff', businessArea: handoffArea, contact: handoffContact, completedAt: new Date(policyCompletedAt) } as const,
+      } : {}),
       ...(approvalId ? { moreInformationNeeded: question !== null } : {}),
       ...(question ? { informationQuestion: question } : {}),
       ...(decision ? { decision } : {}),
