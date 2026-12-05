@@ -1,7 +1,7 @@
-import { configureBusinessRequestRoute, getOwnBusinessRequest, recordRestrictedBusinessRequestInformation, requestBusinessInformation, submitBusinessRequest, supplyBusinessInformation } from './application/business-request.ts';
+import { configureBusinessRequestRoute, getOwnBusinessRequest, getRestrictedBusinessReview, manageRestrictedBusinessReview, recordRestrictedBusinessRequestInformation, requestBusinessInformation, submitBusinessRequest, supplyBusinessInformation } from './application/business-request.ts';
 import { PostgresBusinessRequestRepository } from './infrastructure/postgres-business-request-repository.ts';
 export { BUSINESS_REQUEST_APPROVAL_ACTION } from './contracts.ts';
-export type { BusinessRequestReceipt, RecordRestrictedBusinessRequestInformationInput, RequestBusinessInformationInput, SupplyBusinessInformationInput, ConfigureBusinessRequestRouteInput, SubmitBusinessRequestInput } from './contracts.ts';
+export type { BusinessRequestReceipt, ManageRestrictedBusinessReviewInput, RestrictedBusinessReview, RecordRestrictedBusinessRequestInformationInput, RequestBusinessInformationInput, SupplyBusinessInformationInput, ConfigureBusinessRequestRouteInput, SubmitBusinessRequestInput } from './contracts.ts';
 import { sql } from 'drizzle-orm';
 import type { ApprovalGateInput, ApprovalGateResult, ApprovalRule, RequestDecidedEvent } from './contracts.ts';
 import { configureApprovalGroup, configureApprovalPolicy } from './application/configure-approval-policy.ts';
@@ -20,6 +20,10 @@ export type { PolicyApprovalAssignment } from './application/approval-policy-req
 export function createWorkflowModule() {
   return {
     operations: {
+      manageRestrictedBusinessReview: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        manageRestrictedBusinessReview(context, input, new PostgresBusinessRequestRepository(uow.transaction as DatabaseTransaction)),
+      getRestrictedBusinessReview: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getRestrictedBusinessReview(context, input, new PostgresBusinessRequestRepository(uow.transaction as DatabaseTransaction)),
       recordRestrictedBusinessRequestInformation: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         recordRestrictedBusinessRequestInformation(context, input, new PostgresBusinessRequestRepository(uow.transaction as DatabaseTransaction)),
       requestBusinessInformation: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

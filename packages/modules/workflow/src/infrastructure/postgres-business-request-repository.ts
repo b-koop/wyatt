@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import { BUSINESS_REQUEST_APPROVAL_ACTION, type BusinessRequestReceipt, type ConfigureBusinessRequestRouteInput,
-  type RecordRestrictedBusinessRequestInformationInput, type RequestBusinessInformationInput, type SubmitBusinessRequestInput, type SupplyBusinessInformationInput } from '../contracts.js';
+  type ManageRestrictedBusinessReviewInput, type RecordRestrictedBusinessRequestInformationInput, type RestrictedBusinessReview, type RequestBusinessInformationInput, type SubmitBusinessRequestInput, type SupplyBusinessInformationInput } from '../contracts.js';
 import type { BusinessRequestRepository } from '../application/business-request.js';
 
 export class PostgresBusinessRequestRepository implements BusinessRequestRepository {
@@ -93,6 +93,61 @@ export class PostgresBusinessRequestRepository implements BusinessRequestReposit
       RETURNING request_id
     `);
     return result.rows.length > 0;
+  }
+
+  async manageRestrictedReview(context: ExecutionContext, input: ManageRestrictedBusinessReviewInput): Promise<boolean> {
+    const result = input.action === 'grant' ? await this.transaction.execute(sql`
+      INSERT INTO workflow.business_request_restricted_approvers
+        (organization_id, request_id, approver_principal_id, granted_by, granted_at)
+      SELECT request.organization_id, request.id, ${input.approverPrincipalId}::uuid, ${context.principal.id}, ${context.now}
+      FROM workflow.business_requests request
+      JOIN workflow.approval_policy_requests approval
+        ON approval.organization_id = request.organization_id AND approval.subject_id = request.id
+        AND approval.action = ${BUSINESS_REQUEST_APPROVAL_ACTION}
+      WHERE request.organization_id = ${context.organizationId}::uuid AND request.id = ${input.requestId}::uuid
+        AND approval.decision IS NULL AND EXISTS (
+          SELECT 1 FROM workflow.approval_policy_assignments assignment
+          WHERE assignment.organization_id = approval.organization_id AND assignment.request_id = approval.id
+            AND assignment.approver_principal_id = ${input.approverPrincipalId}::uuid AND assignment.actionable
+        )
+      ON CONFLICT DO NOTHING
+      RETURNING request_id
+    `) : await this.transaction.execute(sql`
+      UPDATE workflow.business_request_restricted_approvers
+      SET revoked_by = ${context.principal.id}, revoked_at = ${context.now}
+      WHERE organization_id = ${context.organizationId}::uuid AND request_id = ${input.requestId}::uuid
+        AND approver_principal_id = ${input.approverPrincipalId}::uuid AND revoked_at IS NULL
+      RETURNING request_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async findRestrictedReview(context: ExecutionContext, requestId: string): Promise<RestrictedBusinessReview | undefined> {
+    const result = await this.transaction.execute<{ information: string | null; contact: string }>(sql`
+      SELECT private_info.information, route.next_step_owner AS contact
+      FROM workflow.business_requests request
+      JOIN workflow.business_request_routes route
+        ON route.organization_id = request.organization_id AND route.business_area = request.business_area
+      JOIN workflow.approval_policy_requests approval
+        ON approval.organization_id = request.organization_id AND approval.subject_id = request.id
+        AND approval.action = ${BUSINESS_REQUEST_APPROVAL_ACTION}
+      LEFT JOIN workflow.business_request_restricted_approvers access
+        ON access.organization_id = request.organization_id AND access.request_id = request.id
+        AND access.approver_principal_id = ${context.principal.id}::uuid AND access.revoked_at IS NULL
+      LEFT JOIN workflow.business_request_restricted_information private_info
+        ON private_info.organization_id = access.organization_id AND private_info.request_id = access.request_id
+      WHERE request.organization_id = ${context.organizationId}::uuid AND request.id = ${requestId}::uuid
+        AND approval.decision IS NULL AND EXISTS (
+          SELECT 1 FROM workflow.approval_policy_assignments assignment
+          WHERE assignment.organization_id = approval.organization_id AND assignment.request_id = approval.id
+            AND assignment.approver_principal_id = ${context.principal.id}::uuid AND assignment.actionable
+        )
+    `);
+    const row = result.rows[0];
+    if (!row) return undefined;
+    return row.information
+      ? { access: 'available', information: row.information }
+      : { access: 'unavailable', message: 'Contact the intake owner to seek authorized review.', contact: row.contact };
   }
 
   async findOwn(context: ExecutionContext, id: string): Promise<BusinessRequestReceipt | undefined> {

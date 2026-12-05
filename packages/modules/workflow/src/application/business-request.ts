@@ -1,6 +1,6 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
 import { DECIDE_APPROVAL_PERMISSION } from './approval-policy-request.ts';
-import type { BusinessRequestReceipt, ConfigureBusinessRequestRouteInput, RecordRestrictedBusinessRequestInformationInput, RequestBusinessInformationInput, SubmitBusinessRequestInput, SupplyBusinessInformationInput } from '../contracts.js';
+import type { BusinessRequestReceipt, ConfigureBusinessRequestRouteInput, ManageRestrictedBusinessReviewInput, RecordRestrictedBusinessRequestInformationInput, RestrictedBusinessReview, RequestBusinessInformationInput, SubmitBusinessRequestInput, SupplyBusinessInformationInput } from '../contracts.js';
 
 export interface BusinessRequestRepository {
   configureRoute(context: ExecutionContext, input: ConfigureBusinessRequestRouteInput): Promise<boolean>;
@@ -8,6 +8,8 @@ export interface BusinessRequestRepository {
   requestInformation(context: ExecutionContext, input: RequestBusinessInformationInput): Promise<boolean>;
   supplyInformation(context: ExecutionContext, input: SupplyBusinessInformationInput): Promise<boolean>;
   recordRestrictedInformation(context: ExecutionContext, input: RecordRestrictedBusinessRequestInformationInput): Promise<boolean>;
+  manageRestrictedReview(context: ExecutionContext, input: ManageRestrictedBusinessReviewInput): Promise<boolean>;
+  findRestrictedReview(context: ExecutionContext, requestId: string): Promise<RestrictedBusinessReview | undefined>;
   findOwn(context: ExecutionContext, id: string): Promise<BusinessRequestReceipt | undefined>;
 }
 
@@ -111,4 +113,35 @@ export async function getOwnBusinessRequest(
   if (!isRequestId(id)) return err({ code: 'invalid_input' });
   const request = await repository.findOwn(context, id);
   return request ? ok(request) : err({ code: 'not_found' });
+}
+
+export async function manageRestrictedBusinessReview(
+  context: ExecutionContext,
+  input: unknown,
+  repository: BusinessRequestRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workflow.business_request.restricted.manage')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { requestId, approverPrincipalId, action } = input as Record<string, unknown>;
+  if (!isRequestId(requestId) || !isRequestId(approverPrincipalId) || (action !== 'grant' && action !== 'revoke')) {
+    return err({ code: 'invalid_input' });
+  }
+  const changed = await repository.manageRestrictedReview(context, { requestId, approverPrincipalId, action });
+  return changed ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function getRestrictedBusinessReview(
+  context: ExecutionContext,
+  input: unknown,
+  repository: BusinessRequestRepository,
+): Promise<Result<RestrictedBusinessReview>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes(DECIDE_APPROVAL_PERMISSION)) {
+    return err({ code: 'forbidden' });
+  }
+  const requestId = input && typeof input === 'object' && 'requestId' in input ? input.requestId : undefined;
+  if (!isRequestId(requestId)) return err({ code: 'invalid_input' });
+  const review = await repository.findRestrictedReview(context, requestId);
+  return review ? ok(review) : err({ code: 'not_found' });
 }

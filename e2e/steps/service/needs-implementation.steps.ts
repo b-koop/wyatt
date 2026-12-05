@@ -4882,30 +4882,6 @@ Then('the contractor can see whether the correction was accepted or needs more i
 });
 
 
-Given('an approver\'s permission to view sensitive request information has been revoked', async ({}) => {
-  // Step: Given an approver's permission to view sensitive request information has been revoked
-  // From: e2e/features/workflow-and-integrations/approver.feature:16:5
-  throw new Error("Needs implementation");
-});
-
-When('the approver attempts to review that information', async ({}) => {
-  // Step: When the approver attempts to review that information
-  // From: e2e/features/workflow-and-integrations/approver.feature:17:5
-  throw new Error("Needs implementation");
-});
-
-Then('the information is not shown', async ({}) => {
-  // Step: Then the information is not shown
-  // From: e2e/features/workflow-and-integrations/approver.feature:18:5
-  throw new Error("Needs implementation");
-});
-
-Then('the approver can see that access is unavailable, plus how to seek authorized review', async ({}) => {
-  // Step: And the approver can see that access is unavailable, plus how to seek authorized review
-  // From: e2e/features/workflow-and-integrations/approver.feature:19:5
-  throw new Error("Needs implementation");
-});
-
 Given('a record is approved for transfer, with current authorization from the receiving party', async ({}) => {
   // Step: Given a record is approved for transfer, with current authorization from the receiving party
   // From: e2e/features/workflow-and-integrations/integration-admin.feature:9:5

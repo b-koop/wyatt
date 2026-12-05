@@ -156,8 +156,13 @@ export class WorkforceScenario {
   async setUpRestrictedBusinessRequest() {
     await this.setUpBusinessRequestRoute();
     const submitted = await this.submitBusinessRequest();
-    const { wyatt, context } = this;
-    if (!wyatt || !context || !submitted.ok) throw new Error('Expected a submitted request for restricted information');
+    if (!submitted.ok) throw new Error('Expected a submitted request for restricted information');
+    await this.recordRestrictedBusinessInformation();
+  }
+
+  private async recordRestrictedBusinessInformation() {
+    const { wyatt, context, businessRequestId } = this;
+    if (!wyatt || !context || !businessRequestId) throw new Error('Expected a submitted request for restricted information');
     const recorded = await wyatt.modules.workflow.recordRestrictedBusinessRequestInformation({
       ...context,
       principal: {
@@ -165,8 +170,41 @@ export class WorkforceScenario {
         kind: 'user',
         permissions: ['workflow.business_request.restricted.record'],
       },
-    }, { requestId: submitted.value, information: this.restrictedBusinessInformation });
+    }, { requestId: businessRequestId, information: this.restrictedBusinessInformation });
     if (!recorded.ok) throw new Error('Expected restricted supporting information to be recorded');
+  }
+
+  restrictedBusinessReview?: Result<unknown>;
+
+  async setUpRestrictedBusinessApproval() {
+    await this.setUpAwaitingBusinessDecision();
+    await this.recordRestrictedBusinessInformation();
+  }
+
+  async changeRestrictedReviewAccess(action: 'grant' | 'revoke') {
+    const { wyatt, context, businessRequestId } = this;
+    if (!wyatt || !context || !businessRequestId) throw new Error('Expected an assigned business approval');
+    return wyatt.modules.workflow.manageRestrictedBusinessReview({
+      ...context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['workflow.business_request.restricted.manage'],
+      },
+    }, { requestId: businessRequestId, approverPrincipalId: this.businessApproverId, action });
+  }
+
+  async readRestrictedBusinessReview(assigned = true) {
+    const { wyatt, context, businessRequestId } = this;
+    if (!wyatt || !context || !businessRequestId) throw new Error('Expected an assigned business approval');
+    return wyatt.modules.workflow.getRestrictedBusinessReview({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: assigned ? this.businessApproverId : randomUUID() as ExecutionContext['principal']['id'],
+        permissions: ['workflow.approval.decide'],
+      },
+    }, { requestId: businessRequestId });
   }
 
   async readBusinessRequest(owner = true, includeRestricted = false) {

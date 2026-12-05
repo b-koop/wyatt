@@ -127,3 +127,13 @@ export interface RecordRestrictedBusinessRequestInformationInput {
   readonly requestId: string;
   readonly information: string;
 }
+
+export interface ManageRestrictedBusinessReviewInput {
+  readonly requestId: string;
+  readonly approverPrincipalId: string;
+  readonly action: 'grant' | 'revoke';
+}
+
+export type RestrictedBusinessReview =
+  | { readonly access: 'available'; readonly information: string }
+  | { readonly access: 'unavailable'; readonly message: string; readonly contact: string };

@@ -130,3 +130,32 @@ Then('the worker can see how to request access or help without receiving restric
     },
   });
 });
+
+Given("an approver's permission to view sensitive request information has been revoked", async ({ workforceScenario }) => {
+  await workforceScenario.setUpRestrictedBusinessApproval();
+  expect(await workforceScenario.changeRestrictedReviewAccess('grant')).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.readRestrictedBusinessReview()).toEqual({
+    ok: true, value: { access: 'available', information: workforceScenario.restrictedBusinessInformation },
+  });
+  expect(await workforceScenario.changeRestrictedReviewAccess('revoke')).toEqual({ ok: true, value: true });
+});
+
+When('the approver attempts to review that information', async ({ workforceScenario }) => {
+  workforceScenario.restrictedBusinessReview = await workforceScenario.readRestrictedBusinessReview();
+});
+
+Then('the information is not shown', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readRestrictedBusinessReview(false)).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(JSON.stringify(workforceScenario.restrictedBusinessReview)).not.toContain(workforceScenario.restrictedBusinessInformation);
+});
+
+Then('the approver can see that access is unavailable, plus how to seek authorized review', async ({ workforceScenario }) => {
+  expect(workforceScenario.restrictedBusinessReview).toEqual({
+    ok: true,
+    value: {
+      access: 'unavailable',
+      message: 'Contact the intake owner to seek authorized review.',
+      contact: workforceScenario.businessRequestNextStepOwner,
+    },
+  });
+});

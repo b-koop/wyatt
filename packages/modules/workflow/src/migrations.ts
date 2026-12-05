@@ -38,4 +38,8 @@ export const workflowMigrations = [
     version: '0009-workflow-restricted-request-information',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0009-workflow-restricted-request-information.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0010-workflow-restricted-approver-access',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0010-workflow-restricted-approver-access.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;
