@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('the employee is assigned an organizational device', async ({}) => {
-  // Step: Given the employee is assigned an organizational device
-  // From: e2e/features/identity-workplace-technology/employee.feature:36:5
-  throw new Error("Needs implementation");
-});
-
-When('the employee reports that the device is lost', async ({}) => {
-  // Step: When the employee reports that the device is lost
-  // From: e2e/features/identity-workplace-technology/employee.feature:37:5
-  throw new Error("Needs implementation");
-});
-
-Then('a support owner is visible to the employee', async ({}) => {
-  // Step: Then a support owner is visible to the employee
-  // From: e2e/features/identity-workplace-technology/employee.feature:38:5
-  throw new Error("Needs implementation");
-});
-
-Then('the incident status is visible to the employee', async ({}) => {
-  // Step: And the incident status is visible to the employee
-  // From: e2e/features/identity-workplace-technology/employee.feature:39:5
-  throw new Error("Needs implementation");
-});
-
 Given('an employee cannot perform an assigned task because access is unavailable', async ({}) => {
   // Step: Given an employee cannot perform an assigned task because access is unavailable
   // From: e2e/features/identity-workplace-technology/employee.feature:46:5
