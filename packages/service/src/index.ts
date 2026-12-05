@@ -1,3 +1,6 @@
+import type {
+  RequestWorkforceReportAccessInput, WorkforceReportAccessDecision, WorkforceReportAccessRequestId, WorkforceReportAssignmentDetail,
+} from '@wyatt/workforce';
 import type { TeamPlanningReport } from '@wyatt/workforce';
 import type { AggregateTrendPresentation, PresentAggregateTrendInput, RecordAggregateActionReviewInput } from '@wyatt/workforce';
 import type { PrepareWorkforceReportExportInput, WorkforceReportExport } from '@wyatt/workforce';
@@ -509,6 +512,10 @@ export interface WyattApplication extends Wyatt {
       prepareOccupationStaffingReport: PublicOperation<OccupationStaffingReport, Record<string, never>>;
       prepareTurnoverDefinitionDispute: PublicOperation<TurnoverDefinitionDispute, PrepareTurnoverDefinitionDisputeInput>;
       listAssignedTurnoverDefinitionDisputes: PublicOperation<readonly TurnoverDefinitionDispute[], Record<string, never>>;
+      requestWorkforceReportAccess: PublicOperation<true, RequestWorkforceReportAccessInput>;
+      reviewWorkforceReportAccess: PublicOperation<WorkforceReportAccessDecision, WorkforceReportAccessRequestId>;
+      getWorkforceReportAccessDecision: PublicOperation<WorkforceReportAccessDecision, WorkforceReportAccessRequestId>;
+      readAuthorizedWorkforceReport: PublicOperation<WorkforceReportAssignmentDetail, WorkforceReportAccessRequestId>;
       presentAggregateTrend: PublicOperation<AggregateTrendPresentation, PresentAggregateTrendInput>;
       recordAggregateActionReview: PublicOperation<true, RecordAggregateActionReviewInput>;
       getOwnTeamPlanningReport: PublicOperation<TeamPlanningReport, Record<string, never>>;

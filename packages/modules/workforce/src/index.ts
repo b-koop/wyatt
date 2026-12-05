@@ -1,3 +1,10 @@
+import {
+  getWorkforceReportAccessDecision, readAuthorizedWorkforceReport, requestWorkforceReportAccess, reviewWorkforceReportAccess,
+} from './application/workforce-report-access.ts';
+import { PostgresWorkforceReportAccessRepository } from './infrastructure/postgres-workforce-report-access-repository.ts';
+export type {
+  RequestWorkforceReportAccessInput, WorkforceReportAccessDecision, WorkforceReportAccessRequestId, WorkforceReportAssignmentDetail,
+} from './application/workforce-report-access.ts';
 import { getOwnTeamPlanningReport } from './application/team-planning-report.ts';
 export type { TeamPlanningReport } from './application/team-planning-report.ts';
 import { presentAggregateTrend, recordAggregateActionReview } from './application/aggregate-action-review.ts';
@@ -345,6 +352,14 @@ export interface WorkforceModule {
 export function createWorkforceModule(): WorkforceModule {
   return {
     operations: {
+      requestWorkforceReportAccess: async (context, input, uow) =>
+        requestWorkforceReportAccess(context, input, new PostgresWorkforceReportAccessRepository(uow.transaction as DatabaseTransaction)),
+      reviewWorkforceReportAccess: async (context, input, uow) =>
+        reviewWorkforceReportAccess(context, input, new PostgresWorkforceReportAccessRepository(uow.transaction as DatabaseTransaction)),
+      getWorkforceReportAccessDecision: async (context, input, uow) =>
+        getWorkforceReportAccessDecision(context, input, new PostgresWorkforceReportAccessRepository(uow.transaction as DatabaseTransaction)),
+      readAuthorizedWorkforceReport: async (context, input, uow) =>
+        readAuthorizedWorkforceReport(context, input, new PostgresWorkforceReportAccessRepository(uow.transaction as DatabaseTransaction)),
       presentAggregateTrend: async (context, input, uow) =>
         presentAggregateTrend(context, input, new PostgresAggregateActionReviewRepository(uow.transaction as DatabaseTransaction)),
       recordAggregateActionReview: async (context, input, uow) =>

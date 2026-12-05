@@ -218,30 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('a workforce report includes personal data when a user requests access', async ({}) => {
-  // Step: Given a workforce report includes personal data when a user requests access
-  // From: e2e/features/people-analytics/people-ops.feature:8:5
-  throw new Error("Needs implementation");
-});
-
-When('the access owner reviews the request', async ({}) => {
-  // Step: When the access owner reviews the request
-  // From: e2e/features/people-analytics/people-ops.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-Then('access is granted only when the user\'s role, considered alongside the stated purpose, justifies the report detail', async ({}) => {
-  // Step: Then access is granted only when the user's role, considered alongside the stated purpose, justifies the report detail
-  // From: e2e/features/people-analytics/people-ops.feature:10:5
-  throw new Error("Needs implementation");
-});
-
-Then('the access decision is recorded for later review', async ({}) => {
-  // Step: And the access decision is recorded for later review
-  // From: e2e/features/people-analytics/people-ops.feature:11:5
-  throw new Error("Needs implementation");
-});
-
 Given('a worker disputes information that feeds a workforce report', async ({}) => {
   // Step: Given a worker disputes information that feeds a workforce report
   // From: e2e/features/people-analytics/people-ops.feature:16:5

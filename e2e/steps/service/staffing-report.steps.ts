@@ -510,3 +510,107 @@ Then('any applicable discrimination or automated-decision safeguards are identif
     decisionReview: { ...proposedDecisionReview, source: 'workforce_trend' },
   })).toMatchObject({ ok: true, value: { decisionReview: { safeguards: ['discrimination_review'] } } });
 });
+
+const reportAccessRequests = new WeakMap<WorkforceScenario, {
+  allowed: string;
+  wrongPurpose: string;
+  wrongRole: string;
+  profileId: string;
+}>();
+
+function accessRequests(scenario: WorkforceScenario) {
+  const requests = reportAccessRequests.get(scenario);
+  if (!requests) throw new Error('Expected workforce report access requests');
+  return requests;
+}
+
+Given('a workforce report includes personal data when a user requests access', async ({ workforceScenario }) => {
+  const fixture = await workforceScenario.prepareStaffingReportAccounts();
+  const { workforce, administrator, employee } = fixture;
+  const creator = {
+    ...administrator, principal: { ...administrator.principal, permissions: ['workforce.employee_profile.create'] },
+  };
+  const profile = await workforce.createEmployeeProfile(creator, {
+    ...workforceScenario.employeeProfileDetails, personId: randomUUID(),
+  });
+  if (!profile.ok) throw new Error('Expected an employee assignment report source');
+  const requests = { allowed: randomUUID(), wrongPurpose: randomUUID(), wrongRole: randomUUID(), profileId: profile.value.id };
+  const analyst = {
+    ...employee, principal: { ...employee.principal, permissions: ['workforce.report.assignment_detail.read'] },
+  };
+  accounts.set(workforceScenario, { ...fixture, analyst });
+  reportAccessRequests.set(workforceScenario, requests);
+
+  expect(await workforce.requestWorkforceReportAccess(analyst, {
+    requestId: requests.allowed, profileId: requests.profileId, purpose: 'assignment_review',
+  })).toEqual({ ok: true, value: true });
+  expect(await workforce.requestWorkforceReportAccess(analyst, {
+    requestId: requests.wrongPurpose, profileId: requests.profileId, purpose: 'staffing_planning',
+  })).toEqual({ ok: true, value: true });
+  expect(await workforce.requestWorkforceReportAccess(employee, {
+    requestId: requests.wrongRole, profileId: requests.profileId, purpose: 'assignment_review',
+  })).toEqual({ ok: true, value: true });
+  expect(await workforce.readAuthorizedWorkforceReport(analyst, { requestId: requests.allowed }))
+    .toEqual({ ok: false, error: { code: 'forbidden' } });
+});
+
+When('the access owner reviews the request', async ({ workforceScenario }) => {
+  const { workforce, administrator, analyst } = reportAccounts(workforceScenario);
+  const requests = accessRequests(workforceScenario);
+  const reviewer = {
+    ...administrator, principal: { ...administrator.principal, permissions: ['workforce.report.access.review'] },
+  };
+  expect(await workforce.reviewWorkforceReportAccess(analyst, { requestId: requests.allowed }))
+    .toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforce.reviewWorkforceReportAccess({
+    ...analyst, principal: { ...analyst.principal, permissions: ['workforce.report.access.review'] },
+  }, { requestId: requests.allowed })).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforce.reviewWorkforceReportAccess({
+    ...reviewer, organizationId: randomUUID() as ExecutionContext['organizationId'],
+  }, { requestId: requests.allowed })).toEqual({ ok: false, error: { code: 'not_found' } });
+
+  for (const [requestId, outcome] of [[requests.allowed, 'granted'], [requests.wrongPurpose, 'denied'], [requests.wrongRole, 'denied']]) {
+    expect(await workforce.reviewWorkforceReportAccess(reviewer, { requestId }))
+      .toMatchObject({ ok: true, value: { outcome } });
+  }
+});
+
+Then("access is granted only when the user's role, considered alongside the stated purpose, justifies the report detail", async ({ workforceScenario }) => {
+  const { workforce, analyst, employee } = reportAccounts(workforceScenario);
+  const requests = accessRequests(workforceScenario);
+  expect(await workforce.readAuthorizedWorkforceReport(analyst, { requestId: requests.allowed })).toEqual({
+    ok: true, value: {
+      jobTitle: workforceScenario.employeeProfileDetails.jobTitle, workLocation: workforceScenario.employeeProfileDetails.workLocation,
+    },
+  });
+  for (const requestId of [requests.wrongPurpose, requests.wrongRole]) {
+    expect(await workforce.readAuthorizedWorkforceReport(analyst, { requestId }))
+      .toEqual({ ok: false, error: { code: 'forbidden' } });
+  }
+  expect(await workforce.readAuthorizedWorkforceReport(employee, { requestId: requests.allowed }))
+    .toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforce.readAuthorizedWorkforceReport({
+    ...analyst, principal: { ...analyst.principal, id: randomUUID() as ExecutionContext['principal']['id'] },
+  }, { requestId: requests.allowed })).toEqual({ ok: false, error: { code: 'forbidden' } });
+});
+
+Then('the access decision is recorded for later review', async ({ workforceScenario }) => {
+  const { workforce, administrator, analyst } = reportAccounts(workforceScenario);
+  const requests = accessRequests(workforceScenario);
+  const reviewer = {
+    ...administrator, principal: { ...administrator.principal, permissions: ['workforce.report.access.review'] },
+    now: new Date(administrator.now.getTime() + 1000),
+  };
+  for (const [requestId, purpose, requesterHadDetailPermission, outcome] of [
+    [requests.allowed, 'assignment_review', true, 'granted'],
+    [requests.wrongPurpose, 'staffing_planning', true, 'denied'],
+    [requests.wrongRole, 'assignment_review', false, 'denied'],
+  ] as const) {
+    expect(await workforce.getWorkforceReportAccessDecision(reviewer, { requestId })).toEqual({
+      ok: true, value: {
+        requestId, profileId: requests.profileId, purpose, requesterId: analyst.principal.id,
+        requesterHadDetailPermission, outcome, reviewedBy: administrator.principal.id, reviewedAt: administrator.now,
+      },
+    });
+  }
+});
