@@ -1078,7 +1078,7 @@ export class WorkforceScenario {
     };
   }
 
-  async publishOwnEmployeeEnrollment(authorized = true, reversedDates = false) {
+  async publishOwnEmployeeEnrollment(authorized = true, reversedDates = false, confirmationRequired?: boolean) {
     const { wyatt, employeeRecordOwnerContext, employeeProfileId, enrollmentTerms } = this;
     if (!wyatt || !employeeRecordOwnerContext || !employeeProfileId) throw new Error('Expected a linked employee');
     return wyatt.modules.workforce.publishEmployeeEnrollment({
@@ -1089,6 +1089,9 @@ export class WorkforceScenario {
       },
     }, {
       ...enrollmentTerms, employeeProfileId,
+      electionTerms: confirmationRequired === undefined ? undefined : {
+        effectiveOn: this.employeeElectionEffectiveOn, confirmationRequired,
+      },
       opensOn: reversedDates ? enrollmentTerms.electionDeadline : enrollmentTerms.opensOn,
       electionDeadline: reversedDates ? enrollmentTerms.opensOn : enrollmentTerms.electionDeadline,
     });
@@ -1101,6 +1104,31 @@ export class WorkforceScenario {
       ...(viewer === 'unlinked' ? employeeRecordOwnerContext : context),
       organizationId: viewer === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : context.organizationId,
     }, { enrollmentId: employeeEnrollmentId });
+  }
+
+  employeeElectionId?: string;
+
+  get employeeElectionEffectiveOn() {
+    if (!this.context) throw new Error('Expected an employee enrollment');
+    const effectiveDate = new Date(this.context.now);
+    effectiveDate.setUTCDate(effectiveDate.getUTCDate() + 30);
+    return effectiveDate.toISOString().slice(0, 10);
+  }
+
+  async submitOwnEmployeeEnrollmentElection(optionCode: string, enrollmentId = this.employeeEnrollmentId, afterDeadline = false) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context || !enrollmentId) throw new Error('Expected an employee enrollment');
+    const now = new Date(context.now);
+    if (afterDeadline) now.setUTCDate(now.getUTCDate() + 15);
+    return wyatt.modules.workforce.submitEmployeeEnrollmentElection({ ...context, now }, { enrollmentId, optionCode });
+  }
+
+  async readOwnEmployeeEnrollmentElection(owner = true) {
+    const { wyatt, context, employeeRecordOwnerContext, employeeElectionId } = this;
+    if (!wyatt || !context || !employeeRecordOwnerContext || !employeeElectionId) throw new Error('Expected a submitted election');
+    return wyatt.modules.workforce.getOwnEmployeeEnrollmentElection(owner ? context : employeeRecordOwnerContext, {
+      electionId: employeeElectionId,
+    });
   }
 
   employeeInformationRequestId?: string;

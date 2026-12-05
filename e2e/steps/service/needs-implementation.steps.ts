@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an eligible employee has the required information for an open enrollment event', async ({}) => {
-  // Step: Given an eligible employee has the required information for an open enrollment event
-  // From: e2e/features/benefits-and-retirement/employee.feature:18:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee submits a complete election before the stated deadline', async ({}) => {
-  // Step: When the employee submits a complete election before the stated deadline
-  // From: e2e/features/benefits-and-retirement/employee.feature:19:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee receives a record showing the election with its effective date', async ({}) => {
-  // Step: Then the employee receives a record showing the election with its effective date
-  // From: e2e/features/benefits-and-retirement/employee.feature:20:7
-  throw new Error("Needs implementation");
-});
-
-Then('any confirmation or final approval requirement follows the plan\'s stated process', async ({}) => {
-  // Step: And any confirmation or final approval requirement follows the plan's stated process
-  // From: e2e/features/benefits-and-retirement/employee.feature:21:7
-  throw new Error("Needs implementation");
-});
-
 Given('the plan\'s stated election deadline has passed', async ({}) => {
   // Step: Given the plan's stated election deadline has passed
   // From: e2e/features/benefits-and-retirement/employee.feature:26:7

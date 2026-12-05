@@ -144,6 +144,8 @@ import type {
   EmployeeProfileAccountLink,
   EmployeeSelfProfile,
   EmployeeEnrollment,
+  EmployeeEnrollmentElection,
+  SubmitEmployeeEnrollmentElectionInput,
   PublishEmployeeEnrollmentInput,
   DecideEmployeeInformationRequestInput,
   EmployeeInformationRequest,
@@ -282,6 +284,8 @@ export interface WyattApplication extends Wyatt {
       getOwnEmployeeInformationRequest: PublicOperation<EmployeeInformationRequest, { readonly requestId: string }>;
       listEmployeeInformationRequestsForReview: PublicOperation<readonly PendingEmployeeInformationRequest[], Record<string, never>>;
       decideEmployeeInformationRequest: PublicOperation<true, DecideEmployeeInformationRequestInput>;
+      submitEmployeeEnrollmentElection: PublicOperation<EmployeeEnrollmentElection, SubmitEmployeeEnrollmentElectionInput>;
+      getOwnEmployeeEnrollmentElection: PublicOperation<EmployeeEnrollmentElection, { readonly electionId: string }>;
       publishEmployeeEnrollment: PublicOperation<string, PublishEmployeeEnrollmentInput>;
       getOwnEmployeeEnrollment: PublicOperation<EmployeeEnrollment, { readonly enrollmentId: string }>;
       getOwnEmployeeProfile: PublicOperation<EmployeeSelfProfile>;
