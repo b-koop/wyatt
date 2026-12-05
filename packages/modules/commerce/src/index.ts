@@ -1,9 +1,9 @@
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import { confirmCustomerOrder, getConfirmedCustomerOrder, getOrderForFulfillment, publishOrderOffer, startOrderFulfillment } from './application/customer-orders.ts';
+import { confirmCustomerOrder, getConfirmedCustomerOrder, getOrderCapacityReview, getOrderForFulfillment, publishOrderOffer, reportOrderCapacityConstraint, startOrderFulfillment } from './application/customer-orders.ts';
 import { PostgresCustomerOrdersRepository } from './infrastructure/postgres-customer-orders-repository.ts';
 
-export type { ConfirmCustomerOrderInput, ConfirmedCustomerOrder, ConfirmedOrderForFulfillment, CustomerOrder, PublishOrderOfferInput } from './application/customer-orders.ts';
+export type { ConfirmCustomerOrderInput, ConfirmedCustomerOrder, ConfirmedOrderForFulfillment, CustomerOrder, OrderCapacityReview, PublishOrderOfferInput, ReportOrderCapacityConstraintInput } from './application/customer-orders.ts';
 
 type UnitOfWork = { transaction: unknown };
 
@@ -14,6 +14,10 @@ export function createCommerceModule() {
         publishOrderOffer(context, input, new PostgresCustomerOrdersRepository(uow.transaction as DatabaseTransaction)),
       confirmCustomerOrder: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         confirmCustomerOrder(context, input, new PostgresCustomerOrdersRepository(uow.transaction as DatabaseTransaction)),
+      reportOrderCapacityConstraint: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        reportOrderCapacityConstraint(context, input, new PostgresCustomerOrdersRepository(uow.transaction as DatabaseTransaction)),
+      getOrderCapacityReview: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        getOrderCapacityReview(context, input, new PostgresCustomerOrdersRepository(uow.transaction as DatabaseTransaction)),
       startOrderFulfillment: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         startOrderFulfillment(context, input, new PostgresCustomerOrdersRepository(uow.transaction as DatabaseTransaction)),
       getOrderForFulfillment: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>

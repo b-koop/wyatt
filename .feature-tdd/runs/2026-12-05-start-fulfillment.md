@@ -21,3 +21,10 @@ Approved in self-review using nivoset/skills Vette revision `77790f3bb6eb384feaa
 - The start command has a dedicated permission. A customer and a fulfillment reader cannot mutate status. The test rejects unknown and cross-workspace orders, including calls made before confirmation.
 - The start record has a tenant-scoped foreign key, forced row-level security, and database-enforced uniqueness per accepted order. The application role can read or insert the event. The original order and offer terms stay intact.
 - Concurrent and later retries accept the existing start without rewriting it. Reads use the start time to derive status, so earlier reads still show the order as confirmed. The original confirmation receipt retains its original status.
+
+## Hosted verification
+
+PR #5 head `f8543f1649e361aa6a65695b12e944bc3537dd0d` includes this scenario and the browser navigation synchronization. Two hosted runs of that revision passed build and unit checks, all 19 browser scenarios, and all 283 implemented service scenarios.
+
+- [Pull request run and artifacts](https://github.com/nivoset/wyatt/actions/runs/47530394825)
+- [Push run and artifacts](https://github.com/nivoset/wyatt/actions/runs/47530389868)

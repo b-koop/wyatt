@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  ConfirmCustomerOrderInput, ConfirmedCustomerOrder, CustomerOrdersRepository, PublishOrderOfferInput,
+  ConfirmCustomerOrderInput, ConfirmedCustomerOrder, CustomerOrdersRepository, OrderCapacityReview, PublishOrderOfferInput, ReportOrderCapacityConstraintInput,
 } from '../application/customer-orders.ts';
 
 type OrderRow = Omit<ConfirmedCustomerOrder, 'status' | 'unitPriceMinor'> & {
@@ -74,6 +74,49 @@ export class PostgresCustomerOrdersRepository implements CustomerOrdersRepositor
     const confirmed = await this.findOrder(context, input.orderReference);
     if (!confirmed) throw new Error('Expected a confirmed order in its originating transaction');
     return { order: receipt(confirmed) };
+  }
+
+  async reportCapacityConstraint(
+    context: ExecutionContext, input: ReportOrderCapacityConstraintInput,
+  ): ReturnType<CustomerOrdersRepository['reportCapacityConstraint']> {
+    const proposedDate = input.proposedDeliveryDate ?? null;
+    const result = await this.transaction.execute(sql`
+      INSERT INTO commerce.order_capacity_constraints
+        (organization_id, order_id, reason, proposed_delivery_date, reported_at, reported_by)
+      SELECT organization_id, id, ${input.reason}, ${proposedDate}::date, ${context.now}, ${context.principal.id}
+      FROM commerce.confirmed_orders
+      WHERE organization_id = ${context.organizationId} AND id = ${input.orderReference} AND confirmed_at <= ${context.now}
+      ON CONFLICT (organization_id, order_id) DO NOTHING
+      RETURNING order_id
+    `);
+    if (result.rows.length) return 'recorded';
+
+    const existing = await this.transaction.execute<{ matches: boolean }>(sql`
+      SELECT (reason = ${input.reason} AND proposed_delivery_date IS NOT DISTINCT FROM ${proposedDate}::date
+        AND reported_at <= ${context.now}) AS matches
+      FROM commerce.order_capacity_constraints
+      WHERE organization_id = ${context.organizationId} AND order_id = ${input.orderReference}
+    `);
+    const report = existing.rows[0];
+    if (!report) return 'not_found';
+    return report.matches ? 'recorded' : 'conflict';
+  }
+
+  async readCapacityReview(context: ExecutionContext, orderReference: string): Promise<OrderCapacityReview | undefined> {
+    const result = await this.transaction.execute<Omit<OrderCapacityReview, 'status' | 'reportedAt'> & { reportedAt: string | Date }>(sql`
+      SELECT accepted.id AS "orderReference", constraint_report.reason,
+        to_char(constraint_report.proposed_delivery_date, 'YYYY-MM-DD') AS "proposedDeliveryDate",
+        to_char(offer.delivery_date, 'YYYY-MM-DD') AS "agreedDeliveryDate", constraint_report.reported_at AS "reportedAt"
+      FROM commerce.confirmed_orders accepted
+      JOIN commerce.order_capacity_constraints constraint_report
+        ON (constraint_report.organization_id, constraint_report.order_id) = (accepted.organization_id, accepted.id)
+      JOIN commerce.order_offers offer
+        ON (offer.organization_id, offer.id) = (accepted.organization_id, accepted.offer_id)
+      WHERE accepted.organization_id = ${context.organizationId} AND accepted.id = ${orderReference}
+        AND accepted.confirmed_by = ${context.principal.id} AND constraint_report.reported_at <= ${context.now}
+    `);
+    const row = result.rows[0];
+    if (row) return { ...row, status: 'pending_customer_review', reportedAt: new Date(row.reportedAt) };
   }
 
   async startFulfillment(context: ExecutionContext, orderReference: string) {

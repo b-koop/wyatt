@@ -27,11 +27,28 @@ export type CustomerOrder = Omit<ConfirmedCustomerOrder, 'status'> & {
 export type ConfirmedOrderForFulfillment = Pick<CustomerOrder,
   'orderReference' | 'product' | 'quantity' | 'deliveryDate' | 'status'>;
 
+export type ReportOrderCapacityConstraintInput = {
+  orderReference: string;
+  reason: string;
+  proposedDeliveryDate?: string;
+};
+
+export type OrderCapacityReview = {
+  orderReference: string;
+  reason: string;
+  proposedDeliveryDate: string | null;
+  agreedDeliveryDate: string;
+  status: 'pending_customer_review';
+  reportedAt: Date;
+};
+
 export interface CustomerOrdersRepository {
   publish(context: ExecutionContext, input: PublishOrderOfferInput): Promise<boolean>;
   confirm(context: ExecutionContext, input: ConfirmCustomerOrderInput): Promise<
     { order: ConfirmedCustomerOrder } | { code: 'not_found' | 'conflict' | 'insufficient_supply' }
   >;
+  reportCapacityConstraint(context: ExecutionContext, input: ReportOrderCapacityConstraintInput): Promise<'recorded' | 'not_found' | 'conflict'>;
+  readCapacityReview(context: ExecutionContext, orderReference: string): Promise<OrderCapacityReview | undefined>;
   startFulfillment(context: ExecutionContext, orderReference: string): Promise<boolean>;
   read(context: ExecutionContext, orderReference: string, audience: 'customer' | 'fulfillment'): Promise<CustomerOrder | undefined>;
 }
@@ -58,11 +75,10 @@ function isQuantity(value: unknown, minimum: number): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= minimum && value <= 2_147_483_647;
 }
 
-function isDeliveryDate(value: unknown, now: Date): value is string {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+function isCalendarDate(value: unknown): value is string {
+  if (typeof value !== 'string' || value.startsWith('0000') || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00Z`);
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
-    && value >= now.toISOString().slice(0, 10);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
 export async function publishOrderOffer(context: ExecutionContext, input: unknown, repository: CustomerOrdersRepository) {
@@ -73,7 +89,8 @@ export async function publishOrderOffer(context: ExecutionContext, input: unknow
   const { availableQuantity, unitPriceMinor, currency, deliveryDate } = data;
   if (!offerId || !product || !isQuantity(availableQuantity, 0)
     || typeof unitPriceMinor !== 'number' || !Number.isSafeInteger(unitPriceMinor) || unitPriceMinor <= 0
-    || typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency) || !isDeliveryDate(deliveryDate, context.now)) {
+    || typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency) || !isCalendarDate(deliveryDate)
+    || deliveryDate < context.now.toISOString().slice(0, 10)) {
     return err({ code: 'invalid_input' });
   }
 
@@ -95,6 +112,29 @@ export async function confirmCustomerOrder(context: ExecutionContext, input: unk
   if ('order' in result) return ok(result.order);
   if (result.code === 'insufficient_supply') return err({ code: 'conflict', details: { reason: result.code } });
   return err({ code: result.code });
+}
+
+export async function reportOrderCapacityConstraint(context: ExecutionContext, input: unknown, repository: CustomerOrdersRepository) {
+  if (!permitted(context, 'commerce.order.capacity.report')) return err({ code: 'forbidden' });
+  const data = fields(input);
+  const orderReference = readId(data.orderReference);
+  const reason = readText(data.reason, 4000);
+  const { proposedDeliveryDate } = data;
+  if (!orderReference || !reason || (proposedDeliveryDate !== undefined && !isCalendarDate(proposedDeliveryDate))) {
+    return err({ code: 'invalid_input' });
+  }
+
+  const result = await repository.reportCapacityConstraint(context, { orderReference, reason, proposedDeliveryDate });
+  return result === 'recorded' ? ok(true as const) : err({ code: result });
+}
+
+export async function getOrderCapacityReview(context: ExecutionContext, input: unknown, repository: CustomerOrdersRepository) {
+  if (!permitted(context, 'commerce.order.capacity.review')) return err({ code: 'forbidden' });
+  const orderReference = readId(fields(input).orderReference);
+  if (!orderReference) return err({ code: 'invalid_input' });
+
+  const review = await repository.readCapacityReview(context, orderReference);
+  return review ? ok(review) : err({ code: 'not_found' });
 }
 
 export async function startOrderFulfillment(context: ExecutionContext, input: unknown, repository: CustomerOrdersRepository) {

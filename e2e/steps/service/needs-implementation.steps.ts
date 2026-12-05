@@ -434,30 +434,6 @@ Then('the seller records the cancellation; the consumer receives a prompt refund
   throw new Error("Needs implementation");
 });
 
-Given('a confirmed order cannot be fulfilled with available supply or capacity', async ({}) => {
-  // Step: Given a confirmed order cannot be fulfilled with available supply or capacity
-  // From: e2e/features/product-sales-customer-delivery/delivery-operations.feature:15:5
-  throw new Error("Needs implementation");
-});
-
-When('the delivery team records the constraint', async ({}) => {
-  // Step: When the delivery team records the constraint
-  // From: e2e/features/product-sales-customer-delivery/delivery-operations.feature:16:5
-  throw new Error("Needs implementation");
-});
-
-Then('the order is flagged for customer review by the order owner', async ({}) => {
-  // Step: Then the order is flagged for customer review by the order owner
-  // From: e2e/features/product-sales-customer-delivery/delivery-operations.feature:17:5
-  throw new Error("Needs implementation");
-});
-
-Then('no replacement delivery date is represented as agreed until confirmed', async ({}) => {
-  // Step: And no replacement delivery date is represented as agreed until confirmed
-  // From: e2e/features/product-sales-customer-delivery/delivery-operations.feature:18:5
-  throw new Error("Needs implementation");
-});
-
 Given('a carrier or service team reports that an accepted delivery did not reach the customer', async ({}) => {
   // Step: Given a carrier or service team reports that an accepted delivery did not reach the customer
   // From: e2e/features/product-sales-customer-delivery/delivery-operations.feature:23:5
