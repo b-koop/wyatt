@@ -52,3 +52,47 @@ Then('the employee can receive instructions for the next required action', async
     ok: true, value: { startsOn, nextRequiredAction },
   });
 });
+
+const firstDayInstructions = {
+  name: 'Review the workforce operations first-day plan',
+  instructions: 'Meet the workforce operations lead at reception at 09:00 for the intake desk and escalation walkthrough.',
+};
+const inductionPlans = new WeakMap<WorkforceScenario, { startsOn: string; dayBeforeStart: Date }>();
+
+Given("the employer has prepared induction information for the employee's role", async ({ workforceScenario }) => {
+  const fixture = await workforceScenario.prepareEmployeeOnboardingAccounts();
+  const { onboarding, employee, administrator } = fixture;
+  const start = new Date(employee.now);
+  start.setUTCDate(start.getUTCDate() + 7);
+  const dayBeforeStart = new Date(start);
+  dayBeforeStart.setUTCDate(dayBeforeStart.getUTCDate() - 1);
+  const startsOn = start.toISOString().slice(0, 10);
+  const preparer = {
+    ...administrator, principal: { ...administrator.principal, permissions: ['onboarding.employee.prepare'] },
+  };
+  expect(await onboarding.prepareEmployeeOnboarding(preparer, {
+    employeePrincipalId: employee.principal.id,
+    employmentApprovalReference: 'Approved workforce operations employment',
+    startsOn,
+    requiredActions: [firstDayInstructions],
+  })).toEqual({ ok: true, value: true });
+  preparations.set(workforceScenario, fixture);
+  inductionPlans.set(workforceScenario, { startsOn, dayBeforeStart });
+});
+
+When('the employee approaches the agreed start date', async ({ workforceScenario }) => {
+  const { employee } = preparationFor(workforceScenario);
+  const plan = inductionPlans.get(workforceScenario);
+  if (!plan) throw new Error('Expected a prepared induction plan');
+  preparations.set(workforceScenario, { ...preparationFor(workforceScenario), employee: { ...employee, now: plan.dayBeforeStart } });
+});
+
+Then("the employee receives relevant first-day information through the employer's chosen channel", async ({ workforceScenario }) => {
+  const { onboarding, employee, administrator } = preparationFor(workforceScenario);
+  const plan = inductionPlans.get(workforceScenario);
+  if (!plan) throw new Error('Expected a prepared induction plan');
+  expect(await onboarding.getOwnEmployeeOnboardingInstructions(employee, {})).toEqual({
+    ok: true, value: { startsOn: plan.startsOn, nextRequiredAction: firstDayInstructions },
+  });
+  expect(await onboarding.getOwnEmployeeOnboardingInstructions({ ...administrator, now: employee.now }, {})).toEqual(notFound);
+});

@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('the employer has prepared induction information for the employee\'s role', async ({}) => {
-  // Step: Given the employer has prepared induction information for the employee's role
-  // From: e2e/features/onboarding/employee.feature:59:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee approaches the agreed start date', async ({}) => {
-  // Step: When the employee approaches the agreed start date
-  // From: e2e/features/onboarding/employee.feature:60:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee receives relevant first-day information through the employer\'s chosen channel', async ({}) => {
-  // Step: Then the employee receives relevant first-day information through the employer's chosen channel
-  // From: e2e/features/onboarding/employee.feature:61:7
-  throw new Error("Needs implementation");
-});
-
 Given('the employee has accepted an offer; the employer\'s United States process requires Form I-{int}', async ({}, arg: number) => {
   // Step: Given the employee has accepted an offer; the employer's United States process requires Form I-9
   // From: e2e/features/onboarding/employee.feature:67:7
