@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a people operations administrator is preparing a proposed contractor engagement', async ({}) => {
-  // Step: Given a people operations administrator is preparing a proposed contractor engagement
-  // From: e2e/features/contracts/contractor.feature:8:5
-  throw new Error("Needs implementation");
-});
-
-When('the administrator records the parties, scope, plus proposed compensation terms', async ({}) => {
-  // Step: When the administrator records the parties, scope, plus proposed compensation terms
-  // From: e2e/features/contracts/contractor.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-Then('the proposed agreement can be reviewed before it is sent or signed; engagement classification remains subject to the actual relationship under applicable law.', async ({}) => {
-  // Step: Then the proposed agreement can be reviewed before it is sent or signed; engagement classification remains subject to the actual relationship under applicable law.
-  // From: e2e/features/contracts/contractor.feature:10:5
-  throw new Error("Needs implementation");
-});
-
 Given('a contractor receives proposed terms for an engagement', async ({}) => {
   // Step: Given a contractor receives proposed terms for an engagement
   // From: e2e/features/contracts/contractor.feature:15:5

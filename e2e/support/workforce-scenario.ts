@@ -5,7 +5,7 @@ import { migrate, migrateModule } from '@wyatt/db/migrate';
 import { createWyattApplication, type Wyatt } from '@wyatt/service';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { workflowMigrations } from '@wyatt/workflow/migrations';
-import type { ScheduleAgreementRetentionInput, RecordAgreementDocumentInput, ProposeAgreementTerminationInput, RecordAgreementTermInput, ReviewAgreementRenewalInput, ProposeEmployeeAgreementCorrectionInput, RecordEmployeeAgreementProgressInput, ReviewHealthContinuationInput } from '@wyatt/workforce';
+import type { RecordContractorAgreementDraftInput, ScheduleAgreementRetentionInput, RecordAgreementDocumentInput, ProposeAgreementTerminationInput, RecordAgreementTermInput, ReviewAgreementRenewalInput, ProposeEmployeeAgreementCorrectionInput, RecordEmployeeAgreementProgressInput, ReviewHealthContinuationInput } from '@wyatt/workforce';
 import { workforceMigrations } from '@wyatt/workforce/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { handlers } from '../../apps/worker/src/handlers.js';
@@ -867,8 +867,41 @@ export class WorkforceScenario {
   async prepareContractorAgreementProposal() {
     await this.confirmContractorEngagementDetails();
     await this.createContractorProfile();
-    if (!this.contractorProfileValue) throw new Error('Expected a contractor profile for the agreement draft');
-    this.proposedContractorAgreementId = randomUUID();
+    const draft = await this.recordContractorAgreementDraft(this.contractorAgreementDraftInput);
+    if (!draft.ok) throw new Error('Expected a recorded contractor agreement draft');
+  }
+
+  get contractorAgreementDraftInput(): RecordContractorAgreementDraftInput {
+    const contractorProfileId = this.contractorProfileValue?.id;
+    if (!contractorProfileId) throw new Error('Expected a contractor profile for the agreement draft');
+    return {
+      contractorProfileId,
+      engagingParty: 'North Warehouse Services',
+      contractorParty: 'Taylor Example',
+      scope: 'Prepare the inventory reconciliation report.',
+      compensation: { amountMinor: 125075, currency: 'USD', paymentBasis: 'Upon delivery of the report' },
+    };
+  }
+
+  async recordContractorAgreementDraft(input: RecordContractorAgreementDraftInput, authorized = true) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected an agreement administrator');
+    const result = await wyatt.modules.workforce.recordContractorAgreementDraft({
+      ...context,
+      principal: { ...context.principal, permissions: authorized ? ['workforce.contractor_agreement_draft.record'] : [] },
+    }, input);
+    if (result.ok) this.proposedContractorAgreementId = result.value;
+    return result;
+  }
+
+  async readContractorAgreementDraft(access: 'authorized' | 'unauthorized' | 'other_organization' = 'authorized') {
+    const { wyatt, context, proposedContractorAgreementId: draftId } = this;
+    if (!wyatt || !context || !draftId) throw new Error('Expected a recorded contractor agreement draft');
+    return wyatt.modules.workforce.getContractorAgreementDraft({
+      ...context,
+      organizationId: access === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : context.organizationId,
+      principal: { ...context.principal, permissions: access === 'unauthorized' ? [] : ['workforce.contractor_agreement_draft.read'] },
+    }, { draftId });
   }
 
   async configureContractorAgreementApprovalPolicy(action = CONTRACTOR_AGREEMENT_SEND_APPROVAL_ACTION) {
@@ -2162,6 +2195,7 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.agreement_retention_schedules WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.agreement_documents WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.agreement_terms WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.contractor_agreement_drafts WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.contractor_profiles WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profile_corrections WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_assignment_history WHERE organization_id=$1', [context.organizationId]);
