@@ -204,6 +204,7 @@ import type {
   EmployeeRetaliationReport,
   ReportPossibleRetaliationInput,
   AddEmployeeManagerConcernEvidenceInput,
+  EmployeeManagerConcernEvidence,
   EmployeeManagerConcernEvidenceReceipt,
   EmployeeManagerConcernForTriage,
   EmployeeManagerConcernReceipt,
@@ -480,6 +481,7 @@ export interface WyattApplication extends Wyatt {
       routeEmployeeManagerConcern: PublicOperation<string, RouteEmployeeManagerConcernInput>;
       reportPossibleRetaliation: PublicOperation<string, ReportPossibleRetaliationInput>;
       listRetaliationReportsForAssessment: PublicOperation<readonly EmployeeRetaliationReport[], { readonly concernId: string }>;
+      getEmployeeManagerConcernEvidence: PublicOperation<EmployeeManagerConcernEvidence, { readonly concernId: string; readonly evidenceId: string }>;
       addEmployeeManagerConcernEvidence: PublicOperation<EmployeeManagerConcernEvidenceReceipt, AddEmployeeManagerConcernEvidenceInput>;
       getOwnEmployeeManagerConcern: PublicOperation<EmployeeManagerConcernReceipt, { readonly concernId: string }>;
       getEmployeeManagerConcernForTriage: PublicOperation<EmployeeManagerConcernForTriage, { readonly concernId: string }>;

@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a staff member has no authorized role in a confidential case', async ({}) => {
-  // Step: Given a staff member has no authorized role in a confidential case
-  // From: e2e/features/employee-service-relations/people-operations.feature:82:7
-  throw new Error("Needs implementation");
-});
-
-When('the staff member requests the evidence file', async ({}) => {
-  // Step: When the staff member requests the evidence file
-  // From: e2e/features/employee-service-relations/people-operations.feature:83:7
-  throw new Error("Needs implementation");
-});
-
-Then('access is denied', async ({}) => {
-  // Step: Then access is denied
-  // From: e2e/features/employee-service-relations/people-operations.feature:84:7
-  throw new Error("Needs implementation");
-});
-
-Then('the denial does not reveal the evidence or identities of people involved', async ({}) => {
-  // Step: And the denial does not reveal the evidence or identities of people involved
-  // From: e2e/features/employee-service-relations/people-operations.feature:85:7
-  throw new Error("Needs implementation");
-});
-
 Given('a proposed work arrangement identifies the worker, engagement model, employing or contracting entity, destination, work location, plus intended dates', async ({}) => {
   // Step: Given a proposed work arrangement identifies the worker, engagement model, employing or contracting entity, destination, work location, plus intended dates
   // From: e2e/features/global-workforce/people-ops.feature:8:5

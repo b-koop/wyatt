@@ -115,11 +115,11 @@ export type EmployeeRetaliationReport = {
   readonly assessmentStatus: 'awaiting_assessment';
 };
 
-type CaseEvidence = { readonly evidenceId: string; readonly message: string };
+export type EmployeeManagerConcernEvidence = { readonly evidenceId: string; readonly message: string };
 
 export type EmployeeManagerConcernForTriage = EmployeeManagerConcernReceipt & {
   readonly concernText: string;
-  readonly evidence: readonly CaseEvidence[];
+  readonly evidence: readonly EmployeeManagerConcernEvidence[];
   readonly assessment?: EmployeeConcernAssessment;
 };
 
@@ -143,6 +143,7 @@ export interface EmployeeManagerConcernRepository {
   route(context: ExecutionContext, input: RouteEmployeeManagerConcernInput): Promise<string | undefined>;
   addEvidence(context: ExecutionContext, input: AddEmployeeManagerConcernEvidenceInput): Promise<EmployeeManagerConcernEvidenceReceipt | undefined>;
   findOwn(context: ExecutionContext, concernId: string): Promise<RecordedReceipt | undefined>;
+  findEvidenceForTriage(context: ExecutionContext, concernId: string, evidenceId: string): Promise<EmployeeManagerConcernEvidence | undefined>;
   findForTriage(context: ExecutionContext, concernId: string): Promise<Omit<EmployeeManagerConcernForTriage, 'intakeStatus'> | undefined>;
 }
 
@@ -441,4 +442,19 @@ export async function recordEmployeeConcernChargeDisposition(
   if (!chargeReference || !dispositionReference || (proceeding !== 'charge' && proceeding !== 'lawsuit')) return err({ code: 'invalid_input' });
   return await repository.recordChargeDisposition(context, { concernId, chargeReference, proceeding, dispositionReference })
     ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function getEmployeeManagerConcernEvidence(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeManagerConcernRepository,
+): Promise<Result<EmployeeManagerConcernEvidence>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_manager_concern.triage')) {
+    return err({ code: 'not_found' });
+  }
+  const concernId = readConcernId(input);
+  const evidenceId = input && typeof input === 'object' && 'evidenceId' in input ? input.evidenceId : undefined;
+  if (!concernId || typeof evidenceId !== 'string' || !UUID.test(evidenceId)) return err({ code: 'invalid_input' });
+  const evidence = await repository.findEvidenceForTriage(context, concernId, evidenceId);
+  return evidence ? ok(evidence) : err({ code: 'not_found' });
 }

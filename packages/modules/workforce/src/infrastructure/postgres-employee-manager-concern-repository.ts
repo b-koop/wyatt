@@ -119,7 +119,7 @@ export class PostgresEmployeeManagerConcernRepository implements EmployeeManager
         WHERE report.organization_id = concern.organization_id AND report.concern_id = concern.id
           AND report.received_at <= ${context.now}
       ) AS reports`,
-      sql`concern.contact_principal_id = ${context.principal.id} AND NOT concern.handling_suspended`,
+      this.assignedHandler(context),
     );
     return record?.reports.map(report => ({ ...report, receivedAt: new Date(report.receivedAt) }));
   }
@@ -324,6 +324,19 @@ export class PostgresEmployeeManagerConcernRepository implements EmployeeManager
     };
   }
 
+  async findEvidenceForTriage(context: ExecutionContext, concernId: string, evidenceId: string) {
+    const result = await this.transaction.execute<{ evidenceId: string; message: string }>(sql`
+      SELECT evidence.id AS "evidenceId", evidence.message
+      FROM workforce.employee_manager_concern_evidence evidence
+      JOIN workforce.employee_manager_concerns concern
+        ON concern.organization_id = evidence.organization_id AND concern.id = evidence.concern_id
+      WHERE concern.organization_id = ${context.organizationId}::uuid AND concern.id = ${concernId}::uuid
+        AND evidence.id = ${evidenceId}::uuid AND evidence.received_at <= ${context.now}
+        AND concern.received_at <= ${context.now} AND ${this.assignedHandler(context)}
+    `);
+    return result.rows[0];
+  }
+
   async findForTriage(context: ExecutionContext, concernId: string) {
     const row = await this.find<ReceiptRow & Pick<EmployeeManagerConcernForTriage, 'concernText' | 'evidence'> & { assessment: EmployeeManagerConcernForTriage['assessment'] | null }>(context, concernId,
       sql`${receiptColumns}, concern.concern_text AS "concernText", (
@@ -335,12 +348,16 @@ export class PostgresEmployeeManagerConcernRepository implements EmployeeManager
       ) AS evidence, CASE WHEN assessment.information_gathered IS NOT NULL THEN
         jsonb_build_object('status', 'under_assessment', 'informationGathered', assessment.information_gathered,
           'remainingGaps', assessment.remaining_gaps) END AS assessment`,
-      sql`concern.contact_principal_id = ${context.principal.id} AND NOT concern.handling_suspended`,
+      this.assignedHandler(context),
       this.latestAssessment(context),
     );
     if (!row) return undefined;
     const { assessment, ...details } = row;
     return { ...details, ...(assessment ? { assessment } : {}) };
+  }
+
+  private assignedHandler(context: ExecutionContext) {
+    return sql`concern.contact_principal_id = ${context.principal.id} AND NOT concern.handling_suspended`;
   }
 
   private async find<Row extends ReceiptRow>(context: ExecutionContext, concernId: string, columns: SQL, audience: SQL, joins = sql.empty()) {
