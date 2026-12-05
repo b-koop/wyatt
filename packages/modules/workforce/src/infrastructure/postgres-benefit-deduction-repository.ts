@@ -65,6 +65,16 @@ export class PostgresBenefitDeductionRepository implements BenefitDeductionRepos
     return result.rows[0] ? toResult(result.rows[0]) : this.findResult(context, input);
   }
 
+  async findInstruction(context: ExecutionContext, instructionId: string) {
+    const result = await this.transaction.execute<Readonly<AuthorizeBenefitDeductionInput> & { authorizedOn: string }>(sql`
+      SELECT election_id AS "electionId", amount_minor AS "amountMinor", currency, effective_on::text AS "effectiveOn",
+        (authorized_at AT TIME ZONE 'UTC')::date::text AS "authorizedOn"
+      FROM workforce.benefit_deduction_instructions
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${instructionId}::uuid AND authorized_at <= ${context.now}
+    `);
+    return result.rows[0];
+  }
+
   async listOwnHolds(context: ExecutionContext): Promise<BenefitDeductionHold[]> {
     const result = await this.transaction.execute<Readonly<BenefitDeductionHold>>(sql`
       SELECT instruction.id AS "instructionId", instruction.election_id AS "electionId",

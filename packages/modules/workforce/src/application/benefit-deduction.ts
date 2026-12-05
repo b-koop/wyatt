@@ -27,9 +27,30 @@ export type BenefitDeductionHold = ApplyBenefitDeductionInput & {
   readonly nextAction: 'review_effective_date';
 };
 
+export interface PayrollDeductionObservation {
+  readonly amountMinor: number;
+  readonly currency: string;
+  readonly postedOn?: string;
+}
+
+export interface ReconcileBenefitDeductionInput extends ApplyBenefitDeductionInput {
+  readonly payrollCutoff: string;
+  readonly processor: 'employer' | 'provider';
+  readonly processingStatus: 'preparing' | 'processed';
+  readonly observed: PayrollDeductionObservation | null;
+}
+
+export interface BenefitDeductionReconciliation extends ReconcileBenefitDeductionInput {
+  readonly instruction: AuthorizeBenefitDeductionInput;
+  readonly issues: readonly ('missing' | 'amount_or_currency_mismatch' | 'late')[];
+  readonly correctionStage?: 'before_processing' | 'after_processing';
+  readonly responsibleParty: 'employer';
+}
+
 export interface BenefitDeductionRepository {
   authorize(context: ExecutionContext, input: AuthorizeBenefitDeductionInput): Promise<string | undefined>;
   apply(context: ExecutionContext, input: ApplyBenefitDeductionInput): Promise<BenefitDeductionResult | undefined>;
+  findInstruction(context: ExecutionContext, instructionId: string): Promise<(AuthorizeBenefitDeductionInput & { authorizedOn: string }) | undefined>;
   listOwnHolds(context: ExecutionContext): Promise<BenefitDeductionHold[]>;
   findResult(context: ExecutionContext, input: ApplyBenefitDeductionInput): Promise<BenefitDeductionResult | undefined>;
 }
@@ -101,4 +122,52 @@ export async function listOwnBenefitDeductionHolds(
     return err({ code: 'forbidden' });
   }
   return ok(await repository.listOwnHolds(context));
+}
+
+function readObservation(value: unknown, today: string): PayrollDeductionObservation | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const { amountMinor, currency, postedOn } = value as Record<string, unknown>;
+  if (typeof amountMinor !== 'number' || !Number.isInteger(amountMinor) || amountMinor < 0 || amountMinor > 2147483647
+    || typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency)
+    || (postedOn !== undefined && (!isPayrollDate(postedOn) || postedOn > today))) return undefined;
+  return { amountMinor, currency, ...(postedOn === undefined ? {} : { postedOn }) };
+}
+
+export async function reconcileBenefitDeduction(
+  context: ExecutionContext,
+  input: unknown,
+  repository: BenefitDeductionRepository,
+): Promise<Result<BenefitDeductionReconciliation>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.benefit_deduction.reconcile')) {
+    return err({ code: 'forbidden' });
+  }
+  const target = readPeriodTarget(input);
+  if (!target) return err({ code: 'invalid_input' });
+  const { payrollCutoff, processor, processingStatus, observed: value } = input as Record<string, unknown>;
+  const today = context.now.toISOString().slice(0, 10);
+  const observed = value === null ? null : readObservation(value, today);
+  if (!isPayrollDate(payrollCutoff) || (processor !== 'employer' && processor !== 'provider')
+    || (processingStatus !== 'preparing' && processingStatus !== 'processed')
+    || observed === undefined || (observed?.postedOn && processingStatus !== 'processed')) {
+    return err({ code: 'invalid_input' });
+  }
+
+  const stored = await repository.findInstruction(context, target.instructionId);
+  if (!stored) return err({ code: 'not_found' });
+  const { authorizedOn, ...instruction } = stored;
+  if (instruction.effectiveOn < target.periodStart || instruction.effectiveOn > target.periodEnd) {
+    return err({ code: 'conflict' });
+  }
+
+  const issues: Array<BenefitDeductionReconciliation['issues'][number]> = [];
+  if (!observed) issues.push('missing');
+  if (observed && (observed.amountMinor !== instruction.amountMinor || observed.currency !== instruction.currency)) {
+    issues.push('amount_or_currency_mismatch');
+  }
+  if (authorizedOn > payrollCutoff || (observed?.postedOn && observed.postedOn > payrollCutoff)) issues.push('late');
+  const correctionStage = processingStatus === 'processed' ? 'after_processing' : 'before_processing';
+  return ok({
+    ...target, payrollCutoff, processor, processingStatus, observed, instruction, issues, responsibleParty: 'employer',
+    ...(issues.length === 0 ? {} : { correctionStage }),
+  });
 }

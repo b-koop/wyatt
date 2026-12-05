@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an approved benefit election changes a payroll deduction or contribution instruction', async ({}) => {
-  // Step: Given an approved benefit election changes a payroll deduction or contribution instruction
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:42:7
-  throw new Error("Needs implementation");
-});
-
-When('an authorized administrator reconciles the instruction with the applicable payroll period', async ({}) => {
-  // Step: When an authorized administrator reconciles the instruction with the applicable payroll period
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:43:7
-  throw new Error("Needs implementation");
-});
-
-Then('mismatched, missing, or late items are identified for correction before or after processing, as applicable', async ({}) => {
-  // Step: Then mismatched, missing, or late items are identified for correction before or after processing, as applicable
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:44:7
-  throw new Error("Needs implementation");
-});
-
-Then('outsourcing alone does not shift applicable deposit duties or employer tax responsibilities', async ({}) => {
-  // Step: And outsourcing alone does not shift applicable deposit duties or employer tax responsibilities
-  // From: e2e/features/benefits-and-retirement/people-ops.feature:45:7
-  throw new Error("Needs implementation");
-});
-
 Given('an administrator lacks authority to amend the governing plan', async ({}) => {
   // Step: Given an administrator lacks authority to amend the governing plan
   // From: e2e/features/benefits-and-retirement/people-ops.feature:50:7

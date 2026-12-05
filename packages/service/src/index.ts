@@ -156,6 +156,8 @@ import type {
   AuthorizeBenefitDeductionInput,
   BenefitDeductionResult,
   BenefitDeductionHold,
+  BenefitDeductionReconciliation,
+  ReconcileBenefitDeductionInput,
   RetirementDeferralChange,
   RecordRetirementDepositInput,
   RecordRetirementWithholdingInput,
@@ -329,6 +331,7 @@ export interface WyattApplication extends Wyatt {
       authorizeBenefitDeduction: PublicOperation<string, AuthorizeBenefitDeductionInput>;
       applyBenefitDeduction: PublicOperation<BenefitDeductionResult, ApplyBenefitDeductionInput>;
       listOwnBenefitDeductionHolds: PublicOperation<readonly BenefitDeductionHold[], Record<string, never>>;
+      reconcileBenefitDeduction: PublicOperation<BenefitDeductionReconciliation, ReconcileBenefitDeductionInput>;
       getBenefitDeductionResult: PublicOperation<BenefitDeductionResult, ApplyBenefitDeductionInput>;
       recordRetirementWithholding: PublicOperation<string, RecordRetirementWithholdingInput>;
       recordRetirementDeposit: PublicOperation<true, RecordRetirementDepositInput>;

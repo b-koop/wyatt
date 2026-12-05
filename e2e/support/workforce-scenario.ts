@@ -1494,6 +1494,22 @@ export class WorkforceScenario {
     );
   }
 
+  async reconcileBenefitDeduction(
+    observed: { amountMinor: number; currency: string; postedOn?: string } | null,
+    options: { authorized?: boolean; dayOffset?: number; processor?: 'employer' | 'provider'; processed?: boolean } = {},
+  ) {
+    const { wyatt, benefitDeductionInstructionId } = this;
+    if (!wyatt || !benefitDeductionInstructionId) throw new Error('Expected an authorized benefit deduction');
+    const { authorized = true, dayOffset = 0, processor = 'provider', processed = Boolean(observed?.postedOn) } = options;
+    const actor = this.benefitDeductionActor(authorized ? 'workforce.benefit_deduction.reconcile' : undefined);
+    const now = new Date(this.benefitDeductionPeriod(dayOffset).periodEnd + 'T12:00:00.000Z');
+    return wyatt.modules.workforce.reconcileBenefitDeduction({ ...actor, now }, {
+      instructionId: benefitDeductionInstructionId, ...this.benefitDeductionPeriod(),
+      payrollCutoff: this.benefitDeductionPeriod().periodEnd, processor, observed,
+      processingStatus: processed ? 'processed' : 'preparing',
+    });
+  }
+
   async readOwnBenefitDeductionHolds(viewer: 'owner' | 'other' | 'without_permission' = 'owner') {
     const { wyatt, context } = this;
     if (!wyatt || !context) throw new Error('Expected a benefit administrator');

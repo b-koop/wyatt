@@ -698,3 +698,44 @@ Then('authorized reviewers can access the prior record, including correction his
     ok: true, value: { optionCode: 'individual', effectiveOn: workforceScenario.employeeElectionEffectiveOn },
   });
 });
+
+Given('an approved benefit election changes a payroll deduction or contribution instruction', async ({ workforceScenario }) => {
+  await prepareAuthorizedBenefitDeduction(workforceScenario);
+});
+
+When('an authorized administrator reconciles the instruction with the applicable payroll period', async ({ workforceScenario }) => {
+  expect(await workforceScenario.reconcileBenefitDeduction(null, { authorized: false })).toEqual({
+    ok: false, error: { code: 'forbidden' },
+  });
+  expect(await workforceScenario.reconcileBenefitDeduction(null)).toMatchObject({
+    ok: true, value: {
+      instructionId: workforceScenario.benefitDeductionInstructionId,
+      ...workforceScenario.benefitDeductionPeriod(),
+      instruction: { electionId: workforceScenario.employeeElectionId, amountMinor: 1250, currency: 'USD' },
+    },
+  });
+});
+
+Then('mismatched, missing, or late items are identified for correction before or after processing, as applicable', async ({ workforceScenario }) => {
+  expect(await workforceScenario.reconcileBenefitDeduction({ amountMinor: 1200, currency: 'USD' })).toMatchObject({
+    ok: true, value: { issues: ['amount_or_currency_mismatch'], correctionStage: 'before_processing' },
+  });
+  expect(await workforceScenario.reconcileBenefitDeduction(null, { dayOffset: 1, processed: true })).toMatchObject({
+    ok: true, value: { issues: ['missing'], correctionStage: 'after_processing' },
+  });
+  expect(await workforceScenario.reconcileBenefitDeduction({
+    amountMinor: 1250, currency: 'USD', postedOn: workforceScenario.benefitDeductionPeriod(1).periodEnd,
+  }, { dayOffset: 1 })).toMatchObject({
+    ok: true, value: { issues: ['late'], correctionStage: 'after_processing' },
+  });
+});
+
+Then('outsourcing alone does not shift applicable deposit duties or employer tax responsibilities', async ({ workforceScenario }) => {
+  const observed = { amountMinor: 1250, currency: 'USD', postedOn: workforceScenario.benefitDeductionPeriod().periodEnd };
+  expect(await workforceScenario.reconcileBenefitDeduction(observed)).toMatchObject({
+    ok: true, value: { processor: 'provider', responsibleParty: 'employer', issues: [] },
+  });
+  expect(await workforceScenario.reconcileBenefitDeduction(observed, { processor: 'employer' })).toMatchObject({
+    ok: true, value: { processor: 'employer', responsibleParty: 'employer', issues: [] },
+  });
+});
