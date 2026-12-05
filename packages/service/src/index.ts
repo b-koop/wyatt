@@ -181,6 +181,8 @@ import type {
   AccessibleConcernForTriage,
   AlternateConcernContact,
   SubmitAccessibleConcernInput,
+  EmployeeGrievanceOutcome,
+  RecordEmployeeGrievanceOutcomeInput,
   EmployeeGrievanceForAssessment,
   SubmitEmployeeGrievanceInput,
   EscalateEmployeeConcernRiskInput,
@@ -447,6 +449,9 @@ export interface WyattApplication extends Wyatt {
       getAlternateConcernContact: PublicOperation<AlternateConcernContact, Record<string, never>>;
       submitAccessibleConcern: PublicOperation<string, SubmitAccessibleConcernInput>;
       listAccessibleConcernsForTriage: PublicOperation<readonly AccessibleConcernForTriage[], Record<string, never>>;
+      recordEmployeeGrievanceOutcome: PublicOperation<true, RecordEmployeeGrievanceOutcomeInput>;
+      publishEmployeeGrievanceOutcome: PublicOperation<true, { readonly grievanceId: string }>;
+      getOwnEmployeeGrievanceOutcome: PublicOperation<EmployeeGrievanceOutcome, { readonly grievanceId: string }>;
       submitEmployeeGrievance: PublicOperation<string, SubmitEmployeeGrievanceInput>;
       getEmployeeGrievanceForAssessment: PublicOperation<EmployeeGrievanceForAssessment, { readonly grievanceId: string }>;
       submitEmployeeManagerConcern: PublicOperation<string, SubmitEmployeeManagerConcernInput>;

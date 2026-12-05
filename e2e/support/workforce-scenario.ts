@@ -2696,6 +2696,7 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.employee_agreement_drafts WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_agreement_progress WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.grievance_meetings WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_grievance_outcomes WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_grievances WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_manager_concern_evidence WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_retaliation_reports WHERE organization_id=$1', [context.organizationId]);

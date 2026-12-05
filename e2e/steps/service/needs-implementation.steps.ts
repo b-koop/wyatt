@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a grievance investigation has reached an outcome', async ({}) => {
-  // Step: Given a grievance investigation has reached an outcome
-  // From: e2e/features/employee-service-relations/people-operations.feature:58:7
-  throw new Error("Needs implementation");
-});
-
-When('the case handler sends the decision to the employee who raised it', async ({}) => {
-  // Step: When the case handler sends the decision to the employee who raised it
-  // From: e2e/features/employee-service-relations/people-operations.feature:59:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee receives the decision, including any applicable review or appeal route', async ({}) => {
-  // Step: Then the employee receives the decision, including any applicable review or appeal route
-  // From: e2e/features/employee-service-relations/people-operations.feature:60:7
-  throw new Error("Needs implementation");
-});
-
-Then('confidential disciplinary details about another person are not disclosed unnecessarily', async ({}) => {
-  // Step: And confidential disciplinary details about another person are not disclosed unnecessarily
-  // From: e2e/features/employee-service-relations/people-operations.feature:61:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employee appeals a grievance outcome', async ({}) => {
   // Step: Given an employee appeals a grievance outcome
   // From: e2e/features/employee-service-relations/people-operations.feature:66:7

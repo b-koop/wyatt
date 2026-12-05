@@ -6,18 +6,40 @@ export type SubmitEmployeeGrievanceInput = {
   readonly evidence?: string;
 };
 
-type GrievanceIntake = { description: string; evidence: string | null };
-export type EmployeeGrievanceForAssessment = GrievanceIntake & { readonly status: 'awaiting_assessment' };
+type GrievanceDecision = 'upheld' | 'partially_upheld' | 'not_upheld';
+
+export type RecordEmployeeGrievanceOutcomeInput = {
+  readonly grievanceId: string;
+  readonly decision: GrievanceDecision;
+  readonly appealRoute?: string;
+  readonly privateSanction?: string;
+};
+
+export type EmployeeGrievanceOutcome = {
+  readonly decision: GrievanceDecision;
+  readonly appealRoute: string | null;
+  readonly publishedAt: Date;
+};
+
+export type EmployeeGrievanceForAssessment = {
+  readonly description: string;
+  readonly evidence: string | null;
+  readonly status: 'awaiting_assessment' | 'outcome_recorded' | 'outcome_published';
+  readonly privateSanction?: string;
+};
 
 export interface EmployeeGrievanceRepository {
   submit(context: ExecutionContext, input: SubmitEmployeeGrievanceInput): Promise<string | undefined>;
-  findForAssessment(context: ExecutionContext, id: string): Promise<GrievanceIntake | undefined>;
+  findForAssessment(context: ExecutionContext, id: string, canReadSanction: boolean): Promise<EmployeeGrievanceForAssessment | undefined>;
+  recordOutcome(context: ExecutionContext, input: RecordEmployeeGrievanceOutcomeInput): Promise<boolean>;
+  publishOutcome(context: ExecutionContext, id: string): Promise<boolean>;
+  findOwnOutcome(context: ExecutionContext, id: string): Promise<EmployeeGrievanceOutcome | undefined>;
 }
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-function readText(value: unknown): string | undefined {
-  if (typeof value !== 'string' || value.length > 4000 || value.includes('\0')) return undefined;
+function readText(value: unknown, maxLength = 4000): string | undefined {
+  if (typeof value !== 'string' || value.length > maxLength || value.includes('\0')) return undefined;
   return value.trim() || undefined;
 }
 
@@ -45,6 +67,38 @@ export async function getEmployeeGrievanceForAssessment(
   }
   const id = input && typeof input === 'object' && 'grievanceId' in input ? input.grievanceId : undefined;
   if (typeof id !== 'string' || !UUID.test(id)) return err({ code: 'invalid_input' });
-  const grievance = await repository.findForAssessment(context, id);
-  return grievance ? ok({ ...grievance, status: 'awaiting_assessment' }) : err({ code: 'not_found' });
+  const grievance = await repository.findForAssessment(context, id,
+    context.principal.permissions.includes('workforce.employee_grievance.outcome.private.read'));
+  return grievance ? ok(grievance) : err({ code: 'not_found' });
+}
+
+export async function recordEmployeeGrievanceOutcome(context: ExecutionContext, input: unknown, repository: EmployeeGrievanceRepository): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_grievance.outcome.manage')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { grievanceId, decision, appealRoute: route, privateSanction: sanction } = input as Record<string, unknown>;
+  const appealRoute = readText(route, 2000);
+  const privateSanction = readText(sanction);
+  if (typeof grievanceId !== 'string' || !UUID.test(grievanceId) ||
+    (decision !== 'upheld' && decision !== 'partially_upheld' && decision !== 'not_upheld') ||
+    (route !== undefined && !appealRoute) || (sanction !== undefined && !privateSanction)) return err({ code: 'invalid_input' });
+  return await repository.recordOutcome(context, { grievanceId, decision, appealRoute, privateSanction }) ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function publishEmployeeGrievanceOutcome(context: ExecutionContext, input: unknown, repository: EmployeeGrievanceRepository): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_grievance.outcome.manage')) {
+    return err({ code: 'forbidden' });
+  }
+  const id = input && typeof input === 'object' && 'grievanceId' in input ? input.grievanceId : undefined;
+  if (typeof id !== 'string' || !UUID.test(id)) return err({ code: 'invalid_input' });
+  return await repository.publishOutcome(context, id) ? ok(true) : err({ code: 'not_found' });
+}
+
+export async function getOwnEmployeeGrievanceOutcome(context: ExecutionContext, input: unknown, repository: EmployeeGrievanceRepository): Promise<Result<EmployeeGrievanceOutcome>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const id = input && typeof input === 'object' && 'grievanceId' in input ? input.grievanceId : undefined;
+  if (typeof id !== 'string' || !UUID.test(id)) return err({ code: 'invalid_input' });
+  const outcome = await repository.findOwnOutcome(context, id);
+  return outcome ? ok(outcome) : err({ code: 'not_found' });
 }
