@@ -21,3 +21,10 @@ Approved in self-review using nivoset/skills Vette revision `77790f3bb6eb384feaa
 - The check uses sales confirmation authority and reads only the selected workspace. Tests reject an unauthorized customer and a sales user operating in another workspace.
 - The selected offer terms and alternative are read in one database statement. Alternatives match the selected offer's product name and currency, have sufficient stock, and meet the requested timing. The response explicitly marks the alternative as an option and includes its price and date. The test excludes an earlier offer for a different product.
 - The availability read never reserves stock. The original confirmation fails when stock is insufficient. The alternative can still be explicitly confirmed for its full available quantity. After that confirmation, a fresh check drops the exhausted option. The date-mismatch path reports its own reason.
+
+## Hosted verification
+
+Two hosted runs of PR #5 head `9010833373cce5959c4dd7d31a0c4f94cb2f06e7` passed build and unit checks, all 19 browser scenarios, and all 290 runnable service scenarios.
+
+- [Pull request run and artifacts](https://github.com/nivoset/wyatt/actions/runs/47533773243)
+- [Push run and artifacts](https://github.com/nivoset/wyatt/actions/runs/47533767616)

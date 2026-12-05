@@ -242,30 +242,6 @@ Then('the consumer can identify undisputed amounts that remain payable', async (
   throw new Error("Needs implementation");
 });
 
-Given('a customer has an order with a delivery exception', async ({}) => {
-  // Step: Given a customer has an order with a delivery exception
-  // From: e2e/features/product-sales-customer-delivery/customer-support.feature:7:5
-  throw new Error("Needs implementation");
-});
-
-When('the customer submits a support request with the order reference', async ({}) => {
-  // Step: When the customer submits a support request with the order reference
-  // From: e2e/features/product-sales-customer-delivery/customer-support.feature:8:5
-  throw new Error("Needs implementation");
-});
-
-Then('the customer receives a request reference, including current status', async ({}) => {
-  // Step: Then the customer receives a request reference, including current status
-  // From: e2e/features/product-sales-customer-delivery/customer-support.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-Then('the request is available to an assigned support owner', async ({}) => {
-  // Step: And the request is available to an assigned support owner
-  // From: e2e/features/product-sales-customer-delivery/customer-support.feature:10:5
-  throw new Error("Needs implementation");
-});
-
 Given('a customer request remains unresolved after the response commitment communicated to the customer', async ({}) => {
   // Step: Given a customer request remains unresolved after the response commitment communicated to the customer
   // From: e2e/features/product-sales-customer-delivery/customer-support.feature:15:5

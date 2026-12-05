@@ -1,4 +1,5 @@
 import { createCommerceModule, type AppliedCustomerOrderChange, type CheckOrderAvailabilityInput, type ConfirmCustomerOrderInput, type ConfirmedCustomerOrder, type ConfirmedOrderForFulfillment, type CustomerOrder, type CustomerOrderChangeReceipt, type CustomerOrderChangeReview, type FailedDeliveryAttempt, type FailedDeliveryAttemptInput, type OrderAvailability, type OrderCapacityReview, type PublishOrderOfferInput, type ReportOrderCapacityConstraintInput, type RequestCustomerOrderChangeInput } from '@wyatt/commerce';
+import type { AssignDeliverySupportOwnerInput, DeliverySupportReceipt, DeliverySupportRequest, SubmitDeliverySupportRequestInput } from '@wyatt/commerce';
 import type { AnalyticsRetentionDecisionInput, AnalyticsRetentionReview, AnalyticsRetentionRule } from '@wyatt/workforce';
 import type {
   RequestWorkforceReportAccessInput, WorkforceReportAccessDecision, WorkforceReportAccessRequestId, WorkforceReportAssignmentDetail,
@@ -721,6 +722,9 @@ export interface WyattApplication extends Wyatt {
       approveCustomerOrderChange: PublicOperation<true, { requestReference: string }>;
       applyApprovedCustomerOrderChange: PublicOperation<true, { requestReference: string }>;
       getAppliedCustomerOrderChange: PublicOperation<AppliedCustomerOrderChange, { requestReference: string }>;
+      assignDeliverySupportOwner: PublicOperation<true, AssignDeliverySupportOwnerInput>;
+      submitDeliverySupportRequest: PublicOperation<DeliverySupportReceipt, SubmitDeliverySupportRequestInput>;
+      getAssignedDeliverySupportRequest: PublicOperation<DeliverySupportRequest, { requestReference: string }>;
       getConfirmedCustomerOrder: PublicOperation<CustomerOrder, { orderReference: string }>;
     }>;
     readonly procurement: Readonly<{

@@ -1,4 +1,5 @@
 import { err, ok, type ExecutionContext } from '@wyatt/kernel';
+import { fields, permitted, readId, readText } from './validation.ts';
 
 type OfferedTerms = {
   product: string;
@@ -108,24 +109,6 @@ export interface CustomerOrdersRepository {
   applyChange(context: ExecutionContext, requestReference: string): Promise<'applied' | 'not_found' | 'conflict' | 'insufficient_supply'>;
   readAppliedChange(context: ExecutionContext, requestReference: string): Promise<AppliedCustomerOrderChange | undefined>;
   read(context: ExecutionContext, orderReference: string, audience: 'customer' | 'fulfillment'): Promise<CustomerOrder | undefined>;
-}
-
-function permitted(context: ExecutionContext, permission: string) {
-  return context.principal.kind === 'user' && context.principal.permissions.includes(permission);
-}
-
-function fields(input: unknown) {
-  return input && typeof input === 'object' ? input as Record<string, unknown> : {};
-}
-
-function readId(value: unknown) {
-  return typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)
-    ? value.toLowerCase() : undefined;
-}
-
-function readText(value: unknown, limit: number) {
-  return typeof value === 'string' && value.length <= limit && !/[\u0000-\u001f\u007f]/u.test(value)
-    ? value.trim() : undefined;
 }
 
 function isQuantity(value: unknown, minimum: number): value is number {
