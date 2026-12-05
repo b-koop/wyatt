@@ -12,7 +12,7 @@ Given('an employee has been invited to a grievance meeting in Great Britain', as
   expect(await workforceScenario.designateEmployeeConcernContact()).toEqual({ ok: true, value: true });
   const grievance = await workforceScenario.submitEmployeeGrievance('I would like my grievance reviewed.');
   if (!grievance.ok) throw new Error('Expected a recorded grievance');
-  const { workforce, assessor } = workforceScenario.grievanceMeetingActors();
+  const { workforce, assessor } = workforceScenario.employeeRelationsActors();
   const startsAt = new Date(assessor.now.getTime() + 86_400_000);
   const invitation = await workforce.inviteToGrievanceMeeting(assessor, {
     grievanceId: grievance.value, jurisdiction: 'GB', startsAt, policyReference,
@@ -24,7 +24,7 @@ Given('an employee has been invited to a grievance meeting in Great Britain', as
 When('the employee asks to bring a workplace companion', async ({ workforceScenario }) => {
   const invitation = invitations.get(workforceScenario);
   if (!invitation) throw new Error('Expected a grievance meeting invitation');
-  const { workforce, employee, assessor } = workforceScenario.grievanceMeetingActors();
+  const { workforce, employee, assessor } = workforceScenario.employeeRelationsActors();
   const input = { meetingId: invitation.meetingId, companionName };
   expect(await workforce.requestGrievanceMeetingCompanion(assessor, input)).toEqual({
     ok: false, error: { code: 'not_found' },
@@ -35,7 +35,7 @@ When('the employee asks to bring a workplace companion', async ({ workforceScena
 Then('the request is recorded for consideration under the applicable right, subject to policy', async ({ workforceScenario }) => {
   const invitation = invitations.get(workforceScenario);
   if (!invitation) throw new Error('Expected a grievance meeting invitation');
-  const { workforce, assessor } = workforceScenario.grievanceMeetingActors();
+  const { workforce, assessor } = workforceScenario.employeeRelationsActors();
   expect(await workforce.getGrievanceMeetingCompanion(assessor, { meetingId: invitation.meetingId })).toEqual({
     ok: true, value: {
       policyReference, companionName, startsAt: invitation.startsAt,
@@ -50,7 +50,7 @@ Then('the request is recorded for consideration under the applicable right, subj
 Then('the employee receives a clear response before the meeting', async ({ workforceScenario }) => {
   const invitation = invitations.get(workforceScenario);
   if (!invitation) throw new Error('Expected a grievance meeting invitation');
-  const { workforce, employee, assessor } = workforceScenario.grievanceMeetingActors();
+  const { workforce, employee, assessor } = workforceScenario.employeeRelationsActors();
   const input = { meetingId: invitation.meetingId, decision: 'approved', response } as const;
   expect(await workforce.respondToGrievanceMeetingCompanion({ ...assessor, now: invitation.startsAt }, input)).toEqual({
     ok: false, error: { code: 'not_found' },

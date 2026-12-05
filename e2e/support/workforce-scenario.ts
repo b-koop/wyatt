@@ -1626,7 +1626,7 @@ export class WorkforceScenario {
     }, { grievanceId });
   }
 
-  grievanceMeetingActors() {
+  employeeRelationsActors() {
     const { wyatt, context: employee } = this;
     if (!wyatt || !employee) throw new Error('Expected an employee relations fixture');
     const assessor = {
@@ -2673,6 +2673,7 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.employee_manager_concern_evidence WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_retaliation_reports WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_manager_concerns WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.accessible_concern_reports WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_concern_contacts WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profiles WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.positions WHERE organization_id=$1', [context.organizationId]);

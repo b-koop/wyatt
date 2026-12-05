@@ -1,3 +1,6 @@
+import { listAccessibleConcernsForTriage, getAlternateConcernContact, submitAccessibleConcern } from './application/accessible-concern-intake.ts';
+import { PostgresAccessibleConcernRepository } from './infrastructure/postgres-accessible-concern-repository.ts';
+export type { AccessibleConcernForTriage, AlternateConcernContact, SubmitAccessibleConcernInput } from './application/accessible-concern-intake.ts';
 import { inviteToGrievanceMeeting, requestGrievanceMeetingCompanion, respondToGrievanceMeetingCompanion, getGrievanceMeetingCompanion } from './application/grievance-meeting-companion.ts';
 import { PostgresGrievanceMeetingCompanionRepository } from './infrastructure/postgres-grievance-meeting-companion-repository.ts';
 export type { GrievanceMeetingCompanion, InviteToGrievanceMeetingInput, RequestGrievanceMeetingCompanionInput, RespondToGrievanceMeetingCompanionInput } from './application/grievance-meeting-companion.ts';
@@ -506,6 +509,12 @@ export function createWorkforceModule(): WorkforceModule {
         respondToGrievanceMeetingCompanion(context, input, new PostgresGrievanceMeetingCompanionRepository(uow.transaction as DatabaseTransaction)),
       getGrievanceMeetingCompanion: async (context, input, uow) =>
         getGrievanceMeetingCompanion(context, input, new PostgresGrievanceMeetingCompanionRepository(uow.transaction as DatabaseTransaction)),
+      getAlternateConcernContact: async (context, _input, uow) =>
+        getAlternateConcernContact(context, new PostgresAccessibleConcernRepository(uow.transaction as DatabaseTransaction)),
+      submitAccessibleConcern: async (context, input, uow) =>
+        submitAccessibleConcern(context, input, new PostgresAccessibleConcernRepository(uow.transaction as DatabaseTransaction)),
+      listAccessibleConcernsForTriage: async (context, _input, uow) =>
+        listAccessibleConcernsForTriage(context, new PostgresAccessibleConcernRepository(uow.transaction as DatabaseTransaction)),
       submitEmployeeGrievance: async (context, input, uow) =>
         submitEmployeeGrievance(context, input, new PostgresEmployeeGrievanceRepository(uow.transaction as DatabaseTransaction)),
       getEmployeeGrievanceForAssessment: async (context, input, uow) =>

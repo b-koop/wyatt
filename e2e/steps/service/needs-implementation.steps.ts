@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee cannot use the standard reporting format', async ({}) => {
-  // Step: Given an employee cannot use the standard reporting format
-  // From: e2e/features/employee-service-relations/employee.feature:59:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee asks for another accessible reporting option', async ({}) => {
-  // Step: When the employee asks for another accessible reporting option
-  // From: e2e/features/employee-service-relations/employee.feature:60:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee is shown an available alternative contact method', async ({}) => {
-  // Step: Then the employee is shown an available alternative contact method
-  // From: e2e/features/employee-service-relations/employee.feature:61:7
-  throw new Error("Needs implementation");
-});
-
-Then('the concern can be submitted without requiring the inaccessible format', async ({}) => {
-  // Step: And the concern can be submitted without requiring the inaccessible format
-  // From: e2e/features/employee-service-relations/employee.feature:62:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employee tells a manager about a workplace concern involving a different manager', async ({}) => {
   // Step: Given an employee tells a manager about a workplace concern involving a different manager
   // From: e2e/features/employee-service-relations/manager.feature:10:7
