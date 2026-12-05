@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee\'s stated work location changes before the agreement is finalized', async ({}) => {
-  // Step: Given an employee's stated work location changes before the agreement is finalized
-  // From: e2e/features/contracts/employee.feature:22:5
-  throw new Error("Needs implementation");
-});
-
-When('a people operations administrator reviews the agreement', async ({}) => {
-  // Step: When a people operations administrator reviews the agreement
-  // From: e2e/features/contracts/employee.feature:23:5
-  throw new Error("Needs implementation");
-});
-
-Then('the administrator can identify that location-specific terms may need review; correction steps, approval requirements, or signature process remain to be established.', async ({}) => {
-  // Step: Then the administrator can identify that location-specific terms may need review; correction steps, approval requirements, or signature process remain to be established.
-  // From: e2e/features/contracts/employee.feature:24:5
-  throw new Error("Needs implementation");
-});
-
 Given('an employee agreement has a named party alongside a reviewed version', async ({}) => {
   // Step: Given an employee agreement has a named party alongside a reviewed version
   // From: e2e/features/contracts/employee.feature:29:5

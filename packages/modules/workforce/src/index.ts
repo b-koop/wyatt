@@ -1,6 +1,6 @@
-import { getOwnEmployeeAgreementTerms, publishEmployeeAgreementTerms, getEmployeeAgreementDraft, recordEmployeeAgreementDraft } from './application/employee-agreement-draft.ts';
+import { reviewEmployeeAgreementLocation, getOwnEmployeeAgreementTerms, publishEmployeeAgreementTerms, getEmployeeAgreementDraft, recordEmployeeAgreementDraft } from './application/employee-agreement-draft.ts';
 import { PostgresEmployeeAgreementDraftRepository } from './infrastructure/postgres-employee-agreement-draft-repository.ts';
-export type { OwnEmployeeAgreementTerms, EmployeeAgreementDraft, RecordEmployeeAgreementDraftInput } from './application/employee-agreement-draft.ts';
+export type { EmployeeAgreementLocationReview, OwnEmployeeAgreementTerms, EmployeeAgreementDraft, RecordEmployeeAgreementDraftInput } from './application/employee-agreement-draft.ts';
 import { compareOwnContractorAgreementAmendments, publishContractorAgreementAmendment, getContractorAgreementAmendment, proposeContractorAgreementAmendment } from './application/contractor-agreement-amendment.ts';
 import { PostgresContractorAgreementAmendmentRepository } from './infrastructure/postgres-contractor-agreement-amendment-repository.ts';
 export type { CompareContractorAgreementAmendmentsInput, ContractorAgreementAmendmentComparison, ContractorAgreementAmendment, ProposeContractorAgreementAmendmentInput } from './application/contractor-agreement-amendment.ts';
@@ -473,6 +473,13 @@ export function createWorkforceModule(): WorkforceModule {
         getOwnContractorRenewalProposal(context, input, new PostgresAgreementRenewalRepository(uow.transaction as DatabaseTransaction)),
       reviewAgreementRenewal: async (context, input, uow) =>
         reviewAgreementRenewal(context, input, new PostgresAgreementRenewalRepository(uow.transaction as DatabaseTransaction)),
+      reviewEmployeeAgreementLocation: async (context, input, uow) => {
+        const transaction = uow.transaction as DatabaseTransaction;
+        const drafts = new PostgresEmployeeAgreementDraftRepository(transaction);
+        const employees = new PostgresEmployeeProfileRepository(transaction);
+        return reviewEmployeeAgreementLocation(context, input, drafts, async employeeProfileId =>
+          (await employees.get(context.organizationId, employeeProfileId, context.now))?.workLocation);
+      },
       publishEmployeeAgreementTerms: async (context, input, uow) =>
         publishEmployeeAgreementTerms(context, input, new PostgresEmployeeAgreementDraftRepository(uow.transaction as DatabaseTransaction), uow.approvalGate),
       getOwnEmployeeAgreementTerms: async (context, input, uow) =>

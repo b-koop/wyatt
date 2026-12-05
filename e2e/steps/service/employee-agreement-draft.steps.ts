@@ -82,3 +82,44 @@ Then('the employee can identify whether the agreement awaits their decision; the
   expect(await workforceScenario.publishEmployeeAgreementTerms()).toEqual({ ok: false, error: { code: 'conflict' } });
   expect(await workforceScenario.readOwnEmployeeAgreementTerms()).toEqual({ ok: false, error: { code: 'not_found' } });
 });
+
+Given("an employee's stated work location changes before the agreement is finalized", async ({ workforceScenario }) => {
+  await workforceScenario.prepareOwnEmployeeProfile();
+  const { employeeProfileId, employeeProfileDetails: { workLocation } } = workforceScenario;
+  if (!employeeProfileId) throw new Error('Expected a recorded employee profile');
+  expect(await workforceScenario.recordEmployeeAgreementDraft({ ...draftTerms, employeeProfileId, workLocation })).toMatchObject({
+    ok: true,
+  });
+  expect(await workforceScenario.reviewEmployeeAgreementLocation()).toMatchObject({
+    ok: true, value: { draftWorkLocation: workLocation, currentWorkLocation: workLocation, status: 'no_location_change' },
+  });
+  expect(await workforceScenario.changeEmployeeAgreementWorkLocation()).toMatchObject({
+    ok: true, value: { workLocation: workforceScenario.assignmentChange.workLocation },
+  });
+});
+
+When('a people operations administrator reviews the agreement', async ({ workforceScenario }) => {
+  expect(await workforceScenario.reviewEmployeeAgreementLocation('unauthorized')).toEqual({
+    ok: false, error: { code: 'forbidden' },
+  });
+  expect(await workforceScenario.reviewEmployeeAgreementLocation('other_organization')).toEqual({
+    ok: false, error: { code: 'not_found' },
+  });
+});
+
+Then('the administrator can identify that location-specific terms may need review; correction steps, approval requirements, or signature process remain to be established.', async ({ workforceScenario }) => {
+  const { employeeProfileDetails: { workLocation }, assignmentChange } = workforceScenario;
+  expect(await workforceScenario.reviewEmployeeAgreementLocation()).toEqual({
+    ok: true, value: {
+      agreementId: workforceScenario.employeeAgreementId,
+      draftWorkLocation: workLocation, currentWorkLocation: assignmentChange.workLocation,
+      status: 'location_terms_review_required', correctionSteps: 'unknown', approvalRequirement: 'unknown', signatureProcess: 'unknown',
+    },
+  });
+  expect(await workforceScenario.readEmployeeAgreementDraft()).toMatchObject({
+    ok: true, value: { status: 'draft', workLocation, proposedTerms: draftTerms.proposedTerms },
+  });
+  expect(await workforceScenario.readEmployeeAgreementProgress()).toMatchObject({
+    ok: true, value: { reviewStatus: 'preparing', responseStatus: 'unknown', revision: 1 },
+  });
+});

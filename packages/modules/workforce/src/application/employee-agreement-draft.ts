@@ -99,3 +99,36 @@ export async function getOwnEmployeeAgreementTerms(
     ...terms, agreementId: id, signatureSequence: 'governed_by_agreement', legalEffect: 'requires_assessment',
   }) : err({ code: 'not_found' });
 }
+
+export type EmployeeAgreementLocationReview = {
+  readonly agreementId: string;
+  readonly draftWorkLocation: string;
+  readonly currentWorkLocation: string | null;
+  readonly status: 'no_location_change' | 'location_terms_review_required' | 'current_location_unknown';
+  readonly correctionSteps: 'unknown';
+  readonly approvalRequirement: 'unknown';
+  readonly signatureProcess: 'unknown';
+};
+
+export async function reviewEmployeeAgreementLocation(
+  context: ExecutionContext,
+  input: unknown,
+  repository: Pick<EmployeeAgreementDraftRepository, 'find'>,
+  currentWorkLocation: (employeeProfileId: string) => Promise<string | undefined>,
+): Promise<Result<EmployeeAgreementLocationReview>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_agreement_location.review')) {
+    return err({ code: 'forbidden' });
+  }
+  const agreementId = input && typeof input === 'object' && 'agreementId' in input ? input.agreementId : undefined;
+  if (typeof agreementId !== 'string' || !UUID.test(agreementId)) return err({ code: 'invalid_input' });
+  const draft = await repository.find(context, agreementId);
+  if (!draft) return err({ code: 'not_found' });
+
+  const current = (await currentWorkLocation(draft.employeeProfileId))?.trim() || null;
+  const status = current === null ? 'current_location_unknown'
+    : current === draft.workLocation ? 'no_location_change' : 'location_terms_review_required';
+  return ok({
+    agreementId, draftWorkLocation: draft.workLocation, currentWorkLocation: current, status,
+    correctionSteps: 'unknown', approvalRequirement: 'unknown', signatureProcess: 'unknown',
+  });
+}

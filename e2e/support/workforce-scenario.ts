@@ -1411,6 +1411,25 @@ export class WorkforceScenario {
     }, { agreementId });
   }
 
+  async changeEmployeeAgreementWorkLocation() {
+    const { wyatt, employeeRecordOwnerContext: administrator, employeeProfileId } = this;
+    if (!wyatt || !administrator || !employeeProfileId) throw new Error('Expected a recorded employee profile');
+    return wyatt.modules.workforce.updateEmployeeProfileAssignment({
+      ...administrator,
+      principal: { ...administrator.principal, permissions: [UPDATE_EMPLOYEE_ASSIGNMENT_PERMISSION] },
+    }, { profileId: employeeProfileId, ...this.assignmentChange });
+  }
+
+  async reviewEmployeeAgreementLocation(access: 'authorized' | 'unauthorized' | 'other_organization' = 'authorized') {
+    const { wyatt, employeeRecordOwnerContext: administrator, employeeAgreementId: agreementId } = this;
+    if (!wyatt || !administrator || !agreementId) throw new Error('Expected a recorded employee agreement draft');
+    return wyatt.modules.workforce.reviewEmployeeAgreementLocation({
+      ...administrator,
+      organizationId: access === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : administrator.organizationId,
+      principal: { ...administrator.principal, permissions: access === 'unauthorized' ? [] : ['workforce.employee_agreement_location.review'] },
+    }, { agreementId });
+  }
+
   get employeeProfileId(): string | undefined {
     return this.employeeProfileValue?.id;
   }
