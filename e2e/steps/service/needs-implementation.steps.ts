@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an administrator is not authorized to access a worker\'s agreement', async ({}) => {
-  // Step: Given an administrator is not authorized to access a worker's agreement
-  // From: e2e/features/contracts/admin.feature:43:5
-  throw new Error("Needs implementation");
-});
-
-When('the administrator requests the agreement', async ({}) => {
-  // Step: When the administrator requests the agreement
-  // From: e2e/features/contracts/admin.feature:44:5
-  throw new Error("Needs implementation");
-});
-
-Then('the agreement content is not disclosed to that administrator; the authorization rule alongside the exception process remains to be established.', async ({}) => {
-  // Step: Then the agreement content is not disclosed to that administrator; the authorization rule alongside the exception process remains to be established.
-  // From: e2e/features/contracts/admin.feature:45:5
-  throw new Error("Needs implementation");
-});
-
 Given('an agreement has reached its applicable retention review date', async ({}) => {
   // Step: Given an agreement has reached its applicable retention review date
   // From: e2e/features/contracts/admin.feature:50:5
