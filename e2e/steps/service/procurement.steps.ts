@@ -469,3 +469,31 @@ Then("the buyer can see the supplier's confirmation with the stated delivery dat
     },
   });
 });
+
+Given('the supplier expects order PO-{int} to arrive after its agreed delivery date', async ({ procurementScenario }, orderNumber) => {
+  await procurementScenario.setUpSupplierOrder(orderNumber, 12);
+  expect(await procurementScenario.reportSupplierDeliveryDelay(true)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await procurementScenario.confirmSupplierOrder(true)).toEqual({ ok: true, value: true });
+});
+
+When('the supplier reports the delay with a revised date', async ({ procurementScenario }) => {
+  expect(await procurementScenario.reportSupplierDeliveryDelay(false)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await procurementScenario.reportSupplierDeliveryDelay(true, procurementScenario.supplierOrderDeliveryDate)).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  expect(await procurementScenario.reportSupplierDeliveryDelay(true)).toEqual({ ok: true, value: true });
+  expect(await procurementScenario.reportSupplierDeliveryDelay(true)).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then('the buyer can see the delay, revised date against PO-{int}', async ({ procurementScenario }, orderNumber) => {
+  expect(await procurementScenario.readSupplierOrder(true)).toEqual({
+    ok: true,
+    value: {
+      orderReference: `PO-${orderNumber}`,
+      itemReference: 'SAFETY-GLASSES',
+      orderedQuantity: 12,
+      confirmation: { deliveryDate: procurementScenario.supplierOrderDeliveryDate, confirmedAt: expect.any(Date) },
+      deliveryDelays: [{ revisedDeliveryDate: procurementScenario.revisedSupplierDeliveryDate, reportedAt: expect.any(Date) }],
+    },
+  });
+});

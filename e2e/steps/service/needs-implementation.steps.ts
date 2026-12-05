@@ -3549,24 +3549,6 @@ Then('the record distinguishes the missed deadline from any documented context o
 });
 
 
-Given('the supplier expects order PO-{int} to arrive after its agreed delivery date', async ({}, arg: number) => {
-  // Step: Given the supplier expects order PO-104 to arrive after its agreed delivery date
-  // From: e2e/features/procurement-and-supply-chain/supplier.feature:15:5
-  throw new Error("Needs implementation");
-});
-
-When('the supplier reports the delay with a revised date', async ({}) => {
-  // Step: When the supplier reports the delay with a revised date
-  // From: e2e/features/procurement-and-supply-chain/supplier.feature:16:5
-  throw new Error("Needs implementation");
-});
-
-Then('the buyer can see the delay, revised date against PO-{int}', async ({}, arg: number) => {
-  // Step: Then the buyer can see the delay, revised date against PO-104
-  // From: e2e/features/procurement-and-supply-chain/supplier.feature:17:5
-  throw new Error("Needs implementation");
-});
-
 Given('the supplier delivered {int} of the {int} units on PO-{int}', async ({}, arg: number, arg1: number, arg2: number) => {
   // Step: Given the supplier delivered 8 of the 12 units on PO-104
   // From: e2e/features/procurement-and-supply-chain/supplier.feature:21:5

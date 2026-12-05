@@ -235,4 +235,10 @@ export interface SupplierOrder {
   readonly itemReference: string;
   readonly orderedQuantity: number;
   readonly confirmation?: { readonly deliveryDate: string; readonly confirmedAt: Date };
+  readonly deliveryDelays?: readonly { readonly revisedDeliveryDate: string; readonly reportedAt: Date }[];
+}
+
+export interface ReportSupplierOrderDelayInput {
+  readonly orderReference: string;
+  readonly revisedDeliveryDate: string;
 }

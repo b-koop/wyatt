@@ -1,10 +1,11 @@
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
-import type { AssignOrderToSupplierInput, ConfirmSupplierOrderInput, SupplierOrder } from '../contracts.js';
+import type { AssignOrderToSupplierInput, ConfirmSupplierOrderInput, ReportSupplierOrderDelayInput, SupplierOrder } from '../contracts.js';
 import { isIsoCalendarDate } from './calendar-date.ts';
 
 export interface SupplierOrderRepository {
   assign(context: ExecutionContext, input: AssignOrderToSupplierInput): Promise<boolean>;
   confirm(context: ExecutionContext, input: ConfirmSupplierOrderInput): Promise<boolean>;
+  reportDelay(context: ExecutionContext, input: ReportSupplierOrderDelayInput): Promise<boolean>;
   find(context: ExecutionContext, orderReference: string, assignedSupplierOnly: boolean): Promise<SupplierOrder | undefined>;
 }
 
@@ -59,4 +60,22 @@ export async function getSupplierOrder(
   if (!isReference(reference)) return err({ code: 'invalid_input' });
   const order = await repository.find(context, reference.trim(), !canReadAll);
   return order ? ok(order) : err({ code: 'not_found' });
+}
+
+export async function reportSupplierOrderDelay(
+  context: ExecutionContext,
+  input: unknown,
+  repository: SupplierOrderRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('procurement.supplier_order.delay.report.own')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { orderReference, revisedDeliveryDate } = input as Record<string, unknown>;
+  if (!isReference(orderReference) || typeof revisedDeliveryDate !== 'string' ||
+      !isIsoCalendarDate(revisedDeliveryDate) || revisedDeliveryDate < context.now.toISOString().slice(0, 10)) {
+    return err({ code: 'invalid_input' });
+  }
+  const reported = await repository.reportDelay(context, { orderReference: orderReference.trim(), revisedDeliveryDate });
+  return reported ? ok(true) : err({ code: 'conflict' });
 }

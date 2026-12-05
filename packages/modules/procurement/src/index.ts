@@ -26,10 +26,11 @@ import { PostgresSupplierDeliveryFailureRepository } from './infrastructure/post
 import { recordSupplierEvidence, reviewSupplierEvidence } from './application/supplier-evidence.ts';
 import { PostgresSupplierEvidenceRepository } from './infrastructure/postgres-supplier-evidence-repository.ts';
 
-import { assignOrderToSupplier, confirmSupplierOrder, getSupplierOrder } from './application/supplier-order.ts';
+import { assignOrderToSupplier, confirmSupplierOrder, getSupplierOrder, reportSupplierOrderDelay } from './application/supplier-order.ts';
 import { PostgresSupplierOrderRepository } from './infrastructure/postgres-supplier-order-repository.ts';
 
 export type {
+  ReportSupplierOrderDelayInput,
   AssignOrderToSupplierInput,
   ConfirmSupplierOrderInput,
   SupplierOrder,
@@ -67,6 +68,8 @@ export type {
 export function createProcurementModule() {
   return {
     operations: {
+      reportSupplierOrderDelay: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        reportSupplierOrderDelay(context, input, new PostgresSupplierOrderRepository(uow.transaction as DatabaseTransaction)),
       assignOrderToSupplier: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         assignOrderToSupplier(context, input, new PostgresSupplierOrderRepository(uow.transaction as DatabaseTransaction)),
       confirmSupplierOrder: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

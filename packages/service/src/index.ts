@@ -16,6 +16,7 @@ import type {
   BusinessNeedRequest,
   AssignOrderToSupplierInput,
   ConfirmSupplierOrderInput,
+  ReportSupplierOrderDelayInput,
   SupplierOrder,
   RecordSupplierEvidenceInput,
   SupplierEvidenceReview,
@@ -244,6 +245,7 @@ export interface WyattApplication extends Wyatt {
       >;
     }>;
     readonly procurement: Readonly<{
+      reportSupplierOrderDelay: PublicOperation<true, ReportSupplierOrderDelayInput>;
       assignOrderToSupplier: PublicOperation<true, AssignOrderToSupplierInput>;
       confirmSupplierOrder: PublicOperation<true, ConfirmSupplierOrderInput>;
       getSupplierOrder: PublicOperation<SupplierOrder, { readonly orderReference: string }>;

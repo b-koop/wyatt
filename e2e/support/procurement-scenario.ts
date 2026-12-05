@@ -102,6 +102,21 @@ export class ProcurementScenario {
     }, { orderReference: receivingOrderReference, deliveryDate });
   }
 
+  readonly revisedSupplierDeliveryDate = '2026-01-13';
+
+  async reportSupplierDeliveryDelay(assigned: boolean, revisedDeliveryDate = this.revisedSupplierDeliveryDate) {
+    const { wyatt, context, receivingOrderReference } = this;
+    if (!wyatt || !context || !receivingOrderReference) throw new Error('Expected an assigned supplier order');
+    return wyatt.modules.procurement.reportSupplierOrderDelay({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: assigned ? this.orderSupplierId : randomUUID() as ExecutionContext['principal']['id'],
+        permissions: ['procurement.supplier_order.delay.report.own'],
+      },
+    }, { orderReference: receivingOrderReference, revisedDeliveryDate });
+  }
+
   supplierEvidenceId?: string;
   supplierEvidenceReview?: Result<unknown>;
   readonly expiredInsurance = { evidenceReference: 'INS-EXPIRED', evidenceType: 'insurance', required: true, validThrough: '2025-12-31' };
