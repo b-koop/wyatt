@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee has an approved role or work-location change', async ({}) => {
-  // Step: Given an employee has an approved role or work-location change
-  // From: e2e/features/identity-workplace-technology/employee.feature:28:5
-  throw new Error("Needs implementation");
-});
-
-When('the employee requests access for the changed work', async ({}) => {
-  // Step: When the employee requests access for the changed work
-  // From: e2e/features/identity-workplace-technology/employee.feature:29:5
-  throw new Error("Needs implementation");
-});
-
-Then('the request is reviewed against the new work purpose', async ({}) => {
-  // Step: Then the request is reviewed against the new work purpose
-  // From: e2e/features/identity-workplace-technology/employee.feature:30:5
-  throw new Error("Needs implementation");
-});
-
-Then('access no longer needed is identified for removal', async ({}) => {
-  // Step: And access no longer needed is identified for removal
-  // From: e2e/features/identity-workplace-technology/employee.feature:31:5
-  throw new Error("Needs implementation");
-});
-
 Given('the employee is assigned an organizational device', async ({}) => {
   // Step: Given the employee is assigned an organizational device
   // From: e2e/features/identity-workplace-technology/employee.feature:36:5

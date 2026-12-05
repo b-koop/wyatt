@@ -65,4 +65,8 @@ export const accessMigrations = [
     version: '0016-joiner-role-access',
     sql: readFileSync(new URL('../migrations/0016-joiner-role-access.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0017-mover-access-requests',
+    sql: readFileSync(new URL('../migrations/0017-mover-access-requests.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

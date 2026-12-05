@@ -10,8 +10,8 @@ export type { CreateSharedAccountGroupInput, RemoveSharedAccountGroupMemberInput
 import { reviewSoftwareAccessAtSeparation, getSoftwareAccessSeparationReview, recordWorkerAccessSeparation, processWorkerAccessSeparation, getWorkerAccessRemoval, getWorkerAccessRemovalInventory } from './application/worker-access-separation.ts';
 import { PostgresWorkerAccessSeparationRepository } from './infrastructure/postgres-worker-access-separation-repository.ts';
 export type { SoftwareAccessSeparationReview, RecordWorkerAccessSeparationInput, ProcessWorkerAccessSeparationInput, WorkerAccessRemoval, WorkerAccessRemovalInventory } from './application/worker-access-separation.ts';
-import { recordCurrentRoleAccessDecision, recordApprovedMoverAccessChange, reconcileMoverAccess } from './application/mover-access.ts';
-export type { CurrentRoleAccessDecision, RecordApprovedMoverAccessChangeInput, MoverAccessReconciliation } from './application/mover-access.ts';
+import { recordCurrentRoleAccessDecision, recordApprovedMoverAccessChange, requestOwnMoverAccess, reconcileMoverAccess } from './application/mover-access.ts';
+export type { CurrentRoleAccessDecision, RecordApprovedMoverAccessChangeInput, MoverAccessReconciliation, RequestOwnMoverAccessInput } from './application/mover-access.ts';
 import { reviewJoinerProvisioningFailure, authorizeJoinerStart, requestOwnAssignedRoleAccess, requestJoinerAccess, approveJoinerAccess, provisionJoinerAccess, getOwnJoinerAccessRequest, listOwnJoinerEntitlements } from './application/joiner-access.ts';
 import { PostgresJoinerAccessRepository } from './infrastructure/postgres-joiner-access-repository.ts';
 export type { ReviewJoinerProvisioningFailureInput, AuthorizeJoinerStartInput, RequestJoinerAccessInput, JoinerAccessRequest } from './application/joiner-access.ts';
@@ -75,6 +75,8 @@ export function createAccessModule() {
         recordApprovedMoverAccessChange(context, input, new PostgresJoinerAccessRepository(uow.transaction as DatabaseTransaction)),
       recordCurrentRoleAccessDecision: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         recordCurrentRoleAccessDecision(context, input, new PostgresJoinerAccessRepository(uow.transaction as DatabaseTransaction)),
+      requestOwnMoverAccess: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        requestOwnMoverAccess(context, input, new PostgresJoinerAccessRepository(uow.transaction as DatabaseTransaction)),
       reconcileMoverAccess: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         reconcileMoverAccess(context, input, new PostgresJoinerAccessRepository(uow.transaction as DatabaseTransaction)),
       authorizeJoinerStart: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

@@ -1,5 +1,5 @@
 import { workerAccessIsActive } from './postgres-worker-access-separation-repository.ts';
-import type { MoverAccessReconciliation, MoverAccessRepository, RecordApprovedMoverAccessChangeInput } from '../application/mover-access.ts';
+import type { MoverAccessReconciliation, MoverAccessRepository, RecordApprovedMoverAccessChangeInput, RequestOwnMoverAccessInput } from '../application/mover-access.ts';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
@@ -140,21 +140,39 @@ export class PostgresJoinerAccessRepository implements JoinerAccessRepository, M
   async recordMoverChange(context: ExecutionContext, input: RecordApprovedMoverAccessChangeInput) {
     const result = await this.transaction.execute<{ id: string }>(sql`
       INSERT INTO access.approved_mover_access_changes
-        (organization_id, worker_principal_id, approval_reference, authorized_entitlements, approved_by, approved_at)
+        (organization_id, worker_principal_id, approval_reference, authorized_entitlements, approved_by, approved_at, work_purpose)
       VALUES (${context.organizationId}::uuid, ${input.workerPrincipalId}, ${input.approvalReference},
         ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(input.authorizedEntitlements)}::jsonb)),
-        ${context.principal.id}, ${context.now})
+        ${context.principal.id}, ${context.now}, ${input.workPurpose ?? null})
       ON CONFLICT (organization_id, worker_principal_id, approval_reference) DO NOTHING
       RETURNING id
     `);
     return result.rows[0]?.id;
   }
 
+  async requestOwnMoverAccess(context: ExecutionContext, input: RequestOwnMoverAccessInput) {
+    const change = await this.transaction.execute(sql`
+      SELECT id FROM access.approved_mover_access_changes
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${input.changeId}::uuid
+        AND worker_principal_id = ${context.principal.id} AND approved_at <= ${context.now}
+        AND work_purpose IS NOT NULL AND ${input.entitlement} = ANY(authorized_entitlements)
+        AND reviewed_at IS NULL AND ${workerAccessIsActive(context.organizationId, context.principal.id, context.now)}
+      FOR UPDATE
+    `);
+    if (!change.rows.length) return false;
+    await this.transaction.execute(sql`
+      INSERT INTO access.mover_access_requests (organization_id, change_id, entitlement, requested_at)
+      VALUES (${context.organizationId}::uuid, ${input.changeId}::uuid, ${input.entitlement}, ${context.now})
+      ON CONFLICT (organization_id, change_id, entitlement) DO NOTHING
+    `);
+    return true;
+  }
+
   async reconcileMoverChange(context: ExecutionContext, id: string) {
     const result = await this.transaction.execute<{
-      workerPrincipalId: string; authorized: string[]; reconciliation: MoverAccessReconciliation | null;
+      workerPrincipalId: string; authorized: string[]; workPurpose: string | null; reconciliation: MoverAccessReconciliation | null;
     }>(sql`
-      SELECT worker_principal_id AS "workerPrincipalId", authorized_entitlements AS authorized, reconciliation
+      SELECT worker_principal_id AS "workerPrincipalId", authorized_entitlements AS authorized, work_purpose AS "workPurpose", reconciliation
       FROM access.approved_mover_access_changes
       WHERE organization_id = ${context.organizationId}::uuid AND id = ${id}::uuid
         AND approved_at <= ${context.now} AND (reviewed_at IS NULL OR reviewed_at <= ${context.now})
@@ -163,10 +181,21 @@ export class PostgresJoinerAccessRepository implements JoinerAccessRepository, M
     const approved = result.rows[0];
     if (!approved) return undefined;
     if (approved.reconciliation) return approved.reconciliation;
+    let requestedAccess: MoverAccessReconciliation['requestedAccess'];
+    if (approved.workPurpose) {
+      const requests = await this.transaction.execute<{ entitlement: string; requestedAt: Date | string }>(sql`
+        SELECT entitlement, requested_at AS "requestedAt" FROM access.mover_access_requests
+        WHERE organization_id = ${context.organizationId}::uuid AND change_id = ${id}::uuid
+        ORDER BY entitlement
+      `);
+      if (!requests.rows.length || requests.rows.some(request => new Date(request.requestedAt) > context.now)) return undefined;
+      requestedAccess = { workPurpose: approved.workPurpose, entitlements: requests.rows.map(request => request.entitlement) };
+    }
     const existing = await this.listEntitlements(context, approved.workerPrincipalId);
     const existingSet = new Set(existing);
     const authorized = new Set(approved.authorized);
     const review: MoverAccessReconciliation = {
+      ...(requestedAccess ? { requestedAccess } : {}),
       newlyAuthorized: approved.authorized.filter(entitlement => !existingSet.has(entitlement)),
       retained: existing.filter(entitlement => authorized.has(entitlement)),
       pendingRemoval: existing.filter(entitlement => !authorized.has(entitlement))

@@ -220,3 +220,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-identity-contractor-equipment-return.md
 !/.feature-tdd/runs/2026-12-05-identity-employee-least-privilege.md
 !/.feature-tdd/runs/2026-12-05-identity-employee-equipment-custody.md
+!/.feature-tdd/runs/2026-12-05-identity-employee-role-location-change.md
