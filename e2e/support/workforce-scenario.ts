@@ -1212,6 +1212,26 @@ export class WorkforceScenario {
     };
   }
 
+  async requestEmployeeElectionCorrection(requiredInformation: string, responseDeadline?: string, authorized = true) {
+    const { wyatt, employeeRecordOwnerContext, employeeElectionId } = this;
+    if (!wyatt || !employeeRecordOwnerContext || !employeeElectionId) throw new Error('Expected an election to review');
+    return wyatt.modules.workforce.requestEmployeeEnrollmentElectionCorrection({
+      ...employeeRecordOwnerContext,
+      principal: {
+        ...employeeRecordOwnerContext.principal,
+        permissions: authorized ? ['workforce.employee_enrollment.correction.request'] : [],
+      },
+    }, { electionId: employeeElectionId, requiredInformation, responseDeadline });
+  }
+
+  async readOwnEmployeeElectionCorrection(owner = true) {
+    const { wyatt, context, employeeRecordOwnerContext, employeeElectionId } = this;
+    if (!wyatt || !context || !employeeRecordOwnerContext || !employeeElectionId) throw new Error('Expected a submitted election');
+    return wyatt.modules.workforce.getOwnEmployeeEnrollmentElectionCorrection(owner ? context : employeeRecordOwnerContext, {
+      electionId: employeeElectionId,
+    });
+  }
+
   employeeInformationRequestId?: string;
 
   async submitOwnEmployeeInformationRequest(requestedInformation: string, asUnlinkedUser = false) {

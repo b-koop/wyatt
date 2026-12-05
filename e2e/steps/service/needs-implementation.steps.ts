@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an election is incomplete or conflicts with a stated plan rule', async ({}) => {
-  // Step: Given an election is incomplete or conflicts with a stated plan rule
-  // From: e2e/features/benefits-and-retirement/employee.feature:49:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee receives a request to correct it', async ({}) => {
-  // Step: When the employee receives a request to correct it
-  // From: e2e/features/benefits-and-retirement/employee.feature:50:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee is told what information is missing, including any applicable deadline', async ({}) => {
-  // Step: Then the employee is told what information is missing, including any applicable deadline
-  // From: e2e/features/benefits-and-retirement/employee.feature:51:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee can distinguish the original submission from the correction status', async ({}) => {
-  // Step: And the employee can distinguish the original submission from the correction status
-  // From: e2e/features/benefits-and-retirement/employee.feature:52:7
-  throw new Error("Needs implementation");
-});
-
 Given('a U.S. employee participates in a retirement plan that permits a deferral change', async ({}) => {
   // Step: Given a U.S. employee participates in a retirement plan that permits a deferral change
   // From: e2e/features/benefits-and-retirement/employee.feature:57:7

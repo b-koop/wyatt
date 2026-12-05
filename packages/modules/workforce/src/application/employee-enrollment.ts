@@ -65,9 +65,26 @@ export interface EmployeeEnrollmentLifeEventReport extends ReportEmployeeEnrollm
   readonly reviewBasis: 'plan_and_applicable_law';
 }
 
+export interface RequestEmployeeEnrollmentElectionCorrectionInput {
+  readonly electionId: string;
+  readonly requiredInformation: string;
+  readonly responseDeadline?: string;
+}
+
+export interface EmployeeEnrollmentElectionCorrectionView {
+  readonly originalElection: EmployeeEnrollmentElection;
+  readonly correction?: {
+    readonly status: 'correction_requested';
+    readonly requiredInformation: string;
+    readonly responseDeadline?: string;
+  };
+}
+
 export interface EmployeeEnrollmentRepository {
   publish(context: ExecutionContext, input: PublishEmployeeEnrollmentInput): Promise<string | undefined>;
   elect(context: ExecutionContext, input: SubmitEmployeeEnrollmentElectionInput): Promise<EmployeeEnrollmentElection | undefined>;
+  requestElectionCorrection(context: ExecutionContext, input: RequestEmployeeEnrollmentElectionCorrectionInput): Promise<boolean>;
+  findOwnElectionCorrection(context: ExecutionContext, electionId: string): Promise<EmployeeEnrollmentElectionCorrectionView | undefined>;
   findOwnElection(context: ExecutionContext, electionId: string): Promise<EmployeeEnrollmentElection | undefined>;
   reportLifeEvent(context: ExecutionContext, input: ReportEmployeeEnrollmentLifeEventInput): Promise<EmployeeEnrollmentLifeEventReport | undefined>;
   findOwnLifeEvent(context: ExecutionContext, reportId: string): Promise<EmployeeEnrollmentLifeEventReport | undefined>;
@@ -242,4 +259,36 @@ export async function getOwnEmployeeEnrollmentLifeEvent(
   if (typeof id !== 'string' || !UUID.test(id)) return err({ code: 'invalid_input' });
   const report = await repository.findOwnLifeEvent(context, id);
   return report ? ok(report) : err({ code: 'not_found' });
+}
+
+export async function requestEmployeeEnrollmentElectionCorrection(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeEnrollmentRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_enrollment.correction.request')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { electionId, requiredInformation: value, responseDeadline } = input as Record<string, unknown>;
+  const requiredInformation = readText(value);
+  if (typeof electionId !== 'string' || !UUID.test(electionId) || !requiredInformation) return err({ code: 'invalid_input' });
+  if (responseDeadline !== undefined && (
+    typeof responseDeadline !== 'string' || !isDateOnly(responseDeadline) || responseDeadline < context.now.toISOString().slice(0, 10)
+  )) return err({ code: 'invalid_input' });
+
+  const requested = await repository.requestElectionCorrection(context, { electionId, requiredInformation, responseDeadline });
+  return requested ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function getOwnEmployeeEnrollmentElectionCorrection(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeEnrollmentRepository,
+): Promise<Result<EmployeeEnrollmentElectionCorrectionView>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const electionId = input && typeof input === 'object' && 'electionId' in input ? input.electionId : undefined;
+  if (typeof electionId !== 'string' || !UUID.test(electionId)) return err({ code: 'invalid_input' });
+  const election = await repository.findOwnElectionCorrection(context, electionId);
+  return election ? ok(election) : err({ code: 'not_found' });
 }

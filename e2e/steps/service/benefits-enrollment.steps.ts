@@ -227,3 +227,64 @@ Then('the plan does not represent coverage as active before confirming its effec
     ok: true, value: { optionCode: 'dependent', status: 'pending_confirmation' },
   });
 });
+
+const missingElectionInformation = 'Provide the dependent relationship start date required by section 6.';
+
+Given('an election is incomplete or conflicts with a stated plan rule', async ({ workforceScenario }) => {
+  await workforceScenario.prepareOwnEmployeeProfile();
+  workforceScenario.dependentEvidenceRequirement = 'Declare the dependent relationship and the relationship start date.';
+  const published = await workforceScenario.publishOwnEmployeeEnrollment(true, false, true);
+  if (!published.ok) throw new Error('Expected an enrollment that requires dependent evidence');
+  workforceScenario.employeeEnrollmentId = published.value;
+  const election = await workforceScenario.submitOwnEmployeeEnrollmentElection('dependent');
+  if (!election.ok) throw new Error('Expected an election awaiting confirmation');
+  workforceScenario.employeeElectionId = election.value.electionId;
+  expect(await workforceScenario.readOwnEmployeeElectionCorrection()).toEqual({
+    ok: true, value: { originalElection: election.value },
+  });
+});
+
+When('the employee receives a request to correct it', async ({ workforceScenario }) => {
+  const deadline = workforceScenario.enrollmentTerms.electionDeadline;
+  expect(await workforceScenario.requestEmployeeElectionCorrection(missingElectionInformation, deadline, false)).toEqual({
+    ok: false, error: { code: 'forbidden' },
+  });
+  expect(await workforceScenario.requestEmployeeElectionCorrection(missingElectionInformation, '2026-02-30')).toEqual({
+    ok: false, error: { code: 'invalid_input' },
+  });
+  expect(await workforceScenario.requestEmployeeElectionCorrection(missingElectionInformation, deadline)).toEqual({
+    ok: true, value: true,
+  });
+});
+
+Then('the employee is told what information is missing, including any applicable deadline', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readOwnEmployeeElectionCorrection()).toMatchObject({
+    ok: true, value: { correction: {
+      status: 'correction_requested',
+      requiredInformation: missingElectionInformation,
+      responseDeadline: workforceScenario.enrollmentTerms.electionDeadline,
+    } },
+  });
+  expect(await workforceScenario.readOwnEmployeeElectionCorrection(false)).toEqual({ ok: false, error: { code: 'not_found' } });
+});
+
+Then('the employee can distinguish the original submission from the correction status', async ({ workforceScenario }) => {
+  const original = await workforceScenario.readOwnEmployeeEnrollmentElection();
+  expect(original).toMatchObject({
+    ok: true, value: { electionId: workforceScenario.employeeElectionId, optionCode: 'dependent', status: 'pending_confirmation' },
+  });
+  if (!original.ok) throw new Error('Expected the original election receipt');
+  expect(await workforceScenario.requestEmployeeElectionCorrection('Replace the original notice')).toEqual({
+    ok: false, error: { code: 'conflict' },
+  });
+  expect(await workforceScenario.readOwnEmployeeElectionCorrection()).toEqual({
+    ok: true, value: {
+      originalElection: original.value,
+      correction: {
+        status: 'correction_requested',
+        requiredInformation: missingElectionInformation,
+        responseDeadline: workforceScenario.enrollmentTerms.electionDeadline,
+      },
+    },
+  });
+});

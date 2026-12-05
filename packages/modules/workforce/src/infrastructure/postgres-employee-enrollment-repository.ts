@@ -1,18 +1,35 @@
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
-import type { ElectionTerms, LifeEventRule, EmployeeEnrollmentLifeEventReport, ReportEmployeeEnrollmentLifeEventInput, EmployeeEnrollment, EmployeeEnrollmentElection, EmployeeEnrollmentRepository, PublishEmployeeEnrollmentInput, SubmitEmployeeEnrollmentElectionInput } from '../application/employee-enrollment.ts';
+import type { ElectionTerms, LifeEventRule, EmployeeEnrollmentLifeEventReport, ReportEmployeeEnrollmentLifeEventInput, EmployeeEnrollment, EmployeeEnrollmentElection, EmployeeEnrollmentElectionCorrectionView, RequestEmployeeEnrollmentElectionCorrectionInput, EmployeeEnrollmentRepository, PublishEmployeeEnrollmentInput, SubmitEmployeeEnrollmentElectionInput } from '../application/employee-enrollment.ts';
 
 type ElectionReceiptRow = Omit<EmployeeEnrollmentElection, 'submittedAt'> & { submittedAt: string };
+
+const electionNeedsConfirmation = sql`
+  offer.confirmation_required OR EXISTS (
+    SELECT 1 FROM jsonb_array_elements(offer.options) AS item(option)
+    WHERE option ->> 'code' = election.option_code AND option ? 'dependentEvidenceRequirement'
+  )
+`;
 
 const electionReceiptColumns = sql`
   election.id AS "electionId", election.enrollment_id AS "enrollmentId", election.option_code AS "optionCode",
   election.submitted_at AS "submittedAt", offer.election_effective_on::text AS "effectiveOn",
-  CASE WHEN offer.confirmation_required OR EXISTS (
-    SELECT 1 FROM jsonb_array_elements(offer.options) AS item(option)
-    WHERE option ->> 'code' = election.option_code AND option ? 'dependentEvidenceRequirement'
-  ) THEN 'pending_confirmation' ELSE 'recorded' END AS status
+  CASE WHEN ${electionNeedsConfirmation} THEN 'pending_confirmation' ELSE 'recorded' END AS status
 `;
+
+const electionSource = sql`
+  FROM workforce.employee_enrollment_elections election
+  JOIN workforce.employee_enrollment_offers offer
+    ON offer.organization_id = election.organization_id AND offer.id = election.enrollment_id
+  JOIN workforce.employee_profile_account_links link
+    ON link.organization_id = offer.organization_id AND link.employee_profile_id = offer.employee_profile_id
+`;
+
+function ownElectionPredicate(context: ExecutionContext, electionId: string) {
+  return sql`election.organization_id = ${context.organizationId}::uuid AND election.id = ${electionId}::uuid
+    AND link.employee_principal_id = ${context.principal.id} AND link.linked_at <= ${context.now}`;
+}
 
 const lifeEventColumns = sql`
   report.id AS "reportId", report.enrollment_id AS "enrollmentId", report.event_code AS "eventCode",
@@ -134,16 +151,52 @@ export class PostgresEmployeeEnrollmentRepository implements EmployeeEnrollmentR
     return row && { ...row, submittedAt: new Date(row.submittedAt) };
   }
 
+  async requestElectionCorrection(context: ExecutionContext, input: RequestEmployeeEnrollmentElectionCorrectionInput): Promise<boolean> {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO workforce.employee_enrollment_election_corrections
+        (organization_id, election_id, required_information, response_deadline, requested_at, requested_by)
+      SELECT election.organization_id, election.id, ${input.requiredInformation},
+        ${input.responseDeadline ?? null}::date, ${context.now}, ${context.principal.id}
+      ${electionSource}
+      WHERE election.organization_id = ${context.organizationId}::uuid AND election.id = ${input.electionId}::uuid
+        AND election.submitted_at <= ${context.now} AND link.employee_principal_id <> ${context.principal.id}
+        AND (${electionNeedsConfirmation})
+      ON CONFLICT DO NOTHING
+      RETURNING election_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async findOwnElectionCorrection(context: ExecutionContext, electionId: string): Promise<EmployeeEnrollmentElectionCorrectionView | undefined> {
+    const result = await this.transaction.execute<ElectionReceiptRow & {
+      requiredInformation: string | null;
+      responseDeadline: string | null;
+    }>(sql`
+      SELECT ${electionReceiptColumns}, correction.required_information AS "requiredInformation",
+        correction.response_deadline::text AS "responseDeadline"
+      ${electionSource}
+      LEFT JOIN workforce.employee_enrollment_election_corrections correction
+        ON correction.organization_id = election.organization_id AND correction.election_id = election.id
+      WHERE ${ownElectionPredicate(context, electionId)}
+    `);
+    if (!result.rows[0]) return undefined;
+    const { requiredInformation, responseDeadline, submittedAt, ...election } = result.rows[0];
+    const originalElection = { ...election, submittedAt: new Date(submittedAt) };
+    if (requiredInformation === null) return { originalElection };
+    return {
+      originalElection,
+      correction: {
+        status: 'correction_requested', requiredInformation,
+        ...(responseDeadline === null ? {} : { responseDeadline }),
+      },
+    };
+  }
+
   async findOwnElection(context: ExecutionContext, electionId: string): Promise<EmployeeEnrollmentElection | undefined> {
     const result = await this.transaction.execute<ElectionReceiptRow>(sql`
       SELECT ${electionReceiptColumns}
-      FROM workforce.employee_enrollment_elections election
-      JOIN workforce.employee_enrollment_offers offer
-        ON offer.organization_id = election.organization_id AND offer.id = election.enrollment_id
-      JOIN workforce.employee_profile_account_links link
-        ON link.organization_id = offer.organization_id AND link.employee_profile_id = offer.employee_profile_id
-      WHERE election.organization_id = ${context.organizationId}::uuid AND election.id = ${electionId}::uuid
-        AND link.employee_principal_id = ${context.principal.id} AND link.linked_at <= ${context.now}
+      ${electionSource}
+      WHERE ${ownElectionPredicate(context, electionId)}
     `);
     const row = result.rows[0];
     return row && { ...row, submittedAt: new Date(row.submittedAt) };

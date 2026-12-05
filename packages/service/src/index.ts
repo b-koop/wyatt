@@ -149,6 +149,8 @@ import type {
   ReviewDependentEligibilityEvidenceInput,
   SubmitDependentEligibilityEvidenceInput,
   EmployeeEnrollmentElection,
+  EmployeeEnrollmentElectionCorrectionView,
+  RequestEmployeeEnrollmentElectionCorrectionInput,
   EmployeeEnrollmentLifeEventReport,
   ReportEmployeeEnrollmentLifeEventInput,
   SubmitEmployeeEnrollmentElectionInput,
@@ -298,6 +300,8 @@ export interface WyattApplication extends Wyatt {
       getOwnDependentEligibilityEvidence: PublicOperation<DependentEligibilityEvidenceStatus, { readonly evidenceId: string }>;
       getDependentEligibilityEvidenceForReview: PublicOperation<DependentEligibilityEvidenceCandidate, { readonly evidenceId: string }>;
       reviewDependentEligibilityEvidence: PublicOperation<true, ReviewDependentEligibilityEvidenceInput>;
+      requestEmployeeEnrollmentElectionCorrection: PublicOperation<true, RequestEmployeeEnrollmentElectionCorrectionInput>;
+      getOwnEmployeeEnrollmentElectionCorrection: PublicOperation<EmployeeEnrollmentElectionCorrectionView, { readonly electionId: string }>;
       publishEmployeeEnrollment: PublicOperation<string, PublishEmployeeEnrollmentInput>;
       getOwnEmployeeEnrollment: PublicOperation<EmployeeEnrollment, { readonly enrollmentId: string }>;
       getOwnEmployeeProfile: PublicOperation<EmployeeSelfProfile>;
