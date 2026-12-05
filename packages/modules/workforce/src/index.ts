@@ -9,9 +9,9 @@ export type {
 import { getRetirementContribution, recordRetirementDeposit, recordRetirementWithholding } from './application/retirement-deposit.ts';
 import { PostgresRetirementDepositRepository } from './infrastructure/postgres-retirement-deposit-repository.ts';
 export type { RecordRetirementDepositInput, RecordRetirementWithholdingInput, RetirementContribution } from './application/retirement-deposit.ts';
-import { applyBenefitDeduction, authorizeBenefitDeduction, getBenefitDeductionResult } from './application/benefit-deduction.ts';
+import { applyBenefitDeduction, authorizeBenefitDeduction, getBenefitDeductionResult, listOwnBenefitDeductionHolds } from './application/benefit-deduction.ts';
 import { PostgresBenefitDeductionRepository } from './infrastructure/postgres-benefit-deduction-repository.ts';
-export type { ApplyBenefitDeductionInput, AuthorizeBenefitDeductionInput, BenefitDeductionResult } from './application/benefit-deduction.ts';
+export type { ApplyBenefitDeductionInput, AuthorizeBenefitDeductionInput, BenefitDeductionResult, BenefitDeductionHold } from './application/benefit-deduction.ts';
 import {
   getOwnRetirementDeferralChange, registerRetirementDeferralTerms, submitRetirementDeferralChange,
 } from './application/retirement-deferral.ts';
@@ -370,6 +370,8 @@ export function createWorkforceModule(): WorkforceModule {
         applyBenefitDeduction(context, input, new PostgresBenefitDeductionRepository(uow.transaction as DatabaseTransaction)),
       authorizeBenefitDeduction: async (context, input, uow) =>
         authorizeBenefitDeduction(context, input, new PostgresBenefitDeductionRepository(uow.transaction as DatabaseTransaction)),
+      listOwnBenefitDeductionHolds: async (context, _input, uow) =>
+        listOwnBenefitDeductionHolds(context, new PostgresBenefitDeductionRepository(uow.transaction as DatabaseTransaction)),
       getBenefitDeductionResult: async (context, input, uow) =>
         getBenefitDeductionResult(context, input, new PostgresBenefitDeductionRepository(uow.transaction as DatabaseTransaction)),
       getRetirementContribution: async (context, input, uow) =>

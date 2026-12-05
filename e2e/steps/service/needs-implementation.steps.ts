@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('a deduction instruction is missing authorization or conflicts with its effective date', async ({}) => {
-  // Step: Given a deduction instruction is missing authorization or conflicts with its effective date
-  // From: e2e/features/benefits-and-retirement/payroll.feature:34:7
-  throw new Error("Needs implementation");
-});
-
-When('payroll reviews the instruction for processing', async ({}) => {
-  // Step: When payroll reviews the instruction for processing
-  // From: e2e/features/benefits-and-retirement/payroll.feature:35:7
-  throw new Error("Needs implementation");
-});
-
-Then('payroll holds the instruction, then asks the authorized owner to resolve the conflict', async ({}) => {
-  // Step: Then payroll holds the instruction, then asks the authorized owner to resolve the conflict
-  // From: e2e/features/benefits-and-retirement/payroll.feature:36:7
-  throw new Error("Needs implementation");
-});
-
-Then('payroll does not substitute an assumed deduction or contribution amount', async ({}) => {
-  // Step: And payroll does not substitute an assumed deduction or contribution amount
-  // From: e2e/features/benefits-and-retirement/payroll.feature:37:7
-  throw new Error("Needs implementation");
-});
-
 Given('a worker record changes in a way that may affect plan eligibility', async ({}) => {
   // Step: Given a worker record changes in a way that may affect plan eligibility
   // From: e2e/features/benefits-and-retirement/people-ops.feature:10:7

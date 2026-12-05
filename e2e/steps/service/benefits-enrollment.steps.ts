@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
+import type { WorkforceScenario } from '../../support/workforce-scenario';
 
 Given('an employee receives enrollment information about a specific plan for a defined period', async ({ workforceScenario }) => {
   await workforceScenario.prepareOwnEmployeeProfile();
@@ -352,6 +353,10 @@ Then('dependent evidence is not exposed to unrelated workers', async ({ workforc
 });
 
 Given('payroll receives an authorized benefit deduction instruction with an effective date', async ({ workforceScenario }) => {
+  await prepareAuthorizedBenefitDeduction(workforceScenario);
+});
+
+async function prepareAuthorizedBenefitDeduction(workforceScenario: WorkforceScenario) {
   await workforceScenario.prepareOwnEmployeeProfile();
   const offer = await workforceScenario.publishOwnEmployeeEnrollment(true, false, false);
   if (!offer.ok) throw new Error('Expected a benefit offer');
@@ -363,7 +368,7 @@ Given('payroll receives an authorized benefit deduction instruction with an effe
   const instruction = await workforceScenario.authorizeBenefitDeduction();
   if (!instruction.ok) throw new Error('Expected an authorized benefit deduction');
   workforceScenario.benefitDeductionInstructionId = instruction.value;
-});
+}
 
 When('payroll applies the approved instruction to the applicable pay period', async ({ workforceScenario }) => {
   expect(await workforceScenario.applyBenefitDeduction(0, false)).toEqual({ ok: false, error: { code: 'forbidden' } });
@@ -478,4 +483,44 @@ Then('the employee is not told that a correction or tax treatment is complete un
   expect(await workforceScenario.readOwnRetirementCorrection()).toEqual({
     ok: true, value: { withholdingId, status: 'correction_confirmed' },
   });
+});
+
+Given('a deduction instruction is missing authorization or conflicts with its effective date', async ({ workforceScenario }) => {
+  await prepareAuthorizedBenefitDeduction(workforceScenario);
+  expect(await workforceScenario.readOwnBenefitDeductionHolds()).toEqual({ ok: true, value: [] });
+});
+
+When('payroll reviews the instruction for processing', async ({ workforceScenario }) => {
+  expect(await workforceScenario.applyBenefitDeduction(-1)).toMatchObject({
+    ok: true, value: { outcome: 'held', holdReason: 'instruction_not_effective' },
+  });
+});
+
+Then('payroll holds the instruction, then asks the authorized owner to resolve the conflict', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readOwnBenefitDeductionHolds()).toEqual({
+    ok: true, value: [{
+      instructionId: workforceScenario.benefitDeductionInstructionId, electionId: workforceScenario.employeeElectionId,
+      effectiveOn: workforceScenario.employeeElectionEffectiveOn, ownerPrincipalId: workforceScenario.benefitDeductionOwnerId,
+      ...workforceScenario.benefitDeductionPeriod(-1),
+      reason: 'instruction_not_effective', nextAction: 'review_effective_date',
+    }],
+  });
+  expect(await workforceScenario.readOwnBenefitDeductionHolds('other')).toEqual({ ok: true, value: [] });
+  expect(await workforceScenario.readOwnBenefitDeductionHolds('without_permission')).toEqual({ ok: false, error: { code: 'forbidden' } });
+});
+
+Then('payroll does not substitute an assumed deduction or contribution amount', async ({ workforceScenario }) => {
+  const result = await workforceScenario.readBenefitDeductionResult(-1);
+  expect(result).toEqual({
+    ok: true, value: {
+      instructionId: workforceScenario.benefitDeductionInstructionId, electionId: workforceScenario.employeeElectionId,
+      amountMinor: 1250, currency: 'USD', effectiveOn: workforceScenario.employeeElectionEffectiveOn,
+      ...workforceScenario.benefitDeductionPeriod(-1), outcome: 'held', holdReason: 'instruction_not_effective',
+    },
+  });
+  expect(await workforceScenario.applyBenefitDeduction(-1)).toEqual(result);
+  expect(await workforceScenario.readBenefitDeductionResult()).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.applyBenefitDeduction()).toMatchObject({ ok: true, value: { outcome: 'applied', appliedAmountMinor: 1250 } });
+  expect(await workforceScenario.readOwnBenefitDeductionHolds()).toEqual({ ok: true, value: [] });
+  expect(await workforceScenario.readBenefitDeductionResult(-1)).toEqual(result);
 });

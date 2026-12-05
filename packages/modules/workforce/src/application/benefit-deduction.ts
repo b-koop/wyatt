@@ -19,9 +19,18 @@ export type BenefitDeductionResult = ApplyBenefitDeductionInput & AuthorizeBenef
   | { readonly outcome: 'held'; readonly holdReason: 'instruction_not_effective' }
 );
 
+export type BenefitDeductionHold = ApplyBenefitDeductionInput & {
+  readonly electionId: string;
+  readonly effectiveOn: string;
+  readonly ownerPrincipalId: string;
+  readonly reason: 'instruction_not_effective';
+  readonly nextAction: 'review_effective_date';
+};
+
 export interface BenefitDeductionRepository {
   authorize(context: ExecutionContext, input: AuthorizeBenefitDeductionInput): Promise<string | undefined>;
   apply(context: ExecutionContext, input: ApplyBenefitDeductionInput): Promise<BenefitDeductionResult | undefined>;
+  listOwnHolds(context: ExecutionContext): Promise<BenefitDeductionHold[]>;
   findResult(context: ExecutionContext, input: ApplyBenefitDeductionInput): Promise<BenefitDeductionResult | undefined>;
 }
 
@@ -82,4 +91,14 @@ export async function getBenefitDeductionResult(
   if (!target) return err({ code: 'invalid_input' });
   const result = await repository.findResult(context, target);
   return result ? ok(result) : err({ code: 'not_found' });
+}
+
+export async function listOwnBenefitDeductionHolds(
+  context: ExecutionContext,
+  repository: BenefitDeductionRepository,
+): Promise<Result<BenefitDeductionHold[]>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.benefit_deduction.authorize')) {
+    return err({ code: 'forbidden' });
+  }
+  return ok(await repository.listOwnHolds(context));
 }

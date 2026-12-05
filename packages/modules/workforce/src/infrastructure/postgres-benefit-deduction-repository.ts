@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  ApplyBenefitDeductionInput, AuthorizeBenefitDeductionInput, BenefitDeductionRepository, BenefitDeductionResult,
+  ApplyBenefitDeductionInput, AuthorizeBenefitDeductionInput, BenefitDeductionHold, BenefitDeductionRepository, BenefitDeductionResult,
 } from '../application/benefit-deduction.ts';
 import { electionNeedsConfirmation } from './postgres-employee-enrollment-repository.ts';
 
@@ -63,6 +63,27 @@ export class PostgresBenefitDeductionRepository implements BenefitDeductionRepos
         ON instruction.organization_id = result.organization_id AND instruction.id = result.instruction_id
     `);
     return result.rows[0] ? toResult(result.rows[0]) : this.findResult(context, input);
+  }
+
+  async listOwnHolds(context: ExecutionContext): Promise<BenefitDeductionHold[]> {
+    const result = await this.transaction.execute<Readonly<BenefitDeductionHold>>(sql`
+      SELECT instruction.id AS "instructionId", instruction.election_id AS "electionId",
+        instruction.effective_on::text AS "effectiveOn", instruction.authorized_by AS "ownerPrincipalId",
+        held.period_start::text AS "periodStart", held.period_end::text AS "periodEnd",
+        'instruction_not_effective' AS reason, 'review_effective_date' AS "nextAction"
+      FROM workforce.benefit_deduction_results held
+      JOIN workforce.benefit_deduction_instructions instruction
+        ON instruction.organization_id = held.organization_id AND instruction.id = held.instruction_id
+      WHERE held.organization_id = ${context.organizationId}::uuid AND held.outcome = 'held'
+        AND instruction.authorized_by = ${context.principal.id}
+        AND NOT EXISTS (
+          SELECT 1 FROM workforce.benefit_deduction_results applied
+          WHERE applied.organization_id = held.organization_id AND applied.instruction_id = held.instruction_id
+            AND applied.outcome = 'applied'
+        )
+      ORDER BY instruction.effective_on, instruction.id, held.period_start
+    `);
+    return result.rows;
   }
 
   async findResult(context: ExecutionContext, input: ApplyBenefitDeductionInput): Promise<BenefitDeductionResult | undefined> {

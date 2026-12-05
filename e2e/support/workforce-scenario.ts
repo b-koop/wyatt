@@ -1477,6 +1477,20 @@ export class WorkforceScenario {
     );
   }
 
+  async readOwnBenefitDeductionHolds(viewer: 'owner' | 'other' | 'without_permission' = 'owner') {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a benefit administrator');
+    const reviewer = this.benefitDeductionActor(viewer === 'without_permission' ? undefined : 'workforce.benefit_deduction.authorize');
+    return wyatt.modules.workforce.listOwnBenefitDeductionHolds({
+      ...reviewer,
+      principal: { ...reviewer.principal, id: viewer === 'other' ? context.principal.id : reviewer.principal.id },
+    }, {});
+  }
+
+  get benefitDeductionOwnerId() {
+    return this.benefitDeductionActor().principal.id;
+  }
+
   private benefitDeductionActor(permission?: string): ExecutionContext {
     const context = this.employeeRecordOwnerContext;
     if (!context) throw new Error('Expected a benefit administrator');
