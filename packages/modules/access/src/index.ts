@@ -1,3 +1,6 @@
+import { authorizeJoinerStart, requestJoinerAccess, approveJoinerAccess, provisionJoinerAccess, getOwnJoinerAccessRequest, listOwnJoinerEntitlements } from './application/joiner-access.ts';
+import { PostgresJoinerAccessRepository } from './infrastructure/postgres-joiner-access-repository.ts';
+export type { AuthorizeJoinerStartInput, RequestJoinerAccessInput, JoinerAccessRequest } from './application/joiner-access.ts';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type { DatabaseTransaction } from '@wyatt/db';
 import { getContractorMembership } from './application/get-contractor-membership.ts';
@@ -10,6 +13,18 @@ export type { ContractorMembership, RecordContractorMembershipFromInvitationInpu
 export function createAccessModule() {
   return {
     operations: {
+      authorizeJoinerStart: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        authorizeJoinerStart(context, input, new PostgresJoinerAccessRepository(uow.transaction as DatabaseTransaction)),
+      requestJoinerAccess: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        requestJoinerAccess(context, input, new PostgresJoinerAccessRepository(uow.transaction as DatabaseTransaction)),
+      approveJoinerAccess: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        approveJoinerAccess(context, input, new PostgresJoinerAccessRepository(uow.transaction as DatabaseTransaction)),
+      provisionJoinerAccess: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        provisionJoinerAccess(context, input, new PostgresJoinerAccessRepository(uow.transaction as DatabaseTransaction)),
+      getOwnJoinerAccessRequest: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getOwnJoinerAccessRequest(context, input, new PostgresJoinerAccessRepository(uow.transaction as DatabaseTransaction)),
+      listOwnJoinerEntitlements: async (context: ExecutionContext, _input: unknown, uow: { readonly transaction: unknown }) =>
+        listOwnJoinerEntitlements(context, new PostgresJoinerAccessRepository(uow.transaction as DatabaseTransaction)),
       getContractorMembership: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         getContractorMembership(
           context,

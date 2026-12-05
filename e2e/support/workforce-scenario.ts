@@ -1,3 +1,4 @@
+import { accessMigrations } from '@wyatt/access/migrations';
 import type { ResolveRoutinePolicyQuestionInput } from '@wyatt/workflow';
 import { BUSINESS_REQUEST_APPROVAL_ACTION, CONTRACTOR_AGREEMENT_SEND_APPROVAL_ACTION } from '@wyatt/workflow';
 import { randomUUID } from 'node:crypto';
@@ -1638,6 +1639,16 @@ export class WorkforceScenario {
         permissions: authorized ? ['workforce.employee_grievance.assess'] : [],
       },
     }, { grievanceId });
+  }
+
+  async prepareJoinerAccess() {
+    await this.prepareOwnEmployeeProfile();
+    const ownerUrl = process.env.DATABASE_OWNER_URL;
+    if (!ownerUrl) throw new Error('Expected the service test database owner connection');
+    await migrateModule(ownerUrl, 'access', accessMigrations);
+    const { wyatt, context: joiner } = this;
+    if (!wyatt || !joiner) throw new Error('Expected a linked joiner account');
+    return { access: wyatt.modules.access, joiner };
   }
 
   employeeRelationsActors() {

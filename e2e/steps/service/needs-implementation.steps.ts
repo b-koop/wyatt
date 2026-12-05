@@ -2,36 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee or contractor has an authorized start', async ({}) => {
-  // Step: Given an employee or contractor has an authorized start
-  // From: e2e/features/identity-workplace-technology/administrator.feature:10:5
-  throw new Error("Needs implementation");
-});
-
-Given('an access request is approved', async ({}) => {
-  // Step: And an access request is approved
-  // From: e2e/features/identity-workplace-technology/administrator.feature:11:5
-  throw new Error("Needs implementation");
-});
-
-When('the administrator provisions the request', async ({}) => {
-  // Step: When the administrator provisions the request
-  // From: e2e/features/identity-workplace-technology/administrator.feature:12:5
-  throw new Error("Needs implementation");
-});
-
-Then('only approved access is made available', async ({}) => {
-  // Step: Then only approved access is made available
-  // From: e2e/features/identity-workplace-technology/administrator.feature:13:5
-  throw new Error("Needs implementation");
-});
-
-Then('the provisioning result or failure is recorded for the requester', async ({}) => {
-  // Step: And the provisioning result or failure is recorded for the requester
-  // From: e2e/features/identity-workplace-technology/administrator.feature:14:5
-  throw new Error("Needs implementation");
-});
-
 Given('an approved access request could not be provisioned', async ({}) => {
   // Step: Given an approved access request could not be provisioned
   // From: e2e/features/identity-workplace-technology/administrator.feature:19:5
