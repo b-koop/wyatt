@@ -1,3 +1,6 @@
+import { requestEmployeeEvidence, submitOwnEmployeeEvidence, getEmployeeEvidenceForReview, reviewEmployeeEvidence } from './application/employee-evidence.ts';
+import { PostgresEmployeeEvidenceRepository } from './infrastructure/postgres-employee-evidence-repository.ts';
+export type { EmployeeEvidenceReview, RequestEmployeeEvidenceInput, ReviewEmployeeEvidenceInput, SubmitEmployeeEvidenceInput } from './application/employee-evidence.ts';
 import { recordContractorStartChangeAgreement, reportOwnContractorStartChange } from './application/contractor-onboarding-start-change.ts';
 import { PostgresContractorOnboardingStartChangeRepository } from './infrastructure/postgres-contractor-onboarding-start-change-repository.ts';
 export type { RecordContractorStartChangeInput, ReportContractorStartChangeInput, ContractorStartChangeFollowup } from './application/contractor-onboarding-start-change.ts';
@@ -78,6 +81,15 @@ export interface ContractorOnboardingPreparation {
 export function createOnboardingModule(options: OnboardingModuleOptions) {
   return {
     operations: {
+      requestEmployeeEvidence: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        requestEmployeeEvidence(context, input, new PostgresEmployeeEvidenceRepository(uow.transaction as DatabaseTransaction)),
+      submitOwnEmployeeEvidence: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        submitOwnEmployeeEvidence(context, input, new PostgresEmployeeEvidenceRepository(uow.transaction as DatabaseTransaction)),
+      getEmployeeEvidenceForReview: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getEmployeeEvidenceForReview(context, input, new PostgresEmployeeEvidenceRepository(uow.transaction as DatabaseTransaction)),
+      reviewEmployeeEvidence: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        reviewEmployeeEvidence(context, input, new PostgresEmployeeEvidenceRepository(uow.transaction as DatabaseTransaction)),
+
       recordContractorStartChangeAgreement: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         recordContractorStartChangeAgreement(context, input, new PostgresContractorOnboardingStartChangeRepository(uow.transaction as DatabaseTransaction)),
       reportOwnContractorStartChange: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

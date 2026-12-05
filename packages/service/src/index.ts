@@ -1,3 +1,4 @@
+import type { EmployeeEvidenceReview, RequestEmployeeEvidenceInput, ReviewEmployeeEvidenceInput, SubmitEmployeeEvidenceInput } from '@wyatt/onboarding';
 import type { RecordContractorStartChangeInput, ReportContractorStartChangeInput, ContractorStartChangeFollowup } from '@wyatt/onboarding';
 import type { ContractorCommercialTermsSubject, ContractorCommercialTermsReadiness, RecordContractorCommercialTermsInput } from '@wyatt/finance';
 import { randomUUID } from 'node:crypto';
@@ -353,6 +354,10 @@ export interface WyattApplication extends Wyatt {
       restoreOnboardingTriggerOversight: PublicOperation<OnboardingTriggerOversight, OnboardingTriggerConditionInput>;
       configureOnboardingTrigger: PublicOperation<string, ConfigureOnboardingTriggerInput>;
       evaluateOnboardingTrigger: PublicOperation<OnboardingTriggerMatch, EvaluateOnboardingTriggerInput>;
+      requestEmployeeEvidence: PublicOperation<string, RequestEmployeeEvidenceInput>;
+      submitOwnEmployeeEvidence: PublicOperation<true, SubmitEmployeeEvidenceInput>;
+      getEmployeeEvidenceForReview: PublicOperation<EmployeeEvidenceReview, { readonly requestId: string }>;
+      reviewEmployeeEvidence: PublicOperation<true, ReviewEmployeeEvidenceInput>;
       prepareEmployeeOnboarding: PublicOperation<true, PrepareEmployeeOnboardingInput>;
       getOwnEmployeeOnboardingInstructions: PublicOperation<EmployeeOnboardingInstructions, Record<string, never>>;
       prepareContractorOnboarding: PublicOperation<ContractorOnboardingPreparation, Record<string, never>>;

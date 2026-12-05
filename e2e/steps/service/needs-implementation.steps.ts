@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('the employer\'s process requests identity or work-eligibility evidence', async ({}) => {
-  // Step: Given the employer's process requests identity or work-eligibility evidence
-  // From: e2e/features/onboarding/employee.feature:19:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee submits the requested evidence', async ({}) => {
-  // Step: When the employee submits the requested evidence
-  // From: e2e/features/onboarding/employee.feature:20:7
-  throw new Error("Needs implementation");
-});
-
-Then('the responsible reviewer can determine whether it is complete or needs correction', async ({}) => {
-  // Step: Then the responsible reviewer can determine whether it is complete or needs correction
-  // From: e2e/features/onboarding/employee.feature:21:7
-  throw new Error("Needs implementation");
-});
-
 Given('the employee has reviewed an agreement required for the employment arrangement', async ({}) => {
   // Step: Given the employee has reviewed an agreement required for the employment arrangement
   // From: e2e/features/onboarding/employee.feature:27:7
