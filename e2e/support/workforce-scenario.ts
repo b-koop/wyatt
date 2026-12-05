@@ -1592,6 +1592,52 @@ export class WorkforceScenario {
     }, { agreementId, ...facts });
   }
 
+  readonly employeeConcernContact = { principalId: randomUUID(), name: 'Independent People Operations intake' };
+  private employeeManagerConcernId?: string;
+
+  async designateEmployeeConcernContact(contactPrincipalId = this.employeeConcernContact.principalId) {
+    const { wyatt, employeeRecordOwnerContext: administrator } = this;
+    if (!wyatt || !administrator) throw new Error('Expected an employee relations administrator');
+    return wyatt.modules.workforce.designateEmployeeConcernContact({
+      ...administrator,
+      principal: { ...administrator.principal, permissions: ['workforce.employee_concern_contact.designate'] },
+    }, { contactPrincipalId, contactName: this.employeeConcernContact.name });
+  }
+
+  async submitEmployeeManagerConcern(concernText: string, contactPrincipalId = this.employeeConcernContact.principalId) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected an employee reporter');
+    const result = await wyatt.modules.workforce.submitEmployeeManagerConcern(context, { concernText, contactPrincipalId });
+    if (result.ok) this.employeeManagerConcernId = result.value;
+    return result;
+  }
+
+  async readOwnEmployeeManagerConcern(viewer: 'employee' | 'manager' = 'employee') {
+    const { wyatt, context, employeeManagerConcernId: concernId } = this;
+    if (!wyatt || !context || !concernId) throw new Error('Expected a reported concern');
+    return wyatt.modules.workforce.getOwnEmployeeManagerConcern({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: viewer === 'manager' ? this.employeeProfileDetails.managerId as ExecutionContext['principal']['id'] : context.principal.id,
+      },
+    }, { concernId });
+  }
+
+  async readEmployeeManagerConcernForTriage(viewer: 'contact' | 'manager' | 'other_organization' = 'contact', authorized = true) {
+    const { wyatt, context, employeeManagerConcernId: concernId } = this;
+    if (!wyatt || !context || !concernId) throw new Error('Expected a reported concern');
+    return wyatt.modules.workforce.getEmployeeManagerConcernForTriage({
+      ...context,
+      organizationId: viewer === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : context.organizationId,
+      principal: {
+        ...context.principal,
+        id: (viewer === 'manager' ? this.employeeProfileDetails.managerId : this.employeeConcernContact.principalId) as ExecutionContext['principal']['id'],
+        permissions: authorized ? ['workforce.employee_manager_concern.triage'] : [],
+      },
+    }, { concernId });
+  }
+
   get employeeProfileId(): string | undefined {
     return this.employeeProfileValue?.id;
   }
@@ -2549,6 +2595,8 @@ export class WorkforceScenario {
           await client.query('DELETE FROM workforce.employee_agreement_publications WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_agreement_drafts WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_agreement_progress WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_manager_concerns WHERE organization_id=$1', [context.organizationId]);
+          await client.query('DELETE FROM workforce.employee_concern_contacts WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.employee_profiles WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.positions WHERE organization_id=$1', [context.organizationId]);
           await client.query('DELETE FROM workforce.organization_units WHERE organization_id=$1', [context.organizationId]);

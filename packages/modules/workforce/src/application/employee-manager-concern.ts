@@ -1,0 +1,107 @@
+import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
+
+export type DesignateEmployeeConcernContactInput = {
+  readonly contactPrincipalId: string;
+  readonly contactName: string;
+};
+
+export type SubmitEmployeeManagerConcernInput = {
+  readonly contactPrincipalId: string;
+  readonly concernText: string;
+};
+
+export type EmployeeManagerConcernReceipt = {
+  readonly concernId: string;
+  readonly contactName: string;
+  readonly receivedAt: Date;
+  readonly intakeStatus: 'received';
+};
+
+export type EmployeeManagerConcernForTriage = EmployeeManagerConcernReceipt & {
+  readonly concernText: string;
+};
+
+type RecordedReceipt = Omit<EmployeeManagerConcernReceipt, 'intakeStatus'>;
+
+export interface EmployeeManagerConcernRepository {
+  designate(context: ExecutionContext, input: DesignateEmployeeConcernContactInput): Promise<boolean>;
+  submit(context: ExecutionContext, input: SubmitEmployeeManagerConcernInput & { employeeProfileId: string; managerId: string }): Promise<string | undefined>;
+  findOwn(context: ExecutionContext, concernId: string): Promise<RecordedReceipt | undefined>;
+  findForTriage(context: ExecutionContext, concernId: string): Promise<(RecordedReceipt & { concernText: string }) | undefined>;
+}
+
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+function readText(value: unknown, maxLength: number): string | undefined {
+  if (typeof value !== 'string' || value.length > maxLength || value.includes('\0')) return undefined;
+  return value.trim() || undefined;
+}
+
+function readConcernId(input: unknown): string | undefined {
+  const id = input && typeof input === 'object' && 'concernId' in input ? input.concernId : undefined;
+  return typeof id === 'string' && UUID.test(id) ? id : undefined;
+}
+
+export async function designateEmployeeConcernContact(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeManagerConcernRepository,
+): Promise<Result<true>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_concern_contact.designate')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { contactPrincipalId, contactName: value } = input as Record<string, unknown>;
+  const contactName = readText(value, 200);
+  if (typeof contactPrincipalId !== 'string' || !UUID.test(contactPrincipalId) || !contactName) return err({ code: 'invalid_input' });
+  return await repository.designate(context, { contactPrincipalId: contactPrincipalId.toLowerCase(), contactName })
+    ? ok(true) : err({ code: 'conflict' });
+}
+
+export async function submitEmployeeManagerConcern(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeManagerConcernRepository,
+  findEmployee: () => Promise<{ id: string; managerId: string } | undefined>,
+): Promise<Result<string>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const { contactPrincipalId, concernText: value } = input as Record<string, unknown>;
+  const concernText = readText(value, 4000);
+  if (typeof contactPrincipalId !== 'string' || !UUID.test(contactPrincipalId) || !concernText) return err({ code: 'invalid_input' });
+
+  const employee = await findEmployee();
+  if (!employee) return err({ code: 'not_found' });
+  const contact = contactPrincipalId.toLowerCase();
+  if (employee.managerId.toLowerCase() === contact || context.principal.id.toLowerCase() === contact) return err({ code: 'conflict' });
+  const id = await repository.submit(context, {
+    contactPrincipalId: contact, concernText, employeeProfileId: employee.id, managerId: employee.managerId,
+  });
+  return id ? ok(id) : err({ code: 'not_found' });
+}
+
+export async function getOwnEmployeeManagerConcern(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeManagerConcernRepository,
+): Promise<Result<EmployeeManagerConcernReceipt>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const id = readConcernId(input);
+  if (!id) return err({ code: 'invalid_input' });
+  const receipt = await repository.findOwn(context, id);
+  return receipt ? ok({ ...receipt, intakeStatus: 'received' }) : err({ code: 'not_found' });
+}
+
+export async function getEmployeeManagerConcernForTriage(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeManagerConcernRepository,
+): Promise<Result<EmployeeManagerConcernForTriage>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('workforce.employee_manager_concern.triage')) {
+    return err({ code: 'forbidden' });
+  }
+  const id = readConcernId(input);
+  if (!id) return err({ code: 'invalid_input' });
+  const concern = await repository.findForTriage(context, id);
+  return concern ? ok({ ...concern, intakeStatus: 'received' }) : err({ code: 'not_found' });
+}

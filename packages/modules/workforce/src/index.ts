@@ -1,3 +1,6 @@
+import { designateEmployeeConcernContact, getEmployeeManagerConcernForTriage, getOwnEmployeeManagerConcern, submitEmployeeManagerConcern } from './application/employee-manager-concern.ts';
+import { PostgresEmployeeManagerConcernRepository } from './infrastructure/postgres-employee-manager-concern-repository.ts';
+export type { DesignateEmployeeConcernContactInput, EmployeeManagerConcernForTriage, EmployeeManagerConcernReceipt, SubmitEmployeeManagerConcernInput } from './application/employee-manager-concern.ts';
 import { reviewEmployeeWrittenParticulars } from './application/employee-written-particulars-review.ts';
 export type { EmployeeWrittenParticularsReview, ReviewEmployeeWrittenParticularsInput } from './application/employee-written-particulars-review.ts';
 import { getOwnEmployeeAgreementAmendment, proposeEmployeeAgreementAmendment, publishEmployeeAgreementAmendment } from './application/employee-agreement-amendment.ts';
@@ -487,6 +490,19 @@ export function createWorkforceModule(): WorkforceModule {
         publishEmployeeAgreementAmendment(context, input, new PostgresEmployeeAgreementAmendmentRepository(uow.transaction as DatabaseTransaction), uow.approvalGate),
       getOwnEmployeeAgreementAmendment: async (context, input, uow) =>
         getOwnEmployeeAgreementAmendment(context, input, new PostgresEmployeeAgreementAmendmentRepository(uow.transaction as DatabaseTransaction)),
+      designateEmployeeConcernContact: async (context, input, uow) =>
+        designateEmployeeConcernContact(context, input, new PostgresEmployeeManagerConcernRepository(uow.transaction as DatabaseTransaction)),
+      submitEmployeeManagerConcern: async (context, input, uow) => {
+        const transaction = uow.transaction as DatabaseTransaction;
+        const concerns = new PostgresEmployeeManagerConcernRepository(transaction);
+        const employees = new PostgresEmployeeProfileRepository(transaction);
+        return submitEmployeeManagerConcern(context, input, concerns, () =>
+          employees.getOwn(context.organizationId, context.principal.id, context.now));
+      },
+      getOwnEmployeeManagerConcern: async (context, input, uow) =>
+        getOwnEmployeeManagerConcern(context, input, new PostgresEmployeeManagerConcernRepository(uow.transaction as DatabaseTransaction)),
+      getEmployeeManagerConcernForTriage: async (context, input, uow) =>
+        getEmployeeManagerConcernForTriage(context, input, new PostgresEmployeeManagerConcernRepository(uow.transaction as DatabaseTransaction)),
       reviewEmployeeWrittenParticulars: async (context, input, uow) =>
         reviewEmployeeWrittenParticulars(context, input, new PostgresEmployeeAgreementDraftRepository(uow.transaction as DatabaseTransaction)),
       reviewEmployeeAgreementLocation: async (context, input, uow) => {

@@ -2,30 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee has a concern about their manager', async ({}) => {
-  // Step: Given an employee has a concern about their manager
-  // From: e2e/features/employee-service-relations/employee.feature:19:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee sends the concern to a designated people-operations contact', async ({}) => {
-  // Step: When the employee sends the concern to a designated people-operations contact
-  // From: e2e/features/employee-service-relations/employee.feature:20:7
-  throw new Error("Needs implementation");
-});
-
-Then('the concern is received without requiring the manager to accept it', async ({}) => {
-  // Step: Then the concern is received without requiring the manager to accept it
-  // From: e2e/features/employee-service-relations/employee.feature:21:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee can see that the concern was received', async ({}) => {
-  // Step: And the employee can see that the concern was received
-  // From: e2e/features/employee-service-relations/employee.feature:22:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employee wants to make a formal grievance', async ({}) => {
   // Step: Given an employee wants to make a formal grievance
   // From: e2e/features/employee-service-relations/employee.feature:27:7

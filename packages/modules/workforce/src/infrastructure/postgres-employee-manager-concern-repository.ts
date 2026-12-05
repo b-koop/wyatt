@@ -1,0 +1,66 @@
+import { sql, type SQL } from 'drizzle-orm';
+import type { DatabaseTransaction } from '@wyatt/db';
+import type { ExecutionContext } from '@wyatt/kernel';
+import type {
+  DesignateEmployeeConcernContactInput, EmployeeManagerConcernRepository, SubmitEmployeeManagerConcernInput,
+} from '../application/employee-manager-concern.ts';
+
+type ReceiptRow = { concernId: string; contactName: string; receivedAt: string | Date };
+
+const receiptColumns = sql`concern.id AS "concernId", contact.contact_name AS "contactName", concern.received_at AS "receivedAt"`;
+
+export class PostgresEmployeeManagerConcernRepository implements EmployeeManagerConcernRepository {
+  constructor(private readonly transaction: DatabaseTransaction) {}
+
+  async designate(context: ExecutionContext, input: DesignateEmployeeConcernContactInput) {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO workforce.employee_concern_contacts
+        (organization_id, principal_id, contact_name, designated_at, designated_by)
+      VALUES (${context.organizationId}::uuid, ${input.contactPrincipalId}, ${input.contactName}, ${context.now}, ${context.principal.id})
+      ON CONFLICT (organization_id, principal_id) DO NOTHING
+      RETURNING principal_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async submit(context: ExecutionContext, input: SubmitEmployeeManagerConcernInput & { employeeProfileId: string; managerId: string }) {
+    const result = await this.transaction.execute<{ id: string }>(sql`
+      INSERT INTO workforce.employee_manager_concerns
+        (organization_id, employee_profile_id, reporter_principal_id, manager_id, contact_principal_id, concern_text, received_at)
+      SELECT contact.organization_id, link.employee_profile_id, link.employee_principal_id, ${input.managerId},
+        contact.principal_id, ${input.concernText}, ${context.now}
+      FROM workforce.employee_concern_contacts contact
+      JOIN workforce.employee_profile_account_links link ON link.organization_id = contact.organization_id
+      WHERE contact.organization_id = ${context.organizationId}::uuid AND contact.principal_id = ${input.contactPrincipalId}
+        AND contact.designated_at <= ${context.now}
+        AND link.employee_profile_id = ${input.employeeProfileId}::uuid
+        AND link.employee_principal_id = ${context.principal.id} AND link.linked_at <= ${context.now}
+      RETURNING id
+    `);
+    return result.rows[0]?.id;
+  }
+
+  async findOwn(context: ExecutionContext, concernId: string) {
+    return this.find<ReceiptRow>(context, concernId, receiptColumns, sql`concern.reporter_principal_id = ${context.principal.id}`);
+  }
+
+  async findForTriage(context: ExecutionContext, concernId: string) {
+    return this.find<ReceiptRow & { concernText: string }>(context, concernId,
+      sql`${receiptColumns}, concern.concern_text AS "concernText"`,
+      sql`concern.contact_principal_id = ${context.principal.id}`,
+    );
+  }
+
+  private async find<Row extends ReceiptRow>(context: ExecutionContext, concernId: string, columns: SQL, audience: SQL) {
+    const result = await this.transaction.execute<Row>(sql`
+      SELECT ${columns}
+      FROM workforce.employee_manager_concerns concern
+      JOIN workforce.employee_concern_contacts contact
+        ON contact.organization_id = concern.organization_id AND contact.principal_id = concern.contact_principal_id
+      WHERE concern.organization_id = ${context.organizationId}::uuid AND concern.id = ${concernId}::uuid
+        AND concern.received_at <= ${context.now} AND ${audience}
+    `);
+    const row = result.rows[0];
+    return row && { ...row, receivedAt: new Date(row.receivedAt) };
+  }
+}
