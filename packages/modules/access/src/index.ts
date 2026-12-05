@@ -1,7 +1,7 @@
 import { approveContractorEngagementScope, requestContractorEngagementAccess } from './application/contractor-engagement-access.ts';
 import { PostgresContractorEngagementAccessRepository } from './infrastructure/postgres-contractor-engagement-access-repository.ts';
 export type { ApproveContractorEngagementScopeInput, ContractorEngagementAccessRequest, RequestContractorEngagementAccessInput } from './application/contractor-engagement-access.ts';
-import { receiveWorkplaceDeviceReturn, getWorkplaceDeviceInventory, registerWorkplaceDevice, reportLostWorkplaceDevice, assessWorkplaceDeviceIncident, getWorkplaceDeviceIncident, getOwnWorkplaceDeviceIncidentStatus } from './application/workplace-device-incident.ts';
+import { confirmOwnWorkplaceDeviceReceipt, receiveWorkplaceDeviceReturn, getWorkplaceDeviceInventory, registerWorkplaceDevice, reportLostWorkplaceDevice, assessWorkplaceDeviceIncident, getWorkplaceDeviceIncident, getOwnWorkplaceDeviceIncidentStatus } from './application/workplace-device-incident.ts';
 import { PostgresWorkplaceDeviceIncidentRepository } from './infrastructure/postgres-workplace-device-incident-repository.ts';
 export type { ReceiveWorkplaceDeviceInput, WorkplaceDeviceInventory, RegisterWorkplaceDeviceInput, AssessWorkplaceDeviceIncidentInput, WorkplaceDeviceIncident, WorkplaceDeviceIncidentStatus } from './application/workplace-device-incident.ts';
 import { createSharedAccountGroup, removeSharedAccountGroupMember, verifyOwnSharedAccountAuthenticator } from './application/shared-account-group.ts';
@@ -31,6 +31,8 @@ export function createAccessModule() {
         approveContractorEngagementScope(context, input, new PostgresContractorEngagementAccessRepository(uow.transaction as DatabaseTransaction)),
       requestContractorEngagementAccess: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         requestContractorEngagementAccess(context, input, new PostgresContractorEngagementAccessRepository(uow.transaction as DatabaseTransaction)),
+      confirmOwnWorkplaceDeviceReceipt: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        confirmOwnWorkplaceDeviceReceipt(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
       receiveWorkplaceDeviceReturn: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         receiveWorkplaceDeviceReturn(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
       getWorkplaceDeviceInventory: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

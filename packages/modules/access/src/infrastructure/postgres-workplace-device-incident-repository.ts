@@ -5,6 +5,7 @@ import type {
   AssessWorkplaceDeviceIncidentInput, RegisterWorkplaceDeviceInput, WorkplaceDeviceIncidentRepository,
   WorkplaceDeviceIncident, WorkplaceDeviceIncidentStatus, ReceiveWorkplaceDeviceInput, WorkplaceDeviceInventory,
 } from '../application/workplace-device-incident.ts';
+import { workerAccessIsActive } from './postgres-worker-access-separation-repository.ts';
 import { PostgresJoinerAccessRepository } from './postgres-joiner-access-repository.ts';
 
 export class PostgresWorkplaceDeviceIncidentRepository implements WorkplaceDeviceIncidentRepository {
@@ -34,6 +35,26 @@ export class PostgresWorkplaceDeviceIncidentRepository implements WorkplaceDevic
     return result.rows[0]?.id;
   }
 
+  async confirmReceipt(context: ExecutionContext, assetReference: string) {
+    const result = await this.transaction.execute(sql`
+      WITH assignment AS (
+        SELECT device.organization_id, device.asset_reference
+        FROM access.workplace_devices device
+        WHERE device.organization_id = ${context.organizationId}::uuid AND device.asset_reference = ${assetReference}
+          AND device.assigned_principal_id = ${context.principal.id} AND device.registered_at <= ${context.now}
+          AND ${workerAccessIsActive(context.organizationId, context.principal.id, context.now)}
+          AND NOT EXISTS (SELECT 1 FROM access.workplace_device_returns returned
+            WHERE returned.organization_id = device.organization_id AND returned.asset_reference = device.asset_reference)
+      ), recorded AS (
+        INSERT INTO access.workplace_device_receipts (organization_id, asset_reference, confirmed_at)
+        SELECT organization_id, asset_reference, ${context.now} FROM assignment
+        ON CONFLICT (organization_id, asset_reference) DO NOTHING
+      )
+      SELECT asset_reference FROM assignment
+    `);
+    return result.rows.length > 0;
+  }
+
   async receiveReturn(context: ExecutionContext, input: ReceiveWorkplaceDeviceInput) {
     const result = await this.transaction.execute(sql`
       INSERT INTO access.workplace_device_returns
@@ -55,13 +76,17 @@ export class PostgresWorkplaceDeviceIncidentRepository implements WorkplaceDevic
   async findInventory(context: ExecutionContext, assetReference: string): Promise<WorkplaceDeviceInventory | undefined> {
     const result = await this.transaction.execute<{
       principalId: string; location: string | null; disposition: ReceiveWorkplaceDeviceInput['disposition'] | null; receivedAt: Date | string | null;
+      custodyConfirmedAt: Date | string | null;
     }>(sql`
       SELECT device.assigned_principal_id AS "principalId", returned.custody_location AS location, returned.disposition,
-        returned.received_at AS "receivedAt"
+        returned.received_at AS "receivedAt", receipt.confirmed_at AS "custodyConfirmedAt"
       FROM access.workplace_devices device
       LEFT JOIN access.workplace_device_returns returned
         ON returned.organization_id = device.organization_id AND returned.asset_reference = device.asset_reference
         AND returned.received_at <= ${context.now}
+      LEFT JOIN access.workplace_device_receipts receipt
+        ON receipt.organization_id = device.organization_id AND receipt.asset_reference = device.asset_reference
+        AND receipt.confirmed_at <= ${context.now}
       WHERE device.organization_id = ${context.organizationId}::uuid AND device.asset_reference = ${assetReference}
         AND device.registered_at <= ${context.now}
     `);
@@ -71,7 +96,8 @@ export class PostgresWorkplaceDeviceIncidentRepository implements WorkplaceDevic
       return { assetReference, custody: { kind: 'organization', location: row.location },
         disposition: row.disposition, receivedAt: new Date(row.receivedAt) };
     }
-    return { assetReference, custody: { kind: 'assigned', principalId: row.principalId }, disposition: 'in_use' };
+    return { assetReference, custody: { kind: 'assigned', principalId: row.principalId }, disposition: 'in_use',
+      ...(row.custodyConfirmedAt ? { custodyConfirmedAt: new Date(row.custodyConfirmedAt) } : {}) };
   }
 
   async assess(context: ExecutionContext, input: AssessWorkplaceDeviceIncidentInput) {

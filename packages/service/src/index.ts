@@ -334,6 +334,7 @@ export interface WyattApplication extends Wyatt {
     }>;
     readonly access: Readonly<{
       getContractorMembership: PublicOperation<ContractorMembership>;
+      confirmOwnWorkplaceDeviceReceipt: PublicOperation<true, { readonly assetReference: string }>;
       receiveWorkplaceDeviceReturn: PublicOperation<true, ReceiveWorkplaceDeviceInput>;
       getWorkplaceDeviceInventory: PublicOperation<WorkplaceDeviceInventory, { readonly assetReference: string }>;
       registerWorkplaceDevice: PublicOperation<true, RegisterWorkplaceDeviceInput>;

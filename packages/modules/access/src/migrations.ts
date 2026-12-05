@@ -45,4 +45,8 @@ export const accessMigrations = [
     version: '0011-contractor-engagement-access',
     sql: readFileSync(new URL('../migrations/0011-contractor-engagement-access.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0012-workplace-device-receipts',
+    sql: readFileSync(new URL('../migrations/0012-workplace-device-receipts.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

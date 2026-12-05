@@ -8,11 +8,12 @@ export type WorkplaceDeviceIncident = WorkplaceDeviceIncidentStatus & { response
 type ReturnedDeviceDisposition = 'available' | 'inspection_required' | 'retired';
 export type ReceiveWorkplaceDeviceInput = { assetReference: string; custodyLocation: string; disposition: ReturnedDeviceDisposition };
 export type WorkplaceDeviceInventory = { assetReference: string } & (
-  | { custody: { kind: 'assigned'; principalId: string }; disposition: 'in_use' }
+  | { custody: { kind: 'assigned'; principalId: string }; disposition: 'in_use'; custodyConfirmedAt?: Date }
   | { custody: { kind: 'organization'; location: string }; disposition: ReturnedDeviceDisposition; receivedAt: Date }
 );
 
 export interface WorkplaceDeviceIncidentRepository {
+  confirmReceipt(context: ExecutionContext, assetReference: string): Promise<boolean>;
   receiveReturn(context: ExecutionContext, input: ReceiveWorkplaceDeviceInput): Promise<boolean>;
   findInventory(context: ExecutionContext, assetReference: string): Promise<WorkplaceDeviceInventory | undefined>;
   register(context: ExecutionContext, input: RegisterWorkplaceDeviceInput): Promise<boolean>;
@@ -102,4 +103,11 @@ export async function getWorkplaceDeviceInventory(context: ExecutionContext, inp
   if (!assetReference) return err({ code: 'invalid_input' });
   const asset = await repository.findInventory(context, assetReference);
   return asset ? ok(asset) : err({ code: 'not_found' });
+}
+
+export async function confirmOwnWorkplaceDeviceReceipt(context: ExecutionContext, input: unknown, repository: WorkplaceDeviceIncidentRepository) {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const assetReference = readText(fields(input).assetReference);
+  if (!assetReference) return err({ code: 'invalid_input' });
+  return await repository.confirmReceipt(context, assetReference) ? ok(true as const) : err({ code: 'not_found' });
 }
