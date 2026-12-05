@@ -663,3 +663,36 @@ Then("the request is routed under the applicable access process; the employee re
     ok: true, value: { requestId, route: 'personal_data_access_review', status: 'decided', outcome: 'unavailable' },
   });
 });
+
+Given('the employee finds an error in personal information submitted during onboarding', async ({ workforceScenario }) => {
+  await workforceScenario.prepareOwnProfileCorrectionRequest();
+  await workforceScenario.reviewOwnEmployeeProfile();
+  expect(workforceScenario.employeeOwnProfileResult).toMatchObject({
+    ok: true, value: { occupation: workforceScenario.employeeProfileDetails.occupation },
+  });
+  expect(workforceScenario.employeeProfileDetails.occupation)
+    .not.toBe(workforceScenario.employeeCorrectionRequestDetails.proposedValue);
+});
+
+When('the employee asks the responsible contact to correct it', async ({ workforceScenario }) => {
+  await workforceScenario.submitOwnProfileCorrectionRequest();
+  expect(workforceScenario.ownProfileCorrectionRequestResult).toMatchObject({
+    ok: true, value: { ...workforceScenario.employeeCorrectionRequestDetails, status: 'pending' },
+  });
+  expect(await workforceScenario.pendingOwnProfileCorrectionRequestsForRecordOwner()).toMatchObject({
+    ok: true, value: [{ ...workforceScenario.employeeCorrectionRequestDetails, status: 'pending' }],
+  });
+});
+
+Then('the employee can identify the request status or route for resolving a disputed correction', async ({ workforceScenario }) => {
+  const reason = 'The onboarding record owner needs further documentation to confirm the requested occupation.';
+  await workforceScenario.declineOwnProfileCorrectionRequest(reason);
+  expect(workforceScenario.employeeCorrectionOutcomeResult).toMatchObject({
+    ok: true,
+    value: { ...workforceScenario.employeeCorrectionRequestDetails, status: 'declined', reasons: [reason] },
+  });
+  await workforceScenario.reviewOwnEmployeeProfile();
+  expect(workforceScenario.employeeOwnProfileResult).toMatchObject({
+    ok: true, value: { occupation: workforceScenario.employeeProfileDetails.occupation },
+  });
+});

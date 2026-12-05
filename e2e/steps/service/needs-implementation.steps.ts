@@ -68,24 +68,6 @@ Then('the organization retains responsibility for the worker-classification deci
   expect(result.value).not.toHaveProperty('classificationDecision');
 });
 
-Given('the employee finds an error in personal information submitted during onboarding', async ({}) => {
-  // Step: Given the employee finds an error in personal information submitted during onboarding
-  // From: e2e/features/onboarding/employee.feature:97:7
-  throw new Error("Needs implementation");
-});
-
-When('the employee asks the responsible contact to correct it', async ({}) => {
-  // Step: When the employee asks the responsible contact to correct it
-  // From: e2e/features/onboarding/employee.feature:98:7
-  throw new Error("Needs implementation");
-});
-
-Then('the employee can identify the request status or route for resolving a disputed correction', async ({}) => {
-  // Step: Then the employee can identify the request status or route for resolving a disputed correction
-  // From: e2e/features/onboarding/employee.feature:99:7
-  throw new Error("Needs implementation");
-});
-
 Given('an employee cannot complete a required onboarding task', async ({}) => {
   // Step: Given an employee cannot complete a required onboarding task
   // From: e2e/features/onboarding/employee.feature:105:7
