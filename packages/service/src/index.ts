@@ -16,6 +16,7 @@ import type { ReviewUsContractorReportingInput, UsContractorReportingReview } fr
 import type { ContractorInvoiceReview } from '@wyatt/finance';
 import type { ConfirmUsWageStatementCorrectionInput, RecordUsWageStatementCorrectionFilingInput, UsWageStatementCorrectionId, UsWageStatementCorrection } from '@wyatt/finance';
 import type { ReviewUsWageReportingInput, UsWageReportingReview } from '@wyatt/finance';
+import type { BillingCompletion, RecordBillingCompletionInput } from '@wyatt/finance';
 import type { PayrollPaymentStatus, RecordPayrollPaymentObservationInput } from '@wyatt/finance';
 import type { DecidePayrollResultInput, PayrollResultReview, RecordPayrollResultReviewInput } from '@wyatt/finance';
 import type { PayrollInputReview, ReviewPayrollInputsInput } from '@wyatt/finance';
@@ -742,6 +743,9 @@ export interface WyattApplication extends Wyatt {
       decidePayrollResult: PublicOperation<true, DecidePayrollResultInput>;
       getPayrollResultReview: PublicOperation<PayrollResultReview, { payrollId: string }>;
       recordPayrollPaymentObservation: PublicOperation<true, RecordPayrollPaymentObservationInput>;
+      recordBillingCompletion: PublicOperation<true, RecordBillingCompletionInput>;
+      handoffBillingCompletion: PublicOperation<true, { completionId: string }>;
+      getBillingCompletion: PublicOperation<BillingCompletion, { completionId: string }>;
       getPayrollPaymentStatus: PublicOperation<PayrollPaymentStatus, { payrollId: string }>;
       confirmUsWageStatementCorrection: PublicOperation<true, ConfirmUsWageStatementCorrectionInput>;
       approveUsWageStatementCorrection: PublicOperation<true, UsWageStatementCorrectionId>;

@@ -218,30 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('an order has a recorded delivery or service completion', async ({}) => {
-  // Step: Given an order has a recorded delivery or service completion
-  // From: e2e/features/product-sales-customer-delivery/billing.feature:7:5
-  throw new Error("Needs implementation");
-});
-
-When('the responsible team sends the completion for billing review', async ({}) => {
-  // Step: When the responsible team sends the completion for billing review
-  // From: e2e/features/product-sales-customer-delivery/billing.feature:8:5
-  throw new Error("Needs implementation");
-});
-
-Then('the billing team can see the order terms, including completion evidence', async ({}) => {
-  // Step: Then the billing team can see the order terms, including completion evidence
-  // From: e2e/features/product-sales-customer-delivery/billing.feature:9:5
-  throw new Error("Needs implementation");
-});
-
-Then('the completion remains distinguishable from an invoice or payment', async ({}) => {
-  // Step: And the completion remains distinguishable from an invoice or payment
-  // From: e2e/features/product-sales-customer-delivery/billing.feature:10:5
-  throw new Error("Needs implementation");
-});
-
 Given('a customer has received an invoice that the customer believes does not match the accepted order or recorded delivery', async ({}) => {
   // Step: Given a customer has received an invoice that the customer believes does not match the accepted order or recorded delivery
   // From: e2e/features/product-sales-customer-delivery/billing.feature:15:5
