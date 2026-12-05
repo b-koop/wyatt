@@ -90,4 +90,8 @@ export const financeMigrations = [
     version: '0022-delivery-billing-handoffs',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0022-delivery-billing-handoffs.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0023-customer-billing-disputes',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0023-customer-billing-disputes.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;

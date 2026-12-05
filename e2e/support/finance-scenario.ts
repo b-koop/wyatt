@@ -71,6 +71,20 @@ export class FinanceScenario {
     return { finance: wyatt.modules.finance, delivery: context, billing };
   }
 
+  async prepareCustomerBillingAccounts() {
+    const { finance, delivery, billing } = await this.prepareDeliveryBillingAccounts();
+    const customer = {
+      ...delivery, principal: { ...delivery.principal, id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: ['finance.customer_invoice.dispute'] },
+    };
+    return {
+      finance, delivery, customer,
+      billing: { ...billing, principal: { ...billing.principal,
+        permissions: ['finance.customer_invoice.record', 'finance.customer_invoice.review_dispute'],
+      } },
+    };
+  }
+
   async preparePayrollResultAccounts() {
     await this.setUpFinancePrincipal(['finance.payroll.results.review']);
     const { wyatt, context } = this;

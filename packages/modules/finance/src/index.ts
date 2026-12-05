@@ -1,3 +1,6 @@
+import { getCustomerBillingDispute, recordIssuedCustomerInvoice, submitCustomerBillingDispute } from './application/customer-billing-dispute.ts';
+import { PostgresCustomerBillingDisputeRepository } from './infrastructure/postgres-customer-billing-dispute-repository.ts';
+export type { CustomerBillingDisputeInput, CustomerBillingDisputeReceipt, CustomerBillingDisputeReview, IssuedCustomerInvoiceInput } from './application/customer-billing-dispute.ts';
 import { getBillingCompletion, handoffBillingCompletion, recordBillingCompletion } from './application/delivery-billing.ts';
 import { PostgresDeliveryBillingRepository } from './infrastructure/postgres-delivery-billing-repository.ts';
 export type { BillingCompletion, RecordBillingCompletionInput } from './application/delivery-billing.ts';
@@ -111,6 +114,12 @@ export function createFinanceModule() {
         listPendingUsWageStatementIssues(context, new PostgresUsWageStatementIssueRepository(uow.transaction as DatabaseTransaction)),
       reviewUsWageStatementIssue: async (context: Parameters<typeof reviewUsWageStatementIssue>[0], input: unknown, uow: FinanceUnitOfWork) =>
         reviewUsWageStatementIssue(context, input, new PostgresUsWageStatementIssueRepository(uow.transaction as DatabaseTransaction)),
+      recordIssuedCustomerInvoice: async (context: Parameters<typeof recordIssuedCustomerInvoice>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        recordIssuedCustomerInvoice(context, input, new PostgresCustomerBillingDisputeRepository(uow.transaction as DatabaseTransaction)),
+      submitCustomerBillingDispute: async (context: Parameters<typeof submitCustomerBillingDispute>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        submitCustomerBillingDispute(context, input, new PostgresCustomerBillingDisputeRepository(uow.transaction as DatabaseTransaction)),
+      getCustomerBillingDispute: async (context: Parameters<typeof getCustomerBillingDispute>[0], input: unknown, uow: FinanceUnitOfWork) =>
+        getCustomerBillingDispute(context, input, new PostgresCustomerBillingDisputeRepository(uow.transaction as DatabaseTransaction)),
       recordBillingCompletion: async (context: Parameters<typeof recordBillingCompletion>[0], input: unknown, uow: FinanceUnitOfWork) =>
         recordBillingCompletion(context, input, new PostgresDeliveryBillingRepository(uow.transaction as DatabaseTransaction)),
       handoffBillingCompletion: async (context: Parameters<typeof handoffBillingCompletion>[0], input: unknown, uow: FinanceUnitOfWork) =>
