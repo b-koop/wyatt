@@ -2,24 +2,6 @@
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
 
-Given('an employee has received an unsigned proposed agreement', async ({}) => {
-  // Step: Given an employee has received an unsigned proposed agreement
-  // From: e2e/features/contracts/employee.feature:43:5
-  throw new Error("Needs implementation");
-});
-
-When('the employee declines to sign it', async ({}) => {
-  // Step: When the employee declines to sign it
-  // From: e2e/features/contracts/employee.feature:44:5
-  throw new Error("Needs implementation");
-});
-
-Then('the agreement is not presented as signed by that employee; the employer\'s next action or any offer consequences remain to be established.', async ({}) => {
-  // Step: Then the agreement is not presented as signed by that employee; the employer's next action or any offer consequences remain to be established.
-  // From: e2e/features/contracts/employee.feature:45:5
-  throw new Error("Needs implementation");
-});
-
 Given('an employee attempts to sign an agreement electronically', async ({}) => {
   // Step: Given an employee attempts to sign an agreement electronically
   // From: e2e/features/contracts/employee.feature:50:5

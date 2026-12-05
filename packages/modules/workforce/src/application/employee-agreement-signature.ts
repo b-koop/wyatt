@@ -16,17 +16,46 @@ export type EmployeeAgreementSignature = {
   readonly effectiveDate: 'unknown';
 };
 
-type RecordedSignature = Omit<EmployeeAgreementSignature, 'status' | 'legalEffect' | 'effectiveDate'>;
+export type EmployeeAgreementDecline = {
+  readonly agreementId: string;
+  readonly signerPrincipalId: string;
+  readonly declinedAt: Date;
+  readonly status: 'declined';
+  readonly employerNextAction: 'unknown';
+  readonly offerConsequences: 'unknown';
+};
+
+type RecordedResponse = {
+  readonly agreementId: string;
+  readonly signerPrincipalId: string;
+  readonly signatureName: string | null;
+  readonly respondedAt: Date;
+};
 
 export interface EmployeeAgreementSignatureRepository {
-  sign(context: ExecutionContext, input: SignEmployeeAgreementInput): Promise<RecordedSignature | undefined>;
-  findOwn(context: ExecutionContext, agreementId: string): Promise<RecordedSignature | undefined>;
+  recordResponse(context: ExecutionContext, agreementId: string, signatureName: string | null): Promise<RecordedResponse | undefined>;
+  findOwn(context: ExecutionContext, agreementId: string): Promise<RecordedResponse | undefined>;
 }
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-function asSignature(record: RecordedSignature): EmployeeAgreementSignature {
-  return { ...record, status: 'signed', legalEffect: 'requires_assessment', effectiveDate: 'unknown' };
+function asSignature(record: RecordedResponse, signatureName: string): EmployeeAgreementSignature {
+  return {
+    agreementId: record.agreementId, signerPrincipalId: record.signerPrincipalId,
+    signatureName, signedAt: record.respondedAt, status: 'signed', legalEffect: 'requires_assessment', effectiveDate: 'unknown',
+  };
+}
+
+function asDecline(record: RecordedResponse): EmployeeAgreementDecline {
+  return {
+    agreementId: record.agreementId, signerPrincipalId: record.signerPrincipalId,
+    declinedAt: record.respondedAt, status: 'declined', employerNextAction: 'unknown', offerConsequences: 'unknown',
+  };
+}
+
+function readAgreementId(input: unknown): string | undefined {
+  const id = input && typeof input === 'object' && 'agreementId' in input ? input.agreementId : undefined;
+  return typeof id === 'string' && UUID.test(id) ? id : undefined;
 }
 
 export async function signEmployeeAgreement(
@@ -42,12 +71,10 @@ export async function signEmployeeAgreement(
     return err({ code: 'invalid_input' });
   }
   const normalizedName = signatureName.trim();
-  const signed = await repository.sign(context, { agreementId, signatureName: normalizedName, intentToSign });
-  if (signed) return ok(asSignature(signed));
-
-  const existing = await repository.findOwn(context, agreementId);
-  if (!existing) return err({ code: 'not_found' });
-  return existing.signatureName === normalizedName ? ok(asSignature(existing)) : err({ code: 'conflict' });
+  const response = await repository.recordResponse(context, agreementId, normalizedName)
+    ?? await repository.findOwn(context, agreementId);
+  if (!response) return err({ code: 'not_found' });
+  return response.signatureName === normalizedName ? ok(asSignature(response, normalizedName)) : err({ code: 'conflict' });
 }
 
 export async function getOwnEmployeeAgreementSignature(
@@ -56,8 +83,34 @@ export async function getOwnEmployeeAgreementSignature(
   repository: EmployeeAgreementSignatureRepository,
 ): Promise<Result<EmployeeAgreementSignature>> {
   if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
-  const id = input && typeof input === 'object' && 'agreementId' in input ? input.agreementId : undefined;
-  if (typeof id !== 'string' || !UUID.test(id)) return err({ code: 'invalid_input' });
-  const signature = await repository.findOwn(context, id);
-  return signature ? ok(asSignature(signature)) : err({ code: 'not_found' });
+  const id = readAgreementId(input);
+  if (!id) return err({ code: 'invalid_input' });
+  const response = await repository.findOwn(context, id);
+  return response && response.signatureName !== null
+    ? ok(asSignature(response, response.signatureName)) : err({ code: 'not_found' });
+}
+
+export async function declineEmployeeAgreement(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeAgreementSignatureRepository,
+): Promise<Result<EmployeeAgreementDecline>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const id = readAgreementId(input);
+  if (!id) return err({ code: 'invalid_input' });
+  const response = await repository.recordResponse(context, id, null) ?? await repository.findOwn(context, id);
+  if (!response) return err({ code: 'not_found' });
+  return response.signatureName === null ? ok(asDecline(response)) : err({ code: 'conflict' });
+}
+
+export async function getOwnEmployeeAgreementDecline(
+  context: ExecutionContext,
+  input: unknown,
+  repository: EmployeeAgreementSignatureRepository,
+): Promise<Result<EmployeeAgreementDecline>> {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const id = readAgreementId(input);
+  if (!id) return err({ code: 'invalid_input' });
+  const response = await repository.findOwn(context, id);
+  return response?.signatureName === null ? ok(asDecline(response)) : err({ code: 'not_found' });
 }

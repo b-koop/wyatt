@@ -1482,6 +1482,22 @@ export class WorkforceScenario {
     return wyatt.modules.workforce.getOwnEmployeeAgreementSignature(viewer === 'unlinked' ? employeeRecordOwnerContext : context, { agreementId });
   }
 
+  async declineEmployeeAgreement(viewer: 'employee' | 'unlinked' | 'other_organization' = 'employee') {
+    const { wyatt, context, employeeRecordOwnerContext, employeeAgreementId: agreementId } = this;
+    if (!wyatt || !context || !employeeRecordOwnerContext || !agreementId) throw new Error('Expected a linked employee and agreement');
+    const actor = viewer === 'unlinked' ? employeeRecordOwnerContext : context;
+    return wyatt.modules.workforce.declineEmployeeAgreement({
+      ...actor,
+      organizationId: viewer === 'other_organization' ? randomUUID() as ExecutionContext['organizationId'] : actor.organizationId,
+    }, { agreementId });
+  }
+
+  async readOwnEmployeeAgreementDecline(viewer: 'employee' | 'unlinked' = 'employee') {
+    const { wyatt, context, employeeRecordOwnerContext, employeeAgreementId: agreementId } = this;
+    if (!wyatt || !context || !employeeRecordOwnerContext || !agreementId) throw new Error('Expected a linked employee and agreement');
+    return wyatt.modules.workforce.getOwnEmployeeAgreementDecline(viewer === 'unlinked' ? employeeRecordOwnerContext : context, { agreementId });
+  }
+
   get employeeProfileId(): string | undefined {
     return this.employeeProfileValue?.id;
   }

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { Given, When, Then } from '../../support/fixtures';
+import type { WorkforceScenario } from '../../support/workforce-scenario';
 
 const draftTerms = {
   proposedRole: 'Inventory coordinator',
@@ -165,7 +166,7 @@ Then('the identified signer is clear, as is the version presented; this check do
 
 const signatureName = 'Taylor Example';
 
-Given('an employee has reviewed the identified agreement version', async ({ workforceScenario }) => {
+async function prepareRequestedEmployeeSignature(workforceScenario: WorkforceScenario) {
   await workforceScenario.prepareOwnEmployeeProfile();
   const { employeeProfileId } = workforceScenario;
   if (!employeeProfileId) throw new Error('Expected a linked employee profile');
@@ -180,6 +181,10 @@ Given('an employee has reviewed the identified agreement version', async ({ work
   expect(await workforceScenario.readOwnEmployeeAgreementTerms()).toMatchObject({
     ok: true, value: { agreementId: draft.value, proposedTerms: draftTerms.proposedTerms },
   });
+}
+
+Given('an employee has reviewed the identified agreement version', async ({ workforceScenario }) => {
+  await prepareRequestedEmployeeSignature(workforceScenario);
 });
 
 When('the employee completes the requested signature', async ({ workforceScenario }) => {
@@ -194,6 +199,7 @@ When('the employee completes the requested signature', async ({ workforceScenari
   expect(receipt).toMatchObject({ ok: true, value: { status: 'signed' } });
   expect(await workforceScenario.signEmployeeAgreement(signatureName)).toEqual(receipt);
   expect(await workforceScenario.signEmployeeAgreement('Different Name')).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.declineEmployeeAgreement()).toEqual({ ok: false, error: { code: 'conflict' } });
 });
 
 Then('the recorded response identifies the signed version alongside signing status; the record does not by itself establish enforceability or the agreement\'s effective date.', async ({ workforceScenario }) => {
@@ -207,6 +213,35 @@ Then('the recorded response identifies the signed version alongside signing stat
   expect(await workforceScenario.readOwnEmployeeAgreementTerms()).toMatchObject({
     ok: true, value: { agreementId: workforceScenario.employeeAgreementId, responseStatus: 'response_received' },
   });
+  expect(await workforceScenario.readEmployeeAgreementProgress()).toMatchObject({
+    ok: true, value: { reviewStatus: 'reviewed', responseStatus: 'response_received', revision: 4 },
+  });
+});
+
+Given('an employee has received an unsigned proposed agreement', async ({ workforceScenario }) => {
+  await prepareRequestedEmployeeSignature(workforceScenario);
+  expect(await workforceScenario.readOwnEmployeeAgreementSignature()).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.readOwnEmployeeAgreementDecline()).toEqual({ ok: false, error: { code: 'not_found' } });
+});
+
+When('the employee declines to sign it', async ({ workforceScenario }) => {
+  expect(await workforceScenario.declineEmployeeAgreement('unlinked')).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.declineEmployeeAgreement('other_organization')).toEqual({ ok: false, error: { code: 'not_found' } });
+  const response = await workforceScenario.declineEmployeeAgreement();
+  expect(response).toMatchObject({ ok: true, value: { status: 'declined' } });
+  expect(await workforceScenario.declineEmployeeAgreement()).toEqual(response);
+  expect(await workforceScenario.signEmployeeAgreement(signatureName)).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then("the agreement is not presented as signed by that employee; the employer's next action or any offer consequences remain to be established.", async ({ workforceScenario }) => {
+  expect(await workforceScenario.readOwnEmployeeAgreementDecline('unlinked')).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.readOwnEmployeeAgreementDecline()).toEqual({
+    ok: true, value: {
+      agreementId: workforceScenario.employeeAgreementId, signerPrincipalId: workforceScenario.employeeAgreementSignerPrincipalId,
+      declinedAt: expect.any(Date), status: 'declined', employerNextAction: 'unknown', offerConsequences: 'unknown',
+    },
+  });
+  expect(await workforceScenario.readOwnEmployeeAgreementSignature()).toEqual({ ok: false, error: { code: 'not_found' } });
   expect(await workforceScenario.readEmployeeAgreementProgress()).toMatchObject({
     ok: true, value: { reviewStatus: 'reviewed', responseStatus: 'response_received', revision: 4 },
   });
