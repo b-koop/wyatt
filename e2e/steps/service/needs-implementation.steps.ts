@@ -4899,24 +4899,6 @@ Then('the contractor can see whether the correction was accepted or needs more i
   throw new Error("Needs implementation");
 });
 
-Given('an employee needs to plan work or time away around a public holiday', async ({}) => {
-  // Step: Given an employee needs to plan work or time away around a public holiday
-  // From: e2e/features/time-and-attendance/employee.feature:45:5
-  throw new Error("Needs implementation");
-});
-
-When('the employee reviews the applicable holiday calendar', async ({}) => {
-  // Step: When the employee reviews the applicable holiday calendar
-  // From: e2e/features/time-and-attendance/employee.feature:46:5
-  throw new Error("Needs implementation");
-});
-
-Then('the employee can see which dates are marked as holidays, including whether those dates affect the employee\'s schedule', async ({}) => {
-  // Step: Then the employee can see which dates are marked as holidays, including whether those dates affect the employee's schedule
-  // From: e2e/features/time-and-attendance/employee.feature:47:5
-  throw new Error("Needs implementation");
-});
-
 Given('an employee records a shift near a time-zone or daylight-saving transition', async ({}) => {
   // Step: Given an employee records a shift near a time-zone or daylight-saving transition
   // From: e2e/features/time-and-attendance/employee.feature:54:5

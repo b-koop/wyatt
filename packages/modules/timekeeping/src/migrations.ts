@@ -46,4 +46,8 @@ export const timekeepingMigrations = [
     version: '0011-timekeeping-time-away-decisions',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0011-timekeeping-time-away-decisions.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0012-timekeeping-public-holidays',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0012-timekeeping-public-holidays.sql', import.meta.url)), 'utf8'),
+  },
 ];

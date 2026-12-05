@@ -223,3 +223,17 @@ export interface TimeAwayRequest extends SubmitTimeAwayRequestInput {
   readonly decidedAt?: Date;
   readonly decisionReason?: string;
 }
+
+export interface RecordPublicHolidayInput {
+  readonly date: string;
+  readonly label: string;
+  readonly affectsScheduledWork: boolean;
+}
+
+export interface OwnHolidayCalendar extends ReviewOwnScheduleInput {
+  readonly holidays: readonly {
+    readonly date: string;
+    readonly label: string;
+    readonly affectsSchedule: boolean;
+  }[];
+}

@@ -93,6 +93,41 @@ export class TimekeepingScenario {
       && row.started_at === this.shift.startedAt && row.ended_at === this.shift.endedAt
       && row.unpaid_break_minutes === this.shift.unpaidBreakMinutes && row.status === 'submitted';
   }
+  readonly holidayCalendarRange = { startDate: '2026-01-13', endDate: '2026-01-19' };
+  readonly holidayCalendarEntries = [
+    { date: '2026-01-14', label: 'Scheduled-work holiday', affectsScheduledWork: true },
+    { date: '2026-01-15', label: 'Observance without schedule changes', affectsScheduledWork: false },
+    { date: '2026-01-19', label: 'Holiday on an unscheduled date', affectsScheduledWork: true },
+    { date: '2026-01-20', label: 'Holiday outside review dates', affectsScheduledWork: true },
+  ];
+  holidayCalendarReview?: Result<unknown>;
+
+  async setUpHolidayCalendar() {
+    await this.setUpAdministratorWithReviewedSchedule(['timekeeping.holiday.record']);
+    await this.publishReviewedSchedule();
+    const { wyatt, context } = this;
+    if (!wyatt || !context || !this.publication?.ok) throw new Error('Expected a published employee schedule');
+    for (const holiday of this.holidayCalendarEntries) {
+      const result = await wyatt.modules.timekeeping.recordPublicHoliday(context, holiday);
+      if (!result.ok) throw new Error('Expected the organization holiday calendar to be recorded');
+    }
+  }
+
+  async readHolidayCalendar(authorized = true, scheduledEmployee = true) {
+    const { wyatt, context, affectedEmployeePrincipalId } = this;
+    if (!wyatt || !context || !affectedEmployeePrincipalId) throw new Error('Expected a holiday calendar and employee schedule');
+    const result = await wyatt.modules.timekeeping.getOwnHolidayCalendar({
+      ...context,
+      principal: {
+        id: scheduledEmployee ? affectedEmployeePrincipalId : randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: authorized ? ['timekeeping.holiday.read.own'] : ['timekeeping.schedule.read.own'],
+      },
+    }, this.holidayCalendarRange);
+    if (authorized && scheduledEmployee) this.holidayCalendarReview = result;
+    return result;
+  }
+
   readonly timeAwayRequest: SubmitTimeAwayRequestInput = {
     requestReference: 'LEAVE-201',
     policyReference: 'ORGANIZATION-LEAVE-POLICY',

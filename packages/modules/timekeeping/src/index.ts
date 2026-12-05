@@ -19,7 +19,12 @@ import { PostgresTimeRecordExceptionRepository } from './infrastructure/postgres
 import { decideTimeAwayRequest, getOwnTimeAwayRequest, registerTimeAwayPolicy, submitTimeAwayRequest } from './application/time-away-request.ts';
 import { PostgresTimeAwayRequestRepository } from './infrastructure/postgres-time-away-request-repository.ts';
 
+import { getOwnHolidayCalendar, recordPublicHoliday } from './application/holiday-calendar.ts';
+import { PostgresHolidayCalendarRepository } from './infrastructure/postgres-holiday-calendar-repository.ts';
+
 export type {
+  OwnHolidayCalendar,
+  RecordPublicHolidayInput,
   DecideTimeAwayRequestInput,
   SubmitTimeAwayRequestInput,
   TimeAwayRequest,
@@ -57,6 +62,10 @@ export type {
 export function createTimekeepingModule() {
   return {
     operations: {
+      recordPublicHoliday: async (context: Parameters<typeof recordPublicHoliday>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        recordPublicHoliday(context, input, new PostgresHolidayCalendarRepository(uow.transaction as DatabaseTransaction)),
+      getOwnHolidayCalendar: async (context: Parameters<typeof getOwnHolidayCalendar>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        getOwnHolidayCalendar(context, input, new PostgresHolidayCalendarRepository(uow.transaction as DatabaseTransaction)),
       decideTimeAwayRequest: async (context: Parameters<typeof decideTimeAwayRequest>[0], input: unknown, uow: { readonly transaction: unknown }) =>
         decideTimeAwayRequest(context, input, new PostgresTimeAwayRequestRepository(uow.transaction as DatabaseTransaction)),
       registerTimeAwayPolicy: async (context: Parameters<typeof registerTimeAwayPolicy>[0], input: unknown, uow: { readonly transaction: unknown }) =>

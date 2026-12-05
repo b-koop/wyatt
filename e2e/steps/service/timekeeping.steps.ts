@@ -400,3 +400,31 @@ Then('the employee can see the decision, including any stated reason or next rev
     },
   });
 });
+
+Given('an employee needs to plan work or time away around a public holiday', async ({ timekeepingScenario }) => {
+  await timekeepingScenario.setUpHolidayCalendar();
+});
+
+When('the employee reviews the applicable holiday calendar', async ({ timekeepingScenario }) => {
+  expect(await timekeepingScenario.readHolidayCalendar(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  await timekeepingScenario.readHolidayCalendar();
+});
+
+Then("the employee can see which dates are marked as holidays, including whether those dates affect the employee's schedule", async ({ timekeepingScenario }) => {
+  const holidays = timekeepingScenario.holidayCalendarEntries.slice(0, 3).map(({ date, label }, index) => ({
+    date,
+    label,
+    affectsSchedule: index === 0,
+  }));
+  expect(timekeepingScenario.holidayCalendarReview).toEqual({
+    ok: true,
+    value: { ...timekeepingScenario.holidayCalendarRange, holidays },
+  });
+  expect(await timekeepingScenario.readHolidayCalendar(true, false)).toEqual({
+    ok: true,
+    value: {
+      ...timekeepingScenario.holidayCalendarRange,
+      holidays: holidays.map(holiday => ({ ...holiday, affectsSchedule: false })),
+    },
+  });
+});
