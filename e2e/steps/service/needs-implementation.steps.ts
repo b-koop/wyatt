@@ -218,24 +218,6 @@ Then('Wyatt does not infer worker classification from the organization type or a
   throw new Error("Needs implementation");
 });
 
-Given('employee pay inputs plus approved compensation changes are available for a pay period', async ({}) => {
-  // Step: Given employee pay inputs plus approved compensation changes are available for a pay period
-  // From: e2e/features/pay-and-benefits/admin.feature:11:7
-  throw new Error("Needs implementation");
-});
-
-When('an authorized payroll administrator reviews the inputs', async ({}) => {
-  // Step: When an authorized payroll administrator reviews the inputs
-  // From: e2e/features/pay-and-benefits/admin.feature:12:7
-  throw new Error("Needs implementation");
-});
-
-Then('missing or inconsistent items are visible for resolution before calculation', async ({}) => {
-  // Step: Then missing or inconsistent items are visible for resolution before calculation
-  // From: e2e/features/pay-and-benefits/admin.feature:13:7
-  throw new Error("Needs implementation");
-});
-
 Given('calculated payroll results have completed review', async ({}) => {
   // Step: Given calculated payroll results have completed review
   // From: e2e/features/pay-and-benefits/admin.feature:18:7

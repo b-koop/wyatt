@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createDatabase, processClaimedWork, withOrganization, type ClaimedWork, type Database } from '@wyatt/db';
-import type { SubmitExpenseClaimInput } from '@wyatt/finance';
+import type { ReviewPayrollInputsInput, SubmitExpenseClaimInput } from '@wyatt/finance';
 import { migrate, migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { organizationMigrations } from '@wyatt/organization/migrations';
@@ -59,6 +59,17 @@ export class FinanceScenario {
     ...this.expense,
     currency: 'EUR',
   };
+
+  async setUpPayrollReview() {
+    await this.setUpFinancePrincipal(['finance.payroll.inputs.review']);
+  }
+
+  async reviewPayrollInputs(input: ReviewPayrollInputsInput, authorized = true) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a payroll review actor');
+    const actor = authorized ? context : { ...context, principal: { ...context.principal, permissions: [] } };
+    return wyatt.modules.finance.reviewPayrollInputs(actor, input);
+  }
 
   async setUpEmployee(): Promise<void> {
     await this.setUpFinancePrincipal(['finance.expense.submit', 'finance.expense.read.own']);

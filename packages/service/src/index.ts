@@ -1,3 +1,4 @@
+import type { PayrollInputReview, ReviewPayrollInputsInput } from '@wyatt/finance';
 import type { OnboardingTaskBlocker, ReportOnboardingTaskBlockerInput, RespondToOnboardingTaskBlockerInput } from '@wyatt/onboarding';
 import type { AssignedEmployeeStartChangeReport, EmployeeStartChangeReport, ReportEmployeeStartChangeInput } from '@wyatt/onboarding';
 import type { EmployeeI9SectionOneReceipt, SubmitEmployeeI9SectionOneInput } from '@wyatt/onboarding';
@@ -698,6 +699,7 @@ export interface WyattApplication extends Wyatt {
       proposeSupplier: PublicOperation<ProposedSupplier, ProposeSupplierInput>;
     }>;
     readonly finance: Readonly<{
+      reviewPayrollInputs: PublicOperation<PayrollInputReview, ReviewPayrollInputsInput>;
       recordContractorCommercialTerms: PublicOperation<true, RecordContractorCommercialTermsInput>;
       getContractorCommercialTermsReadiness: PublicOperation<ContractorCommercialTermsReadiness, ContractorCommercialTermsSubject>;
       submitContractorInvoice: PublicOperation<ContractorInvoice, SubmitContractorInvoiceInput>;

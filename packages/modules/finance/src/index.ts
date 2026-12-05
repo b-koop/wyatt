@@ -1,3 +1,5 @@
+import { reviewPayrollInputs } from './application/payroll-input-review.ts';
+export type { PayrollInputReview, ReviewPayrollInputsInput } from './application/payroll-input-review.ts';
 export type { ContractorCommercialTermsSubject, ContractorCommercialTermsReadiness, RecordContractorCommercialTermsInput } from './application/contractor-invoice.ts';
 import { getContractorCommercialTermsReadiness, recordContractorCommercialTerms, approveContractorInvoice, correctOwnContractorInvoice, getOwnContractorInvoice, recordContractorInvoicePaymentRejection, returnContractorInvoiceForCorrection, submitContractorInvoice } from './application/contractor-invoice.ts';
 import { PostgresContractorInvoiceRepository } from './infrastructure/postgres-contractor-invoice-repository.ts';
@@ -70,6 +72,7 @@ interface FinanceUnitOfWork {
 export function createFinanceModule() {
   return {
     operations: {
+      reviewPayrollInputs,
       recordContractorCommercialTerms: async (context: Parameters<typeof recordContractorCommercialTerms>[0], input: unknown, uow: FinanceUnitOfWork) =>
         recordContractorCommercialTerms(context, input, new PostgresContractorInvoiceRepository(uow.transaction as DatabaseTransaction)),
       getContractorCommercialTermsReadiness: async (context: Parameters<typeof getContractorCommercialTermsReadiness>[0], input: unknown, uow: FinanceUnitOfWork) =>
