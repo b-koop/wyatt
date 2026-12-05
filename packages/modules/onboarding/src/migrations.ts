@@ -29,4 +29,8 @@ export const onboardingMigrations = [
     version: '0007-contractor-onboarding-record-identifiers',
     sql: readFileSync(new URL('../migrations/0007-contractor-onboarding-record-identifiers.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0008-employee-onboarding-plans',
+    sql: readFileSync(new URL('../migrations/0008-employee-onboarding-plans.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

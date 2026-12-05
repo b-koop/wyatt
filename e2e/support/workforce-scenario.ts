@@ -1,3 +1,4 @@
+import { onboardingMigrations } from '@wyatt/onboarding/migrations';
 import { accessMigrations } from '@wyatt/access/migrations';
 import type { ResolveRoutinePolicyQuestionInput } from '@wyatt/workflow';
 import { BUSINESS_REQUEST_APPROVAL_ACTION, CONTRACTOR_AGREEMENT_SEND_APPROVAL_ACTION } from '@wyatt/workflow';
@@ -1647,6 +1648,16 @@ export class WorkforceScenario {
         permissions: authorized ? ['workforce.employee_grievance.assess'] : [],
       },
     }, { grievanceId });
+  }
+
+  async prepareEmployeeOnboardingAccounts() {
+    await this.prepareOwnEmployeeProfile();
+    const ownerUrl = process.env.DATABASE_OWNER_URL;
+    if (!ownerUrl) throw new Error('Expected the service test database owner connection');
+    await migrateModule(ownerUrl, 'onboarding', onboardingMigrations);
+    const { wyatt, context: employee, employeeRecordOwnerContext: administrator } = this;
+    if (!wyatt || !employee || !administrator) throw new Error('Expected linked employee onboarding accounts');
+    return { onboarding: wyatt.modules.onboarding, employee, administrator };
   }
 
   async prepareJoinerAccess() {

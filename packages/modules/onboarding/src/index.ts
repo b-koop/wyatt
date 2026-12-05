@@ -1,3 +1,6 @@
+import { getOwnEmployeeOnboardingInstructions, prepareEmployeeOnboarding } from './application/employee-onboarding-plan.ts';
+import { PostgresEmployeeOnboardingPlanRepository } from './infrastructure/postgres-employee-onboarding-plan-repository.ts';
+export type { EmployeeOnboardingInstructions, PrepareEmployeeOnboardingInput } from './application/employee-onboarding-plan.ts';
 import { err, type ExecutionContext, type Result } from '@wyatt/kernel';
 import type { DatabaseTransaction } from '@wyatt/db';
 import { recordContractingBusinessIdentity } from './application/record-contracting-business-identity.ts';
@@ -66,6 +69,10 @@ export interface ContractorOnboardingPreparation {
 export function createOnboardingModule(options: OnboardingModuleOptions) {
   return {
     operations: {
+      prepareEmployeeOnboarding: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        prepareEmployeeOnboarding(context, input, new PostgresEmployeeOnboardingPlanRepository(uow.transaction as DatabaseTransaction)),
+      getOwnEmployeeOnboardingInstructions: async (context: ExecutionContext, _input: unknown, uow: { readonly transaction: unknown }) =>
+        getOwnEmployeeOnboardingInstructions(context, new PostgresEmployeeOnboardingPlanRepository(uow.transaction as DatabaseTransaction)),
       prepareContractorOnboarding: async (context: ExecutionContext, input: unknown) => {
         if (!options.workspaceProfiles) return err({ code: 'not_found' });
         if (typeof input !== 'object' || input === null || Array.isArray(input) || Object.keys(input).length !== 0) return err({ code: 'invalid_input' });

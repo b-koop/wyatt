@@ -224,3 +224,4 @@ next-env.d.ts
 !/.feature-tdd/runs/2026-12-05-identity-employee-lost-equipment.md
 !/.feature-tdd/runs/2026-12-05-identity-employee-blocked-access.md
 !/.feature-tdd/runs/2026-12-05-identity-employee-equipment-return.md
+!/.feature-tdd/runs/2026-12-05-onboarding-prepare-employee.md
