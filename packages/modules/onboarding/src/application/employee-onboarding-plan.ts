@@ -7,7 +7,7 @@ export type PrepareEmployeeOnboardingInput = {
   startsOn: string;
   requiredActions: readonly RequiredAction[];
 };
-export type EmployeeOnboardingInstructions = { startsOn: string; nextRequiredAction: RequiredAction };
+export type EmployeeOnboardingInstructions = { startsOn: string; nextRequiredAction: RequiredAction | null };
 
 export type ApproveEmployeeOnboardingStartChangeInput = {
   employeePrincipalId: string; previousStart: string; revisedStart: string; approvalReference: string;
@@ -29,7 +29,21 @@ export type EmployeeOnboardingFulfillment = Pick<SubmitEmployeeOnboardingFulfill
   status: 'awaiting_fulfillment';
 };
 
+type OnboardingActionStatus = 'completed' | 'outstanding' | 'blocked';
+export type RecordEmployeeOnboardingProgressInput = {
+  employeePrincipalId: string;
+  actionNumber: number;
+  status: OnboardingActionStatus;
+};
+
+export type EmployeeOnboardingProgress = {
+  employeePrincipalId: string;
+  actions: readonly { actionNumber: number; name: string; status: OnboardingActionStatus }[];
+};
+
 export interface EmployeeOnboardingPlanRepository {
+  recordProgress(context: ExecutionContext, input: RecordEmployeeOnboardingProgressInput): Promise<boolean>;
+  findProgress(context: ExecutionContext, employeePrincipalId: string): Promise<EmployeeOnboardingProgress | undefined>;
   submitFulfillment(context: ExecutionContext, input: SubmitEmployeeOnboardingFulfillmentInput): Promise<string | undefined>;
   findFulfillment(context: ExecutionContext, id: string): Promise<EmployeeOnboardingFulfillment | undefined>;
   approveStartChange(context: ExecutionContext, input: ApproveEmployeeOnboardingStartChangeInput): Promise<string | undefined>;
@@ -135,4 +149,31 @@ export async function getEmployeeOnboardingFulfillment(context: ExecutionContext
   if (typeof id !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return err({ code: 'invalid_input' });
   const request = await repository.findFulfillment(context, id);
   return request ? ok(request) : err({ code: 'not_found' });
+}
+
+export async function recordEmployeeOnboardingProgress(context: ExecutionContext, input: unknown, repository: EmployeeOnboardingPlanRepository) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('onboarding.employee.progress.record')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!input || typeof input !== 'object') return err({ code: 'invalid_input' });
+  const data = input as Record<string, unknown>;
+  const { actionNumber, status } = data;
+  const employeePrincipalId = text(data.employeePrincipalId, 200);
+  if (!employeePrincipalId || typeof actionNumber !== 'number' || !Number.isInteger(actionNumber)
+      || actionNumber < 1 || actionNumber > 50 || (status !== 'completed' && status !== 'outstanding' && status !== 'blocked')) {
+    return err({ code: 'invalid_input' });
+  }
+  return await repository.recordProgress(context, { employeePrincipalId, actionNumber, status })
+    ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function getEmployeeOnboardingProgress(context: ExecutionContext, input: unknown, repository: EmployeeOnboardingPlanRepository) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('onboarding.employee.progress.read')) {
+    return err({ code: 'forbidden' });
+  }
+  const employeePrincipalId = input && typeof input === 'object' && 'employeePrincipalId' in input
+    ? text(input.employeePrincipalId, 200) : undefined;
+  if (!employeePrincipalId) return err({ code: 'invalid_input' });
+  const progress = await repository.findProgress(context, employeePrincipalId);
+  return progress ? ok(progress) : err({ code: 'not_found' });
 }

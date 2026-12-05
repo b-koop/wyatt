@@ -1,6 +1,6 @@
-import { submitEmployeeOnboardingFulfillment, getEmployeeOnboardingFulfillment, approveEmployeeOnboardingStartChange, recordEmployeeOnboardingStartChange, getOwnEmployeeOnboardingInstructions, prepareEmployeeOnboarding } from './application/employee-onboarding-plan.ts';
+import { recordEmployeeOnboardingProgress, getEmployeeOnboardingProgress, submitEmployeeOnboardingFulfillment, getEmployeeOnboardingFulfillment, approveEmployeeOnboardingStartChange, recordEmployeeOnboardingStartChange, getOwnEmployeeOnboardingInstructions, prepareEmployeeOnboarding } from './application/employee-onboarding-plan.ts';
 import { PostgresEmployeeOnboardingPlanRepository } from './infrastructure/postgres-employee-onboarding-plan-repository.ts';
-export type { SubmitEmployeeOnboardingFulfillmentInput, EmployeeOnboardingFulfillment, ApproveEmployeeOnboardingStartChangeInput, EmployeeOnboardingStartChange, EmployeeOnboardingInstructions, PrepareEmployeeOnboardingInput } from './application/employee-onboarding-plan.ts';
+export type { RecordEmployeeOnboardingProgressInput, EmployeeOnboardingProgress, SubmitEmployeeOnboardingFulfillmentInput, EmployeeOnboardingFulfillment, ApproveEmployeeOnboardingStartChangeInput, EmployeeOnboardingStartChange, EmployeeOnboardingInstructions, PrepareEmployeeOnboardingInput } from './application/employee-onboarding-plan.ts';
 import { err, type ExecutionContext, type Result } from '@wyatt/kernel';
 import type { DatabaseTransaction } from '@wyatt/db';
 import { recordContractingBusinessIdentity } from './application/record-contracting-business-identity.ts';
@@ -77,6 +77,10 @@ export function createOnboardingModule(options: OnboardingModuleOptions) {
         submitEmployeeOnboardingFulfillment(context, input, new PostgresEmployeeOnboardingPlanRepository(uow.transaction as DatabaseTransaction)),
       getEmployeeOnboardingFulfillment: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         getEmployeeOnboardingFulfillment(context, input, new PostgresEmployeeOnboardingPlanRepository(uow.transaction as DatabaseTransaction)),
+      recordEmployeeOnboardingProgress: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        recordEmployeeOnboardingProgress(context, input, new PostgresEmployeeOnboardingPlanRepository(uow.transaction as DatabaseTransaction)),
+      getEmployeeOnboardingProgress: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getEmployeeOnboardingProgress(context, input, new PostgresEmployeeOnboardingPlanRepository(uow.transaction as DatabaseTransaction)),
       prepareEmployeeOnboarding: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         prepareEmployeeOnboarding(context, input, new PostgresEmployeeOnboardingPlanRepository(uow.transaction as DatabaseTransaction)),
       getOwnEmployeeOnboardingInstructions: async (context: ExecutionContext, _input: unknown, uow: { readonly transaction: unknown }) =>

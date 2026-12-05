@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  ApproveEmployeeOnboardingStartChangeInput, EmployeeOnboardingStartChange, EmployeeOnboardingInstructions, EmployeeOnboardingPlanRepository, PrepareEmployeeOnboardingInput, EmployeeOnboardingFulfillment, SubmitEmployeeOnboardingFulfillmentInput,
+  ApproveEmployeeOnboardingStartChangeInput, EmployeeOnboardingStartChange, EmployeeOnboardingInstructions, EmployeeOnboardingPlanRepository, PrepareEmployeeOnboardingInput, EmployeeOnboardingFulfillment, EmployeeOnboardingProgress, RecordEmployeeOnboardingProgressInput, SubmitEmployeeOnboardingFulfillmentInput,
 } from '../application/employee-onboarding-plan.ts';
 
 const latestStartChange = sql`
@@ -13,6 +13,15 @@ const latestStartChange = sql`
   ORDER BY change.recorded_at DESC
   LIMIT 1
 `;
+
+function latestActionStatus(now: Date) {
+  return sql`
+    SELECT status FROM onboarding.employee_onboarding_progress progress
+    WHERE progress.organization_id = plan.organization_id AND progress.employee_principal_id = plan.employee_principal_id
+      AND progress.action_number = actions.position AND progress.recorded_at <= ${now}
+    ORDER BY progress.recorded_at DESC LIMIT 1
+  `;
+}
 
 export class PostgresEmployeeOnboardingPlanRepository implements EmployeeOnboardingPlanRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
@@ -37,6 +46,38 @@ export class PostgresEmployeeOnboardingPlanRepository implements EmployeeOnboard
       SELECT kind, item, fulfillment_contact AS "fulfillmentContact", 'awaiting_fulfillment' AS status
       FROM onboarding.employee_onboarding_fulfillment
       WHERE organization_id = ${context.organizationId}::uuid AND id = ${id}::uuid AND submitted_at <= ${context.now}
+    `);
+    return result.rows[0];
+  }
+
+  async recordProgress(context: ExecutionContext, input: RecordEmployeeOnboardingProgressInput) {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO onboarding.employee_onboarding_progress
+        (organization_id, employee_principal_id, action_number, status, recorded_at, recorded_by)
+      SELECT plan.organization_id, plan.employee_principal_id, ${input.actionNumber}, ${input.status}, ${context.now}, ${context.principal.id}
+      FROM onboarding.employee_onboarding_plans plan
+      WHERE plan.organization_id = ${context.organizationId}::uuid AND plan.employee_principal_id = ${input.employeePrincipalId}
+        AND plan.prepared_at <= ${context.now} AND ${input.actionNumber} <= jsonb_array_length(plan.required_actions)
+      ON CONFLICT (organization_id, employee_principal_id, action_number, recorded_at) DO NOTHING
+      RETURNING action_number
+    `);
+    return result.rows.length > 0;
+  }
+
+  async findProgress(context: ExecutionContext, employeePrincipalId: string) {
+    const result = await this.transaction.execute<EmployeeOnboardingProgress>(sql`
+      SELECT plan.employee_principal_id AS "employeePrincipalId", jsonb_agg(jsonb_build_object(
+        'actionNumber', actions.position, 'name', actions.action ->> 'name',
+        'status', coalesce(progress.status, 'outstanding')
+      ) ORDER BY actions.position) AS actions
+      FROM onboarding.employee_onboarding_plans plan
+      CROSS JOIN LATERAL jsonb_array_elements(plan.required_actions) WITH ORDINALITY AS actions(action, position)
+      LEFT JOIN LATERAL (
+        ${latestActionStatus(context.now)}
+      ) progress ON true
+      WHERE plan.organization_id = ${context.organizationId}::uuid AND plan.employee_principal_id = ${employeePrincipalId}
+        AND plan.prepared_at <= ${context.now}
+      GROUP BY plan.employee_principal_id
     `);
     return result.rows[0];
   }
@@ -107,7 +148,7 @@ export class PostgresEmployeeOnboardingPlanRepository implements EmployeeOnboard
   async findOwnInstructions(context: ExecutionContext) {
     const result = await this.transaction.execute<EmployeeOnboardingInstructions>(sql`
       SELECT to_char(coalesce(latest.revised_start, plan.starts_on), 'YYYY-MM-DD') AS "startsOn",
-        (plan.required_actions -> 0) - 'dependsOnStartDate' AS "nextRequiredAction"
+        next_action.action - 'dependsOnStartDate' AS "nextRequiredAction"
       FROM onboarding.employee_onboarding_plans plan
       LEFT JOIN LATERAL (
         SELECT revised_start FROM onboarding.employee_onboarding_start_changes change
@@ -115,6 +156,13 @@ export class PostgresEmployeeOnboardingPlanRepository implements EmployeeOnboard
           AND change.recorded_at <= ${context.now}
         ORDER BY change.recorded_at DESC LIMIT 1
       ) latest ON true
+      LEFT JOIN LATERAL (
+        SELECT actions.action
+        FROM jsonb_array_elements(plan.required_actions) WITH ORDINALITY AS actions(action, position)
+        LEFT JOIN LATERAL (${latestActionStatus(context.now)}) progress ON true
+        WHERE progress.status IS DISTINCT FROM 'completed'
+        ORDER BY actions.position LIMIT 1
+      ) next_action ON true
       WHERE plan.organization_id = ${context.organizationId}::uuid AND plan.employee_principal_id = ${context.principal.id}
         AND plan.prepared_at <= ${context.now}
     `);
