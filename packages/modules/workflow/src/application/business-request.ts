@@ -1,4 +1,4 @@
-import { ROUTINE_POLICY_QUESTION_AREA, type ResolveRoutinePolicyQuestionInput } from '../contracts.js';
+import { ROUTINE_POLICY_QUESTION_AREA, type ResolveRoutinePolicyQuestionInput } from '../contracts.ts';
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
 import { DECIDE_APPROVAL_PERMISSION } from './approval-policy-request.ts';
 import type { BusinessRequestReceipt, RoutinePolicyQuestionTriage, ConfigureBusinessRequestRouteInput, ManageRestrictedBusinessReviewInput, RecordRestrictedBusinessRequestInformationInput, RestrictedBusinessReview, RequestBusinessInformationInput, SubmitBusinessRequestInput, SupplyBusinessInformationInput } from '../contracts.js';

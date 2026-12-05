@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import { BUSINESS_REQUEST_APPROVAL_ACTION, ROUTINE_POLICY_QUESTION_AREA, type ResolveRoutinePolicyQuestionInput, type RoutinePolicyQuestionTriage, type BusinessRequestReceipt, type ConfigureBusinessRequestRouteInput,
-  type ManageRestrictedBusinessReviewInput, type RecordRestrictedBusinessRequestInformationInput, type RestrictedBusinessReview, type RequestBusinessInformationInput, type SubmitBusinessRequestInput, type SupplyBusinessInformationInput } from '../contracts.js';
+  type ManageRestrictedBusinessReviewInput, type RecordRestrictedBusinessRequestInformationInput, type RestrictedBusinessReview, type RequestBusinessInformationInput, type SubmitBusinessRequestInput, type SupplyBusinessInformationInput } from '../contracts.ts';
 import type { BusinessRequestRepository } from '../application/business-request.js';
 
 export class PostgresBusinessRequestRepository implements BusinessRequestRepository {
