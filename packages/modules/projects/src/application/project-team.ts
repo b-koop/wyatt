@@ -120,13 +120,19 @@ export async function assignProjectTask(
   return result === 'assigned' ? ok(true as const) : err({ code: 'conflict' });
 }
 
-export async function getProjectTask(context: ExecutionContext, input: unknown, repository: ProjectTeamRepository) {
+export async function getProjectTask(
+  context: ExecutionContext, input: unknown, repository: ProjectTeamRepository, plans: Pick<ProjectPlansRepository, 'read'>,
+) {
   if (!userWith(context, 'projects.task.read')) return err({ code: 'forbidden' });
   const taskId = readId(fields(input).taskId);
   if (!taskId) return err({ code: 'invalid_input' });
   const task = await repository.readTask(context, taskId);
   if (!task) return err({ code: 'not_found' });
-  if (task.assignedMemberPrincipalId !== context.principal.id) return err({ code: 'forbidden' });
+  if (task.assignedMemberPrincipalId === context.principal.id) return ok(task);
+  if (!userWith(context, 'projects.plan.submit')) return err({ code: 'forbidden' });
+  const plan = await plans.read(context, task.planId);
+  if (!plan) return err({ code: 'not_found' });
+  if (plan.ownerPrincipalId !== context.principal.id) return err({ code: 'forbidden' });
   return ok(task);
 }
 

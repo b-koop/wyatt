@@ -560,28 +560,97 @@ Then('the project plan reflects the assigned capacity', async ({ projectsScenari
   });
 });
 
-Given('a team member is already committed beyond their recorded capacity for the same period', async ({}) => {
-  // Step: Given a team member is already committed beyond their recorded capacity for the same period
-  // From: e2e/features/projects-assets-operations/project-team.feature:19:5
-  throw new Error("Needs implementation");
+const projectResourceConflicts = new WeakMap<ProjectsScenario, {
+  projects: Awaited<ReturnType<ProjectsScenario['prepareAccounts']>>['projects'];
+  lead: Awaited<ReturnType<ProjectsScenario['prepareAccounts']>>['lead'];
+  memberPrincipalId: ExecutionContext['principal']['id'];
+  firstTaskId: string;
+  secondTaskId: string;
+}>();
+const projectResourceConflictResults = new WeakMap<ProjectsScenario, unknown>();
+
+Given('a team member is already committed beyond their recorded capacity for the same period', async ({ projectsScenario }) => {
+  const actors = await projectsScenario.prepareAccounts();
+  const { projects, workflow, administrator, approver, lead } = actors;
+  const action = 'projects.plan.approve';
+  const group = await workflow.configureApprovalGroup(administrator, {
+    name: 'Resource conflict approvers', approverPrincipalIds: [approver.principal.id],
+  });
+  if (!group.ok) throw new Error('Expected a project plan approval group');
+  expect(await workflow.configureApprovalPolicy(administrator, {
+    action, expression: { allOf: [{ groupId: group.value.id, mode: 'oneOf' }] },
+  })).toMatchObject({ ok: true });
+  const planId = randomUUID();
+  expect(await projects.submitProjectPlan(lead, {
+    outcome: 'Deliver the customer support guide',
+    deliverables: ['Customer support escalation guide'],
+    milestones: [{ name: 'Guide delivered', targetDate: '2026-03-10' }],
+    resourceNeeds: ['support specialist'],
+    assumptions: ['Workspace access is available'],
+    planId, ownerPrincipalId: lead.principal.id,
+    costEstimate: { amountMinor: 100_000, currency: 'USD' },
+  })).toMatchObject({ ok: true });
+  const requests = await workflow.listApprovalRequestsForSubject(approver, { action, subjectId: planId });
+  if (!requests.ok || !requests.value[0]) throw new Error('Expected a project plan approval request');
+  const approvalTime = new Date('2026-02-20T09:00:00Z');
+  expect(await workflow.decideApprovalRequest({ ...approver, now: approvalTime }, {
+    requestId: requests.value[0].id, decision: 'approved', reason: 'Scope and capacity confirmed',
+  })).toMatchObject({ ok: true });
+  await projectsScenario.applyApprovalDecision(planId, approvalTime);
+  const approvedLead = { ...lead, now: approvalTime };
+  const memberPrincipalId = 'member:opaque-principal' as ExecutionContext['principal']['id'];
+  const firstTaskId = randomUUID();
+  const secondTaskId = randomUUID();
+  for (const task of [
+    { taskId: firstTaskId, title: 'Prepare the customer support guide', estimatedEffortHours: 12 },
+    { taskId: secondTaskId, title: 'Review the customer support guide', estimatedEffortHours: 8 },
+  ]) {
+    expect(await projects.recordProjectTask(approvedLead, {
+      ...task, planId, ownerRole: 'support specialist',
+      startDate: '2026-03-02', endDate: '2026-03-03',
+    })).toMatchObject({ ok: true });
+  }
+  const member = {
+    ...approvedLead,
+    principal: { id: memberPrincipalId, kind: 'user' as const, permissions: ['projects.capacity.confirm'] },
+  };
+  expect(await projects.confirmProjectMemberCapacity(member, {
+    planId, memberPrincipalId, ownerRole: 'support specialist',
+    startDate: '2026-03-02', endDate: '2026-03-03', capacityHours: 16,
+  })).toMatchObject({ ok: true });
+  expect(await projects.assignProjectTask(approvedLead, {
+    taskId: firstTaskId, memberPrincipalId,
+  })).toMatchObject({ ok: true });
+  projectResourceConflicts.set(projectsScenario, {
+    projects, lead: approvedLead, memberPrincipalId, firstTaskId, secondTaskId,
+  });
 });
 
-When('the project lead requests that team member for another project task', async ({}) => {
-  // Step: When the project lead requests that team member for another project task
-  // From: e2e/features/projects-assets-operations/project-team.feature:20:5
-  throw new Error("Needs implementation");
+When('the project lead requests that team member for another project task', async ({ projectsScenario }) => {
+  const state = projectResourceConflicts.get(projectsScenario);
+  if (!state) throw new Error('Expected prepared project resource conflict');
+  const conflict = await state.projects.assignProjectTask(state.lead, {
+    taskId: state.secondTaskId, memberPrincipalId: state.memberPrincipalId,
+  });
+  projectResourceConflictResults.set(projectsScenario, conflict);
 });
 
-Then('the capacity conflict is visible before the assignment is confirmed', async ({}) => {
-  // Step: Then the capacity conflict is visible before the assignment is confirmed
-  // From: e2e/features/projects-assets-operations/project-team.feature:21:5
-  throw new Error("Needs implementation");
+Then('the capacity conflict is visible before the assignment is confirmed', async ({ projectsScenario }) => {
+  const state = projectResourceConflicts.get(projectsScenario);
+  if (!state) throw new Error('Expected prepared project resource conflict');
+  expect(projectResourceConflictResults.get(projectsScenario)).toMatchObject({ ok: false, error: { code: 'conflict' } });
 });
 
-Then('the project lead can leave the assignment pending or seek an authorized reallocation', async ({}) => {
-  // Step: And the project lead can leave the assignment pending or seek an authorized reallocation
-  // From: e2e/features/projects-assets-operations/project-team.feature:22:5
-  throw new Error("Needs implementation");
+Then('the project lead can leave the assignment pending or seek an authorized reallocation', async ({ projectsScenario }) => {
+  const state = projectResourceConflicts.get(projectsScenario);
+  if (!state) throw new Error('Expected prepared project resource conflict');
+  const lead = {
+    ...state.lead,
+    principal: { ...state.lead.principal, permissions: ['projects.plan.submit', 'projects.task.read'] },
+  };
+  expect(await state.projects.getProjectTask(lead, { taskId: state.secondTaskId })).toMatchObject({
+    ok: true, value: { taskId: state.secondTaskId, assignedMemberPrincipalId: null },
+  });
 });
 
 Given('a task owner reports that a dependency delay changes the forecast completion date', async ({}) => {

@@ -95,7 +95,8 @@ export function createProjectsModule() {
         assignProjectTask(context, input, new PostgresProjectTeamRepository(uow.transaction as DatabaseTransaction),
           new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
       getProjectTask: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
-        getProjectTask(context, input, new PostgresProjectTeamRepository(uow.transaction as DatabaseTransaction)),
+        getProjectTask(context, input, new PostgresProjectTeamRepository(uow.transaction as DatabaseTransaction),
+          new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
       getProjectPlanTaskAssignments: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         getProjectPlanTaskAssignments(context, input, new PostgresProjectTeamRepository(uow.transaction as DatabaseTransaction),
           new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
