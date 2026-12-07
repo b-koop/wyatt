@@ -8,6 +8,14 @@ import {
   requestBudgetException, submitProjectPlan, type ProjectPlanApproval,
 } from './application/project-plans.ts';
 import {
+  assignProjectTask, confirmProjectMemberCapacity, getProjectPlanTaskAssignments, getProjectTask, recordProjectTask,
+} from './application/project-team.ts';
+import { PostgresProjectTeamRepository } from './infrastructure/postgres-project-team-repository.ts';
+export { PROJECT_CAPACITY_CONFIRM_ACTION } from './application/project-team.ts';
+export type {
+  AssignProjectTaskInput, ConfirmProjectMemberCapacityInput, ProjectPlanTaskAssignment, ProjectTask, RecordProjectTaskInput,
+} from './application/project-team.ts';
+import {
   assignProjectAsset, getProjectAsset, getProjectAssetHandoffHistory, recordProjectAssetHandoff, registerProjectAsset,
 } from './application/project-assets.ts';
 import { PostgresProjectAssetsRepository } from './infrastructure/postgres-project-assets-repository.ts';
@@ -77,6 +85,20 @@ export function createProjectsModule() {
         submitProjectPlan(context, input, new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction), uow),
       getProjectPlanForReview: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         getProjectPlanForReview(context, input, new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
+      recordProjectTask: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        recordProjectTask(context, input, new PostgresProjectTeamRepository(uow.transaction as DatabaseTransaction),
+          new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
+      confirmProjectMemberCapacity: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        confirmProjectMemberCapacity(context, input, new PostgresProjectTeamRepository(uow.transaction as DatabaseTransaction),
+          new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
+      assignProjectTask: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        assignProjectTask(context, input, new PostgresProjectTeamRepository(uow.transaction as DatabaseTransaction),
+          new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
+      getProjectTask: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        getProjectTask(context, input, new PostgresProjectTeamRepository(uow.transaction as DatabaseTransaction)),
+      getProjectPlanTaskAssignments: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        getProjectPlanTaskAssignments(context, input, new PostgresProjectTeamRepository(uow.transaction as DatabaseTransaction),
+          new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
     },
   };
 }

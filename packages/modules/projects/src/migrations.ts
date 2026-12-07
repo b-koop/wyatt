@@ -37,4 +37,8 @@ export const projectsMigrations = [
     version: '0009-deliverable-acceptance-reviews',
     sql: readFileSync(new URL('../migrations/0009-deliverable-acceptance-reviews.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0010-project-team-capacity',
+    sql: readFileSync(new URL('../migrations/0010-project-team-capacity.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

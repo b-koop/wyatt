@@ -1,0 +1,160 @@
+import { sql } from 'drizzle-orm';
+import type { DatabaseTransaction } from '@wyatt/db';
+import type { ExecutionContext } from '@wyatt/kernel';
+import type {
+  ConfirmProjectMemberCapacityInput, ProjectPlanTaskAssignment, ProjectTask, ProjectTeamRepository,
+} from '../application/project-team.ts';
+import type { RecordProjectTaskInput } from '../application/project-team.ts';
+
+type TaskRow = Omit<ProjectTask, 'startDate' | 'endDate'> & { startDate: string | Date; endDate: string | Date };
+
+function calendarDate(value: string | Date) {
+  return value instanceof Date ? value.toISOString().slice(0, 10) : value.slice(0, 10);
+}
+
+export class PostgresProjectTeamRepository implements ProjectTeamRepository {
+  constructor(private readonly transaction: DatabaseTransaction) {}
+
+  async recordTask(context: ExecutionContext, input: RecordProjectTaskInput): Promise<boolean> {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO projects.project_tasks (
+        organization_id, id, plan_id, title, owner_role, estimated_effort_hours, start_date, end_date
+      ) VALUES (
+        ${context.organizationId}, ${input.taskId}, ${input.planId}, ${input.title}, ${input.ownerRole},
+        ${input.estimatedEffortHours}, ${input.startDate}::date, ${input.endDate}::date
+      ) ON CONFLICT (organization_id, id) DO NOTHING RETURNING id
+    `);
+    if (result.rows.length) return true;
+    const existing = await this.transaction.execute(sql`
+      SELECT 1 FROM projects.project_tasks
+      WHERE organization_id = ${context.organizationId} AND id = ${input.taskId} AND plan_id = ${input.planId}
+        AND title = ${input.title} AND owner_role = ${input.ownerRole}
+        AND estimated_effort_hours = ${input.estimatedEffortHours}
+        AND start_date = ${input.startDate}::date AND end_date = ${input.endDate}::date
+    `);
+    return existing.rows.length > 0;
+  }
+
+  async confirmCapacity(context: ExecutionContext, input: ConfirmProjectMemberCapacityInput): Promise<boolean> {
+    const lockKey = [context.organizationId, input.planId, input.memberPrincipalId, input.ownerRole].join(':');
+    await this.transaction.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
+    const overlapping = await this.transaction.execute(sql`
+      SELECT 1 FROM projects.project_member_capacity
+      WHERE organization_id = ${context.organizationId} AND plan_id = ${input.planId}
+        AND member_principal_id = ${input.memberPrincipalId} AND owner_role = ${input.ownerRole}
+        AND start_date <= ${input.endDate}::date AND end_date >= ${input.startDate}::date
+        AND NOT (start_date = ${input.startDate}::date AND end_date = ${input.endDate}::date
+          AND capacity_hours = ${input.capacityHours})
+    `);
+    if (overlapping.rows.length) return false;
+    const result = await this.transaction.execute(sql`
+      INSERT INTO projects.project_member_capacity (
+        organization_id, plan_id, member_principal_id, owner_role, start_date, end_date, capacity_hours
+      ) VALUES (
+        ${context.organizationId}, ${input.planId}, ${input.memberPrincipalId}, ${input.ownerRole},
+        ${input.startDate}::date, ${input.endDate}::date, ${input.capacityHours}
+      ) ON CONFLICT (organization_id, plan_id, member_principal_id, owner_role, start_date, end_date) DO NOTHING
+      RETURNING capacity_hours
+    `);
+    if (result.rows.length) return true;
+    const existing = await this.transaction.execute(sql`
+      SELECT 1 FROM projects.project_member_capacity
+      WHERE organization_id = ${context.organizationId} AND plan_id = ${input.planId}
+        AND member_principal_id = ${input.memberPrincipalId} AND owner_role = ${input.ownerRole}
+        AND start_date = ${input.startDate}::date AND end_date = ${input.endDate}::date
+        AND capacity_hours = ${input.capacityHours}
+    `);
+    return existing.rows.length > 0;
+  }
+
+  async assignTask(
+    context: ExecutionContext, { taskId, memberPrincipalId, planId }: { taskId: string; memberPrincipalId: string; planId: string },
+  ): Promise<'assigned' | 'not_found' | 'conflict'> {
+    const taskResult = await this.transaction.execute<TaskRow>(sql`
+      SELECT id AS "taskId", plan_id AS "planId", title, owner_role AS "ownerRole",
+        estimated_effort_hours AS "estimatedEffortHours", start_date AS "startDate", end_date AS "endDate",
+        assigned_member_principal_id AS "assignedMemberPrincipalId"
+      FROM projects.project_tasks
+      WHERE organization_id = ${context.organizationId} AND id = ${taskId} AND plan_id = ${planId}
+      FOR UPDATE
+    `);
+    const task = taskResult.rows[0];
+    if (!task) return 'not_found';
+
+    const lockKey = [context.organizationId, planId, memberPrincipalId, task.ownerRole].join(':');
+    await this.transaction.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
+
+    const capacityResult = await this.transaction.execute<{ capacityHours: number }>(sql`
+      SELECT capacity_hours AS "capacityHours" FROM projects.project_member_capacity
+      WHERE organization_id = ${context.organizationId} AND plan_id = ${planId}
+        AND member_principal_id = ${memberPrincipalId} AND owner_role = ${task.ownerRole}
+        AND start_date <= ${calendarDate(task.startDate)}::date AND end_date >= ${calendarDate(task.endDate)}::date
+      LIMIT 1
+    `);
+    const capacity = capacityResult.rows[0];
+    if (!capacity || task.estimatedEffortHours > capacity.capacityHours) return 'conflict';
+
+    const assignedResult = await this.transaction.execute<{ assignedHours: number }>(sql`
+      SELECT coalesce(sum(estimated_effort_hours), 0)::integer AS "assignedHours"
+      FROM projects.project_tasks
+      WHERE organization_id = ${context.organizationId} AND plan_id = ${planId}
+        AND assigned_member_principal_id = ${memberPrincipalId} AND owner_role = ${task.ownerRole}
+        AND start_date >= (
+          SELECT start_date FROM projects.project_member_capacity
+          WHERE organization_id = ${context.organizationId} AND plan_id = ${planId}
+            AND member_principal_id = ${memberPrincipalId} AND owner_role = ${task.ownerRole}
+            AND start_date <= ${calendarDate(task.startDate)}::date AND end_date >= ${calendarDate(task.endDate)}::date
+          LIMIT 1
+        )
+        AND end_date <= (
+          SELECT end_date FROM projects.project_member_capacity
+          WHERE organization_id = ${context.organizationId} AND plan_id = ${planId}
+            AND member_principal_id = ${memberPrincipalId} AND owner_role = ${task.ownerRole}
+            AND start_date <= ${calendarDate(task.startDate)}::date AND end_date >= ${calendarDate(task.endDate)}::date
+          LIMIT 1
+        )
+    `);
+    const alreadyAssigned = assignedResult.rows[0]?.assignedHours ?? 0;
+    if (task.assignedMemberPrincipalId === memberPrincipalId) return 'assigned';
+    if (task.assignedMemberPrincipalId !== null || alreadyAssigned + task.estimatedEffortHours > capacity.capacityHours) return 'conflict';
+
+    const updated = await this.transaction.execute(sql`
+      UPDATE projects.project_tasks
+      SET assigned_member_principal_id = ${memberPrincipalId}, assigned_at = ${context.now}
+      WHERE organization_id = ${context.organizationId} AND id = ${taskId} AND assigned_member_principal_id IS NULL
+      RETURNING id
+    `);
+    return updated.rows.length ? 'assigned' : 'conflict';
+  }
+
+  async readTask(context: ExecutionContext, taskId: string): Promise<ProjectTask | undefined> {
+    const result = await this.transaction.execute<TaskRow>(sql`
+      SELECT id AS "taskId", plan_id AS "planId", title, owner_role AS "ownerRole",
+        estimated_effort_hours AS "estimatedEffortHours", start_date AS "startDate", end_date AS "endDate",
+        assigned_member_principal_id AS "assignedMemberPrincipalId"
+      FROM projects.project_tasks
+      WHERE organization_id = ${context.organizationId} AND id = ${taskId}
+    `);
+    const task = result.rows[0];
+    return task && { ...task, startDate: calendarDate(task.startDate), endDate: calendarDate(task.endDate) };
+  }
+
+  async listAssignments(context: ExecutionContext, planId: string): Promise<ProjectPlanTaskAssignment[]> {
+    const result = await this.transaction.execute<Omit<ProjectPlanTaskAssignment, 'startDate' | 'endDate'> & {
+      startDate: string | Date; endDate: string | Date;
+    }>(sql`
+      SELECT task.id AS "taskId", task.title, task.owner_role AS "ownerRole", task.start_date AS "startDate",
+        task.end_date AS "endDate", task.assigned_member_principal_id AS "memberPrincipalId",
+        task.estimated_effort_hours AS "estimatedEffortHours", capacity.capacity_hours AS "confirmedCapacityHours"
+      FROM projects.project_tasks task
+      JOIN projects.project_member_capacity capacity
+        ON capacity.organization_id = task.organization_id AND capacity.plan_id = task.plan_id
+          AND capacity.member_principal_id = task.assigned_member_principal_id AND capacity.owner_role = task.owner_role
+          AND capacity.start_date <= task.start_date AND capacity.end_date >= task.end_date
+      WHERE task.organization_id = ${context.organizationId} AND task.plan_id = ${planId}
+        AND task.assigned_member_principal_id IS NOT NULL
+      ORDER BY task.start_date, task.id
+    `);
+    return result.rows.map((row) => ({ ...row, startDate: calendarDate(row.startDate), endDate: calendarDate(row.endDate) }));
+  }
+}
