@@ -2,9 +2,10 @@ import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import {
   acceptProjectDeliverable, applyProjectPlanDecision, closeProject, escalateProjectRisk,
-  getBudgetException, getMilestoneReview, getProjectCloseout, getProjectPlanForReview,
-  getProjectRiskForReview, getScopeChangeForReview, proposeScopeChange, recordMilestoneProgress,
-  recordProjectRisk, requestBudgetException, submitProjectPlan, type ProjectPlanApproval,
+  getBudgetException, getMilestoneReview, getProjectCloseout, getProjectDeliverableAcceptanceReview,
+  getProjectPlanForReview, getProjectRiskForReview, getScopeChangeForReview, proposeScopeChange,
+  recordIncompleteProjectDeliverableAcceptance, recordMilestoneProgress, recordProjectRisk,
+  requestBudgetException, submitProjectPlan, type ProjectPlanApproval,
 } from './application/project-plans.ts';
 import {
   assignProjectAsset, getProjectAsset, getProjectAssetHandoffHistory, recordProjectAssetHandoff, registerProjectAsset,
@@ -18,8 +19,9 @@ export {
 } from './application/project-plans.ts';
 export type {
   AcceptProjectDeliverableInput, BudgetExceptionReview, CloseProjectInput, ProjectCloseoutReview,
-  ProjectMilestoneInput, ProjectMilestoneReview, ProjectPlan, ProjectPlanDecisionInput, ProjectRiskReview,
-  ProjectScopeChange, ProposeScopeChangeInput, RecordMilestoneProgressInput, RecordProjectRiskInput,
+  ProjectDeliverableAcceptanceReference, ProjectDeliverableAcceptanceReview, ProjectMilestoneInput, ProjectMilestoneReview,
+  ProjectPlan, ProjectPlanDecisionInput, ProjectRiskReview, ProjectScopeChange, ProposeScopeChangeInput,
+  RecordIncompleteProjectDeliverableAcceptanceInput, RecordMilestoneProgressInput, RecordProjectRiskInput,
   RequestBudgetExceptionInput, SubmitProjectPlanInput,
 } from './application/project-plans.ts';
 
@@ -45,6 +47,10 @@ export function createProjectsModule() {
         getProjectAssetHandoffHistory(context, input, new PostgresProjectAssetsRepository(uow.transaction as DatabaseTransaction)),
       acceptProjectDeliverable: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         acceptProjectDeliverable(context, input, new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
+      recordIncompleteProjectDeliverableAcceptance: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        recordIncompleteProjectDeliverableAcceptance(context, input, new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
+      getProjectDeliverableAcceptanceReview: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        getProjectDeliverableAcceptanceReview(context, input, new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
       closeProject: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         closeProject(context, input, new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
       getProjectCloseout: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>

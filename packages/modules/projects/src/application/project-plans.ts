@@ -101,6 +101,16 @@ export type ProjectMilestoneReview = ProjectMilestoneInput & {
 
 export type AcceptProjectDeliverableInput = { planId: string; deliverableIndex: number; evidence: string };
 
+export type ProjectDeliverableAcceptanceReference = { planId: string; deliverableIndex: number };
+export type RecordIncompleteProjectDeliverableAcceptanceInput = ProjectDeliverableAcceptanceReference & {
+  unmetCriterion: string;
+};
+export type ProjectDeliverableAcceptanceReview = RecordIncompleteProjectDeliverableAcceptanceInput & {
+  decision: 'incomplete';
+  actorPrincipalId: string;
+  decidedAt: Date;
+};
+
 type CloseoutDisposition = { item: string; ownerPrincipalId: string; disposition: string };
 
 export type CloseProjectInput = {
@@ -120,6 +130,8 @@ export type ProjectCloseoutReview =
 export interface ProjectPlansRepository {
   acceptDeliverable(context: ExecutionContext, input: AcceptProjectDeliverableInput): Promise<boolean>;
   listAcceptedDeliverables(context: ExecutionContext, planId: string): Promise<readonly number[]>;
+  recordIncompleteAcceptance(context: ExecutionContext, input: RecordIncompleteProjectDeliverableAcceptanceInput): Promise<boolean>;
+  readAcceptanceReview(context: ExecutionContext, input: ProjectDeliverableAcceptanceReference): Promise<ProjectDeliverableAcceptanceReview | undefined>;
   closeProject(context: ExecutionContext, input: CloseProjectInput & { currency: string }): Promise<boolean>;
   readCloseout(context: ExecutionContext, planId: string): Promise<CloseoutRecord | undefined>;
   recordMilestoneProgress(context: ExecutionContext, input: RecordMilestoneProgressInput): Promise<boolean>;
@@ -429,19 +441,63 @@ async function missingDeliverables(context: ExecutionContext, plan: ProjectPlan,
   return plan.deliverables.map((_, index) => index).filter((index) => !accepted.has(index));
 }
 
+function readDeliverableAcceptanceReference(
+  data: ReturnType<typeof fields>,
+): ProjectDeliverableAcceptanceReference | undefined {
+  const planId = readId(data.planId);
+  const deliverableIndex = readNonNegativeInteger(data.deliverableIndex);
+  return planId && deliverableIndex !== undefined ? { planId, deliverableIndex } : undefined;
+}
+
 export async function acceptProjectDeliverable(context: ExecutionContext, input: unknown, repository: ProjectPlansRepository) {
   if (context.principal.kind !== 'user' || !context.principal.permissions.includes('projects.deliverable.accept')) return err({ code: 'forbidden' });
   const data = fields(input);
-  const planId = readId(data.planId);
-  const deliverableIndex = readNonNegativeInteger(data.deliverableIndex);
+  const reference = readDeliverableAcceptanceReference(data);
   const evidence = readText(data.evidence);
-  if (!planId || deliverableIndex === undefined || !evidence) return err({ code: 'invalid_input' });
+  if (!reference || !evidence) return err({ code: 'invalid_input' });
 
-  const plan = await repository.read(context, planId);
-  if (plan?.status !== 'approved' || !plan.deliverables[deliverableIndex]) return err({ code: 'not_found' });
+  const plan = await repository.read(context, reference.planId);
+  if (plan?.status !== 'approved' || !plan.deliverables[reference.deliverableIndex]) return err({ code: 'not_found' });
 
-  const accepted = await repository.acceptDeliverable(context, { planId, deliverableIndex, evidence });
+  const accepted = await repository.acceptDeliverable(context, { ...reference, evidence });
   return accepted ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function recordIncompleteProjectDeliverableAcceptance(
+  context: ExecutionContext, input: unknown, repository: ProjectPlansRepository,
+) {
+  if (context.principal.kind !== 'user'
+    || !context.principal.permissions.includes('projects.deliverable.accept')) {
+    return err({ code: 'forbidden' });
+  }
+  const data = fields(input);
+  const reference = readDeliverableAcceptanceReference(data);
+  const unmetCriterion = readText(data.unmetCriterion);
+  if (!reference || !unmetCriterion) return err({ code: 'invalid_input' });
+
+  const plan = await repository.read(context, reference.planId);
+  if (plan?.status !== 'approved' || !plan.deliverables[reference.deliverableIndex]) return err({ code: 'not_found' });
+  const recorded = await repository.recordIncompleteAcceptance(context, { ...reference, unmetCriterion });
+  return recorded ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function getProjectDeliverableAcceptanceReview(
+  context: ExecutionContext, input: unknown, repository: ProjectPlansRepository,
+) {
+  const { principal } = context;
+  const canReview = principal.permissions.includes('projects.plan.review');
+  if (principal.kind !== 'user'
+    || (!canReview && !principal.permissions.includes('projects.plan.submit'))) return err({ code: 'forbidden' });
+  const data = fields(input);
+  const reference = readDeliverableAcceptanceReference(data);
+  if (!reference) return err({ code: 'invalid_input' });
+
+  const plan = await repository.read(context, reference.planId);
+  if (!plan) return err({ code: 'not_found' });
+  if (!canReview && plan.ownerPrincipalId !== principal.id) return err({ code: 'forbidden' });
+  if (plan.status !== 'approved' || !plan.deliverables[reference.deliverableIndex]) return err({ code: 'not_found' });
+  const review = await repository.readAcceptanceReview(context, reference);
+  return review ? ok(review) : err({ code: 'not_found' });
 }
 
 export async function closeProject(context: ExecutionContext, input: unknown, repository: ProjectPlansRepository) {
