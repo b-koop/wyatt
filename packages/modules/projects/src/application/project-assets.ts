@@ -20,10 +20,24 @@ export type ProjectAsset = RegisterProjectAssetInput & (
   | { status: 'assigned'; assignment: Assignment }
 );
 
+export type RecordProjectAssetHandoffInput = {
+  assetId: string;
+  fromCustodianPrincipalId: string;
+  toCustodianPrincipalId: string;
+};
+
+export type ProjectAssetHandoff = RecordProjectAssetHandoffInput & {
+  id: string;
+  recordedByPrincipalId: string;
+  handedOffAt: Date;
+};
+
 export interface ProjectAssetsRepository {
   register(context: ExecutionContext, input: RegisterProjectAssetInput): Promise<boolean>;
   read(context: ExecutionContext, assetId: string): Promise<ProjectAsset | undefined>;
   assign(context: ExecutionContext, input: AssignProjectAssetInput): Promise<boolean>;
+  recordHandoff(context: ExecutionContext, input: RecordProjectAssetHandoffInput): Promise<boolean>;
+  readHandoffHistory(context: ExecutionContext, assetId: string): Promise<ProjectAssetHandoff[]>;
 }
 
 const managePermission = 'projects.asset.manage';
@@ -79,4 +93,44 @@ export async function getProjectAsset(context: ExecutionContext, input: unknown,
 
   const asset = await repository.read(context, assetId);
   return asset ? ok(asset) : err({ code: 'not_found' });
+}
+
+export async function recordProjectAssetHandoff(
+  context: ExecutionContext, input: unknown, repository: ProjectAssetsRepository,
+) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes(managePermission)) {
+    return err({ code: 'forbidden' });
+  }
+  const data = fields(input);
+  const assetId = readId(data.assetId);
+  const fromCustodianPrincipalId = readId(data.fromCustodianPrincipalId);
+  const toCustodianPrincipalId = readId(data.toCustodianPrincipalId);
+  if (!assetId || !fromCustodianPrincipalId || !toCustodianPrincipalId
+    || fromCustodianPrincipalId === toCustodianPrincipalId) {
+    return err({ code: 'invalid_input' });
+  }
+
+  const asset = await repository.read(context, assetId);
+  if (!asset) return err({ code: 'not_found' });
+  if (asset.status !== 'assigned' || asset.assignment.custodianPrincipalId !== fromCustodianPrincipalId) {
+    return err({ code: 'conflict' });
+  }
+  const recorded = await repository.recordHandoff(context, {
+    assetId, fromCustodianPrincipalId, toCustodianPrincipalId,
+  });
+  return recorded ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function getProjectAssetHandoffHistory(
+  context: ExecutionContext, input: unknown, repository: ProjectAssetsRepository,
+) {
+  const { principal } = context;
+  if (principal.kind !== 'user'
+    || !principal.permissions.some((permission) => permission === managePermission || permission === readPermission)) {
+    return err({ code: 'forbidden' });
+  }
+  const assetId = readId(fields(input).assetId);
+  if (!assetId) return err({ code: 'invalid_input' });
+  if (!await repository.read(context, assetId)) return err({ code: 'not_found' });
+  return ok(await repository.readHandoffHistory(context, assetId));
 }

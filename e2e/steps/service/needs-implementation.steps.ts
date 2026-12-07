@@ -285,35 +285,6 @@ Then('a cancellation results in a prompt refund under the applicable rule', asyn
 
 
 
-Given('an assigned asset must move from one project custodian to another', async ({}) => {
-  // Step: Given an assigned asset must move from one project custodian to another
-  // From: e2e/features/projects-assets-operations/operations-assets.feature:36:5
-  throw new Error("Needs implementation");
-});
-
-When('the operations owner records the handoff', async ({}) => {
-  // Step: When the operations owner records the handoff
-  // From: e2e/features/projects-assets-operations/operations-assets.feature:37:5
-  throw new Error("Needs implementation");
-});
-
-Then('the current custodian is visible', async ({}) => {
-  // Step: Then the current custodian is visible
-  // From: e2e/features/projects-assets-operations/operations-assets.feature:38:5
-  throw new Error("Needs implementation");
-});
-
-Then('the handoff date is visible in the asset history', async ({}) => {
-  // Step: And the handoff date is visible in the asset history
-  // From: e2e/features/projects-assets-operations/operations-assets.feature:39:5
-  throw new Error("Needs implementation");
-});
-
-Then('the prior custodian is no longer shown as the current custodian', async ({}) => {
-  // Step: And the prior custodian is no longer shown as the current custodian
-  // From: e2e/features/projects-assets-operations/operations-assets.feature:40:5
-  throw new Error("Needs implementation");
-});
 
 Given('a customer finds a required acceptance criterion unmet in a delivered project result', async ({}) => {
   // Step: Given a customer finds a required acceptance criterion unmet in a delivered project result

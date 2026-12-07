@@ -29,4 +29,8 @@ export const projectsMigrations = [
     version: '0007-project-assets',
     sql: readFileSync(new URL('../migrations/0007-project-assets.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0008-project-asset-handoffs',
+    sql: readFileSync(new URL('../migrations/0008-project-asset-handoffs.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

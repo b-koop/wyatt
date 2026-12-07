@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  AssignProjectAssetInput, ProjectAsset, ProjectAssetsRepository, RegisterProjectAssetInput,
+  AssignProjectAssetInput, ProjectAsset, ProjectAssetHandoff, ProjectAssetsRepository,
+  RecordProjectAssetHandoffInput, RegisterProjectAssetInput,
 } from '../application/project-assets.ts';
 
 export class PostgresProjectAssetsRepository implements ProjectAssetsRepository {
@@ -68,5 +70,43 @@ export class PostgresProjectAssetsRepository implements ProjectAssetsRepository 
         AND intended_use = ${intendedUse} AND review_date = ${reviewDate} AND assigned_at <= ${context.now}
     `);
     return existing.rows.length > 0;
+  }
+  async recordHandoff(
+    context: ExecutionContext, { assetId, fromCustodianPrincipalId, toCustodianPrincipalId }: RecordProjectAssetHandoffInput,
+  ) {
+    const result = await this.transaction.execute(sql`
+      WITH changed AS (
+        UPDATE projects.asset_assignments
+        SET custodian_principal_id = ${toCustodianPrincipalId}
+        WHERE organization_id = ${context.organizationId} AND asset_id = ${assetId}
+          AND custodian_principal_id = ${fromCustodianPrincipalId} AND assigned_at <= ${context.now}
+        RETURNING asset_id
+      )
+      INSERT INTO projects.asset_handoffs (
+        organization_id, id, asset_id, from_custodian_principal_id, to_custodian_principal_id,
+        recorded_by_principal_id, handed_off_at
+      )
+      SELECT ${context.organizationId}, ${randomUUID()}, asset_id, ${fromCustodianPrincipalId},
+        ${toCustodianPrincipalId}, ${context.principal.id}, ${context.now}
+      FROM changed
+      RETURNING id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async readHandoffHistory(context: ExecutionContext, assetId: string): Promise<ProjectAssetHandoff[]> {
+    const result = await this.transaction.execute<Omit<ProjectAssetHandoff, 'handedOffAt'> & { handedOffAt: Date | string }>(sql`
+      SELECT id, asset_id AS "assetId", from_custodian_principal_id AS "fromCustodianPrincipalId",
+        to_custodian_principal_id AS "toCustodianPrincipalId",
+        recorded_by_principal_id AS "recordedByPrincipalId", handed_off_at AS "handedOffAt"
+      FROM projects.asset_handoffs
+      WHERE organization_id = ${context.organizationId} AND asset_id = ${assetId}
+        AND handed_off_at <= ${context.now}
+      ORDER BY handed_off_at, id
+    `);
+    return result.rows.map((handoff) => ({
+      ...handoff,
+      handedOffAt: handoff.handedOffAt instanceof Date ? handoff.handedOffAt : new Date(handoff.handedOffAt),
+    }));
   }
 }
