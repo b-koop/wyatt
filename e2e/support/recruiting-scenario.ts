@@ -267,11 +267,11 @@ export class RecruitingScenario {
     };
   }
 
-  async recordAssessmentOutcome(): Promise<void> {
+  async recordAssessmentOutcome(applicationId: string = this.applicationId): Promise<void> {
     if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok) throw new Error('Given steps must establish a published vacancy first');
     const input: AssessmentDecisionInput = {
       vacancyId: this.publishedResult.value.id,
-      applicationId: this.applicationId,
+      applicationId,
       outcome: 'Advance to final interview',
       evidence: [
         { criterion: 'Employee relations experience', evidence: 'Led employee relations case reviews.' },
@@ -284,6 +284,93 @@ export class RecruitingScenario {
 
   get assessmentDecision(): Result<AssessmentDecision> | undefined {
     return this.assessmentResult;
+  }
+  async prepareHiringManagerRecommendation(): Promise<void> {
+    await this.prepareAssessmentOutcome();
+    if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok) {
+      throw new Error('Given step must establish an assessed candidate and published vacancy');
+    }
+
+    const candidateId = randomUUID() as ExecutionContext['principal']['id'];
+    this.candidateContext = {
+      organizationId: this.recruiterContext.organizationId,
+      principal: {
+        id: candidateId,
+        kind: 'user',
+        permissions: ['recruiting.application.submit.own'],
+        verifiedContactEmail: 'jordan.lee@example.test',
+      },
+      now: this.recruiterContext.now,
+    };
+    this.candidateApplicationResult = await this.wyatt.modules.recruiting.submitCandidateApplication(
+      this.candidateContext,
+      { vacancyId: this.publishedResult.value.id },
+    );
+    if (!this.candidateApplicationResult.ok) {
+      throw new Error(`Given step must establish a candidate application: ${this.candidateApplicationResult.error.code}`);
+    }
+
+    await this.recordAssessmentOutcome(this.candidateApplicationResult.value.id);
+    if (!this.assessmentResult?.ok) {
+      throw new Error(`Given step must record the interview assessment: ${this.assessmentResult?.error.code ?? 'missing assessment'}`);
+    }
+  }
+
+  async recommendCandidate(): Promise<void> {
+    if (!this.wyatt || !this.hiringManagerContext || !this.organizationAdministratorContext || !this.recruiterContext
+      || !this.candidateApplicationResult?.ok) {
+      throw new Error('When step must establish a candidate and hiring manager');
+    }
+
+    const action = 'recruiting.selection.approve';
+    const selectionContext: ExecutionContext = {
+      ...this.hiringManagerContext,
+      principal: {
+        ...this.hiringManagerContext.principal,
+        permissions: ['recruiting.selection.decision.record', 'workflow.approval.request'],
+      },
+    };
+    this.selectionDecisionResult = await this.wyatt.modules.recruiting.recordSelectionDecision(
+      selectionContext,
+      { applicationId: this.candidateApplicationResult.value.id, decision: 'selected' },
+    );
+    if (!this.selectionDecisionResult.ok) {
+      throw new Error(`When step must record the hiring manager's recommendation: ${this.selectionDecisionResult.error.code}`);
+    }
+
+    const group = await this.wyatt.modules.workflow.configureApprovalGroup(this.organizationAdministratorContext, {
+      name: 'Recruiting recommendation reviewers',
+      approverPrincipalIds: [this.recruiterContext.principal.id],
+    });
+    if (!group.ok) throw new Error('When step must configure a recommendation reviewer');
+    const policy = await this.wyatt.modules.workflow.configureApprovalPolicy(this.organizationAdministratorContext, {
+      action,
+      expression: { allOf: [{ groupId: group.value.id, mode: 'oneOf' }] },
+    });
+    if (!policy.ok) throw new Error('When step must require approval for the recommendation');
+
+    const request = await this.wyatt.modules.workflow.requestApproval(selectionContext, {
+      action, subjectId: this.selectionDecisionResult.value.id,
+    });
+    if (!request.ok || request.value.length !== 1) {
+      throw new Error('When step must leave one recommendation approval outstanding');
+    }
+  }
+
+  get managerRecommendation(): Result<SelectionDecision> | undefined {
+    return this.selectionDecisionResult;
+  }
+
+  async hasPendingManagerRecommendationApproval(): Promise<boolean> {
+    if (!this.wyatt || !this.hiringManagerContext || !this.selectionDecisionResult?.ok) {
+      throw new Error('Then step must establish a manager recommendation');
+    }
+    const result = await this.wyatt.modules.workflow.listApprovalRequestsForSubject(this.hiringManagerContext, {
+      action: 'recruiting.selection.approve',
+      subjectId: this.selectionDecisionResult.value.id,
+    });
+    return result.ok && result.value.length === 1
+      && result.value[0]?.decision === null && result.value[0]?.requestDecision === null;
   }
   async prepareApprovedVacancyPublication(): Promise<void> {
     await this.prepareVacancyPublication();

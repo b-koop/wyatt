@@ -130,6 +130,40 @@ Then('the decision record shows the criteria, evidence, outcome, along with any 
     },
   });
 });
+Given('interviewers have assessed candidates using the announced criteria', async ({ recruitingScenario }) => {
+  await recruitingScenario.prepareHiringManagerRecommendation();
+});
+
+When('a hiring manager recommends a candidate', async ({ recruitingScenario }) => {
+  await recruitingScenario.recommendCandidate();
+});
+
+Then('the recommendation cites role-related evidence; required approval remains outstanding', async ({ recruitingScenario }) => {
+  const assessment = recruitingScenario.assessmentDecision;
+  const recommendation = recruitingScenario.managerRecommendation;
+  expect(assessment).toMatchObject({
+    ok: true,
+    value: {
+      criteria: ['Employee relations experience', 'HR operations leadership'],
+      evidence: [
+        { criterion: 'Employee relations experience', evidence: 'Led employee relations case reviews.' },
+        { criterion: 'HR operations leadership', evidence: 'Managed HR operations service delivery.' },
+      ],
+    },
+  });
+  expect(recommendation).toMatchObject({
+    ok: true,
+    value: {
+      decision: 'selected',
+      recordedBy: recruitingScenario.approvedNeed.hiringManagerId,
+    },
+  });
+  if (!assessment?.ok || !recommendation?.ok) {
+    throw new Error('Expected the recommendation and assessment to be recorded');
+  }
+  expect(recommendation.value.applicationId).toBe(assessment.value.applicationId);
+  expect(await recruitingScenario.hasPendingManagerRecommendationApproval()).toBe(true);
+});
 
 Given('a requisition does not have the approval required by the organization', async ({ recruitingScenario }) => {
   await recruitingScenario.requireApprovalBeforePublication();

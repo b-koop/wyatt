@@ -703,23 +703,6 @@ Then('the recruiter can see the recommendation with its job-related evidence', a
   throw new Error("Needs implementation");
 });
 
-Given('interviewers have assessed candidates using the announced criteria', async ({}) => {
-  // Step: Given interviewers have assessed candidates using the announced criteria
-  // From: e2e/features/recruiting/hiring-manager.feature:21:5
-  throw new Error("Needs implementation");
-});
-
-When('a hiring manager recommends a candidate', async ({}) => {
-  // Step: When a hiring manager recommends a candidate
-  // From: e2e/features/recruiting/hiring-manager.feature:22:5
-  throw new Error("Needs implementation");
-});
-
-Then('the recommendation cites role-related evidence; required approval remains outstanding', async ({}) => {
-  // Step: Then the recommendation cites role-related evidence; required approval remains outstanding
-  // From: e2e/features/recruiting/hiring-manager.feature:23:5
-  throw new Error("Needs implementation");
-});
 
 Given('a selected candidate is moving to the hiring process', async ({}) => {
   // Step: Given a selected candidate is moving to the hiring process
