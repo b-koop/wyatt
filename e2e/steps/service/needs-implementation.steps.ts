@@ -283,35 +283,6 @@ Then('a cancellation results in a prompt refund under the applicable rule', asyn
   throw new Error("Needs implementation");
 });
 
-Given('a required asset is unavailable because it is already assigned or under maintenance', async ({}) => {
-  // Step: Given a required asset is unavailable because it is already assigned or under maintenance
-  // From: e2e/features/projects-assets-operations/operations-assets.feature:18:5
-  throw new Error("Needs implementation");
-});
-
-When('the operations owner reviews the project asset request', async ({}) => {
-  // Step: When the operations owner reviews the project asset request
-  // From: e2e/features/projects-assets-operations/operations-assets.feature:19:5
-  throw new Error("Needs implementation");
-});
-
-Then('the asset is not represented as available for the requested period', async ({}) => {
-  // Step: Then the asset is not represented as available for the requested period
-  // From: e2e/features/projects-assets-operations/operations-assets.feature:20:5
-  throw new Error("Needs implementation");
-});
-
-Then('the project lead can see the constraint', async ({}) => {
-  // Step: And the project lead can see the constraint
-  // From: e2e/features/projects-assets-operations/operations-assets.feature:21:5
-  throw new Error("Needs implementation");
-});
-
-Then('the project lead can request an approved substitute or schedule change', async ({}) => {
-  // Step: And the project lead can request an approved substitute or schedule change
-  // From: e2e/features/projects-assets-operations/operations-assets.feature:22:5
-  throw new Error("Needs implementation");
-});
 
 Given('a project requires an asset that is not in available organizational stock', async ({}) => {
   // Step: Given a project requires an asset that is not in available organizational stock
