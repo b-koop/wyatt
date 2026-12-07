@@ -107,6 +107,32 @@ Then('the request is handled privately; the candidate is assessed against the ro
     },
   });
 });
+Given('a candidate is invited to an interview or assessment', async ({ recruitingScenario }) => {
+  await recruitingScenario.prepareAccommodationInvitation();
+});
+
+When('the candidate asks for an adjustment to participate', async ({ recruitingScenario }) => {
+  await recruitingScenario.submitAccommodationRequest();
+});
+
+When('the assigned coordinator responds with an arrangement', async ({ recruitingScenario }) => {
+  await recruitingScenario.respondToAccommodationRequest();
+});
+Then('the candidate receives a private response about arranging the request without disclosing it to other candidates', async ({ recruitingScenario }) => {
+  expect(await recruitingScenario.getAccommodationResponseAsCandidate()).toMatchObject({
+    ok: true,
+    value: {
+      requestId: expect.any(String),
+      message: 'Please arrive 15 minutes early; an accessible format will be ready.',
+      coordinatorPrincipalId: expect.any(String),
+      respondedAt: expect.any(Date),
+    },
+  });
+  expect(await recruitingScenario.getAccommodationResponseAsAnotherCandidate()).toEqual({
+    ok: false,
+    error: { code: 'not_found' },
+  });
+});
 
 Given('a candidate has completed the announced selection stages', async ({ recruitingScenario }) => {
   await recruitingScenario.prepareAssessmentOutcome();

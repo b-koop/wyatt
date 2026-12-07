@@ -10,7 +10,13 @@ import { recordShortlistDecision } from './application/record-shortlist-decision
 import { PostgresShortlistRepository } from './infrastructure/postgres-shortlist-repository.ts';
 import { recordAssessmentOutcome } from './application/record-assessment-outcome.ts';
 import { PostgresAssessmentRepository } from './infrastructure/postgres-assessment-repository.ts';
-import { assignAccommodationCoordinator, submitAccommodationRequest, getAccommodationRequest } from './application/accommodation.ts';
+import {
+  assignAccommodationCoordinator,
+  submitAccommodationRequest,
+  getAccommodationRequest,
+  respondToAccommodationRequest,
+  getAccommodationResponseForCandidate,
+} from './application/accommodation.ts';
 import { PostgresAccommodationRepository } from './infrastructure/postgres-accommodation-repository.ts';
 import type { ApprovalGate } from '@wyatt/workflow/contracts';
 import { submitCandidateApplication, recordSelectionDecision, createOfferTerms, sendOffer, reviewCandidateOffer, respondToOffer, getOfferResponseStatus } from './application/offers.ts';
@@ -24,7 +30,13 @@ export type { ApprovedRequisitionInput, Requisition } from './contracts.ts';
 export type { PublicationInput, PublishedVacancy } from './application/vacancy-ports.ts';
 export type { ShortlistDecision, ShortlistDecisionInput } from './application/shortlist-ports.ts';
 export type { AssessmentDecision, AssessmentDecisionInput } from './application/assessment-ports.ts';
-export type { AccommodationAssignment, AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput } from './application/accommodation-ports.ts';
+export type {
+  AccommodationAssignment,
+  AccommodationAssignmentInput,
+  AccommodationRequest,
+  AccommodationRequestInput,
+  AccommodationResponse,
+} from './application/accommodation-ports.ts';
 export { submitCandidateApplication, recordSelectionDecision, createOfferTerms, sendOffer, reviewCandidateOffer, respondToOffer, getOfferResponseStatus } from './application/offers.ts';
 export type { CandidateApplication, SelectionDecision, OfferTerms, OfferResponse, OfferResponseStatus, CandidateOffer, OfferRepository, SendOfferOutbox, SubmitCandidateApplicationInput, RecordSelectionDecisionInput, CreateOfferTermsInput, SendOfferInput, ReviewCandidateOfferInput, RespondToOfferInput, GetOfferResponseStatusInput } from './application/offer-ports.ts';
 
@@ -61,6 +73,10 @@ export function createRecruitingModule() {
         submitAccommodationRequest(context, input, new PostgresAccommodationRepository(uow.transaction as DatabaseTransaction)),
       getAccommodationRequest: async (context: Parameters<typeof getAccommodationRequest>[0], input: unknown, uow: { readonly transaction: unknown }) =>
         getAccommodationRequest(context, input, new PostgresAccommodationRepository(uow.transaction as DatabaseTransaction)),
+      respondToAccommodationRequest: async (context: Parameters<typeof respondToAccommodationRequest>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        respondToAccommodationRequest(context, input, new PostgresAccommodationRepository(uow.transaction as DatabaseTransaction)),
+      getAccommodationResponseForCandidate: async (context: Parameters<typeof getAccommodationResponseForCandidate>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        getAccommodationResponseForCandidate(context, input, new PostgresAccommodationRepository(uow.transaction as DatabaseTransaction)),
       submitCandidateApplication: async (context: Parameters<typeof submitCandidateApplication>[0], input: unknown, uow: { readonly transaction: unknown }) =>
         submitCandidateApplication(context, input, new PostgresOfferRepository(uow.transaction as DatabaseTransaction)),
       recordSelectionDecision: async (context: Parameters<typeof recordSelectionDecision>[0], input: unknown, uow: { readonly transaction: unknown }) =>

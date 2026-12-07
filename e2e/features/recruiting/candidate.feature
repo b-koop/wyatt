@@ -20,6 +20,7 @@ Feature: Candidate application selection
   Scenario: Request an accommodation for a selection step
     Given a candidate is invited to an interview or assessment
     When the candidate asks for an adjustment to participate
+    When the assigned coordinator responds with an arrangement
     Then the candidate receives a private response about arranging the request without disclosing it to other candidates
 
   # US federal law: https://www.eeoc.gov/pre-employment-inquiries-and-medical-questions-examinations

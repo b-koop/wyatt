@@ -27,6 +27,13 @@ export interface AccommodationRequest extends AccommodationRequestInput {
   readonly coordinatorPrincipalId: PrincipalId;
   readonly receivedAt: Date;
 }
+ 
+export interface AccommodationResponse {
+  readonly requestId: string;
+  readonly message: string;
+  readonly coordinatorPrincipalId: PrincipalId;
+  readonly respondedAt: Date;
+}
 
 export interface AccommodationRepository {
   hasVacancy(organizationId: OrganizationId, vacancyId: string): Promise<boolean>;
@@ -49,4 +56,17 @@ export interface AccommodationRepository {
     receivedAt: Date,
   ): Promise<AccommodationRequest>;
   getRequest(organizationId: OrganizationId, requestId: string): Promise<AccommodationRequest | undefined>;
+  respondToRequest(
+    organizationId: OrganizationId,
+    requestId: string,
+    coordinatorPrincipalId: PrincipalId,
+    message: string,
+    respondedAt: Date,
+  ): Promise<AccommodationResponse | undefined>;
+  getResponseForCandidate(
+    organizationId: OrganizationId,
+    requestId: string,
+    requesterPrincipalId: PrincipalId,
+  ): Promise<AccommodationResponse | undefined>;
 }
+

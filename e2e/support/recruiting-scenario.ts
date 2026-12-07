@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createDatabase, withOrganization, type Database } from '@wyatt/db';
 import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
-import type { AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, AssessmentDecision, AssessmentDecisionInput, CandidateApplication, CandidateOffer, OfferResponseStatus, OfferTerms, PublicationInput, PublishedVacancy, Requisition, SelectionDecision, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
+import type { AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, AccommodationResponse, AssessmentDecision, AssessmentDecisionInput, CandidateApplication, CandidateOffer, OfferResponseStatus, OfferTerms, PublicationInput, PublishedVacancy, Requisition, SelectionDecision, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
 import { recruitingMigrations } from '@wyatt/recruiting/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { createWyattApplication, RECRUITING_RETENTION_PURGE_JOB_NAME, type WyattApplication } from '@wyatt/service';
@@ -24,6 +24,7 @@ export class RecruitingScenario {
   private assessmentResult?: Result<AssessmentDecision>;
   private coordinatorContext?: ExecutionContext;
   private accommodationResult?: Result<AccommodationRequest>;
+  private accommodationResponseResult?: Result<AccommodationResponse>;
   private candidateContext?: ExecutionContext;
   private candidateApplicationResult?: Result<CandidateApplication>;
   private selectionDecisionResult?: Result<SelectionDecision>;
@@ -189,9 +190,11 @@ export class RecruitingScenario {
   get shortlistDecision(): Result<ShortlistDecision> | undefined {
     return this.decisionResult;
   }
-  async prepareAccommodationRequest(): Promise<void> {
+  async prepareAccommodationInvitation(): Promise<void> {
     await this.prepareShortlistAssessment();
-    if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok) return;
+    if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok) {
+      throw new Error('Given step must establish an interview or assessment invitation');
+    }
     const candidatePrincipalId = randomUUID() as ExecutionContext['principal']['id'];
     const coordinatorPrincipalId = randomUUID() as ExecutionContext['principal']['id'];
     this.coordinatorContext = {
@@ -217,6 +220,17 @@ export class RecruitingScenario {
     };
     const assigned = await this.wyatt.modules.recruiting.assignAccommodationCoordinator(assignmentContext, assignment);
     if (!assigned.ok) throw new Error(`Given step must assign the accommodation coordinator: ${assigned.error.code}`);
+  }
+
+  async prepareAccommodationRequest(): Promise<void> {
+    await this.prepareAccommodationInvitation();
+    await this.submitAccommodationRequest();
+  }
+
+  async submitAccommodationRequest(): Promise<void> {
+    if (!this.wyatt || !this.candidateContext || !this.publishedResult?.ok) {
+      throw new Error('When step must establish an invited candidate');
+    }
     const input: AccommodationRequestInput = {
       vacancyId: this.publishedResult.value.id,
       applicationId: this.applicationId,
@@ -225,6 +239,30 @@ export class RecruitingScenario {
     };
     this.accommodationResult = await this.wyatt.modules.recruiting.submitAccommodationRequest(this.candidateContext, input);
   }
+  async respondToAccommodationRequest(): Promise<void> {
+    if (!this.wyatt || !this.coordinatorContext || !this.accommodationResult?.ok) {
+      throw new Error('When step must establish an assigned coordinator and submitted request');
+    }
+    this.accommodationResponseResult = await this.wyatt.modules.recruiting.respondToAccommodationRequest(this.coordinatorContext, {
+      requestId: this.accommodationResult.value.id,
+      message: 'Please arrive 15 minutes early; an accessible format will be ready.',
+    });
+  }
+
+  async getAccommodationResponseAsCandidate() {
+    if (!this.wyatt || !this.candidateContext || !this.accommodationResult?.ok) return undefined;
+    return this.wyatt.modules.recruiting.getAccommodationResponseForCandidate(this.candidateContext, { requestId: this.accommodationResult.value.id });
+  }
+
+  async getAccommodationResponseAsAnotherCandidate() {
+    if (!this.wyatt || !this.candidateContext || !this.accommodationResult?.ok) return undefined;
+    const otherCandidateContext: ExecutionContext = {
+      ...this.candidateContext,
+      principal: { ...this.candidateContext.principal, id: randomUUID() as ExecutionContext['principal']['id'] },
+    };
+    return this.wyatt.modules.recruiting.getAccommodationResponseForCandidate(otherCandidateContext, { requestId: this.accommodationResult.value.id });
+  }
+
 
   async getAccommodationRequestAsCoordinator(): Promise<Result<AccommodationRequest> | undefined> {
     if (!this.wyatt || !this.coordinatorContext || !this.accommodationResult?.ok) return undefined;

@@ -559,23 +559,6 @@ Then('the candidate can see the updated information; the recruiter can review th
   throw new Error("Needs implementation");
 });
 
-Given('a candidate is invited to an interview or assessment', async ({}) => {
-  // Step: Given a candidate is invited to an interview or assessment
-  // From: e2e/features/recruiting/candidate.feature:21:5
-  throw new Error("Needs implementation");
-});
-
-When('the candidate asks for an adjustment to participate', async ({}) => {
-  // Step: When the candidate asks for an adjustment to participate
-  // From: e2e/features/recruiting/candidate.feature:22:5
-  throw new Error("Needs implementation");
-});
-
-Then('the candidate receives a private response about arranging the request without disclosing it to other candidates', async ({}) => {
-  // Step: Then the candidate receives a private response about arranging the request without disclosing it to other candidates
-  // From: e2e/features/recruiting/candidate.feature:23:5
-  throw new Error("Needs implementation");
-});
 
 Given('a candidate is completing a selection stage before a conditional offer', async ({}) => {
   // Step: Given a candidate is completing a selection stage before a conditional offer

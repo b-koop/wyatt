@@ -8,6 +8,7 @@ import type {
   AccommodationRequest,
   AccommodationRequestInput,
   AccommodationRepository,
+  AccommodationResponse,
 } from '../application/accommodation-ports.js';
 
 export class PostgresAccommodationRepository implements AccommodationRepository {
@@ -95,6 +96,46 @@ export class PostgresAccommodationRepository implements AccommodationRepository 
     const row = result.rows[0];
     return row ? toAccommodationRequest(row) : undefined;
   }
+
+  async respondToRequest(
+    organizationId: OrganizationId,
+    requestId: string,
+    coordinatorPrincipalId: PrincipalId,
+    message: string,
+    respondedAt: Date,
+  ): Promise<AccommodationResponse | undefined> {
+    const result = await this.transaction.execute(sql`
+      UPDATE recruiting.accommodation_requests
+      SET response_message = ${message},
+        response_coordinator_principal_id = ${coordinatorPrincipalId}::uuid,
+        response_responded_at = ${respondedAt}
+      WHERE organization_id = ${organizationId}::uuid
+        AND id = ${requestId}::uuid
+        AND coordinator_principal_id = ${coordinatorPrincipalId}::uuid
+        AND response_message IS NULL
+      RETURNING id, response_message, response_coordinator_principal_id, response_responded_at
+    `);
+    const row = result.rows[0];
+    return row ? toAccommodationResponse(row) : undefined;
+  }
+
+  async getResponseForCandidate(
+    organizationId: OrganizationId,
+    requestId: string,
+    requesterPrincipalId: PrincipalId,
+
+  ): Promise<AccommodationResponse | undefined> {
+    const result = await this.transaction.execute(sql`
+      SELECT id, response_message, response_coordinator_principal_id, response_responded_at
+      FROM recruiting.accommodation_requests
+      WHERE organization_id = ${organizationId}::uuid
+        AND id = ${requestId}::uuid
+        AND requester_principal_id = ${requesterPrincipalId}::uuid
+        AND response_message IS NOT NULL
+    `);
+    const row = result.rows[0];
+    return row ? toAccommodationResponse(row) : undefined;
+  }
 }
 
 function toAccommodationAssignment(row: Record<string, unknown>): AccommodationAssignment {
@@ -121,5 +162,15 @@ function toAccommodationRequest(row: Record<string, unknown>): AccommodationRequ
     requestedAdjustment: String(row.requested_adjustment),
     selectionLogistics: String(row.selection_logistics),
     receivedAt: row.received_at instanceof Date ? row.received_at : new Date(String(row.received_at)),
+  };
+}
+function toAccommodationResponse(row: Record<string, unknown>): AccommodationResponse {
+  return {
+    requestId: String(row.id),
+    message: String(row.response_message),
+    coordinatorPrincipalId: String(row.response_coordinator_principal_id) as PrincipalId,
+    respondedAt: row.response_responded_at instanceof Date
+      ? row.response_responded_at
+      : new Date(String(row.response_responded_at)),
   };
 }
