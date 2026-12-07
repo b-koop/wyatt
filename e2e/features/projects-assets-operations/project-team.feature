@@ -35,7 +35,7 @@ Feature: Coordinate project work, capacity
   Scenario: Request specialist capacity that is not available internally
     Given a project requires specialist work
     And no internal capacity is confirmed
-    When the project lead requests external capacity
+    When the project lead requests external capacity at "North Plant"
     Then the request is routed to the authorized procurement or workforce process
     And the project does not represent an unapproved external commitment as assigned work
     # https://www.apqc.org/resource-library/resource-listing/apqc-process-classification-framework-pcf-cross-industry-pdf-13
