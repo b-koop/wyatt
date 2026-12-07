@@ -284,35 +284,6 @@ Then('a cancellation results in a prompt refund under the applicable rule', asyn
 });
 
 
-Given('a project requires an asset that is not in available organizational stock', async ({}) => {
-  // Step: Given a project requires an asset that is not in available organizational stock
-  // From: e2e/features/projects-assets-operations/operations-assets.feature:27:5
-  throw new Error("Needs implementation");
-});
-
-When('the project lead submits an acquisition request', async ({}) => {
-  // Step: When the project lead submits an acquisition request
-  // From: e2e/features/projects-assets-operations/operations-assets.feature:28:5
-  throw new Error("Needs implementation");
-});
-
-Then('the request is referred to the authorized procurement process with its project need', async ({}) => {
-  // Step: Then the request is referred to the authorized procurement process with its project need
-  // From: e2e/features/projects-assets-operations/operations-assets.feature:29:5
-  throw new Error("Needs implementation");
-});
-
-Then('the referral includes the required date', async ({}) => {
-  // Step: And the referral includes the required date
-  // From: e2e/features/projects-assets-operations/operations-assets.feature:30:5
-  throw new Error("Needs implementation");
-});
-
-Then('no purchase or supplier commitment is implied before procurement approval', async ({}) => {
-  // Step: And no purchase or supplier commitment is implied before procurement approval
-  // From: e2e/features/projects-assets-operations/operations-assets.feature:31:5
-  throw new Error("Needs implementation");
-});
 
 Given('an assigned asset must move from one project custodian to another', async ({}) => {
   // Step: Given an assigned asset must move from one project custodian to another

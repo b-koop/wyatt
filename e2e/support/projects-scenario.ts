@@ -5,6 +5,7 @@ import type { ExecutionContext } from '@wyatt/kernel';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { workflowMigrations } from '@wyatt/workflow/migrations';
 import { projectsMigrations } from '@wyatt/projects/migrations';
+import { procurementMigrations } from '@wyatt/procurement/migrations';
 import { createWyattApplication } from '@wyatt/service';
 import { handlers } from '../../apps/worker/src/handlers.js';
 
@@ -21,6 +22,7 @@ export class ProjectsScenario {
     await migrateModule(ownerUrl, 'organization', organizationMigrations);
     await migrateModule(ownerUrl, 'workflow', workflowMigrations);
     await migrateModule(ownerUrl, 'projects', projectsMigrations);
+    await migrateModule(ownerUrl, 'procurement', procurementMigrations);
     this.ownerDatabase = createDatabase(ownerUrl);
     this.database = createDatabase(appUrl);
     const wyatt = createWyattApplication({ database: this.database, organizationBaseDomain: 'example.test' });
@@ -38,6 +40,7 @@ export class ProjectsScenario {
     this.workspaceContext = lead;
     return {
       projects: wyatt.modules.projects,
+      procurement: wyatt.modules.procurement,
       workflow: wyatt.modules.workflow,
       lead,
       approver: context('projects.plan.review', 'workflow.approval.decide'),
