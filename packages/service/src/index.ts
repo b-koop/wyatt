@@ -6,7 +6,9 @@ import {
   type ProjectCloseoutReview, type ProjectMilestoneInput, type ProjectMilestoneReview, type ProjectPlan,
   type ProjectPlanDecisionInput, type ProjectRiskReview, type ProjectScopeChange, type ProposeScopeChangeInput,
   type RecordMilestoneProgressInput, type RecordProjectRiskInput, type RequestBudgetExceptionInput, type SubmitProjectPlanInput,
-  type AssignProjectTaskInput, type ConfirmProjectMemberCapacityInput, type ProjectPlanTaskAssignment, type ProjectTask, type RecordProjectTaskInput,
+  type AssignProjectTaskInput, type ConfirmProjectMemberCapacityInput, type ProjectPlanTaskAssignment, type ProjectTask,
+  type ReportProjectTaskDelayInput, type ProjectTaskForecastReview, type RecordProjectTaskInput,
+  type AcknowledgeProjectTaskForecastInput,
 } from '@wyatt/projects';
 import { createCommerceModule, type AppliedCustomerOrderChange, type CheckOrderAvailabilityInput, type ConfirmCustomerOrderInput, type ConfirmedCustomerOrder, type ConfirmedOrderForFulfillment, type CustomerOrder, type CustomerOrderChangeReceipt, type CustomerOrderChangeReview, type FailedDeliveryAttempt, type FailedDeliveryAttemptInput, type OrderAvailability, type OrderCapacityReview, type PublishOrderOfferInput, type ReportOrderCapacityConstraintInput, type RequestCustomerOrderChangeInput } from '@wyatt/commerce';
 import type { ApproveOfferingRevisionInput, OfferingDescriptionVersions } from '@wyatt/commerce';
@@ -776,6 +778,9 @@ export interface WyattApplication extends Wyatt {
       recordProjectTask: PublicOperation<true, RecordProjectTaskInput>;
       confirmProjectMemberCapacity: PublicOperation<true, ConfirmProjectMemberCapacityInput>;
       assignProjectTask: PublicOperation<true, AssignProjectTaskInput>;
+      reportProjectTaskDelay: PublicOperation<true, ReportProjectTaskDelayInput>;
+      acknowledgeProjectTaskForecast: PublicOperation<true, AcknowledgeProjectTaskForecastInput>;
+      getProjectTaskForecastReview: PublicOperation<ProjectTaskForecastReview, { taskId: string }>;
       getProjectTask: PublicOperation<ProjectTask, { taskId: string }>;
       getProjectPlanTaskAssignments: PublicOperation<readonly ProjectPlanTaskAssignment[], { planId: string }>;
       getProjectPlanForReview: PublicOperation<ProjectPlan, { planId: string }>;

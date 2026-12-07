@@ -652,36 +652,294 @@ Then('the project lead can leave the assignment pending or seek an authorized re
     ok: true, value: { taskId: state.secondTaskId, assignedMemberPrincipalId: null },
   });
 });
+type ProjectTaskReforecastState = Awaited<ReturnType<ProjectsScenario['prepareAccounts']>> & {
+  planId: string;
+  taskId: string;
+  approvalTime: Date;
+  ownerRole: string;
+  taskOwner: ExecutionContext;
+  originalEndDate: string;
+  forecastCompletionDate: string;
+  linkedMilestoneDate: string;
+  unrelatedMilestoneDate: string;
+  unlinkedTaskId: string;
+};
 
-Given('a task owner reports that a dependency delay changes the forecast completion date', async ({}) => {
-  // Step: Given a task owner reports that a dependency delay changes the forecast completion date
-  // From: e2e/features/projects-assets-operations/project-team.feature:27:5
-  throw new Error("Needs implementation");
+const projectTaskReforecast = new WeakMap<ProjectsScenario, ProjectTaskReforecastState>();
+
+function projectTaskReforecastFor(scenario: ProjectsScenario) {
+  const state = projectTaskReforecast.get(scenario);
+  if (!state) throw new Error('Expected an approved plan with a delayed project task');
+  return state;
+}
+
+Given('a task owner reports that a dependency delay changes the forecast completion date', async ({ projectsScenario }) => {
+  const actors = await projectsScenario.prepareAccounts();
+  const { projects, workflow, administrator, approver, lead } = actors;
+  const approvalAction = 'projects.plan.approve';
+  const group = await workflow.configureApprovalGroup(administrator, {
+    name: 'Reforecast plan approvers', approverPrincipalIds: [approver.principal.id],
+  });
+  if (!group.ok) throw new Error('Expected a project plan approval group');
+  expect(await workflow.configureApprovalPolicy(administrator, {
+    action: approvalAction, expression: { allOf: [{ groupId: group.value.id, mode: 'oneOf' }] },
+  })).toMatchObject({ ok: true });
+  const planId = randomUUID();
+  const linkedMilestoneDate = '2026-03-10';
+  const unrelatedMilestoneDate = '2026-03-20';
+  const ownerRole = 'support specialist';
+  expect(await projects.submitProjectPlan(lead, {
+    outcome: 'Deliver the customer support guide',
+    deliverables: ['Customer support escalation guide'],
+    milestones: [
+      { name: 'Guide delivered', targetDate: linkedMilestoneDate },
+      { name: 'Unrelated training completed', targetDate: unrelatedMilestoneDate },
+    ],
+    resourceNeeds: [ownerRole, 'project coordinator'],
+    assumptions: ['Workspace access is available'],
+    planId,
+    ownerPrincipalId: lead.principal.id,
+    costEstimate: { amountMinor: 100_000, currency: 'USD' },
+  })).toMatchObject({ ok: true });
+  const requests = await workflow.listApprovalRequestsForSubject(approver, { action: approvalAction, subjectId: planId });
+  if (!requests.ok || !requests.value[0]) throw new Error('Expected a project plan approval request');
+  const approvalTime = new Date('2026-02-20T09:00:00Z');
+  expect(await workflow.decideApprovalRequest({ ...approver, now: approvalTime }, {
+    requestId: requests.value[0].id, decision: 'approved', reason: 'Scope and capacity confirmed',
+  })).toMatchObject({ ok: true });
+  await projectsScenario.applyApprovalDecision(planId, approvalTime);
+
+  const taskId = randomUUID();
+  const unlinkedTaskId = randomUUID();
+  const originalEndDate = '2026-03-03';
+  const approvedLead = {
+    ...lead,
+    now: approvalTime,
+    principal: { ...lead.principal, permissions: [...lead.principal.permissions, 'projects.task.read'] },
+  };
+  const taskOwner = {
+    ...approvedLead,
+    principal: {
+      id: randomUUID() as ExecutionContext['principal']['id'],
+      kind: 'user' as const,
+      permissions: ['projects.capacity.confirm', 'projects.task.report_delay'],
+    },
+  };
+  const invalidTaskId = randomUUID();
+  expect(await projects.recordProjectTask(approvedLead, {
+    taskId: invalidTaskId, planId, title: 'Prepare an out-of-plan task',
+    ownerRole, estimatedEffortHours: 12,
+    startDate: '2026-03-02', endDate: originalEndDate, milestoneIndex: 2,
+  })).toMatchObject({ ok: false, error: { code: 'invalid_input' } });
+  expect(await projects.getProjectTask(approvedLead, { taskId: invalidTaskId }))
+    .toMatchObject({ ok: false, error: { code: 'not_found' } });
+  expect(await projects.confirmProjectMemberCapacity(taskOwner, {
+    planId, memberPrincipalId: taskOwner.principal.id, ownerRole,
+    startDate: '2026-03-02', endDate: originalEndDate, capacityHours: 16,
+  })).toMatchObject({ ok: true });
+  expect(await projects.recordProjectTask(approvedLead, {
+    taskId, planId, title: 'Prepare the customer support guide',
+    ownerRole, estimatedEffortHours: 12,
+    startDate: '2026-03-02', endDate: originalEndDate, milestoneIndex: 0,
+  })).toMatchObject({ ok: true });
+  expect(await projects.recordProjectTask(approvedLead, {
+    taskId: unlinkedTaskId, planId, title: 'Review the customer support guide',
+    ownerRole, estimatedEffortHours: 4,
+    startDate: '2026-03-02', endDate: originalEndDate,
+  })).toMatchObject({ ok: true });
+  expect(await projects.assignProjectTask(approvedLead, {
+    taskId, memberPrincipalId: taskOwner.principal.id,
+  })).toMatchObject({ ok: true });
+  expect(await projects.assignProjectTask(approvedLead, {
+    taskId: unlinkedTaskId, memberPrincipalId: taskOwner.principal.id,
+  })).toMatchObject({ ok: true });
+  const forecastCompletionDate = '2026-03-17';
+  const reportTime = new Date('2026-02-20T09:30:00Z');
+  const reportingTaskOwner = { ...taskOwner, now: reportTime };
+  const preAssignmentTaskOwner = { ...taskOwner, now: new Date('2026-02-20T08:59:00Z') };
+  expect(await projects.reportProjectTaskDelay(preAssignmentTaskOwner, {
+    taskId, forecastCompletionDate,
+  })).toMatchObject({ ok: false, error: { code: 'conflict' } });
+  expect(await projects.getProjectTaskForecastReview({ ...approvedLead, now: reportTime }, { taskId }))
+    .toMatchObject({ ok: false, error: { code: 'not_found' } });
+  expect(await projects.reportProjectTaskDelay(reportingTaskOwner, {
+    taskId, forecastCompletionDate: originalEndDate,
+  })).toMatchObject({ ok: false, error: { code: 'invalid_input' } });
+  expect(await projects.reportProjectTaskDelay(reportingTaskOwner, {
+    taskId, forecastCompletionDate: '2026-03-02',
+  })).toMatchObject({ ok: false, error: { code: 'invalid_input' } });
+  const otherTaskReporter = {
+    ...taskOwner,
+    principal: { ...taskOwner.principal, id: approver.principal.id },
+  };
+  expect(await projects.reportProjectTaskDelay({ ...otherTaskReporter, now: reportTime }, {
+    taskId, forecastCompletionDate,
+  })).toMatchObject({ ok: false, error: { code: 'forbidden' } });
+  expect(await projects.reportProjectTaskDelay(reportingTaskOwner, { taskId, forecastCompletionDate }))
+    .toMatchObject({ ok: true });
+  expect(await projects.reportProjectTaskDelay(reportingTaskOwner, {
+    taskId: unlinkedTaskId, forecastCompletionDate,
+  })).toMatchObject({ ok: true });
+  projectTaskReforecast.set(projectsScenario, {
+    ...actors, lead: approvedLead, taskOwner,
+    planId, taskId, unlinkedTaskId, ownerRole, originalEndDate, approvalTime,
+    forecastCompletionDate, linkedMilestoneDate, unrelatedMilestoneDate,
+  });
 });
 
-When('the project lead records the revised forecast', async ({}) => {
-  // Step: When the project lead records the revised forecast
-  // From: e2e/features/projects-assets-operations/project-team.feature:28:5
-  throw new Error("Needs implementation");
+When('the project lead records the revised forecast', async ({ projectsScenario }) => {
+  const state = projectTaskReforecastFor(projectsScenario);
+  expect(await state.projects.acknowledgeProjectTaskForecast(
+    { ...state.lead, now: new Date('2026-02-20T09:15:00Z') }, {
+      taskId: state.taskId, forecastCompletionDate: state.forecastCompletionDate,
+    },
+  )).toMatchObject({ ok: false, error: { code: 'conflict' } });
+  expect(await state.projects.acknowledgeProjectTaskForecast(
+    { ...state.lead, now: new Date('2026-02-20T09:45:00Z') }, {
+      taskId: state.taskId, forecastCompletionDate: state.forecastCompletionDate,
+    },
+  )).toMatchObject({ ok: true });
+  const otherPlanSubmitter = {
+    ...state.lead,
+    principal: { ...state.lead.principal, id: state.approver.principal.id },
+  };
+  expect(await state.projects.acknowledgeProjectTaskForecast(
+    { ...otherPlanSubmitter, now: new Date('2026-02-20T09:46:00Z') },
+    { taskId: state.taskId, forecastCompletionDate: state.forecastCompletionDate },
+  )).toMatchObject({ ok: false, error: { code: 'forbidden' } });
+  expect(await state.projects.getProjectTaskForecastReview(
+    { ...otherPlanSubmitter, now: new Date('2026-02-20T09:46:00Z') },
+    { taskId: state.taskId },
+  )).toMatchObject({ ok: false, error: { code: 'forbidden' } });
+  const reportAfterNow = '2026-03-17';
+  expect(await state.projects.reportProjectTaskDelay(
+    { ...state.taskOwner, now: new Date('2026-03-18T00:00:00Z') },
+    { taskId: state.taskId, forecastCompletionDate: reportAfterNow },
+  )).toMatchObject({ ok: false, error: { code: 'invalid_input' } });
+  expect(await state.projects.getProjectTaskForecastReview(
+    { ...state.lead, now: new Date('2026-03-18T00:05:00Z') }, { taskId: state.taskId },
+  )).toMatchObject({ ok: true, value: { forecastCompletionDate: state.forecastCompletionDate } });
+  expect(await state.projects.acknowledgeProjectTaskForecast(
+    { ...state.lead, now: new Date('2026-02-20T09:40:00Z') }, {
+      taskId: state.taskId, forecastCompletionDate: state.forecastCompletionDate,
+    },
+  )).toMatchObject({ ok: false, error: { code: 'conflict' } });
+  expect(await state.projects.acknowledgeProjectTaskForecast(
+    { ...state.lead, now: new Date('2026-02-20T09:45:00Z') }, {
+      taskId: state.unlinkedTaskId, forecastCompletionDate: state.forecastCompletionDate,
+    },
+  )).toMatchObject({ ok: true });
 });
 
-Then('affected milestones are marked for review', async ({}) => {
-  // Step: Then affected milestones are marked for review
-  // From: e2e/features/projects-assets-operations/project-team.feature:29:5
-  throw new Error("Needs implementation");
+Then('affected milestones are marked for review', async ({ projectsScenario }) => {
+  const state = projectTaskReforecastFor(projectsScenario);
+  expect(await state.projects.getProjectTaskForecastReview(
+    { ...state.lead, now: new Date('2026-02-20T08:00:00Z') }, { taskId: state.taskId },
+  )).toMatchObject({ ok: false, error: { code: 'not_found' } });
+  expect(await state.projects.getProjectTaskForecastReview(
+    { ...state.lead, now: new Date('2026-02-20T09:35:00Z') }, { taskId: state.taskId },
+  )).toMatchObject({ ok: false, error: { code: 'conflict' } });
+  expect(await state.projects.getProjectTaskForecastReview(
+    { ...state.lead, now: new Date('2026-02-20T09:50:00Z') }, { taskId: state.taskId },
+  )).toMatchObject({
+      ok: true,
+      value: {
+        forecastCompletionDate: state.forecastCompletionDate,
+        milestones: [{ name: 'Guide delivered', targetDate: state.linkedMilestoneDate, needsReview: true }],
+      },
+    });
+  expect(await state.projects.getProjectTask(
+    { ...state.lead, now: new Date('2026-02-20T09:50:00Z') }, { taskId: state.unlinkedTaskId },
+  )).toMatchObject({ ok: true, value: { milestoneIndex: null } });
+  expect(await state.projects.getProjectTaskForecastReview(
+    { ...state.lead, now: new Date('2026-02-20T09:50:00Z') }, { taskId: state.unlinkedTaskId },
+  )).toMatchObject({ ok: true, value: { milestones: [] } });
 });
 
-Then('capacity needs are marked for review', async ({}) => {
-  // Step: And capacity needs are marked for review
-  // From: e2e/features/projects-assets-operations/project-team.feature:30:5
-  throw new Error("Needs implementation");
+Then('capacity needs are marked for review', async ({ projectsScenario }) => {
+  const state = projectTaskReforecastFor(projectsScenario);
+  expect(await state.projects.getProjectTaskForecastReview(
+    { ...state.lead, now: new Date('2026-02-20T09:50:00Z') }, { taskId: state.taskId },
+  ))
+    .toMatchObject({
+      ok: true,
+      value: { capacityNeeds: [{ ownerRole: state.ownerRole, needsReview: true }] },
+    });
 });
 
-Then('the original plan remains distinguishable from the forecast', async ({}) => {
-  // Step: And the original plan remains distinguishable from the forecast
-  // From: e2e/features/projects-assets-operations/project-team.feature:31:5
-  throw new Error("Needs implementation");
+Then('the original plan remains distinguishable from the forecast', async ({ projectsScenario }) => {
+  const state = projectTaskReforecastFor(projectsScenario);
+  expect(await state.projects.getProjectTask(state.lead, { taskId: state.taskId }))
+    .toMatchObject({ ok: true, value: { endDate: state.originalEndDate } });
+  expect(await state.projects.getProjectPlanForReview(
+    { ...state.approver, now: state.approvalTime }, { planId: state.planId },
+  ))
+    .toMatchObject({
+      ok: true,
+      value: {
+        status: 'approved',
+        milestones: [
+          { name: 'Guide delivered', targetDate: state.linkedMilestoneDate },
+          { name: 'Unrelated training completed', targetDate: state.unrelatedMilestoneDate },
+        ],
+      },
+    });
+
+  expect(await state.projects.reportProjectTaskDelay(
+    { ...state.taskOwner, now: new Date('2026-02-20T09:40:00Z') },
+    { taskId: state.taskId, forecastCompletionDate: '2026-03-18' },
+  )).toMatchObject({ ok: false, error: { code: 'conflict' } });
+  expect(await state.projects.getProjectTaskForecastReview(
+    { ...state.lead, now: new Date('2026-02-20T09:50:00Z') }, { taskId: state.taskId },
+  )).toMatchObject({ ok: true, value: { forecastCompletionDate: state.forecastCompletionDate } });
+  expect(await state.projects.reportProjectTaskDelay(
+    { ...state.taskOwner, now: new Date('2026-02-20T10:00:00Z') },
+    { taskId: state.taskId, forecastCompletionDate: state.forecastCompletionDate },
+  )).toMatchObject({ ok: true });
+  expect(await state.projects.getProjectTaskForecastReview(
+    { ...state.lead, now: new Date('2026-02-20T09:55:00Z') }, { taskId: state.taskId },
+  )).toMatchObject({ ok: true, value: { forecastCompletionDate: state.forecastCompletionDate } });
+  expect(await state.projects.acknowledgeProjectTaskForecast(
+    { ...state.lead, now: new Date('2026-02-20T10:05:00Z') }, {
+      taskId: state.taskId, forecastCompletionDate: state.forecastCompletionDate,
+    },
+  )).toMatchObject({ ok: true });
+  expect(await state.projects.getProjectTaskForecastReview(
+    { ...state.lead, now: new Date('2026-02-20T09:55:00Z') }, { taskId: state.taskId },
+  )).toMatchObject({ ok: true, value: { forecastCompletionDate: state.forecastCompletionDate } });
+  const revisedForecastCompletionDate = '2026-03-20';
+  const laterReportTime = new Date('2026-02-20T10:30:00Z');
+  expect(await state.projects.reportProjectTaskDelay({ ...state.taskOwner, now: laterReportTime }, {
+    taskId: state.taskId, forecastCompletionDate: revisedForecastCompletionDate,
+  })).toMatchObject({ ok: true });
+  expect(await state.projects.getProjectTaskForecastReview(
+    { ...state.lead, now: new Date('2026-02-20T09:55:00Z') }, { taskId: state.taskId },
+  )).toMatchObject({ ok: true, value: { forecastCompletionDate: state.forecastCompletionDate } });
+  expect(await state.projects.getProjectTaskForecastReview(
+    { ...state.lead, now: new Date('2026-02-20T10:35:00Z') }, { taskId: state.taskId },
+  )).toMatchObject({ ok: false, error: { code: 'conflict' } });
+  expect(await state.projects.acknowledgeProjectTaskForecast(
+    { ...state.lead, now: new Date('2026-02-20T10:40:00Z') }, {
+      taskId: state.taskId, forecastCompletionDate: state.forecastCompletionDate,
+    },
+  )).toMatchObject({ ok: false, error: { code: 'conflict' } });
+  expect(await state.projects.acknowledgeProjectTaskForecast(
+    { ...state.lead, now: new Date('2026-02-20T10:45:00Z') }, {
+      taskId: state.taskId, forecastCompletionDate: revisedForecastCompletionDate,
+    },
+  )).toMatchObject({ ok: true });
+  expect(await state.projects.getProjectTaskForecastReview(
+    { ...state.lead, now: new Date('2026-02-20T10:50:00Z') }, { taskId: state.taskId },
+  )).toMatchObject({ ok: true, value: { forecastCompletionDate: revisedForecastCompletionDate } });
+  expect(await state.projects.reportProjectTaskDelay(
+    { ...state.taskOwner, now: new Date('2026-02-20T09:50:00Z') },
+    { taskId: state.taskId, forecastCompletionDate: state.forecastCompletionDate },
+  )).toMatchObject({ ok: false, error: { code: 'conflict' } });
+  expect(await state.projects.getProjectTaskForecastReview(
+    { ...state.lead, now: new Date('2026-02-20T10:50:00Z') }, { taskId: state.taskId },
+  )).toMatchObject({ ok: true, value: { forecastCompletionDate: revisedForecastCompletionDate } });
 });
+
 
 Given('a project requires specialist work', async ({}) => {
   // Step: Given a project requires specialist work

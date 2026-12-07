@@ -18,10 +18,10 @@ export class PostgresProjectTeamRepository implements ProjectTeamRepository {
   async recordTask(context: ExecutionContext, input: RecordProjectTaskInput): Promise<boolean> {
     const result = await this.transaction.execute(sql`
       INSERT INTO projects.project_tasks (
-        organization_id, id, plan_id, title, owner_role, estimated_effort_hours, start_date, end_date
+        organization_id, id, plan_id, title, owner_role, estimated_effort_hours, start_date, end_date, milestone_index
       ) VALUES (
         ${context.organizationId}, ${input.taskId}, ${input.planId}, ${input.title}, ${input.ownerRole},
-        ${input.estimatedEffortHours}, ${input.startDate}::date, ${input.endDate}::date
+        ${input.estimatedEffortHours}, ${input.startDate}::date, ${input.endDate}::date, ${input.milestoneIndex ?? null}
       ) ON CONFLICT (organization_id, id) DO NOTHING RETURNING id
     `);
     if (result.rows.length) return true;
@@ -31,6 +31,7 @@ export class PostgresProjectTeamRepository implements ProjectTeamRepository {
         AND title = ${input.title} AND owner_role = ${input.ownerRole}
         AND estimated_effort_hours = ${input.estimatedEffortHours}
         AND start_date = ${input.startDate}::date AND end_date = ${input.endDate}::date
+        AND milestone_index IS NOT DISTINCT FROM ${input.milestoneIndex ?? null}
     `);
     return existing.rows.length > 0;
   }
@@ -73,7 +74,7 @@ export class PostgresProjectTeamRepository implements ProjectTeamRepository {
     const taskResult = await this.transaction.execute<TaskRow>(sql`
       SELECT id AS "taskId", plan_id AS "planId", title, owner_role AS "ownerRole",
         estimated_effort_hours AS "estimatedEffortHours", start_date AS "startDate", end_date AS "endDate",
-        assigned_member_principal_id AS "assignedMemberPrincipalId"
+        milestone_index AS "milestoneIndex", assigned_member_principal_id AS "assignedMemberPrincipalId"
       FROM projects.project_tasks
       WHERE organization_id = ${context.organizationId} AND id = ${taskId} AND plan_id = ${planId}
       FOR UPDATE
@@ -131,7 +132,7 @@ export class PostgresProjectTeamRepository implements ProjectTeamRepository {
     const result = await this.transaction.execute<TaskRow>(sql`
       SELECT id AS "taskId", plan_id AS "planId", title, owner_role AS "ownerRole",
         estimated_effort_hours AS "estimatedEffortHours", start_date AS "startDate", end_date AS "endDate",
-        assigned_member_principal_id AS "assignedMemberPrincipalId"
+        milestone_index AS "milestoneIndex", assigned_member_principal_id AS "assignedMemberPrincipalId"
       FROM projects.project_tasks
       WHERE organization_id = ${context.organizationId} AND id = ${taskId}
     `);
@@ -157,4 +158,136 @@ export class PostgresProjectTeamRepository implements ProjectTeamRepository {
     `);
     return result.rows.map((row) => ({ ...row, startDate: calendarDate(row.startDate), endDate: calendarDate(row.endDate) }));
   }
+  async reportTaskDelay(context: ExecutionContext, taskId: string, forecastCompletionDate: string): Promise<boolean> {
+    const task = await this.transaction.execute(sql`
+      SELECT id
+      FROM projects.project_tasks
+      WHERE organization_id = ${context.organizationId} AND id = ${taskId}
+        AND assigned_member_principal_id = ${context.principal.id}
+        AND assigned_at <= ${context.now}
+      FOR UPDATE
+    `);
+    if (!task.rows.length) return false;
+
+    const current = await this.transaction.execute<{
+      forecastCompletionDate: string | Date;
+      reportedAt: string | Date;
+      recordedAt: string | Date | null;
+    }>(sql`
+      SELECT forecast_completion_date AS "forecastCompletionDate",
+        reported_at AS "reportedAt", recorded_at AS "recordedAt"
+      FROM projects.project_task_forecasts
+      WHERE organization_id = ${context.organizationId} AND task_id = ${taskId}
+    `);
+    const forecast = current.rows[0];
+    if (forecast) {
+      const reportedAt = forecast.reportedAt instanceof Date ? forecast.reportedAt : new Date(forecast.reportedAt);
+      const recordedAt = forecast.recordedAt === null
+        ? null
+        : forecast.recordedAt instanceof Date ? forecast.recordedAt : new Date(forecast.recordedAt);
+      const incomingAt = new Date(context.now);
+      if (reportedAt > incomingAt || (recordedAt !== null && recordedAt > incomingAt)) return false;
+      if (calendarDate(forecast.forecastCompletionDate) !== forecastCompletionDate) {
+        await this.transaction.execute(sql`
+          INSERT INTO projects.project_task_forecast_history (
+            organization_id, task_id, revision, forecast_completion_date, reported_by, reported_at, recorded_by, recorded_at
+          )
+          SELECT ${context.organizationId}, ${taskId}, COALESCE(MAX(revision), 0) + 1,
+            ${calendarDate(forecast.forecastCompletionDate)}::date, current.reported_by, current.reported_at,
+            current.recorded_by, current.recorded_at
+          FROM projects.project_task_forecasts current
+          LEFT JOIN projects.project_task_forecast_history history
+            ON history.organization_id = current.organization_id AND history.task_id = current.task_id
+          WHERE current.organization_id = ${context.organizationId} AND current.task_id = ${taskId}
+          GROUP BY current.reported_by, current.reported_at, current.recorded_by, current.recorded_at
+        `);
+      }
+    }
+
+    const result = await this.transaction.execute(sql`
+      INSERT INTO projects.project_task_forecasts (organization_id, task_id, forecast_completion_date, reported_by, reported_at)
+      SELECT ${context.organizationId}, id, ${forecastCompletionDate}::date, assigned_member_principal_id, ${context.now}
+      FROM projects.project_tasks
+      WHERE organization_id = ${context.organizationId} AND id = ${taskId}
+        AND assigned_member_principal_id = ${context.principal.id}
+        AND assigned_at <= ${context.now}
+      ON CONFLICT (organization_id, task_id) DO UPDATE
+        SET recorded_by = CASE
+              WHEN projects.project_task_forecasts.forecast_completion_date IS DISTINCT FROM EXCLUDED.forecast_completion_date
+                THEN NULL
+              ELSE projects.project_task_forecasts.recorded_by
+            END,
+            recorded_at = CASE
+              WHEN projects.project_task_forecasts.forecast_completion_date IS DISTINCT FROM EXCLUDED.forecast_completion_date
+                THEN NULL
+              ELSE projects.project_task_forecasts.recorded_at
+            END,
+            forecast_completion_date = EXCLUDED.forecast_completion_date,
+            reported_by = EXCLUDED.reported_by,
+            reported_at = CASE
+              WHEN projects.project_task_forecasts.forecast_completion_date IS DISTINCT FROM EXCLUDED.forecast_completion_date
+                THEN EXCLUDED.reported_at
+              ELSE projects.project_task_forecasts.reported_at
+            END
+      WHERE projects.project_task_forecasts.reported_at <= EXCLUDED.reported_at
+        AND (
+          projects.project_task_forecasts.recorded_at IS NULL
+          OR projects.project_task_forecasts.recorded_at <= EXCLUDED.reported_at
+        )
+      RETURNING task_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async recordTaskForecast(context: ExecutionContext, taskId: string, forecastCompletionDate: string): Promise<boolean> {
+    const task = await this.transaction.execute(sql`
+      SELECT id FROM projects.project_tasks
+      WHERE organization_id = ${context.organizationId} AND id = ${taskId}
+      FOR UPDATE
+    `);
+    if (!task.rows.length) return false;
+    const result = await this.transaction.execute(sql`
+      UPDATE projects.project_task_forecasts
+      SET recorded_by = COALESCE(recorded_by, ${context.principal.id}),
+          recorded_at = COALESCE(recorded_at, ${context.now})
+      WHERE organization_id = ${context.organizationId} AND task_id = ${taskId}
+        AND forecast_completion_date = ${forecastCompletionDate}
+        AND reported_at <= ${context.now}
+        AND (recorded_at IS NULL OR recorded_at <= ${context.now})
+      RETURNING task_id
+    `);
+    return result.rows.length > 0;
+  }
+
+  async readTaskForecast(context: ExecutionContext, taskId: string) {
+    const result = await this.transaction.execute<{ forecastCompletionDate: string | Date; recorded: boolean }>(sql`
+      WITH revisions AS (
+        SELECT forecast_completion_date, reported_at, recorded_at, revision
+        FROM projects.project_task_forecast_history
+        WHERE organization_id = ${context.organizationId} AND task_id = ${taskId}
+          AND reported_at <= ${context.now}
+        UNION ALL
+        SELECT forecast.forecast_completion_date, forecast.reported_at, forecast.recorded_at,
+          COALESCE((
+            SELECT MAX(history.revision)
+            FROM projects.project_task_forecast_history history
+            WHERE history.organization_id = forecast.organization_id AND history.task_id = forecast.task_id
+          ), 0) + 1 AS revision
+        FROM projects.project_task_forecasts forecast
+        WHERE forecast.organization_id = ${context.organizationId} AND forecast.task_id = ${taskId}
+          AND forecast.reported_at <= ${context.now}
+      )
+      SELECT forecast_completion_date AS "forecastCompletionDate",
+        COALESCE(recorded_at <= ${context.now}, false) AS recorded
+      FROM revisions
+      ORDER BY reported_at DESC, revision DESC
+      LIMIT 1
+    `);
+    const forecast = result.rows[0];
+    return forecast && {
+      forecastCompletionDate: calendarDate(forecast.forecastCompletionDate),
+      recorded: forecast.recorded,
+    };
+  }
+
 }

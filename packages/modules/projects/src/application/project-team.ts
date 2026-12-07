@@ -12,6 +12,7 @@ export type RecordProjectTaskInput = {
   estimatedEffortHours: number;
   startDate: string;
   endDate: string;
+  milestoneIndex?: number;
 };
 
 export type ConfirmProjectMemberCapacityInput = {
@@ -24,7 +25,17 @@ export type ConfirmProjectMemberCapacityInput = {
 };
 
 export type AssignProjectTaskInput = { taskId: string; memberPrincipalId: string };
-export type ProjectTask = RecordProjectTaskInput & { assignedMemberPrincipalId: string | null };
+export type ProjectTask = Omit<RecordProjectTaskInput, 'milestoneIndex'> & {
+  milestoneIndex: number | null;
+  assignedMemberPrincipalId: string | null;
+};
+export type ProjectTaskForecastReview = {
+  forecastCompletionDate: string;
+  milestones: { name: string; targetDate: string; needsReview: true }[];
+  capacityNeeds: { ownerRole: string; needsReview: true }[];
+};
+export type ReportProjectTaskDelayInput = { taskId: string; forecastCompletionDate: string };
+export type AcknowledgeProjectTaskForecastInput = { taskId: string; forecastCompletionDate: string };
 export type ProjectPlanTaskAssignment = {
   taskId: string;
   title: string;
@@ -44,6 +55,9 @@ export interface ProjectTeamRepository {
   assignTask(context: ExecutionContext, input: ProjectTaskAssignmentInput): Promise<'assigned' | 'not_found' | 'conflict'>;
   readTask(context: ExecutionContext, taskId: string): Promise<ProjectTask | undefined>;
   listAssignments(context: ExecutionContext, planId: string): Promise<ProjectPlanTaskAssignment[]>;
+  reportTaskDelay(context: ExecutionContext, taskId: string, forecastCompletionDate: string): Promise<boolean>;
+  recordTaskForecast(context: ExecutionContext, taskId: string, forecastCompletionDate: string): Promise<boolean>;
+  readTaskForecast(context: ExecutionContext, taskId: string): Promise<{ forecastCompletionDate: string; recorded: boolean } | undefined>;
 }
 
 function userWith(context: ExecutionContext, permission: string) {
@@ -71,14 +85,25 @@ export async function recordProjectTask(
   const ownerRole = readText(data.ownerRole);
   const estimatedEffortHours = readHours(data.estimatedEffortHours);
   const window = readWindow(data);
-  if (!taskId || !planId || !title || !ownerRole || estimatedEffortHours === undefined || !window) return err({ code: 'invalid_input' });
+  const milestoneIndex = data.milestoneIndex === undefined
+    ? undefined
+    : typeof data.milestoneIndex === 'number' && Number.isSafeInteger(data.milestoneIndex) && data.milestoneIndex >= 0
+      ? data.milestoneIndex : null;
+  if (!taskId || !planId || !title || !ownerRole || estimatedEffortHours === undefined || !window
+    || milestoneIndex === null) {
+    return err({ code: 'invalid_input' });
+  }
   const plan = await plans.read(context, planId);
   if (!plan) return err({ code: 'not_found' });
   if (plan.ownerPrincipalId !== context.principal.id) return err({ code: 'forbidden' });
   if (plan.status !== 'approved') return err({ code: 'conflict' });
   if (!plan.resourceNeeds.includes(ownerRole)) return err({ code: 'conflict' });
-  return await repository.recordTask(context, { taskId, planId, title, ownerRole, estimatedEffortHours, ...window })
-    ? ok(true as const) : err({ code: 'conflict' });
+  if (milestoneIndex !== undefined && milestoneIndex >= plan.milestones.length) return err({ code: 'invalid_input' });
+  const recorded = await repository.recordTask(context, {
+    taskId, planId, title, ownerRole, estimatedEffortHours, ...window, milestoneIndex,
+  });
+  if (!recorded) return err({ code: 'conflict' });
+  return ok(true as const);
 }
 
 export async function confirmProjectMemberCapacity(
@@ -123,7 +148,9 @@ export async function assignProjectTask(
 export async function getProjectTask(
   context: ExecutionContext, input: unknown, repository: ProjectTeamRepository, plans: Pick<ProjectPlansRepository, 'read'>,
 ) {
-  if (!userWith(context, 'projects.task.read')) return err({ code: 'forbidden' });
+  if (!userWith(context, 'projects.task.read')) {
+    return err({ code: 'forbidden' });
+  }
   const taskId = readId(fields(input).taskId);
   if (!taskId) return err({ code: 'invalid_input' });
   const task = await repository.readTask(context, taskId);
@@ -152,4 +179,55 @@ export async function getProjectPlanTaskAssignments(
     return err({ code: 'forbidden' });
   }
   return ok(await repository.listAssignments(context, planId));
+}
+export async function reportProjectTaskDelay(context: ExecutionContext, input: unknown, repository: ProjectTeamRepository) {
+  if (!userWith(context, 'projects.task.report_delay')) return err({ code: 'forbidden' });
+  const data = fields(input);
+  const taskId = readId(data.taskId);
+  const forecastCompletionDate = readCalendarDate(data.forecastCompletionDate);
+  if (!taskId || !forecastCompletionDate) return err({ code: 'invalid_input' });
+  const task = await repository.readTask(context, taskId);
+  if (!task) return err({ code: 'not_found' });
+  if (task.assignedMemberPrincipalId !== context.principal.id) return err({ code: 'forbidden' });
+  const today = context.now.toISOString().slice(0, 10);
+  if (forecastCompletionDate <= task.endDate || forecastCompletionDate < today) return err({ code: 'invalid_input' });
+  return await repository.reportTaskDelay(context, taskId, forecastCompletionDate) ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function acknowledgeProjectTaskForecast(
+  context: ExecutionContext, input: unknown, repository: ProjectTeamRepository, plans: Pick<ProjectPlansRepository, 'read'>,
+) {
+  if (!userWith(context, 'projects.plan.submit')) return err({ code: 'forbidden' });
+  const data = fields(input);
+  const taskId = readId(data.taskId);
+  const forecastCompletionDate = readCalendarDate(data.forecastCompletionDate);
+  if (!taskId || !forecastCompletionDate) return err({ code: 'invalid_input' });
+  const task = await repository.readTask(context, taskId);
+  if (!task) return err({ code: 'not_found' });
+  const plan = await plans.read(context, task.planId);
+  if (!plan) return err({ code: 'not_found' });
+  if (plan.ownerPrincipalId !== context.principal.id) return err({ code: 'forbidden' });
+  return await repository.recordTaskForecast(context, taskId, forecastCompletionDate) ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function getProjectTaskForecastReview(
+  context: ExecutionContext, input: unknown, repository: ProjectTeamRepository, plans: Pick<ProjectPlansRepository, 'read'>,
+) {
+  if (!userWith(context, 'projects.plan.submit')) return err({ code: 'forbidden' });
+  const taskId = readId(fields(input).taskId);
+  if (!taskId) return err({ code: 'invalid_input' });
+  const task = await repository.readTask(context, taskId);
+  if (!task) return err({ code: 'not_found' });
+  const plan = await plans.read(context, task.planId);
+  if (!plan) return err({ code: 'not_found' });
+  if (plan.ownerPrincipalId !== context.principal.id) return err({ code: 'forbidden' });
+  const forecast = await repository.readTaskForecast(context, taskId);
+  if (!forecast) return err({ code: 'not_found' });
+  if (!forecast.recorded) return err({ code: 'conflict' });
+  const milestone = task.milestoneIndex === null ? undefined : plan.milestones[task.milestoneIndex];
+  return ok({
+    forecastCompletionDate: forecast.forecastCompletionDate,
+    milestones: milestone ? [{ ...milestone, needsReview: true as const }] : [],
+    capacityNeeds: [{ ownerRole: task.ownerRole, needsReview: true as const }],
+  });
 }

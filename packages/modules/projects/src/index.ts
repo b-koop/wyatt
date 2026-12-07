@@ -8,12 +8,14 @@ import {
   requestBudgetException, submitProjectPlan, type ProjectPlanApproval,
 } from './application/project-plans.ts';
 import {
-  assignProjectTask, confirmProjectMemberCapacity, getProjectPlanTaskAssignments, getProjectTask, recordProjectTask,
+  assignProjectTask, confirmProjectMemberCapacity, getProjectPlanTaskAssignments, getProjectTask,
+  getProjectTaskForecastReview, recordProjectTask, acknowledgeProjectTaskForecast, reportProjectTaskDelay,
 } from './application/project-team.ts';
 import { PostgresProjectTeamRepository } from './infrastructure/postgres-project-team-repository.ts';
 export { PROJECT_CAPACITY_CONFIRM_ACTION } from './application/project-team.ts';
 export type {
-  AssignProjectTaskInput, ConfirmProjectMemberCapacityInput, ProjectPlanTaskAssignment, ProjectTask, RecordProjectTaskInput,
+  AcknowledgeProjectTaskForecastInput, AssignProjectTaskInput, ConfirmProjectMemberCapacityInput, ProjectPlanTaskAssignment, ProjectTask,
+  ReportProjectTaskDelayInput, ProjectTaskForecastReview, RecordProjectTaskInput,
 } from './application/project-team.ts';
 import {
   assignProjectAsset, getProjectAsset, getProjectAssetHandoffHistory, recordProjectAssetHandoff, registerProjectAsset,
@@ -99,6 +101,14 @@ export function createProjectsModule() {
           new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
       getProjectPlanTaskAssignments: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         getProjectPlanTaskAssignments(context, input, new PostgresProjectTeamRepository(uow.transaction as DatabaseTransaction),
+          new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
+      reportProjectTaskDelay: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        reportProjectTaskDelay(context, input, new PostgresProjectTeamRepository(uow.transaction as DatabaseTransaction)),
+      acknowledgeProjectTaskForecast: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        acknowledgeProjectTaskForecast(context, input, new PostgresProjectTeamRepository(uow.transaction as DatabaseTransaction),
+          new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
+      getProjectTaskForecastReview: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        getProjectTaskForecastReview(context, input, new PostgresProjectTeamRepository(uow.transaction as DatabaseTransaction),
           new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
     },
   };
