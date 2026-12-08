@@ -1221,22 +1221,23 @@ Then('the candidate is told that applications are closed; no submission confirma
   expect(await recruitingScenario.hasCandidateApplicationRecord()).toBe(false);
 });
 
-Given('a team has a documented skills or capacity gap', async ({}) => {
-  // Step: Given a team has a documented skills or capacity gap
-  // From: e2e/features/recruiting/hiring-manager.feature:7:5
-  throw new Error("Needs implementation");
+Given('a team has a documented skills or capacity gap', async ({ recruitingScenario }) => {
+  await recruitingScenario.prepareRequisitionRequest();
 });
 
-When('a hiring manager requests a role with a documented business need, duties, location', async ({}) => {
-  // Step: When a hiring manager requests a role with a documented business need, duties, location
-  // From: e2e/features/recruiting/hiring-manager.feature:8:5
-  throw new Error("Needs implementation");
+When('a hiring manager requests a role with a documented business need, duties, location', async ({ recruitingScenario }) => {
+  await recruitingScenario.requestRequisition();
 });
 
-Then('the hiring manager can see whether the requisition is awaiting review, approved, or declined', async ({}) => {
-  // Step: Then the hiring manager can see whether the requisition is awaiting review, approved, or declined
-  // From: e2e/features/recruiting/hiring-manager.feature:9:5
-  throw new Error("Needs implementation");
+Then('the hiring manager can see whether the requisition is awaiting review, approved, or declined', async ({ recruitingScenario }) => {
+  const request = await recruitingScenario.getRequisitionRequestAsHiringManager();
+  expect(request).toMatchObject({
+    ok: true,
+    value: {
+      ...recruitingScenario.requisitionRequestNeed,
+      status: 'awaiting_review',
+    },
+  });
 });
 
 Given('a recruiter has shared applications for a vacancy with approved selection criteria', async ({ recruitingScenario }) => {

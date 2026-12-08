@@ -62,4 +62,8 @@ export const recruitingMigrations = [
     version: '0015-recruiting-candidate-application-withdrawals',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0015-recruiting-candidate-application-withdrawals.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0016-recruiting-requisition-requests',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0016-recruiting-requisition-requests.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;

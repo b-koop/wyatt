@@ -1,3 +1,5 @@
+import { requestRequisition } from './application/request-requisition.ts';
+import { getRequisitionRequest } from './application/get-requisition-request.ts';
 import { err } from '@wyatt/kernel';
 import type { DatabaseTransaction } from '@wyatt/db';
 import { getRequisition } from './application/get-requisition.ts';
@@ -27,6 +29,7 @@ import { createLegalHold, releaseLegalHold, purgeRecruitingRecord } from './appl
 import { PostgresRecruitingRecordPurgeRepository } from './infrastructure/postgres-recruiting-record-purge-repository.ts';
 export { LEGAL_HOLD_MANAGE_PERMISSION, RECRUITING_RECORD_PURGE_PERMISSION, RECRUITING_RETENTION_PURGE_JOB_NAME, recruitingRecordTypes } from './application/purge-recruiting-record.ts';
 export type { RecruitingLegalHold, RecruitingRecordType, RecruitingRecordPurgeResult } from './application/purge-recruiting-record.ts';
+export type { RequisitionRequest, RequisitionRequestInput } from './contracts.ts';
 export type { ApprovedRequisitionInput, Requisition } from './contracts.ts';
 export type { PublicationInput, PublishedVacancy } from './application/vacancy-ports.ts';
 export type { ShortlistDecision, ShortlistDecisionInput } from './application/shortlist-ports.ts';
@@ -44,6 +47,10 @@ export type { CandidateApplication, CandidateApplicationWithdrawal, SelectionDec
 export function createRecruitingModule() {
   return {
     operations: {
+      requestRequisition: async (context: Parameters<typeof requestRequisition>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        requestRequisition(context, input, new PostgresRequisitionRepository(uow.transaction as DatabaseTransaction)),
+      getRequisitionRequest: async (context: Parameters<typeof getRequisitionRequest>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        getRequisitionRequest(context, input, new PostgresRequisitionRepository(uow.transaction as DatabaseTransaction)),
       openApprovedRequisition: async (context: Parameters<typeof openApprovedRequisition>[0], input: unknown, uow: { readonly transaction: unknown }) =>
         openApprovedRequisition(context, input, new PostgresRequisitionRepository(uow.transaction as DatabaseTransaction)),
       getRequisition: async (context: Parameters<typeof getRequisition>[0], input: unknown, uow: { readonly transaction: unknown }) => {

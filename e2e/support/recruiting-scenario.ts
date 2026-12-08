@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createDatabase, withOrganization, type Database } from '@wyatt/db';
 import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
-import type { AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, AccommodationResponse, AssessmentDecision, AssessmentDecisionInput, CandidateApplication, CandidateApplicationWithdrawal, CandidateOffer, OfferResponseStatus, OfferTerms, PublicationInput, PublishedVacancy, Requisition, SelectionDecision, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
+import type { AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, AccommodationResponse, AssessmentDecision, AssessmentDecisionInput, CandidateApplication, CandidateApplicationWithdrawal, CandidateOffer, OfferResponseStatus, OfferTerms, PublicationInput, PublishedVacancy, Requisition, RequisitionRequest, SelectionDecision, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
 import { recruitingMigrations } from '@wyatt/recruiting/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { createWyattApplication, RECRUITING_RETENTION_PURGE_JOB_NAME, type WyattApplication } from '@wyatt/service';
@@ -22,6 +22,7 @@ export class RecruitingScenario {
   private openedResult?: Result<Requisition>;
   private decisionResult?: Result<ShortlistDecision>;
   private assessmentResult?: Result<AssessmentDecision>;
+  private requisitionRequestResult?: Result<RequisitionRequest>;
   private coordinatorContext?: ExecutionContext;
   private accommodationResult?: Result<AccommodationRequest>;
   private accommodationResponseResult?: Result<AccommodationResponse>;
@@ -44,6 +45,12 @@ export class RecruitingScenario {
     approvedBudgetReference: 'budget-approval-2026-17',
     location: 'Denver, Colorado',
     hiringManagerId: randomUUID(),
+  };
+  readonly requisitionRequestNeed = {
+    roleTitle: 'Workforce Capacity Analyst',
+    businessNeed: 'The team has a documented capacity gap in workforce planning.',
+    duties: 'Analyze staffing needs and prepare workforce plans.',
+    location: 'Denver, Colorado',
   };
 
   async setUpApprovedNeed(): Promise<void> {
@@ -91,6 +98,33 @@ export class RecruitingScenario {
       principal: { id: this.approvedNeed.hiringManagerId as ExecutionContext['principal']['id'], kind: 'user', permissions: [] },
     };
   }
+  async prepareRequisitionRequest(): Promise<void> {
+    await this.setUpApprovedNeed();
+    if (!this.hiringManagerContext) throw new Error('Given steps must create a hiring manager');
+    this.hiringManagerContext = {
+      ...this.hiringManagerContext,
+      principal: {
+        ...this.hiringManagerContext.principal,
+        permissions: ['recruiting.requisition.request.own'],
+      },
+    };
+  }
+
+  async requestRequisition(): Promise<void> {
+    if (!this.wyatt || !this.hiringManagerContext) throw new Error('Given steps must establish a hiring manager');
+    this.requisitionRequestResult = await this.wyatt.modules.recruiting.requestRequisition(
+      this.hiringManagerContext,
+      this.requisitionRequestNeed,
+    );
+  }
+
+  async getRequisitionRequestAsHiringManager(): Promise<Result<RequisitionRequest> | undefined> {
+    if (!this.wyatt || !this.hiringManagerContext || !this.requisitionRequestResult?.ok) return undefined;
+    return this.wyatt.modules.recruiting.getRequisitionRequest(this.hiringManagerContext, {
+      requestId: this.requisitionRequestResult.value.id,
+    });
+  }
+
   async requireApprovalBeforePublication(): Promise<void> {
     await this.prepareVacancyPublication();
     if (!this.wyatt || !this.organizationAdministratorContext) throw new Error('Given steps must create an organization policy administrator');
