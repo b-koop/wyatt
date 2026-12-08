@@ -1239,22 +1239,24 @@ Then('the hiring manager can see whether the requisition is awaiting review, app
   throw new Error("Needs implementation");
 });
 
-Given('a recruiter has shared applications for a vacancy with approved selection criteria', async ({}) => {
-  // Step: Given a recruiter has shared applications for a vacancy with approved selection criteria
-  // From: e2e/features/recruiting/hiring-manager.feature:14:5
-  throw new Error("Needs implementation");
+Given('a recruiter has shared applications for a vacancy with approved selection criteria', async ({ recruitingScenario }) => {
+  await recruitingScenario.prepareHiringManagerRecommendation();
 });
 
-When('a hiring manager submits a shortlist recommendation', async ({}) => {
-  // Step: When a hiring manager submits a shortlist recommendation
-  // From: e2e/features/recruiting/hiring-manager.feature:15:5
-  throw new Error("Needs implementation");
+When('a hiring manager submits a shortlist recommendation', async ({ recruitingScenario }) => {
+  await recruitingScenario.recordManagerShortlistRecommendation();
 });
 
-Then('the recruiter can see the recommendation with its job-related evidence', async ({}) => {
-  // Step: Then the recruiter can see the recommendation with its job-related evidence
-  // From: e2e/features/recruiting/hiring-manager.feature:16:5
-  throw new Error("Needs implementation");
+Then('the recruiter can see the recommendation with its job-related evidence', async ({ recruitingScenario }) => {
+  const recommendation = await recruitingScenario.getManagerShortlistRecommendationAsRecruiter();
+  expect(recommendation?.ok).toBe(true);
+  if (!recommendation?.ok) return;
+  expect(recommendation.value.decision).toBe('shortlisted');
+  expect(recommendation.value.reason).toBe('The recorded evidence supports the job-related criteria.');
+  expect(recommendation.value.evidence).toEqual([
+    { criterion: 'Employee relations experience', evidence: 'Led employee relations case reviews.' },
+    { criterion: 'HR operations leadership', evidence: 'Managed HR operations service delivery.' },
+  ]);
 });
 
 

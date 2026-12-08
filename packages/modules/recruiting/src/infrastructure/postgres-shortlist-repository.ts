@@ -17,6 +17,16 @@ export class PostgresShortlistRepository implements ShortlistRepository {
     return this.vacancies.getPublished(organizationId, vacancyId);
   }
 
+  async getDecision(organizationId: OrganizationId, decisionId: string): Promise<ShortlistDecision | undefined> {
+    const result = await this.transaction.execute(sql`
+      SELECT id, organization_id, vacancy_id, application_id, decision, reason, criteria, evidence, recorded_at
+      FROM recruiting.shortlist_decisions
+      WHERE organization_id = ${organizationId}::uuid AND id = ${decisionId}::uuid
+    `);
+    const row = result.rows[0];
+    return row ? toShortlistDecision(row) : undefined;
+  }
+
   async recordDecision(
     organizationId: OrganizationId,
     input: ShortlistDecisionInput,

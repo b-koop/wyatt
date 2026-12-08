@@ -297,6 +297,40 @@ export class RecruitingScenario {
   get shortlistDecision(): Result<ShortlistDecision> | undefined {
     return this.decisionResult;
   }
+  async recordManagerShortlistRecommendation(): Promise<void> {
+    if (!this.wyatt || !this.hiringManagerContext || !this.publishedResult?.ok || !this.candidateApplicationResult?.ok) {
+      throw new Error('When step must establish a manager and candidate application');
+    }
+    const managerContext: ExecutionContext = {
+      ...this.hiringManagerContext,
+      principal: { ...this.hiringManagerContext.principal, permissions: ['recruiting.shortlist.record'] },
+    };
+    const input: ShortlistDecisionInput = {
+      vacancyId: this.publishedResult.value.id,
+      applicationId: this.candidateApplicationResult.value.id,
+      decision: 'shortlisted',
+      reason: 'The recorded evidence supports the job-related criteria.',
+      evidence: [
+        { criterion: 'Employee relations experience', evidence: 'Led employee relations case reviews.' },
+        { criterion: 'HR operations leadership', evidence: 'Managed HR operations service delivery.' },
+      ],
+    };
+    this.decisionResult = await this.wyatt.modules.recruiting.recordShortlistDecision(managerContext, input);
+  }
+
+  async getManagerShortlistRecommendationAsRecruiter(): Promise<Result<ShortlistDecision> | undefined> {
+    if (!this.wyatt || !this.recruiterContext || !this.decisionResult?.ok) return undefined;
+    const recruiterContext: ExecutionContext = {
+      ...this.recruiterContext,
+      principal: {
+        ...this.recruiterContext.principal,
+        permissions: [...this.recruiterContext.principal.permissions, 'recruiting.shortlist.read'],
+      },
+    };
+    return this.wyatt.modules.recruiting.getShortlistDecision(recruiterContext, {
+      decisionId: this.decisionResult.value.id,
+    });
+  }
   async prepareAccommodationInvitation(): Promise<void> {
     await this.prepareShortlistAssessment();
     if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok) {

@@ -8,6 +8,7 @@ import { publishVacancy } from './application/publish-vacancy.ts';
 import { PostgresVacancyRepository } from './infrastructure/postgres-vacancy-repository.ts';
 import { recordShortlistDecision } from './application/record-shortlist-decision.ts';
 import { PostgresShortlistRepository } from './infrastructure/postgres-shortlist-repository.ts';
+import { getShortlistDecision } from './application/get-shortlist-decision.ts';
 import { recordAssessmentOutcome } from './application/record-assessment-outcome.ts';
 import { PostgresAssessmentRepository } from './infrastructure/postgres-assessment-repository.ts';
 import {
@@ -65,6 +66,10 @@ export function createRecruitingModule() {
       },
       recordShortlistDecision: async (context: Parameters<typeof recordShortlistDecision>[0], input: unknown, uow: { readonly transaction: unknown }) =>
         recordShortlistDecision(context, input, new PostgresShortlistRepository(uow.transaction as DatabaseTransaction)),
+      getShortlistDecision: async (context: Parameters<typeof getShortlistDecision>[0], input: unknown, uow: { readonly transaction: unknown }) => {
+        if (!isGetShortlistDecisionInput(input)) return err({ code: 'invalid_input' });
+        return getShortlistDecision(context, input.decisionId, new PostgresShortlistRepository(uow.transaction as DatabaseTransaction));
+      },
       recordAssessmentOutcome: async (context: Parameters<typeof recordAssessmentOutcome>[0], input: unknown, uow: { readonly transaction: unknown }) =>
         recordAssessmentOutcome(context, input, new PostgresAssessmentRepository(uow.transaction as DatabaseTransaction)),
       assignAccommodationCoordinator: async (context: Parameters<typeof assignAccommodationCoordinator>[0], input: unknown, uow: { readonly transaction: unknown }) =>
@@ -126,6 +131,10 @@ function isGetRequisitionInput(value: unknown): value is { readonly requisitionI
     && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(record.requisitionId);
 }
 
+function isGetShortlistDecisionInput(value: unknown): value is { readonly decisionId: string } {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    && 'decisionId' in value && typeof value.decisionId === 'string';
+}
 function isGetPublishedVacancyInput(value: unknown): value is { readonly vacancyId: string } {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
   const record = value as Record<string, unknown>;

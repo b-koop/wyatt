@@ -474,6 +474,7 @@ export interface WyattApplication extends Wyatt {
       publishVacancy: PublicOperation<PublishedVacancy, PublicationInput>;
       getPublishedVacancy: PublicOperation<PublishedVacancy, { readonly vacancyId: string }>;
       recordShortlistDecision: PublicOperation<ShortlistDecision, ShortlistDecisionInput>;
+      getShortlistDecision: PublicOperation<ShortlistDecision, { readonly decisionId: string }>;
       recordAssessmentOutcome: PublicOperation<AssessmentDecision, AssessmentDecisionInput>;
       assignAccommodationCoordinator: PublicOperation<AccommodationAssignment, AccommodationAssignmentInput>;
       submitAccommodationRequest: PublicOperation<AccommodationRequest, AccommodationRequestInput>;

@@ -23,6 +23,7 @@ export interface ShortlistDecision extends ShortlistDecisionInput {
 
 export interface ShortlistRepository {
   getPublishedVacancy(organizationId: OrganizationId, vacancyId: string): Promise<PublishedVacancy | undefined>;
+  getDecision(organizationId: OrganizationId, decisionId: string): Promise<ShortlistDecision | undefined>;
   recordDecision(
     organizationId: OrganizationId,
     input: ShortlistDecisionInput,
