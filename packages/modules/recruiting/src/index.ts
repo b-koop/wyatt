@@ -19,7 +19,7 @@ import {
 } from './application/accommodation.ts';
 import { PostgresAccommodationRepository } from './infrastructure/postgres-accommodation-repository.ts';
 import type { ApprovalGate } from '@wyatt/workflow/contracts';
-import { submitCandidateApplication, recordSelectionDecision, createOfferTerms, sendOffer, reviewCandidateOffer, respondToOffer, getOfferResponseStatus } from './application/offers.ts';
+import { submitCandidateApplication, withdrawCandidateApplication, recordSelectionDecision, createOfferTerms, sendOffer, reviewCandidateOffer, respondToOffer, getOfferResponseStatus } from './application/offers.ts';
 import { PostgresOfferRepository } from './infrastructure/postgres-offer-repository.ts';
 import type { SendOfferOutbox } from './application/offer-ports.ts';
 import { createLegalHold, releaseLegalHold, purgeRecruitingRecord } from './application/purge-recruiting-record.ts';
@@ -37,8 +37,8 @@ export type {
   AccommodationRequestInput,
   AccommodationResponse,
 } from './application/accommodation-ports.ts';
-export { submitCandidateApplication, recordSelectionDecision, createOfferTerms, sendOffer, reviewCandidateOffer, respondToOffer, getOfferResponseStatus } from './application/offers.ts';
-export type { CandidateApplication, SelectionDecision, OfferTerms, OfferResponse, OfferResponseStatus, CandidateOffer, OfferRepository, SendOfferOutbox, SubmitCandidateApplicationInput, RecordSelectionDecisionInput, CreateOfferTermsInput, SendOfferInput, ReviewCandidateOfferInput, RespondToOfferInput, GetOfferResponseStatusInput } from './application/offer-ports.ts';
+export { submitCandidateApplication, withdrawCandidateApplication, recordSelectionDecision, createOfferTerms, sendOffer, reviewCandidateOffer, respondToOffer, getOfferResponseStatus } from './application/offers.ts';
+export type { CandidateApplication, CandidateApplicationWithdrawal, SelectionDecision, OfferTerms, OfferResponse, OfferResponseStatus, CandidateOffer, OfferRepository, SendOfferOutbox, SubmitCandidateApplicationInput, WithdrawCandidateApplicationInput, RecordSelectionDecisionInput, CreateOfferTermsInput, SendOfferInput, ReviewCandidateOfferInput, RespondToOfferInput, GetOfferResponseStatusInput } from './application/offer-ports.ts';
 
 export function createRecruitingModule() {
   return {
@@ -79,6 +79,8 @@ export function createRecruitingModule() {
         getAccommodationResponseForCandidate(context, input, new PostgresAccommodationRepository(uow.transaction as DatabaseTransaction)),
       submitCandidateApplication: async (context: Parameters<typeof submitCandidateApplication>[0], input: unknown, uow: { readonly transaction: unknown }) =>
         submitCandidateApplication(context, input, new PostgresOfferRepository(uow.transaction as DatabaseTransaction)),
+      withdrawCandidateApplication: async (context: Parameters<typeof withdrawCandidateApplication>[0], input: unknown, uow: { readonly transaction: unknown }) =>
+        withdrawCandidateApplication(context, input, new PostgresOfferRepository(uow.transaction as DatabaseTransaction)),
       recordSelectionDecision: async (context: Parameters<typeof recordSelectionDecision>[0], input: unknown, uow: { readonly transaction: unknown }) =>
         recordSelectionDecision(context, input, new PostgresOfferRepository(uow.transaction as DatabaseTransaction)),
       createOfferTerms: async (context: Parameters<typeof createOfferTerms>[0], input: unknown, uow: { readonly transaction: unknown }) =>

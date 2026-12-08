@@ -1160,22 +1160,28 @@ Then('the candidate has an opportunity to dispute inaccurate or incomplete infor
   throw new Error("Needs implementation");
 });
 
-Given('a candidate has an active application', async ({}) => {
-  // Step: Given a candidate has an active application
-  // From: e2e/features/recruiting/candidate.feature:42:5
-  throw new Error("Needs implementation");
+Given('a candidate has an active application', async ({ recruitingScenario }) => {
+  await recruitingScenario.prepareCandidateWithdrawal();
+  expect(recruitingScenario.candidateApplication?.ok).toBe(true);
 });
 
-When('the candidate withdraws from the vacancy', async ({}) => {
-  // Step: When the candidate withdraws from the vacancy
-  // From: e2e/features/recruiting/candidate.feature:43:5
-  throw new Error("Needs implementation");
+When('the candidate withdraws from the vacancy', async ({ recruitingScenario }) => {
+  await recruitingScenario.withdrawCandidateApplication();
 });
 
-Then('the candidate receives confirmation; the application is no longer presented as active', async ({}) => {
-  // Step: Then the candidate receives confirmation; the application is no longer presented as active
-  // From: e2e/features/recruiting/candidate.feature:44:5
-  throw new Error("Needs implementation");
+Then('the candidate receives confirmation; the application is no longer presented as active', async ({ recruitingScenario }) => {
+  const withdrawal = recruitingScenario.candidateWithdrawal;
+  expect(recruitingScenario.candidateWithdrawalError).toBeUndefined();
+  expect(withdrawal?.ok).toBe(true);
+  if (!withdrawal?.ok) return;
+  expect(withdrawal.value).toMatchObject({
+    applicationId: recruitingScenario.candidateApplication?.ok
+      ? recruitingScenario.candidateApplication.value.id
+      : undefined,
+    status: 'withdrawn',
+  });
+  expect(withdrawal.value.withdrawnAt).toBeInstanceOf(Date);
+  expect(await recruitingScenario.hasRetainedWithdrawnApplication()).toBe(true);
 });
 
 Given('a recruiter has recorded a final decision not to progress the application', async ({}) => {

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createDatabase, withOrganization, type Database } from '@wyatt/db';
 import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
-import type { AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, AccommodationResponse, AssessmentDecision, AssessmentDecisionInput, CandidateApplication, CandidateOffer, OfferResponseStatus, OfferTerms, PublicationInput, PublishedVacancy, Requisition, SelectionDecision, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
+import type { AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, AccommodationResponse, AssessmentDecision, AssessmentDecisionInput, CandidateApplication, CandidateApplicationWithdrawal, CandidateOffer, OfferResponseStatus, OfferTerms, PublicationInput, PublishedVacancy, Requisition, SelectionDecision, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
 import { recruitingMigrations } from '@wyatt/recruiting/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { createWyattApplication, RECRUITING_RETENTION_PURGE_JOB_NAME, type WyattApplication } from '@wyatt/service';
@@ -36,6 +36,8 @@ export class RecruitingScenario {
   private offerLinkURL?: string;
   private heldRequisitionId?: string;
   private retentionPurgeJobId?: string;
+  private withdrawalResult?: Result<CandidateApplicationWithdrawal>;
+  private withdrawalError?: unknown;
   private readonly applicationId = randomUUID();
   readonly approvedNeed = {
     roleTitle: 'People Operations Manager',
@@ -163,6 +165,65 @@ export class RecruitingScenario {
   }
   get candidateApplication(): Result<CandidateApplication> | undefined {
     return this.candidateApplicationResult;
+  }
+  async prepareCandidateWithdrawal(): Promise<void> {
+    await this.prepareApprovedVacancyPublication();
+    await this.publishVacancy();
+    if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok) {
+      throw new Error('Given step must establish a published vacancy');
+    }
+    const candidateId = randomUUID() as ExecutionContext['principal']['id'];
+    this.candidateContext = {
+      ...this.recruiterContext,
+      principal: {
+        id: candidateId,
+        kind: 'user',
+        permissions: ['recruiting.application.submit.own', 'recruiting.application.withdraw.own'],
+        verifiedContactEmail: 'candidate@example.test',
+      },
+    };
+    this.candidateApplicationResult = await this.wyatt.modules.recruiting.submitCandidateApplication(
+      this.candidateContext,
+      { vacancyId: this.publishedResult.value.id },
+    );
+    if (!this.candidateApplicationResult.ok) {
+      throw new Error(`Given step must create a candidate-owned application: ${this.candidateApplicationResult.error.code}`);
+    }
+  }
+
+  async withdrawCandidateApplication(): Promise<void> {
+    if (!this.wyatt || !this.candidateContext || !this.candidateApplicationResult?.ok) {
+      throw new Error('When step must establish a candidate-owned application');
+    }
+    const result = await this.wyatt.modules.recruiting.withdrawCandidateApplication(this.candidateContext, {
+      applicationId: this.candidateApplicationResult.value.id,
+    });
+    if (result.ok) this.withdrawalResult = result;
+    else this.withdrawalError = result.error;
+  }
+
+  get candidateWithdrawal(): Result<CandidateApplicationWithdrawal> | undefined {
+    return this.withdrawalResult;
+  }
+
+  get candidateWithdrawalError(): unknown {
+    return this.withdrawalError;
+  }
+
+  async hasRetainedWithdrawnApplication(): Promise<boolean> {
+    if (!this.ownerDatabase || !this.recruiterContext || !this.candidateApplicationResult?.ok) {
+      throw new Error('Then step must establish a candidate-owned application');
+    }
+    const result = await withOrganization(this.ownerDatabase, this.recruiterContext, async (_transaction, client) =>
+      client.query<{ retained: boolean; withdrawalRecorded: boolean }>(
+        `SELECT EXISTS (SELECT 1 FROM recruiting.candidate_applications
+          WHERE organization_id=$1 AND id=$2) AS retained,
+          EXISTS (SELECT 1 FROM recruiting.candidate_application_withdrawals
+          WHERE organization_id=$1 AND application_id=$2) AS "withdrawalRecorded"`,
+        [this.recruiterContext!.organizationId, this.candidateApplicationResult!.ok ? this.candidateApplicationResult.value.id : ''],
+      ),
+    );
+    return result.rows[0]?.retained === true && result.rows[0]?.withdrawalRecorded === true;
   }
   async hasCandidateApplicationRecord(): Promise<boolean> {
     const ownerDatabase = this.ownerDatabase;
