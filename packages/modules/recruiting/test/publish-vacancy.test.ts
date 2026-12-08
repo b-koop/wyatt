@@ -88,6 +88,28 @@ test('an authorized recruiter publishes approved criteria, application steps, an
   assert.deepEqual(candidateView, published);
 });
 
+test('a vacancy cannot be published when its closing time is equal to or earlier than publication time', async (t) => {
+  const approved: ApprovalGateResult = { configured: true, status: 'approved', reasons: [] };
+
+  for (const [label, closesAt] of [
+    ['equal', recruiterContext.now],
+    ['earlier', new Date(recruiterContext.now.getTime() - 1)],
+  ] as const) {
+    await t.test(label, async () => {
+      const store = repository();
+      const result = await publishVacancy(
+        recruiterContext,
+        { ...publication, closesAt },
+        store,
+        async () => approved,
+      );
+
+      assert.equal(result.ok, false);
+      assert.equal(store.published, undefined);
+    });
+  }
+});
+
 test('a configured pending organization approval prevents publication and reports reasons', async () => {
   const store = repository();
   const pending: ApprovalGateResult = { configured: true, status: 'pending', reasons: ['Hiring manager approval'] };

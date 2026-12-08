@@ -15,6 +15,7 @@ export async function submitCandidateApplication(context: ExecutionContext, inpu
   const verifiedEmail = (context.principal as typeof context.principal & { verifiedContactEmail?: unknown }).verifiedContactEmail;
   if (typeof verifiedEmail !== 'string' || !email.test(verifiedEmail)) return err({ code: 'invalid_input' });
   const application = await repo.submitApplication(context.organizationId, input.vacancyId, context.principal.id, verifiedEmail, context.now);
+  if (application === 'closed') return err({ code: 'conflict', details: { reason: 'applications_closed' } });
   return application ? ok(application) : err({ code: 'not_found' });
 }
 export async function recordSelectionDecision(context: ExecutionContext, input: unknown, repo: OfferRepository) {
