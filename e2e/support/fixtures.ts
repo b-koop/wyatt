@@ -30,6 +30,7 @@ type Fixtures = {
   contractingBusinessIdentityScenario: ContractingBusinessIdentityScenario;
   contractorInvitationScenario: ContractorInvitationScenario;
   formI9ReviewScenario: FormI9ReviewScenario;
+  recruitingScenario: RecruitingScenario;
   contractorStartScenario: ContractorStartScenario;
   scenarioTitle: string;
 };
