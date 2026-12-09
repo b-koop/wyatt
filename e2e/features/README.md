@@ -104,3 +104,7 @@ Lifecycle tags are scenario-level and mutually exclusive: exactly one of `@draft
 For contractor onboarding, validate the draft invitation path, especially how an invited person claims access and what happens to expired, reused, or duplicate invitations. Then define the first task list with owners and completion/recovery behavior. Keep the current U.S. field, classification, conditional W-9, and state-reporting boundaries visible as the flow is refined.
 
 For account and organization access, define organization host routing and bootstrap authority, how join requests and administrator approval work, contact-email handling when a provider has no email, and where a successful sign-in lands.
+
+## Proposed contractor equipment handoff workshop
+
+[Contractor equipment slice](onboarding/README.md) maps draft scenarios id-onboarding-014 through id-onboarding-019 and unresolved authority choices. [DEC-0011](../../docs/decisions/DEC-0011-contractor-equipment-shadow-rehearsal.md) preserves the original reviewers' critiques and Product recommendation. These additions are unaccepted and unimplemented; they do not change the existing first-slice policy or establish contractor readiness.
