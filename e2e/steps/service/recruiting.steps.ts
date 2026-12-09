@@ -28,6 +28,25 @@ When('a recruiter publishes the vacancy', async ({ recruitingScenario }) => {
   await recruitingScenario.publishVacancy();
 });
 
+Given('a candidate opens a vacancy after its stated closing time', async ({ recruitingScenario }) => {
+  await recruitingScenario.prepareClosedVacancyApplication();
+  expect(recruitingScenario.published).toMatchObject({ ok: true });
+});
+
+When('the candidate tries to submit an application', async ({ recruitingScenario }) => {
+  await recruitingScenario.submitClosedVacancyApplication();
+});
+
+Then('the candidate is told that applications are closed; no submission confirmation is shown', async ({ recruitingScenario }) => {
+  expect(await recruitingScenario.getCandidateView()).toMatchObject({
+    ok: true, value: { closesAt: new Date('2026-01-02T00:00:00.000Z') },
+  });
+  expect(recruitingScenario.candidateApplication).toMatchObject({
+    ok: false, error: { code: 'conflict', details: { reason: 'applications_closed' } },
+  });
+  expect(await recruitingScenario.hasCandidateApplicationRecord()).toBe(false);
+});
+
 Then('candidates can review the role requirements, application steps; an access-needs contact route is provided', async ({ recruitingScenario }) => {
   expect(recruitingScenario.published).toMatchObject({
     ok: true,

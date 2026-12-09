@@ -6,13 +6,17 @@ import type { CandidateApplication, CandidateOffer, OfferRepository, OfferRespon
 
 export class PostgresOfferRepository implements OfferRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
-  async submitApplication(organizationId: OrganizationId, vacancyId: string, candidatePrincipalId: PrincipalId, verifiedEmail: string, at: Date): Promise<CandidateApplication | undefined> {
+  async submitApplication(organizationId: OrganizationId, vacancyId: string, candidatePrincipalId: PrincipalId, verifiedEmail: string, at: Date): Promise<CandidateApplication | 'closed' | undefined> {
     const result = await this.transaction.execute(sql`INSERT INTO recruiting.candidate_applications (organization_id,id,vacancy_id,candidate_principal_id,verified_email,applied_at)
       SELECT ${organizationId}::uuid,${randomUUID()}::uuid,v.id,${candidatePrincipalId}::uuid,${verifiedEmail},${at} FROM recruiting.vacancies v
-      WHERE v.organization_id=${organizationId}::uuid AND v.id=${vacancyId}::uuid ON CONFLICT (organization_id,vacancy_id,candidate_principal_id) DO NOTHING
+      WHERE v.organization_id=${organizationId}::uuid AND v.id=${vacancyId}::uuid AND (v.closes_at IS NULL OR v.closes_at > ${at})
+      ON CONFLICT (organization_id,vacancy_id,candidate_principal_id) DO NOTHING
       RETURNING id,organization_id,vacancy_id,candidate_principal_id,verified_email,applied_at`);
     const row = result.rows[0];
-    return row ? application(row) : undefined;
+    if (row) return application(row);
+    const closed = await this.transaction.execute(sql`SELECT 1 FROM recruiting.vacancies
+      WHERE organization_id=${organizationId}::uuid AND id=${vacancyId}::uuid AND closes_at <= ${at}`);
+    return closed.rows[0] ? 'closed' : undefined;
   }
   async getApplication(organizationId: OrganizationId, id: string): Promise<CandidateApplication | undefined> {
     const result = await this.transaction.execute(sql`SELECT id,organization_id,vacancy_id,candidate_principal_id,verified_email,applied_at FROM recruiting.candidate_applications WHERE organization_id=${organizationId}::uuid AND id=${id}::uuid`);

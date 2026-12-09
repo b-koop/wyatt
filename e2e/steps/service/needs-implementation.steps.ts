@@ -589,24 +589,6 @@ Then('the candidate receives the decision, together with any stated route for qu
   throw new Error("Needs implementation");
 });
 
-Given('a candidate opens a vacancy after its stated closing time', async ({}) => {
-  // Step: Given a candidate opens a vacancy after its stated closing time
-  // From: e2e/features/recruiting/candidate.feature:56:5
-  throw new Error("Needs implementation");
-});
-
-When('the candidate tries to submit an application', async ({}) => {
-  // Step: When the candidate tries to submit an application
-  // From: e2e/features/recruiting/candidate.feature:57:5
-  throw new Error("Needs implementation");
-});
-
-Then('the candidate is told that applications are closed; no submission confirmation is shown', async ({}) => {
-  // Step: Then the candidate is told that applications are closed; no submission confirmation is shown
-  // From: e2e/features/recruiting/candidate.feature:58:5
-  throw new Error("Needs implementation");
-});
-
 Given('a team has a documented skills or capacity gap', async ({}) => {
   // Step: Given a team has a documented skills or capacity gap
   // From: e2e/features/recruiting/hiring-manager.feature:7:5

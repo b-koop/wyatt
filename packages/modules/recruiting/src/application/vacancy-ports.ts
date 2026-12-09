@@ -7,6 +7,7 @@ export interface PublicationInput {
   readonly applicationSteps: readonly string[];
   readonly applicationRoute: string;
   readonly accessNeedsContact: string;
+  readonly closesAt?: Date;
 }
 
 export interface PublishedVacancy {
@@ -19,6 +20,7 @@ export interface PublishedVacancy {
   readonly applicationRoute: string;
   readonly accessNeedsContact: string;
   readonly publishedAt: Date;
+  readonly closesAt?: Date;
 }
 
 export interface VacancyRepository {

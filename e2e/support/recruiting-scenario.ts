@@ -123,7 +123,7 @@ export class RecruitingScenario {
     };
   }
 
-  async publishVacancy(): Promise<void> {
+  async publishVacancy(closesAt?: Date): Promise<void> {
     if (!this.wyatt || !this.recruiterContext || !this.openedResult?.ok) throw new Error('Given steps must establish an open requisition first');
     const input: PublicationInput = {
       requisitionId: this.openedResult.value.id,
@@ -132,7 +132,55 @@ export class RecruitingScenario {
       applicationRoute: 'https://jobs.example.test/apply/people-operations-manager',
       accessNeedsContact: 'https://jobs.example.test/accessibility',
     };
-    this.publishedResult = await this.wyatt.modules.recruiting.publishVacancy(this.recruiterContext, input);
+    this.publishedResult = await this.wyatt.modules.recruiting.publishVacancy(
+      this.recruiterContext,
+      closesAt ? { ...input, closesAt } : input,
+    );
+  }
+
+  async prepareClosedVacancyApplication(): Promise<void> {
+    await this.prepareApprovedVacancyPublication();
+    if (!this.recruiterContext) throw new Error('Given step must establish a recruiter context');
+    const closesAt = new Date('2026-01-02T00:00:00.000Z');
+    await this.publishVacancy(closesAt);
+    this.candidateContext = {
+      ...this.recruiterContext,
+      now: new Date(closesAt.getTime() + 1),
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['recruiting.application.submit.own'],
+        verifiedContactEmail: 'candidate@example.test',
+      },
+    };
+  }
+
+  async submitClosedVacancyApplication(): Promise<void> {
+    if (!this.wyatt || !this.candidateContext || !this.publishedResult?.ok) {
+      throw new Error('When step must establish a published vacancy and candidate after its closing time');
+    }
+    this.candidateApplicationResult = await this.wyatt.modules.recruiting.submitCandidateApplication(
+      this.candidateContext,
+      { vacancyId: this.publishedResult.value.id },
+    );
+  }
+
+  get candidateApplication(): Result<CandidateApplication> | undefined {
+    return this.candidateApplicationResult;
+  }
+
+  async hasCandidateApplicationRecord(): Promise<boolean> {
+    const ownerDatabase = this.ownerDatabase;
+    const organizationId = this.recruiterContext?.organizationId;
+    const vacancyId = this.publishedResult?.ok ? this.publishedResult.value.id : undefined;
+    if (!ownerDatabase || !organizationId || !vacancyId) throw new Error('Given step must establish a published vacancy first');
+    const result = await withOrganization(ownerDatabase, { organizationId }, async (_transaction, client) =>
+      client.query<{ exists: boolean }>(
+        'SELECT EXISTS (SELECT 1 FROM recruiting.candidate_applications WHERE organization_id=$1 AND vacancy_id=$2) AS exists',
+        [organizationId, vacancyId],
+      ),
+    );
+    return result.rows[0]?.exists === true;
   }
 
   async hasPublishedVacancyForRequisition(): Promise<boolean> {
@@ -151,8 +199,9 @@ export class RecruitingScenario {
 
   async getCandidateView(): Promise<Result<PublishedVacancy> | undefined> {
     if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok) return undefined;
+    const requestContext = this.candidateContext ?? this.recruiterContext;
     return this.wyatt.modules.recruiting.getPublishedVacancy({
-      ...this.recruiterContext,
+      ...requestContext,
       principal: { id: randomUUID() as ExecutionContext['principal']['id'], kind: 'user', permissions: [] },
     }, { vacancyId: this.publishedResult.value.id });
   }

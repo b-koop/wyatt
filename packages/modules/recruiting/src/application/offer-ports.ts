@@ -15,7 +15,7 @@ export interface ReviewCandidateOfferInput { readonly offerId: string; readonly 
 export interface RespondToOfferInput { readonly offerId: string; readonly token: string; readonly response: OfferResponse }
 export interface GetOfferResponseStatusInput { readonly offerId: string }
 export interface OfferRepository {
-  submitApplication(organizationId: OrganizationId, vacancyId: string, candidatePrincipalId: PrincipalId, verifiedEmail: string, at: Date): Promise<CandidateApplication | undefined>;
+  submitApplication(organizationId: OrganizationId, vacancyId: string, candidatePrincipalId: PrincipalId, verifiedEmail: string, at: Date): Promise<CandidateApplication | 'closed' | undefined>;
   recordSelection(organizationId: OrganizationId, applicationId: string, decision: 'selected' | 'not_selected', recordedBy: PrincipalId, at: Date): Promise<SelectionDecision | 'already_decided' | undefined>;
   createTerms(organizationId: OrganizationId, selectionDecisionId: string, title: string, document: string, respondBy: Date, at: Date): Promise<OfferTerms | undefined>;
   getDecision(organizationId: OrganizationId, id: string): Promise<SelectionDecision | undefined>;
