@@ -304,7 +304,6 @@ Feature: Contractor onboarding
       And Riley has reported that the laptop was not received
       And the first browser response was lost after Riley's report was saved
       When Riley retries the same report after the browser did not receive the first confirmation
-      And the retry reuses the original synthetic request identifier
       And Riley and Morgan open their views in fresh browser sessions
       Then Morgan sees exactly one equipment investigation action for assignment "LT-001"
       And Riley sees the unresolved status and the approved workspace support route for Morgan
