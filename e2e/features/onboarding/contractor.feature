@@ -274,9 +274,9 @@ Feature: Contractor onboarding
       When Riley reports <discrepancy> for assignment "LT-001"
       And Riley and Morgan each end their browser session and sign in again
       Then Riley sees the same handoff and discrepancy with their separate actors and recorded times
-      And Riley sees that Morgan owns the investigation and how to contact Morgan
-      And Riley has no second to-do for the Ops investigation
-      And Morgan sees one investigation action linked to assignment "LT-001"
+      And Riley sees Morgan as the investigation owner and the configured support route, or that no route is configured
+      And Riley has no separate equipment task to investigate while Ops owns the resolution
+      And Morgan sees one investigation action for the equipment handoff on assignment "LT-001"
       And the handoff remains unresolved with neither account overwritten or treated as confirmed receipt
       And the assignment still has one accountable Ops owner, "Ops coordinator Morgan"
       And the device is not marked received and the engagement is not marked ready to start
@@ -295,7 +295,7 @@ Feature: Contractor onboarding
       When Riley and Morgan each end their browser session and sign in again
       Then Riley sees one action to confirm the matching handoff or report a discrepancy
       And Morgan sees the handoff as awaiting Riley's acknowledgement
-      And Wyatt does not create a separate Ops recovery task before a discrepancy is reported
+      And Wyatt does not create a separate Ops recovery task for this assignment before a discrepancy is reported
       And Morgan remains the one accountable Ops owner for assignment "LT-001"
       And neither view presents the laptop as received before Riley confirms it
 
