@@ -5,8 +5,11 @@ import path from "node:path";
 const PORT = Number(process.env.PORT ?? 3100);
 const baseURL = process.env.BASE_URL ?? `http://localhost:${PORT}`;
 const checkpointFeature = process.env.WYATT_BDD_CHECKPOINT_FEATURE;
+const checkpointProject = process.env.WYATT_BDD_CHECKPOINT_PROJECT;
 const appFeatures = checkpointFeature ?? "e2e/features/*.feature";
 const serviceFeatures = checkpointFeature ?? "e2e/features/*/**/*.feature";
+const checkpointFeaturesFor = (project: string, normalFeatures: string | string[]) =>
+  checkpointFeature && checkpointProject ? (checkpointProject === project ? checkpointFeature : []) : normalFeatures;
 const checkpointOutputDir = process.env.WYATT_BDD_CHECKPOINT_OUTPUT;
 const CI = !!process.env.CI;
 const artifactOutputDir = process.env.WYATT_PLAYWRIGHT_OUTPUT_DIR;
@@ -46,7 +49,7 @@ export default defineConfig({
     {
       ...defineBddProject({
         name: "ui",
-        features: appFeatures,
+        features: checkpointFeaturesFor("ui", appFeatures),
         ...(checkpointOutputDir ? { outputDir: path.join(checkpointOutputDir, "ui") } : {}),
         steps,
         ...(checkpointFeature ? { missingSteps: "fail-on-gen" as const } : {}),
@@ -57,7 +60,7 @@ export default defineConfig({
     {
       ...defineBddProject({
         name: "auth-integration",
-        features: appFeatures,
+        features: checkpointFeaturesFor("auth-integration", appFeatures),
         ...(checkpointOutputDir ? { outputDir: path.join(checkpointOutputDir, "auth-integration") } : {}),
         steps,
         missingSteps: "fail-on-gen",
@@ -78,7 +81,7 @@ export default defineConfig({
     {
       ...defineBddProject({
         name: "service",
-        features: serviceFeatures,
+        features: checkpointFeaturesFor("service", serviceFeatures),
         ...(checkpointOutputDir ? { outputDir: path.join(checkpointOutputDir, "service") } : {}),
         steps: ["e2e/support/**/*.ts", "e2e/steps/service/**/*.ts"],
         missingSteps: checkpointFeature ? "fail-on-gen" : "skip-scenario",

@@ -49,4 +49,8 @@ export const projectsMigrations = [
     version: '0012-project-task-forecast-history',
     sql: readFileSync(new URL('../migrations/0012-project-task-forecast-history.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0013-project-asset-availability',
+    sql: readFileSync(new URL('../migrations/0013-project-asset-availability.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

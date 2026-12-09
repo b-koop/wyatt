@@ -28,6 +28,46 @@ When('a recruiter publishes the vacancy', async ({ recruitingScenario }) => {
   await recruitingScenario.publishVacancy();
 });
 
+Given('a candidate opens a vacancy after its stated closing time', async ({ recruitingScenario }) => {
+  await recruitingScenario.prepareClosedVacancyApplication();
+  expect(recruitingScenario.published).toMatchObject({ ok: true });
+});
+
+When('the candidate tries to submit an application', async ({ recruitingScenario }) => {
+  await recruitingScenario.submitClosedVacancyApplication();
+});
+
+Then('the candidate is told that applications are closed; no submission confirmation is shown', async ({ recruitingScenario }) => {
+  expect(await recruitingScenario.getCandidateView()).toMatchObject({
+    ok: true, value: { closesAt: new Date('2026-01-02T00:00:00.000Z') },
+  });
+  expect(recruitingScenario.candidateApplication).toMatchObject({
+    ok: false, error: { code: 'conflict', details: { reason: 'applications_closed' } },
+  });
+  expect(await recruitingScenario.hasCandidateApplicationRecord()).toBe(false);
+});
+
+Given('a candidate has an active application', async ({ recruitingScenario }) => {
+  await recruitingScenario.prepareCandidateWithdrawal();
+});
+
+When('the candidate withdraws from the vacancy', async ({ recruitingScenario }) => {
+  await recruitingScenario.withdrawCandidateApplication();
+});
+
+Then('the candidate receives confirmation; the application is no longer presented as active', async ({ recruitingScenario }) => {
+  const withdrawal = recruitingScenario.candidateWithdrawal;
+  expect(recruitingScenario.candidateWithdrawalError).toBeUndefined();
+  expect(withdrawal?.ok).toBe(true);
+  if (!withdrawal?.ok) return;
+  expect(withdrawal.value).toMatchObject({
+    applicationId: recruitingScenario.candidateApplication?.ok ? recruitingScenario.candidateApplication.value.id : undefined,
+    status: 'withdrawn',
+  });
+  expect(withdrawal.value.withdrawnAt).toBeInstanceOf(Date);
+  expect(await recruitingScenario.hasRetainedWithdrawnApplication()).toBe(true);
+});
+
 Then('candidates can review the role requirements, application steps; an access-needs contact route is provided', async ({ recruitingScenario }) => {
   expect(recruitingScenario.published).toMatchObject({
     ok: true,

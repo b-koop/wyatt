@@ -156,6 +156,102 @@ Feature: Contractor onboarding
       When the contractor reviews the engagement start instructions
       Then the contractor can identify the approved access or equipment arrangements or report what is missing
 
+    # Product Workshop proposal, 2026-12-09: unaccepted and unimplemented.
+    # Scope, reviewer disagreements and open authority choices: README.md and DEC-0011.
+    # These examples extend the start-arrangements outcome above; they do not replace
+    # the workplace-technology receipt scenario or establish contractor readiness.
+    @id-onboarding-014 @draft @needs-human-validation @category-core @actor_contractor
+    Scenario: Find the next equipment action after returning to onboarding
+      Given a synthetic contractor equipment rehearsal has one laptop assignment "LT-001" for Riley Morgan
+      And the rehearsal records "Ops coordinator Morgan" as the accountable contact
+      And no operational target or promised delivery date has been agreed
+      When Riley signs in and opens the engagement's equipment instructions
+      Then Riley can identify assignment "LT-001", the next action and who must take it
+      And Riley can identify how to contact "Ops coordinator Morgan" for help
+      And the instructions say that the target date is not yet agreed
+      And the instructions do not imply that the laptop has been received or the engagement is ready to start
+
+    @id-onboarding-015 @draft @needs-human-validation @category-core @actor_people_ops @actor_contractor
+    Scenario: Keep a reported laptop handoff separate from contractor acknowledgement
+      Given a synthetic contractor equipment rehearsal has one laptop assignment "LT-001" for Riley Morgan
+      And an already-authorized equipment fulfiller is signed in as Jordan
+      And assignment "LT-001" identifies laptop serial "WYATT-TEST-001"
+      When Jordan records handoff reference "HANDOFF-001" for that assignment
+      Then the assignment records Jordan, the handoff time, serial and reference
+      And the assignment shows that contractor acknowledgement is still outstanding
+      And approval, assignment and the reported handoff alone do not establish confirmed receipt
+      And the assignment does not show the equipment handoff as complete
+
+    @id-onboarding-016 @draft @needs-human-validation @category-core @actor_contractor @actor_people_ops
+    Scenario: Preserve matching independent handoff evidence across fresh sign-in
+      Given a synthetic contractor equipment rehearsal has one laptop assignment "LT-001" for Riley Morgan
+      And Jordan's persisted handoff reference "HANDOFF-001" identifies that assignment and serial "WYATT-TEST-001"
+      And Riley has signed out after the handoff was reported
+      When Riley signs in afresh and finds the same assignment without redeeming the invitation again
+      And Riley separately acknowledges receipt of laptop serial "WYATT-TEST-001"
+      And Riley and the already-authorized Ops coordinator each sign out and sign in afresh to review the assignment
+      Then both can identify the matching handoff reference and Riley's separate acknowledgement on assignment "LT-001"
+      And the acknowledgement identifies Riley and when Riley acknowledged receipt
+      And the history distinguishes Jordan's reported handoff from Riley's acknowledgement
+      And the record identifies Riley as the acknowledged custodian of that laptop
+      And matching evidence is available for reconciliation without deciding who may close the checklist entry
+      # Matching records are evidence of recorded custody, not independent proof of physical delivery.
+      # Completion authority and any automatic closure remain unresolved; see DEC-0011.
+
+    @id-onboarding-017 @draft @needs-human-validation @category-core @actor_people_ops @actor_contractor
+    Scenario Outline: Recover an unresolved equipment handoff through an already-authorized backup
+      Given a synthetic contractor equipment rehearsal has one laptop assignment "LT-001" for Riley Morgan
+      And the handoff is unresolved because <condition>
+      And "Ops coordinator Morgan" is unavailable
+      And "Ops backup Casey" is already authorized for this assignment under the rehearsal's stated permissions
+      When Casey takes over responsibility for resolving that assignment
+      Then the assignment identifies Casey as its one current accountable Ops owner
+      And the history retains Morgan's previous responsibility and Casey's takeover with actor and time
+      And Casey can identify the recorded blocker, evidence and next recovery action
+      And Riley can identify Casey as the contact without a second contractor task for the Ops recovery work
+      And taking over does not mark the handoff complete or change the recorded custody by itself
+      # This assumes authorization for the rehearsal; it grants no production permission
+      # and does not choose stale-owner access, escalation timing or a closure policy.
+
+      Examples:
+        | condition                                    |
+        | the fulfiller has reported a delivery blocker |
+        | the recorded operational target has passed    |
+        | Riley has refused the reported laptop handoff |
+
+    @id-onboarding-018 @draft @needs-human-validation @category-core @actor_people_ops @actor_contractor
+    Scenario Outline: Preserve disputed laptop handoff evidence under one accountable Ops owner
+      Given a synthetic contractor equipment rehearsal has one laptop assignment "LT-001" for Riley Morgan
+      And Jordan has reported handoff "HANDOFF-001" of serial "WYATT-TEST-001"
+      And "Ops coordinator Morgan" is the assignment's accountable Ops owner
+      When Riley reports <discrepancy> against that assignment
+      And Riley and the already-authorized Ops coordinator each sign out and sign in afresh
+      Then the same assignment retains Jordan's report and Riley's conflicting report with their actors and times
+      And the assignment remains unresolved and does not show the handoff as complete
+      And the recorded custody claim remains disputed rather than presenting Riley as a confirmed custodian
+      And the assignment names "Ops coordinator Morgan" as accountable for investigating the discrepancy
+      And Riley sees that Ops owns the next action and how to contact Morgan
+      And the discrepancy does not create a second contractor to-do while Ops owns its resolution
+      And the conflicting reports remain available for reconciliation without overwriting either account
+
+      Examples:
+        | discrepancy                                                |
+        | that the reported laptop has not been received              |
+        | that the received laptop has serial "WYATT-TEST-002" instead |
+
+    @id-onboarding-019 @draft @needs-human-validation @category-core @actor_people_ops
+    Scenario: Reconcile one checklist outcome without maintaining the owner twice
+      Given a synthetic contractor equipment rehearsal has one laptop assignment "LT-001" for Riley Morgan
+      And the rehearsal keeps its existing checklist authoritative for completion of that handoff
+      And the checklist references assignment "LT-001" for its current accountable Ops owner
+      And Wyatt holds that assignment's one current accountable Ops owner
+      When the already-authorized coordinator reconciles the handoff with the checklist
+      Then the checklist mirrors only the selected handoff outcome and its evidence reference
+      And the checklist does not require a separately maintained copy of the current owner
+      And proposed completion in Wyatt alone does not automatically close the checklist entry
+      And the selected handoff outcome does not mark other onboarding requirements complete
+      # This is a proposed shadow-rehearsal arrangement, not a production authority decision.
+
     @actor_contractor @process_workforce_record @operation_create @condition_country_specific @coverage_unknown
     Scenario: Ask why requested personal or business data is needed
       # United Kingdom privacy source: organizations should explain employment-record collection purposes; keep only necessary records. Applicability varies by jurisdiction or role. [ICO employment-record collection, retention](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/employment/employment-practices-and-data-protection-keeping-employment-records/collecting-and-keeping-employment-records/)

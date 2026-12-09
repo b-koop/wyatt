@@ -1,9 +1,9 @@
 import { approveContractorEngagementScope, requestContractorEngagementAccess, submitContractorEngagementAccessReview } from './application/contractor-engagement-access.ts';
 import { PostgresContractorEngagementAccessRepository } from './infrastructure/postgres-contractor-engagement-access-repository.ts';
 export type { ApproveContractorEngagementScopeInput, ContractorEngagementAccessRequest, RequestContractorEngagementAccessInput, ContractorEngagementAccessReview, SubmitContractorEngagementAccessReviewInput } from './application/contractor-engagement-access.ts';
-import { getOwnWorkplaceDeviceReturnStatus, recordOwnWorkplaceDeviceReturnHandoff, confirmOwnWorkplaceDeviceReceipt, receiveWorkplaceDeviceReturn, getWorkplaceDeviceInventory, registerWorkplaceDevice, reportLostWorkplaceDevice, assessWorkplaceDeviceIncident, getWorkplaceDeviceIncident, getOwnWorkplaceDeviceIncidentStatus } from './application/workplace-device-incident.ts';
+import { getOwnWorkplaceDeviceReturnStatus, recordOwnWorkplaceDeviceReturnHandoff, confirmOwnWorkplaceDeviceReceipt, receiveWorkplaceDeviceReturn, getWorkplaceDeviceInventory, getOwnWorkplaceDeviceInventory, registerWorkplaceDevice, reportWorkplaceDeviceHandoff, acknowledgeOwnWorkplaceDeviceHandoff, reportOwnWorkplaceDeviceHandoffDiscrepancy, reportLostWorkplaceDevice, assessWorkplaceDeviceIncident, getWorkplaceDeviceIncident, getOwnWorkplaceDeviceIncidentStatus } from './application/workplace-device-incident.ts';
 import { PostgresWorkplaceDeviceIncidentRepository } from './infrastructure/postgres-workplace-device-incident-repository.ts';
-export type { WorkplaceDeviceReturnStatus, ReceiveWorkplaceDeviceInput, WorkplaceDeviceInventory, RegisterWorkplaceDeviceInput, AssessWorkplaceDeviceIncidentInput, WorkplaceDeviceIncident, WorkplaceDeviceIncidentStatus } from './application/workplace-device-incident.ts';
+export type { WorkplaceDeviceReturnStatus, WorkplaceDeviceHandoff, ReportWorkplaceDeviceHandoffInput, AcknowledgeOwnWorkplaceDeviceHandoffInput, ReportOwnWorkplaceDeviceHandoffDiscrepancyInput, ReceiveWorkplaceDeviceInput, WorkplaceDeviceInventory, RegisterWorkplaceDeviceInput, AssessWorkplaceDeviceIncidentInput, WorkplaceDeviceIncident, WorkplaceDeviceIncidentStatus } from './application/workplace-device-incident.ts';
 import { createSharedAccountGroup, removeSharedAccountGroupMember, verifyOwnSharedAccountAuthenticator } from './application/shared-account-group.ts';
 import { PostgresSharedAccountGroupRepository } from './infrastructure/postgres-shared-account-group-repository.ts';
 export type { CreateSharedAccountGroupInput, RemoveSharedAccountGroupMemberInput, SharedAccountGroupCreated, SharedAccountGroupDeparture } from './application/shared-account-group.ts';
@@ -35,6 +35,12 @@ export function createAccessModule() {
         requestContractorEngagementAccess(context, input, new PostgresContractorEngagementAccessRepository(uow.transaction as DatabaseTransaction)),
       confirmOwnWorkplaceDeviceReceipt: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         confirmOwnWorkplaceDeviceReceipt(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
+      reportWorkplaceDeviceHandoff: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        reportWorkplaceDeviceHandoff(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
+      acknowledgeOwnWorkplaceDeviceHandoff: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        acknowledgeOwnWorkplaceDeviceHandoff(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
+      reportOwnWorkplaceDeviceHandoffDiscrepancy: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        reportOwnWorkplaceDeviceHandoffDiscrepancy(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
       recordOwnWorkplaceDeviceReturnHandoff: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         recordOwnWorkplaceDeviceReturnHandoff(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
       getOwnWorkplaceDeviceReturnStatus: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
@@ -43,6 +49,8 @@ export function createAccessModule() {
         receiveWorkplaceDeviceReturn(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
       getWorkplaceDeviceInventory: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         getWorkplaceDeviceInventory(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
+      getOwnWorkplaceDeviceInventory: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getOwnWorkplaceDeviceInventory(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
       registerWorkplaceDevice: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         registerWorkplaceDevice(context, input, new PostgresWorkplaceDeviceIncidentRepository(uow.transaction as DatabaseTransaction)),
       reportLostWorkplaceDevice: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

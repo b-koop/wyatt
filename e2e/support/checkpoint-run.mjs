@@ -87,6 +87,7 @@ try {
       cwd: root,
       env: {
         ...process.env,
+        WYATT_BDD_CHECKPOINT_PROJECT: project,
         WYATT_BDD_CHECKPOINT_FEATURE: step.feature,
         WYATT_BDD_CHECKPOINT_OUTPUT: step.output,
       },
