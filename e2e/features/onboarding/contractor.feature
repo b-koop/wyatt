@@ -256,60 +256,60 @@ Feature: Contractor onboarding
     # observations only. Service evidence remains in IDs 015-018 above.
     @id-onboarding-020 @ui @draft @needs-human-validation @category-core @actor_contractor
     Scenario: Return to the same equipment action without changing another onboarding task
-      Given synthetic assignment "LT-001" for Riley Morgan has a reported handoff awaiting acknowledgement
-      And Riley also has onboarding task "Review engagement instructions" with status "not_started"
-      When Riley opens "/onboarding/contractor" in a fresh browser session after signing in
+      Given synthetic assignment "LT-001" for "Riley Morgan" has a reported handoff awaiting acknowledgement
+      And "Riley" also has onboarding task "Review engagement instructions" with status "not_started"
+      When "Riley" opens "/onboarding/contractor" in a fresh browser session after signing in
       Then the page shows one equipment action for assignment "LT-001" to confirm the matching serial or report an issue
       And the page still shows "Review engagement instructions" as "not_started"
       And neither task view says the laptop was received or the engagement is ready to start
 
     @id-onboarding-021 @ui @draft @needs-human-validation @category-core @actor_contractor @actor_people_ops
     Scenario Outline: Show one Ops action and no duplicate contractor task after an equipment discrepancy
-      Given synthetic assignment "LT-001" for Riley Morgan has Jordan's reported handoff "HANDOFF-001" of serial "WYATT-TEST-001"
-      And Morgan is the assignment's one accountable Ops owner
-      And the test workspace has approved support route "ops-help@example.test" for Morgan
-      And Riley also has onboarding task "Review engagement instructions" with status "not_started"
-      When Riley reports <discrepancy> in the browser
-      And Riley and Morgan sign in again with fresh browser sessions
-      Then Riley sees the handoff as unresolved and Morgan as its investigation owner
-      And Riley sees the approved workspace support route for Morgan
-      And Riley sees no separate equipment investigation task for assignment "LT-001"
-      And Morgan sees exactly one equipment investigation action for assignment "LT-001"
-      And Riley still sees "Review engagement instructions" with status "not_started"
+      Given synthetic assignment "LT-001" for "Riley Morgan" has handoff "HANDOFF-001" reported by "Jordan" with serial "WYATT-TEST-001"
+      And "Morgan" is the assignment's one accountable Ops owner
+      And the test workspace has approved support route "ops-help@example.test" for "Morgan"
+      And "Riley" also has onboarding task "Review engagement instructions" with status "not_started"
+      When "Riley" reports <discrepancy> in the browser
+      And "Riley" and "Morgan" sign in again with fresh browser sessions
+      Then "Riley" sees the handoff as unresolved and "Morgan" as its investigation owner
+      And "Riley" sees the approved workspace support route for "Morgan"
+      And "Riley" sees no separate equipment investigation task for assignment "LT-001"
+      And "Morgan" sees exactly one equipment investigation action for assignment "LT-001"
+      And "Riley" still sees "Review engagement instructions" with status "not_started"
       And neither view presents the device as received or the engagement as ready to start
 
       Examples:
         | discrepancy                                                       |
-        | that Riley has not received the reported laptop                    |
+        | that "Riley" has not received the reported laptop                  |
         | that the received laptop has serial "WYATT-TEST-002" instead      |
 
     @id-onboarding-022 @ui @draft @needs-human-validation @category-core @actor_people_ops @actor_contractor
     Scenario: Show no Ops investigation action before the contractor reports a discrepancy
-      Given synthetic assignment "LT-001" for Riley Morgan has Jordan's reported handoff "HANDOFF-001" of serial "WYATT-TEST-001"
-      And the handoff is awaiting Riley's acknowledgement
-      And Morgan is the assignment's one accountable Ops owner
-      And Riley also has onboarding task "Review engagement instructions" with status "not_started"
-      When Riley opens "/onboarding/contractor" and Morgan opens the Ops equipment work view in fresh browser sessions
-      Then Riley sees one equipment action to confirm the matching serial or report a discrepancy
-      And Morgan sees zero equipment investigation actions for assignment "LT-001"
-      And Morgan remains the accountable Ops owner for assignment "LT-001"
-      And Riley's unrelated "Review engagement instructions" task remains "not_started"
+      Given synthetic assignment "LT-001" for "Riley Morgan" has handoff "HANDOFF-001" reported by "Jordan" with serial "WYATT-TEST-001"
+      And the handoff is awaiting "Riley"'s acknowledgement
+      And "Morgan" is the assignment's one accountable Ops owner
+      And "Riley" also has onboarding task "Review engagement instructions" with status "not_started"
+      When "Riley" opens "/onboarding/contractor" and "Morgan" opens the Ops equipment work view in fresh browser sessions
+      Then "Riley" sees one equipment action to confirm the matching serial or report a discrepancy
+      And "Morgan" sees zero equipment investigation actions for assignment "LT-001"
+      And "Morgan" remains the accountable Ops owner for assignment "LT-001"
+      And "Riley"'s unrelated "Review engagement instructions" task remains "not_started"
 
     @id-onboarding-023 @ui @draft @needs-human-validation @category-core @actor_people_ops @actor_contractor
     Scenario: Keep one Ops action when the same discrepancy submission is retried
-      Given synthetic assignment "LT-001" for Riley Morgan has Jordan's reported handoff "HANDOFF-001" of serial "WYATT-TEST-001"
-      And Morgan is the assignment's one accountable Ops owner
-      And the test workspace has approved support route "ops-help@example.test" for Morgan
-      And Riley also has onboarding task "Review engagement instructions" with status "not_started"
-      And Riley has reported that the laptop was not received
-      And the first browser response was lost after Riley's report was saved
-      When Riley retries the same report after the browser did not receive the first confirmation
-      And Riley and Morgan open their views in fresh browser sessions
-      Then Morgan sees exactly one equipment investigation action for assignment "LT-001"
-      And Riley sees the unresolved status and the approved workspace support route for Morgan
-      And Riley has no duplicate equipment task for assignment "LT-001"
-      And Riley still sees "Review engagement instructions" with status "not_started"
-      And Riley sees one unresolved equipment state while report-history semantics remain subject to human decision
+      Given synthetic assignment "LT-001" for "Riley Morgan" has handoff "HANDOFF-001" reported by "Jordan" with serial "WYATT-TEST-001"
+      And "Morgan" is the assignment's one accountable Ops owner
+      And the test workspace has approved support route "ops-help@example.test" for "Morgan"
+      And "Riley" also has onboarding task "Review engagement instructions" with status "not_started"
+      And "Riley" has reported that the laptop was not received
+      And the first browser response was lost after "Riley"'s report was saved
+      When "Riley" retries the same report after the browser did not receive the first confirmation
+      And "Riley" and "Morgan" open their views in fresh browser sessions
+      Then "Morgan" sees exactly one equipment investigation action for assignment "LT-001"
+      And "Riley" sees the unresolved status and the approved workspace support route for "Morgan"
+      And "Riley" has no duplicate equipment task for assignment "LT-001"
+      And "Riley" still sees "Review engagement instructions" with status "not_started"
+      And "Riley" sees one unresolved equipment state while report-history semantics remain subject to human decision
 
     @actor_contractor @process_workforce_record @operation_create @condition_country_specific @coverage_unknown
     Scenario: Ask why requested personal or business data is needed
