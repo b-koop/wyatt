@@ -11,6 +11,7 @@ const assets = new WeakMap<ProjectsScenario, {
   planId: string;
   lead: ExecutionContext;
   governance: ExecutionContext;
+  nextCustodianId: string;
   workflow: Awaited<ReturnType<ProjectsScenario['prepareAccounts']>>['workflow'];
   assetId: string;
 }>();
@@ -68,6 +69,7 @@ async function prepareAsset(projectsScenario: ProjectsScenario, configureAlterna
   assets.set(projectsScenario, {
     projects, workflow, operations: { ...operations, now: approvedAt }, team: { ...team, now: approvedAt },
     lead: { ...lead, now: approvedAt }, governance: { ...approver, now: approvedAt }, planId, assetId,
+    nextCustodianId: administrator.principal.id,
   });
 }
 
@@ -113,6 +115,51 @@ Then('the asset record shows its project assignment', async ({ projectsScenario 
   const { projects, operations, assetId, planId } = assetFor(projectsScenario);
   expect(await projects.getProjectAsset(operations, { assetId }))
     .toMatchObject({ ok: true, value: { status: 'assigned', assignment: { planId } } });
+});
+
+Given('an assigned asset must move from one project custodian to another', async ({ projectsScenario }) => {
+  await prepareAsset(projectsScenario);
+  const { projects, operations, team, assetId, planId } = assetFor(projectsScenario);
+  expect(await projects.assignProjectAsset(operations, {
+    assetId, planId, taskIndex: 0, custodianPrincipalId: team.principal.id, intendedUse, reviewDate,
+  })).toEqual({ ok: true, value: true });
+});
+
+When('the operations owner records the handoff', async ({ projectsScenario }) => {
+  const { projects, operations, team, assetId, nextCustodianId } = assetFor(projectsScenario);
+  const handoffAt = new Date(operations.now.getTime() + 60_000);
+  expect(await projects.transferProjectAsset(team, { assetId, nextCustodianPrincipalId: nextCustodianId }))
+    .toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await projects.transferProjectAsset({ ...operations, now: handoffAt }, { assetId, nextCustodianPrincipalId: nextCustodianId }))
+    .toEqual({ ok: true, value: true });
+  expect(await projects.transferProjectAsset({ ...operations, now: handoffAt }, { assetId, nextCustodianPrincipalId: nextCustodianId }))
+    .toEqual({ ok: true, value: true });
+});
+
+Then('the current custodian is visible', async ({ projectsScenario }) => {
+  const { projects, team, assetId, nextCustodianId, operations } = assetFor(projectsScenario);
+  const handoffAt = new Date(operations.now.getTime() + 60_000);
+  expect(await projects.getProjectAsset(team, { assetId }))
+    .toMatchObject({ ok: true, value: { assignment: { custodianPrincipalId: team.principal.id } } });
+  expect(await projects.getProjectAsset({ ...team, now: handoffAt }, { assetId }))
+    .toMatchObject({ ok: true, value: { assignment: { custodianPrincipalId: nextCustodianId } } });
+});
+
+Then('the handoff date is visible in the asset history', async ({ projectsScenario }) => {
+  const { projects, operations, assetId, team, nextCustodianId } = assetFor(projectsScenario);
+  const handoffAt = new Date(operations.now.getTime() + 60_000);
+  expect(await projects.getProjectAssetHandoffHistory({ ...operations, now: handoffAt }, { assetId }))
+    .toMatchObject({ ok: true, value: [{
+      assetId, previousCustodianPrincipalId: team.principal.id, nextCustodianPrincipalId: nextCustodianId,
+      handedOffAt: handoffAt, recordedBy: operations.principal.id,
+    }] });
+});
+
+Then('the prior custodian is no longer shown as the current custodian', async ({ projectsScenario }) => {
+  const { projects, operations, team, assetId, nextCustodianId } = assetFor(projectsScenario);
+  const current = await projects.getProjectAsset({ ...team, now: new Date(operations.now.getTime() + 60_000) }, { assetId });
+  expect(current).toMatchObject({ ok: true, value: { assignment: { custodianPrincipalId: nextCustodianId } } });
+  if (current.ok) expect(current.value.assignment?.custodianPrincipalId).not.toBe(team.principal.id);
 });
 
 const maintenanceAssets = new WeakMap<ProjectsScenario, string>();

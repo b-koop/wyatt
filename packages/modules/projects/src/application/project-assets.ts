@@ -13,6 +13,15 @@ export type AssignProjectAssetInput = {
   reviewDate: string;
 };
 
+export type TransferProjectAssetInput = { assetId: string; nextCustodianPrincipalId: string };
+export type ProjectAssetCustodyHandoff = {
+  assetId: string;
+  previousCustodianPrincipalId: string;
+  nextCustodianPrincipalId: string;
+  handedOffAt: Date;
+  recordedBy: string;
+};
+
 type Assignment = Omit<AssignProjectAssetInput, 'assetId'> & { assignedAt: Date };
 
 export type ProjectAsset = RegisterProjectAssetInput & (
@@ -56,6 +65,8 @@ export interface ProjectAssetsRepository {
   register(context: ExecutionContext, input: RegisterProjectAssetInput): Promise<boolean>;
   read(context: ExecutionContext, assetId: string): Promise<ProjectAsset | undefined>;
   assign(context: ExecutionContext, input: AssignProjectAssetInput): Promise<boolean>;
+  transfer(context: ExecutionContext, input: TransferProjectAssetInput): Promise<'created' | 'retry' | 'conflict'>;
+  readHandoffHistory(context: ExecutionContext, assetId: string): Promise<ProjectAssetCustodyHandoff[] | undefined>;
 }
 
 const managePermission = 'projects.asset.manage';
@@ -103,6 +114,26 @@ export async function assignProjectAsset(
 
   const assigned = await repository.assign(context, { assetId, planId, taskIndex, custodianPrincipalId, intendedUse, reviewDate });
   return assigned ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function transferProjectAsset(context: ExecutionContext, input: unknown, repository: ProjectAssetsRepository) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes(managePermission)) return err({ code: 'forbidden' });
+  const data = fields(input);
+  const assetId = readId(data.assetId);
+  const nextCustodianPrincipalId = readId(data.nextCustodianPrincipalId);
+  if (!assetId || !nextCustodianPrincipalId) return err({ code: 'invalid_input' });
+  const result = await repository.transfer(context, { assetId, nextCustodianPrincipalId });
+  return result === 'conflict' ? err({ code: 'conflict' }) : ok(true as const);
+}
+
+export async function getProjectAssetHandoffHistory(context: ExecutionContext, input: unknown, repository: ProjectAssetsRepository) {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.some(permission => permission === managePermission || permission === readPermission)) {
+    return err({ code: 'forbidden' });
+  }
+  const assetId = readId(fields(input).assetId);
+  if (!assetId) return err({ code: 'invalid_input' });
+  const history = await repository.readHandoffHistory(context, assetId);
+  return history ? ok(history) : err({ code: 'not_found' });
 }
 
 export async function getProjectAsset(context: ExecutionContext, input: unknown, repository: ProjectAssetsRepository) {

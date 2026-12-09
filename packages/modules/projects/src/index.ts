@@ -7,8 +7,8 @@ import {
   recordProjectRisk, requestBudgetException, submitProjectPlan, type ProjectPlanApproval,
 } from './application/project-plans.ts';
 import {
-  assignProjectAsset, getProjectAsset, getProjectAssetAlternative, recordProjectAssetMaintenance,
-  registerProjectAsset, requestProjectAssetAlternative, reviewProjectAssetAvailability,
+  assignProjectAsset, getProjectAsset, getProjectAssetAlternative, getProjectAssetHandoffHistory, recordProjectAssetMaintenance,
+  registerProjectAsset, requestProjectAssetAlternative, reviewProjectAssetAvailability, transferProjectAsset,
 } from './application/project-assets.ts';
 import { PostgresProjectAssetsRepository } from './infrastructure/postgres-project-assets-repository.ts';
 import { PostgresProjectPlansRepository } from './infrastructure/postgres-project-plans-repository.ts';
@@ -28,6 +28,7 @@ export { PROJECT_ASSET_ALTERNATIVE_ACTION } from './application/project-assets.t
 export type {
   AssignProjectAssetInput, ProjectAsset, RegisterProjectAssetInput, RecordProjectAssetMaintenanceInput,
   ReviewProjectAssetAvailabilityInput, ProjectAssetAvailability, ProjectAssetAlternativeInput, ProjectAssetAlternative,
+  TransferProjectAssetInput, ProjectAssetCustodyHandoff,
 } from './application/project-assets.ts';
 
 type UnitOfWork = ProjectPlanApproval & { transaction: unknown };
@@ -53,6 +54,10 @@ export function createProjectsModule() {
           new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
       getProjectAsset: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         getProjectAsset(context, input, new PostgresProjectAssetsRepository(uow.transaction as DatabaseTransaction)),
+      transferProjectAsset: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        transferProjectAsset(context, input, new PostgresProjectAssetsRepository(uow.transaction as DatabaseTransaction)),
+      getProjectAssetHandoffHistory: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
+        getProjectAssetHandoffHistory(context, input, new PostgresProjectAssetsRepository(uow.transaction as DatabaseTransaction)),
       acceptProjectDeliverable: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
         acceptProjectDeliverable(context, input, new PostgresProjectPlansRepository(uow.transaction as DatabaseTransaction)),
       closeProject: (context: ExecutionContext, input: unknown, uow: UnitOfWork) =>
