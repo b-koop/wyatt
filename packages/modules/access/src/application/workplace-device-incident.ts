@@ -12,6 +12,7 @@ export type WorkplaceDeviceInventory = { assetReference: string } & (
       custody: { kind: 'assigned'; principalId: string };
       disposition: 'in_use';
       custodyConfirmedAt?: Date;
+      supportOwnerPrincipalId?: string;
       handoff?: WorkplaceDeviceHandoff;
     }
   | { custody: { kind: 'organization'; location: string }; disposition: ReturnedDeviceDisposition; receivedAt: Date }
@@ -28,8 +29,17 @@ export type WorkplaceDeviceHandoff = {
   serialNumber: string;
   reportedAt: Date;
   reportedBy: string;
-  status: 'awaiting_acknowledgement' | 'acknowledged';
+  status: 'awaiting_acknowledgement' | 'acknowledged' | 'disputed';
   acknowledgedAt?: Date;
+  acknowledgedBy?: string;
+  discrepancy?: { kind: 'not_received' | 'serial_mismatch'; reportedAt: Date; reportedBy: string; reportedSerialNumber?: string };
+};
+
+export type AcknowledgeOwnWorkplaceDeviceHandoffInput = { assetReference: string; serialNumber: string };
+export type ReportOwnWorkplaceDeviceHandoffDiscrepancyInput = {
+  assetReference: string;
+  kind: 'not_received' | 'serial_mismatch';
+  reportedSerialNumber?: string;
 };
 
 export type WorkplaceDeviceReturnStatus = { assetReference: string; handedOffAt: Date } & (
@@ -39,11 +49,14 @@ export type WorkplaceDeviceReturnStatus = { assetReference: string; handedOffAt:
 
 export interface WorkplaceDeviceIncidentRepository {
   reportHandoff(context: ExecutionContext, input: ReportWorkplaceDeviceHandoffInput): Promise<boolean>;
+  acknowledgeOwnHandoff(context: ExecutionContext, input: AcknowledgeOwnWorkplaceDeviceHandoffInput): Promise<boolean>;
+  reportOwnHandoffDiscrepancy(context: ExecutionContext, input: ReportOwnWorkplaceDeviceHandoffDiscrepancyInput): Promise<boolean>;
   recordOwnReturnHandoff(context: ExecutionContext, assetReference: string): Promise<boolean>;
   findOwnReturnStatus(context: ExecutionContext, assetReference: string): Promise<WorkplaceDeviceReturnStatus | undefined>;
   confirmReceipt(context: ExecutionContext, assetReference: string): Promise<boolean>;
   receiveReturn(context: ExecutionContext, input: ReceiveWorkplaceDeviceInput): Promise<boolean>;
   findInventory(context: ExecutionContext, assetReference: string): Promise<WorkplaceDeviceInventory | undefined>;
+  findOwnInventory(context: ExecutionContext, assetReference: string): Promise<WorkplaceDeviceInventory | undefined>;
   register(context: ExecutionContext, input: RegisterWorkplaceDeviceInput): Promise<boolean>;
   report(context: ExecutionContext, assetReference: string): Promise<string | undefined>;
   assess(context: ExecutionContext, input: AssessWorkplaceDeviceIncidentInput): Promise<boolean>;
@@ -104,6 +117,29 @@ export async function reportWorkplaceDeviceHandoff(
     : err({ code: 'conflict' });
 }
 
+export async function acknowledgeOwnWorkplaceDeviceHandoff(context: ExecutionContext, input: unknown, repository: WorkplaceDeviceIncidentRepository) {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const data = fields(input);
+  const assetReference = readText(data.assetReference);
+  const serialNumber = readText(data.serialNumber);
+  if (!assetReference || !serialNumber) return err({ code: 'invalid_input' });
+  return await repository.acknowledgeOwnHandoff(context, { assetReference, serialNumber })
+    ? ok(true as const) : err({ code: 'conflict' });
+}
+
+export async function reportOwnWorkplaceDeviceHandoffDiscrepancy(context: ExecutionContext, input: unknown, repository: WorkplaceDeviceIncidentRepository) {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const data = fields(input);
+  const assetReference = readText(data.assetReference);
+  const kind = data.kind;
+  const reportedSerialNumber = data.reportedSerialNumber === undefined ? undefined : readText(data.reportedSerialNumber);
+  if (!assetReference || (kind !== 'not_received' && kind !== 'serial_mismatch')
+      || (kind === 'serial_mismatch' && !reportedSerialNumber)
+      || (kind === 'not_received' && data.reportedSerialNumber !== undefined)) return err({ code: 'invalid_input' });
+  return await repository.reportOwnHandoffDiscrepancy(context, { assetReference, kind, reportedSerialNumber })
+    ? ok(true as const) : err({ code: 'conflict' });
+}
+
 export async function reportLostWorkplaceDevice(context: ExecutionContext, input: unknown, repository: WorkplaceDeviceIncidentRepository) {
   if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
   const assetReference = readText(fields(input).assetReference);
@@ -157,6 +193,14 @@ export async function getWorkplaceDeviceInventory(context: ExecutionContext, inp
   const assetReference = readText(fields(input).assetReference);
   if (!assetReference) return err({ code: 'invalid_input' });
   const asset = await repository.findInventory(context, assetReference);
+  return asset ? ok(asset) : err({ code: 'not_found' });
+}
+
+export async function getOwnWorkplaceDeviceInventory(context: ExecutionContext, input: unknown, repository: WorkplaceDeviceIncidentRepository) {
+  if (context.principal.kind !== 'user') return err({ code: 'forbidden' });
+  const assetReference = readText(fields(input).assetReference);
+  if (!assetReference) return err({ code: 'invalid_input' });
+  const asset = await repository.findOwnInventory(context, assetReference);
   return asset ? ok(asset) : err({ code: 'not_found' });
 }
 
