@@ -130,6 +130,53 @@ test('Postgres stores each candidate response state from the one-time offer link
   }
 });
 
+test('Postgres retains a withdrawn candidate application and prevents later selection', async () => {
+  const owner = createDatabase(ownerUrl!);
+  const app = createDatabase(appUrl!);
+  const organizationId = randomUUID() as ExecutionContext['organizationId'];
+  const recruiter = randomUUID();
+  const candidate = randomUUID() as ExecutionContext['principal']['id'];
+  const requisitionId = randomUUID();
+  const vacancyId = randomUUID();
+  const at = new Date();
+  try {
+    await migrateModule(ownerUrl!, 'organization', organizationMigrations);
+    await migrateModule(ownerUrl!, 'recruiting', recruitingMigrations);
+    await withOrganization(owner, { organizationId }, async (_transaction, client) => {
+      await client.query('INSERT INTO organization.workspaces (organization_id,name,primary_operating_jurisdiction,created_by_principal_id) VALUES ($1,$2,$3,$4)', [organizationId, 'Withdrawal integration', 'United States', recruiter]);
+      await client.query(`INSERT INTO recruiting.requisitions (organization_id,id,role_title,approved_budget_reference,location,hiring_manager_id,status,opened_at,opened_by_principal_id)
+        VALUES ($1,$2,'Engineer','budget','Remote',$3,'sourcing',$4,$3)`, [organizationId, requisitionId, recruiter, at]);
+      await client.query(`INSERT INTO recruiting.vacancies (organization_id,id,requisition_id,essential_criteria,application_steps,application_route,access_needs_contact,published_at)
+        VALUES ($1,$2,$3,'["Experience"]','["Apply"]','https://example.test','access@example.test',$4)`, [organizationId, vacancyId, requisitionId, at]);
+    });
+    const application = await withOrganization(app, { organizationId }, async (transaction) => {
+      const repo = new PostgresOfferRepository(transaction);
+      const result = await repo.submitApplication(organizationId, vacancyId, candidate, 'candidate@example.test', at);
+      if (!result || result === 'closed') assert.fail('The candidate application must be recorded before withdrawal.');
+      return result;
+    });
+    const withdrawal = await withOrganization(app, { organizationId }, async (transaction) =>
+      new PostgresOfferRepository(transaction).withdrawApplication(organizationId, application.id, candidate, at));
+    assert.deepEqual(withdrawal, { applicationId: application.id, status: 'withdrawn', withdrawnAt: at });
+    const repeated = await withOrganization(app, { organizationId }, async (transaction) =>
+      new PostgresOfferRepository(transaction).withdrawApplication(organizationId, application.id, candidate, at));
+    assert.equal(repeated, 'already_withdrawn');
+    const selection = await withOrganization(app, { organizationId }, async (transaction) =>
+      new PostgresOfferRepository(transaction).recordSelection(organizationId, application.id, 'selected', recruiter as never, at));
+    assert.equal(selection, 'already_decided');
+    const persisted = await withOrganization(owner, { organizationId }, async (_transaction, client) =>
+      client.query<{ application_count: string; withdrawal_count: string }>(`SELECT
+        (SELECT count(*) FROM recruiting.candidate_applications WHERE organization_id=$1 AND id=$2) AS application_count,
+        (SELECT count(*) FROM recruiting.candidate_application_withdrawals WHERE organization_id=$1 AND application_id=$2) AS withdrawal_count`, [organizationId, application.id]));
+    assert.deepEqual(persisted.rows, [{ application_count: '1', withdrawal_count: '1' }]);
+  } finally {
+    await withOrganization(owner, { organizationId }, async (_transaction, client) => {
+      await client.query('DELETE FROM organization.workspaces WHERE organization_id=$1', [organizationId]);
+    });
+    await Promise.all([owner.close(), app.close()]);
+  }
+});
+
 test('a candidate cannot apply at exactly the vacancy closing time', async () => {
   await migrateModule(ownerUrl!, 'organization', organizationMigrations);
   await migrateModule(ownerUrl!, 'recruiting', recruitingMigrations);

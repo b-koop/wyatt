@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import type { ExecutionContext } from '@wyatt/kernel';
-import { createOfferTerms, getOfferResponseStatus, recordSelectionDecision, respondToOffer, reviewCandidateOffer, sendOffer, submitCandidateApplication } from '../src/application/offers.js';
+import { createOfferTerms, getOfferResponseStatus, recordSelectionDecision, respondToOffer, reviewCandidateOffer, sendOffer, submitCandidateApplication, withdrawCandidateApplication } from '../src/application/offers.js';
 import type { CandidateApplication, OfferRepository, OfferResponseStatus, OfferTerms, SelectionDecision, SendOfferOutbox } from '../src/application/offer-ports.js';
 import type { ApprovalGate, ApprovalGateInput, ApprovalGateResult } from '@wyatt/workflow/contracts';
 
@@ -25,6 +25,7 @@ function repository(overrides: Partial<OfferRepository> = {}): OfferRepository &
   const value = {
     sent: 0,
     submitApplication: async (_org: never, id: string, principal: string, email: string) => { value.submitted = { principal, email }; return id === vacancyId ? application : undefined; },
+    withdrawApplication: async (_org: never, id: string) => id === applicationId ? { applicationId, status: 'withdrawn', withdrawnAt: now } : undefined,
     getApplication: async () => application,
     recordSelection: async () => { value.recorded = (value.recorded ?? 0) + 1; return decision; },
     createTerms: async () => terms,
@@ -39,6 +40,13 @@ function repository(overrides: Partial<OfferRepository> = {}): OfferRepository &
   return value;
 }
 const all = ['recruiting.application.submit.own', 'recruiting.selection.decision.record', 'recruiting.offer.terms.create', 'recruiting.offer.send', 'recruiting.offer.response.read'];
+test('candidate withdrawal requires its own permission and returns a durable withdrawal receipt', async () => {
+  assert.deepEqual(await withdrawCandidateApplication(context(), { applicationId }, repository()), { ok: false, error: { code: 'forbidden' } });
+  assert.deepEqual(await withdrawCandidateApplication(context(['recruiting.application.withdraw.own']), { applicationId }, repository()), {
+    ok: true, value: { applicationId, status: 'withdrawn', withdrawnAt: now },
+  });
+  assert.deepEqual(await withdrawCandidateApplication(context(['recruiting.application.withdraw.own']), { applicationId }, repository({ withdrawApplication: async () => 'already_decided' })), { ok: false, error: { code: 'conflict' } });
+});
 const noApproval: ApprovalGate = async ({ action }) => ({ configured: false, status: 'not_required', reasons: [action] });
 const pending: ApprovalGateResult = { configured: true, status: 'pending', reasons: ['Hiring manager approval'] };
 const satisfied: ApprovalGateResult = { configured: true, status: 'approved', reasons: [] };

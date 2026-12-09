@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createDatabase, withOrganization, type Database } from '@wyatt/db';
 import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
-import type { AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, AssessmentDecision, AssessmentDecisionInput, CandidateApplication, CandidateOffer, OfferResponseStatus, OfferTerms, PublicationInput, PublishedVacancy, Requisition, SelectionDecision, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
+import type { AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, AssessmentDecision, AssessmentDecisionInput, CandidateApplication, CandidateApplicationWithdrawal, CandidateOffer, OfferResponseStatus, OfferTerms, PublicationInput, PublishedVacancy, Requisition, SelectionDecision, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
 import { recruitingMigrations } from '@wyatt/recruiting/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { createWyattApplication, RECRUITING_RETENTION_PURGE_JOB_NAME, type WyattApplication } from '@wyatt/service';
@@ -26,6 +26,7 @@ export class RecruitingScenario {
   private accommodationResult?: Result<AccommodationRequest>;
   private candidateContext?: ExecutionContext;
   private candidateApplicationResult?: Result<CandidateApplication>;
+  private candidateWithdrawalResult?: Result<CandidateApplicationWithdrawal>;
   private selectionDecisionResult?: Result<SelectionDecision>;
   private offerTermsResult?: Result<OfferTerms>;
   private offerResponseStatusResult?: Result<OfferResponseStatus>;
@@ -163,6 +164,58 @@ export class RecruitingScenario {
       this.candidateContext,
       { vacancyId: this.publishedResult.value.id },
     );
+  }
+
+  async prepareCandidateWithdrawal(): Promise<void> {
+    await this.prepareApprovedVacancyPublication();
+    await this.publishVacancy();
+    if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok) throw new Error('Given step must publish a vacancy');
+    this.candidateContext = {
+      organizationId: this.recruiterContext.organizationId,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['recruiting.application.submit.own', 'recruiting.application.withdraw.own'],
+        verifiedContactEmail: 'candidate@example.test',
+      },
+      now: this.recruiterContext.now,
+    };
+    this.candidateApplicationResult = await this.wyatt.modules.recruiting.submitCandidateApplication(
+      this.candidateContext,
+      { vacancyId: this.publishedResult.value.id },
+    );
+    if (!this.candidateApplicationResult.ok) throw new Error(`Given step must create an active application: ${this.candidateApplicationResult.error.code}`);
+  }
+
+  async withdrawCandidateApplication(): Promise<void> {
+    if (!this.wyatt || !this.candidateContext || !this.candidateApplicationResult?.ok) throw new Error('When step must have a candidate-owned active application');
+    this.candidateWithdrawalResult = await this.wyatt.modules.recruiting.withdrawCandidateApplication(
+      this.candidateContext,
+      { applicationId: this.candidateApplicationResult.value.id },
+    );
+  }
+
+  get candidateWithdrawal(): Result<CandidateApplicationWithdrawal> | undefined {
+    return this.candidateWithdrawalResult;
+  }
+
+  async hasRetainedWithdrawnApplication(): Promise<boolean> {
+    const ownerDatabase = this.ownerDatabase;
+    const organizationId = this.recruiterContext?.organizationId;
+    const applicationId = this.candidateApplicationResult?.ok ? this.candidateApplicationResult.value.id : undefined;
+    if (!ownerDatabase || !organizationId || !applicationId) throw new Error('Given step must establish a candidate application');
+    const result = await withOrganization(ownerDatabase, { organizationId }, async (_transaction, client) =>
+      client.query<{ exists: boolean }>(
+        `SELECT EXISTS (
+          SELECT 1 FROM recruiting.candidate_applications a
+          JOIN recruiting.candidate_application_withdrawals w
+            ON w.organization_id=a.organization_id AND w.application_id=a.id
+          WHERE a.organization_id=$1 AND a.id=$2
+        ) AS exists`,
+        [organizationId, applicationId],
+      ),
+    );
+    return result.rows[0]?.exists === true;
   }
 
   get candidateApplication(): Result<CandidateApplication> | undefined {

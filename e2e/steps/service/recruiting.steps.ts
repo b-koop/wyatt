@@ -47,6 +47,22 @@ Then('the candidate is told that applications are closed; no submission confirma
   expect(await recruitingScenario.hasCandidateApplicationRecord()).toBe(false);
 });
 
+Given('a candidate has an active application', async ({ recruitingScenario }) => {
+  await recruitingScenario.prepareCandidateWithdrawal();
+});
+
+When('the candidate withdraws from the vacancy', async ({ recruitingScenario }) => {
+  await recruitingScenario.withdrawCandidateApplication();
+});
+
+Then('the candidate receives confirmation; the application is no longer presented as active', async ({ recruitingScenario }) => {
+  expect(recruitingScenario.candidateWithdrawal).toMatchObject({
+    ok: true,
+    value: { status: 'withdrawn', withdrawnAt: expect.any(Date) },
+  });
+  expect(await recruitingScenario.hasRetainedWithdrawnApplication()).toBe(true);
+});
+
 Then('candidates can review the role requirements, application steps; an access-needs contact route is provided', async ({ recruitingScenario }) => {
   expect(recruitingScenario.published).toMatchObject({
     ok: true,
