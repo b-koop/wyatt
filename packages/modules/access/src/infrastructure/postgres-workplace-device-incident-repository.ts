@@ -3,13 +3,36 @@ import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
   AssessWorkplaceDeviceIncidentInput, RegisterWorkplaceDeviceInput, WorkplaceDeviceIncidentRepository,
-  WorkplaceDeviceIncident, WorkplaceDeviceIncidentStatus, ReceiveWorkplaceDeviceInput, WorkplaceDeviceInventory, WorkplaceDeviceReturnStatus,
+  WorkplaceDeviceIncident, WorkplaceDeviceIncidentStatus, ReceiveWorkplaceDeviceInput, WorkplaceDeviceInventory,
+  WorkplaceDeviceReturnStatus, ReportWorkplaceDeviceHandoffInput,
 } from '../application/workplace-device-incident.ts';
 import { workerAccessIsActive } from './postgres-worker-access-separation-repository.ts';
 import { PostgresJoinerAccessRepository } from './postgres-joiner-access-repository.ts';
 
 export class PostgresWorkplaceDeviceIncidentRepository implements WorkplaceDeviceIncidentRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
+
+  async reportHandoff(context: ExecutionContext, input: ReportWorkplaceDeviceHandoffInput) {
+    const result = await this.transaction.execute(sql`
+      INSERT INTO access.workplace_device_handoff_reports
+        (organization_id, asset_reference, handoff_reference, serial_number, reported_at, reported_by)
+      SELECT device.organization_id, device.asset_reference, ${input.handoffReference}, ${input.serialNumber},
+        ${context.now}, ${context.principal.id}
+      FROM access.workplace_devices device
+      WHERE device.organization_id = ${context.organizationId}::uuid
+        AND device.asset_reference = ${input.assetReference}
+        AND device.registered_at <= ${context.now}
+        AND NOT EXISTS (
+          SELECT 1 FROM access.workplace_device_receipts receipt
+          WHERE receipt.organization_id = device.organization_id
+            AND receipt.asset_reference = device.asset_reference
+            AND receipt.confirmed_at <= ${context.now}
+        )
+      ON CONFLICT (organization_id, asset_reference) DO NOTHING
+      RETURNING asset_reference
+    `);
+    return result.rows.length > 0;
+  }
 
   async register(context: ExecutionContext, input: RegisterWorkplaceDeviceInput) {
     const result = await this.transaction.execute(sql`
@@ -113,9 +136,12 @@ export class PostgresWorkplaceDeviceIncidentRepository implements WorkplaceDevic
     const result = await this.transaction.execute<{
       principalId: string; location: string | null; disposition: ReceiveWorkplaceDeviceInput['disposition'] | null; receivedAt: Date | string | null;
       custodyConfirmedAt: Date | string | null;
+      handoffReference: string | null; serialNumber: string | null; reportedAt: Date | string | null; reportedBy: string | null;
     }>(sql`
       SELECT device.assigned_principal_id AS "principalId", returned.custody_location AS location, returned.disposition,
-        returned.received_at AS "receivedAt", receipt.confirmed_at AS "custodyConfirmedAt"
+        returned.received_at AS "receivedAt", receipt.confirmed_at AS "custodyConfirmedAt",
+        handoff.handoff_reference AS "handoffReference", handoff.serial_number AS "serialNumber",
+        handoff.reported_at AS "reportedAt", handoff.reported_by AS "reportedBy"
       FROM access.workplace_devices device
       LEFT JOIN access.workplace_device_returns returned
         ON returned.organization_id = device.organization_id AND returned.asset_reference = device.asset_reference
@@ -123,6 +149,9 @@ export class PostgresWorkplaceDeviceIncidentRepository implements WorkplaceDevic
       LEFT JOIN access.workplace_device_receipts receipt
         ON receipt.organization_id = device.organization_id AND receipt.asset_reference = device.asset_reference
         AND receipt.confirmed_at <= ${context.now}
+      LEFT JOIN access.workplace_device_handoff_reports handoff
+        ON handoff.organization_id = device.organization_id AND handoff.asset_reference = device.asset_reference
+        AND handoff.reported_at <= ${context.now}
       WHERE device.organization_id = ${context.organizationId}::uuid AND device.asset_reference = ${assetReference}
         AND device.registered_at <= ${context.now}
     `);
@@ -133,7 +162,17 @@ export class PostgresWorkplaceDeviceIncidentRepository implements WorkplaceDevic
         disposition: row.disposition, receivedAt: new Date(row.receivedAt) };
     }
     return { assetReference, custody: { kind: 'assigned', principalId: row.principalId }, disposition: 'in_use',
-      ...(row.custodyConfirmedAt ? { custodyConfirmedAt: new Date(row.custodyConfirmedAt) } : {}) };
+      ...(row.custodyConfirmedAt ? { custodyConfirmedAt: new Date(row.custodyConfirmedAt) } : {}),
+      ...(row.handoffReference && row.serialNumber && row.reportedAt && row.reportedBy ? {
+        handoff: {
+          handoffReference: row.handoffReference,
+          serialNumber: row.serialNumber,
+          reportedAt: new Date(row.reportedAt),
+          reportedBy: row.reportedBy,
+          status: row.custodyConfirmedAt ? 'acknowledged' : 'awaiting_acknowledgement',
+          ...(row.custodyConfirmedAt ? { acknowledgedAt: new Date(row.custodyConfirmedAt) } : {}),
+        },
+      } : {}) };
   }
 
   async assess(context: ExecutionContext, input: AssessWorkplaceDeviceIncidentInput) {
