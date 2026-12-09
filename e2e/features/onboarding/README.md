@@ -1,5 +1,7 @@
 # Contractor onboarding: proposed equipment handoff slice
 
+Next-round Product draft for after-sign-in contractor and Ops actions: [contractor equipment handoff: next behavior round](next-round.md). It adds four concrete cases while keeping the behavior in draft pending Brie's decision.
+
 ## Scope and status
 
 Extend [Confirm access or equipment needed for the engagement](contractor.feature) with one synthetic contractor and one noncritical test laptop. This is a proposed shadow rehearsal, not contractor readiness, production acceptance, implemented behavior or evidence of physical delivery. Existing accepted scenarios are preserved.

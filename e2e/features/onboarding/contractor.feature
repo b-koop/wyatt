@@ -252,6 +252,53 @@ Feature: Contractor onboarding
       And the selected handoff outcome does not mark other onboarding requirements complete
       # This is a proposed shadow-rehearsal arrangement, not a production authority decision.
 
+    # Product Workshop next round, 2026-12-09. These drafts make the browser return
+    # and actor-specific next action visible; they do not accept a task ownership policy.
+    @id-onboarding-020 @draft @needs-human-validation @category-core @actor_contractor
+    Scenario: Show the contractor's equipment action after a fresh sign-in
+      Given synthetic assignment "LT-001" is assigned to Riley Morgan
+      And Jordan has reported handoff "HANDOFF-001" of laptop serial "WYATT-TEST-001"
+      And the handoff is awaiting Riley's acknowledgement
+      And Riley has ended the previous browser session
+      When Riley signs in through the normal test authentication flow and opens contractor onboarding
+      Then Riley can find the same assignment "LT-001" without opening or redeeming an invitation again
+      And Riley sees that Jordan reported handoff "HANDOFF-001" for serial "WYATT-TEST-001"
+      And Riley can choose to confirm the matching serial or report nonreceipt or a serial mismatch
+      And seeing the action does not mark the laptop as received or the engagement ready to start
+
+    @id-onboarding-021 @draft @needs-human-validation @category-core @actor_contractor @actor_people_ops
+    Scenario Outline: Keep a disputed equipment handoff unresolved and show each actor's next action
+      Given synthetic assignment "LT-001" is assigned to Riley Morgan
+      And Jordan has reported handoff "HANDOFF-001" of serial "WYATT-TEST-001"
+      And "Ops coordinator Morgan" is its one accountable Ops owner
+      When Riley reports <discrepancy> for assignment "LT-001"
+      And Riley and Morgan each end their browser session and sign in again
+      Then Riley sees the same handoff and discrepancy with their separate actors and recorded times
+      And Riley sees that Morgan owns the investigation and how to contact Morgan
+      And Riley has no second to-do for the Ops investigation
+      And Morgan sees one investigation action linked to assignment "LT-001"
+      And the handoff remains unresolved with neither account overwritten or treated as confirmed receipt
+      And the assignment still has one accountable Ops owner, "Ops coordinator Morgan"
+      And the device is not marked received and the engagement is not marked ready to start
+
+      Examples:
+        | discrepancy                                                          |
+        | that Riley has not received the reported laptop                       |
+        | that the received laptop has serial "WYATT-TEST-002" instead         |
+
+    @id-onboarding-022 @draft @needs-human-validation @category-core @actor_people_ops @actor_contractor
+    Scenario: Keep the contractor acknowledgement as the next action while Ops retains assignment ownership
+      Given synthetic assignment "LT-001" is assigned to Riley Morgan
+      And Jordan has reported handoff "HANDOFF-001" of serial "WYATT-TEST-001"
+      And "Ops coordinator Morgan" is its one accountable Ops owner
+      And the handoff is awaiting Riley's acknowledgement
+      When Riley and Morgan each end their browser session and sign in again
+      Then Riley sees one action to confirm the matching handoff or report a discrepancy
+      And Morgan sees the handoff as awaiting Riley's acknowledgement
+      And Wyatt does not create a separate Ops recovery task before a discrepancy is reported
+      And Morgan remains the one accountable Ops owner for assignment "LT-001"
+      And neither view presents the laptop as received before Riley confirms it
+
     @actor_contractor @process_workforce_record @operation_create @condition_country_specific @coverage_unknown
     Scenario: Ask why requested personal or business data is needed
       # United Kingdom privacy source: organizations should explain employment-record collection purposes; keep only necessary records. Applicability varies by jurisdiction or role. [ICO employment-record collection, retention](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/employment/employment-practices-and-data-protection-keeping-employment-records/collecting-and-keeping-employment-records/)
