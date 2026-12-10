@@ -1186,7 +1186,7 @@ When('a hiring manager requests a role with a documented business need, duties, 
   await recruitingScenario.requestRequisition();
 });
 
-Then('the hiring manager can see whether the requisition is awaiting review, approved, or declined', async ({ recruitingScenario }) => {
+Then('the hiring manager can see that the requisition is awaiting review', async ({ recruitingScenario }) => {
   const request = await recruitingScenario.getRequisitionRequestAsHiringManager();
   expect(request).toMatchObject({
     ok: true,
