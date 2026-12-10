@@ -12,13 +12,24 @@ const { CucumberExpression, ParameterTypeRegistry } = requireFromBdd('@cucumber/
 const placeholderFile = 'e2e/steps/service/needs-implementation.steps.ts';
 const source = ts.createSourceFile(placeholderFile, readFileSync(placeholderFile, 'utf8'), ts.ScriptTarget.Latest, true);
 const registry = new ParameterTypeRegistry();
-const placeholders = source.statements.filter(ts.isExpressionStatement).map(statement => {
+const isImplementationStub = statement => {
+  if (!ts.isExpressionStatement(statement) || !ts.isCallExpression(statement.expression)) return false;
+  const callback = statement.expression.arguments.at(-1);
+  if (!callback || !ts.isArrowFunction(callback) || !ts.isBlock(callback.body) || callback.body.statements.length !== 1) return false;
+  const [body] = callback.body.statements;
+  if (!ts.isThrowStatement(body) || !ts.isNewExpression(body.expression)
+      || !ts.isIdentifier(body.expression.expression) || body.expression.expression.text !== 'Error') return false;
+  const [message] = body.expression.arguments ?? [];
+  return !!message && ts.isStringLiteral(message) && message.text === 'Needs implementation';
+};
+const placeholders = source.statements.filter(isImplementationStub).map(statement => {
   const call = statement.expression;
-  if (!ts.isCallExpression(call) || !call.arguments[0] || !ts.isStringLiteralLike(call.arguments[0])) {
+  if (!call.arguments[0] || !ts.isStringLiteralLike(call.arguments[0])) {
     throw new Error(`Expected a literal step expression in ${placeholderFile}`);
   }
   return new CucumberExpression(call.arguments[0].text, registry);
 });
+if (!placeholders.length) throw new Error(`No implementation stubs found in ${placeholderFile}`);
 
 const generated = '.features-gen/service';
 const files = readdirSync(generated, { recursive: true }).filter(file => file.endsWith('.spec.js')).sort();
