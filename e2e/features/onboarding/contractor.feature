@@ -254,9 +254,11 @@ Feature: Contractor onboarding
 
     # Product Workshop next round, 2026-12-09. These drafts are browser-visible
     # observations only. Service evidence remains in IDs 015-018 above.
+    # They remain nested service-path proposals for now; see next-round.md for the
+    # root-level UI feature plan and current selection boundary.
     @id-onboarding-020 @ui @draft @needs-human-validation @category-core @actor_contractor
     Scenario: Return to the same equipment action without changing another onboarding task
-      Given synthetic assignment "LT-001" for "Riley Morgan" has a reported handoff awaiting acknowledgement
+      Given synthetic assignment "LT-001" for "Riley Morgan" has a reported handoff of serial "WYATT-TEST-001" awaiting acknowledgement
       And "Riley Morgan" also has onboarding task "Review engagement instructions" with status "not_started"
       When "Riley Morgan" opens "/onboarding/contractor" in a fresh browser session after signing in
       Then the page shows one equipment action for assignment "LT-001" to confirm the matching serial or report an issue
@@ -289,7 +291,8 @@ Feature: Contractor onboarding
       And the handoff is awaiting "Riley Morgan"'s acknowledgement
       And "Ops coordinator Morgan" is the assignment's one accountable Ops owner
       And "Riley Morgan" also has onboarding task "Review engagement instructions" with status "not_started"
-      When "Riley Morgan" opens "/onboarding/contractor" and "Ops coordinator Morgan" opens the Ops equipment work view in fresh browser sessions
+      # The route is a proposal only; confirm it before UI implementation.
+      When "Riley Morgan" opens "/onboarding/contractor" and "Ops coordinator Morgan" opens proposed route "/ops/equipment" in fresh browser sessions
       Then "Riley Morgan" sees one equipment action to confirm the matching serial or report a discrepancy
       And "Ops coordinator Morgan" sees zero equipment investigation actions for assignment "LT-001"
       And "Ops coordinator Morgan" remains the accountable Ops owner for assignment "LT-001"

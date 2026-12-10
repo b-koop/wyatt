@@ -77,7 +77,7 @@ In response, this version:
 - adds the three-way next-round priority table separating selector-only work, partial assertions/product detail, and absent behavior;
 - keeps IDs 014–019 canonical and reframes 020–023 as UI-only observations and action-count transition counterexamples;
 - adds pre-discrepancy zero Ops tasks, post-discrepancy one Ops task, unchanged unrelated task, fresh-browser return, support-route fallback, and same-report retry behavior;
-- names the existing contractor route plus a proposed Ops route and root-level UI feature location; and
+- names the expected serial for acknowledgement, labels `/ops/equipment` as a proposed route, and records the planned root-level UI feature location; and
 - records exact policy alternatives, the recommended first slice, and open contact/idempotency choices.
 
 The earlier independent Product and repository reviews found no other blockers; their contact-route and task-count scope findings are addressed above. Deel/Rippling checks are comparison evidence only, not a source of accepted Wyatt behavior. These revisions have not been re-reviewed by Luna.

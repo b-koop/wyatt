@@ -25,12 +25,14 @@ Feature: Sign in with a test account
   # "Customer" is a commerce-domain actor, not one of the current sign-in accounts.
   # The dashboard sections, example items, and support labels below are proposals;
   # the real role-to-permission mapping and exact copy need product validation.
+  # The ungranted-item assertion below covers dashboard display only; service-level
+  # authorization requires a separate contract and readback.
   @id-auth-028 @ui @draft @needs-human-validation @category-supporting @auth
   Scenario Outline: Show the account's configured work on its signed-in dashboard
     Given I open the home page
-    And the synthetic account has an authorized dashboard section "<section>"
-    And the account has assigned item "<item>" with status "<status>" and next action "<next_action>"
-    And another account owns the item "<restricted_item>" and this account has no grant to it
+    And the synthetic "<role>" account has an authorized dashboard section "<section>"
+    And the synthetic "<role>" account has assigned item "<item>" with status "<status>" and next action "<next_action>"
+    And another account owns the item "<restricted_item>" and the synthetic "<role>" account has no grant to it
     When I follow the "Sign in" account entry action
     And I choose the "<role>" test account
     When I open the dashboard
@@ -49,8 +51,8 @@ Feature: Sign in with a test account
   @id-auth-029 @ui @draft @needs-human-validation @category-supporting @auth
   Scenario Outline: Explain when a signed-in account has no assigned dashboard work
     Given I open the home page
-    And the synthetic account has no items in its authorized dashboard sections
-    And its configured help route is "<help_route>"
+    And the synthetic "<role>" account has no items in its authorized dashboard sections
+    And the synthetic "<role>" account's configured help route is "<help_route>"
     When I follow the "Sign in" account entry action
     And I choose the "<role>" test account
     When I open the dashboard
