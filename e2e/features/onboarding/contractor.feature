@@ -252,6 +252,68 @@ Feature: Contractor onboarding
       And the selected handoff outcome does not mark other onboarding requirements complete
       # This is a proposed shadow-rehearsal arrangement, not a production authority decision.
 
+    # Product Workshop next round, 2026-12-09. These drafts are browser-visible
+    # observations only. Service evidence remains in IDs 015-018 above.
+    # They remain nested service-path proposals for now; see next-round.md for the
+    # root-level UI feature plan and current selection boundary.
+    @id-onboarding-020 @ui @draft @needs-human-validation @category-core @actor_contractor
+    Scenario: Return to the same equipment action without changing another onboarding task
+      Given synthetic assignment "LT-001" for "Riley Morgan" has a reported handoff of serial "WYATT-TEST-001" awaiting acknowledgement
+      And "Riley Morgan" also has onboarding task "Review engagement instructions" with status "not_started"
+      When "Riley Morgan" opens "/onboarding/contractor" in a fresh browser session after signing in
+      Then the page shows one equipment action for assignment "LT-001" to confirm the matching serial or report an issue
+      And the page still shows "Review engagement instructions" as "not_started"
+      And neither task view says the laptop was received or the engagement is ready to start
+
+    @id-onboarding-021 @ui @draft @needs-human-validation @category-core @actor_contractor @actor_people_ops
+    Scenario Outline: Show one Ops action and no duplicate contractor task after an equipment discrepancy
+      Given synthetic assignment "LT-001" for "Riley Morgan" has handoff "HANDOFF-001" reported by "Jordan" with serial "WYATT-TEST-001"
+      And "Ops coordinator Morgan" is the assignment's one accountable Ops owner
+      And the test workspace has approved support route "ops-help@example.test" for "Ops coordinator Morgan"
+      And "Riley Morgan" also has onboarding task "Review engagement instructions" with status "not_started"
+      When "Riley Morgan" reports <discrepancy> in the browser
+      And "Riley Morgan" and "Ops coordinator Morgan" sign in again with fresh browser sessions
+      Then "Riley Morgan" sees the handoff as unresolved and "Ops coordinator Morgan" as its investigation owner
+      And "Riley Morgan" sees the approved workspace support route for "Ops coordinator Morgan"
+      And "Riley Morgan" sees no separate equipment investigation task for assignment "LT-001"
+      And "Ops coordinator Morgan" sees exactly one equipment investigation action for assignment "LT-001"
+      And "Riley Morgan" still sees "Review engagement instructions" with status "not_started"
+      And neither view presents the device as received or the engagement as ready to start
+
+      Examples:
+        | discrepancy                                                       |
+        | that "Riley Morgan" has not received the reported laptop                  |
+        | that the received laptop has serial "WYATT-TEST-002" instead      |
+
+    @id-onboarding-022 @ui @draft @needs-human-validation @category-core @actor_people_ops @actor_contractor
+    Scenario: Show no Ops investigation action before the contractor reports a discrepancy
+      Given synthetic assignment "LT-001" for "Riley Morgan" has handoff "HANDOFF-001" reported by "Jordan" with serial "WYATT-TEST-001"
+      And the handoff is awaiting "Riley Morgan"'s acknowledgement
+      And "Ops coordinator Morgan" is the assignment's one accountable Ops owner
+      And "Riley Morgan" also has onboarding task "Review engagement instructions" with status "not_started"
+      # The route is a proposal only; confirm it before UI implementation.
+      When "Riley Morgan" opens "/onboarding/contractor" and "Ops coordinator Morgan" opens proposed route "/ops/equipment" in fresh browser sessions
+      Then "Riley Morgan" sees one equipment action to confirm the matching serial or report a discrepancy
+      And "Ops coordinator Morgan" sees zero equipment investigation actions for assignment "LT-001"
+      And "Ops coordinator Morgan" remains the accountable Ops owner for assignment "LT-001"
+      And "Riley Morgan"'s unrelated "Review engagement instructions" task remains "not_started"
+
+    @id-onboarding-023 @ui @draft @needs-human-validation @category-core @actor_people_ops @actor_contractor
+    Scenario: Keep one Ops action when the same discrepancy submission is retried
+      Given synthetic assignment "LT-001" for "Riley Morgan" has handoff "HANDOFF-001" reported by "Jordan" with serial "WYATT-TEST-001"
+      And "Ops coordinator Morgan" is the assignment's one accountable Ops owner
+      And the test workspace has approved support route "ops-help@example.test" for "Ops coordinator Morgan"
+      And "Riley Morgan" also has onboarding task "Review engagement instructions" with status "not_started"
+      And "Riley Morgan" has reported that the laptop was not received
+      And the first browser response was lost after "Riley Morgan"'s report was saved
+      When "Riley Morgan" retries the same report after the browser did not receive the first confirmation
+      And "Riley Morgan" and "Ops coordinator Morgan" open their views in fresh browser sessions
+      Then "Ops coordinator Morgan" sees exactly one equipment investigation action for assignment "LT-001"
+      And "Riley Morgan" sees the unresolved status and the approved workspace support route for "Ops coordinator Morgan"
+      And "Riley Morgan" has no duplicate equipment task for assignment "LT-001"
+      And "Riley Morgan" still sees "Review engagement instructions" with status "not_started"
+      And "Riley Morgan" sees one unresolved equipment state while report-history semantics remain subject to human decision
+
     @actor_contractor @process_workforce_record @operation_create @condition_country_specific @coverage_unknown
     Scenario: Ask why requested personal or business data is needed
       # United Kingdom privacy source: organizations should explain employment-record collection purposes; keep only necessary records. Applicability varies by jurisdiction or role. [ICO employment-record collection, retention](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/employment/employment-practices-and-data-protection-keeping-employment-records/collecting-and-keeping-employment-records/)

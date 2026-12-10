@@ -1,5 +1,7 @@
 # Contractor onboarding: proposed equipment handoff slice
 
+Next-round Product draft for after-sign-in contractor and Ops actions: [contractor equipment handoff: next behavior round](next-round.md). It adds five UI examples across four scenario IDs, all still draft pending Brie's decision.
+
 ## Scope and status
 
 Extend [Confirm access or equipment needed for the engagement](contractor.feature) with one synthetic contractor and one noncritical test laptop. This is a proposed shadow rehearsal, not contractor readiness, production acceptance, implemented behavior or evidence of physical delivery. Existing accepted scenarios are preserved.
@@ -43,7 +45,7 @@ Do not add fake passing steps to make these examples run. Parse validity, step m
 
 ## Validation of this proposal revision
 
-Validation on 2026-12-09 used a connector-fetched source snapshot of the base SHA above. The cloud computer had no GitHub clone credentials; the GitHub connector preserves and commits complete files.
+The earlier draft revision was validated on 2026-12-09 against the base SHA above. The following records that revision's checks; they do not cover the final route and retry edits in this working copy.
 
 - `@cucumber/gherkin@39.1.0` parsed all 60 existing feature files and the changed contractor feature. All prior contractor feature content was preserved byte-for-byte outside the insertion.
 - Global scenario-ID checking reserved `id-onboarding-014` through `019`; top-level contractor-reminder IDs 012 and 013 were left intact.
@@ -53,4 +55,4 @@ Validation on 2026-12-09 used a connector-fetched source snapshot of the base SH
 - `playwright test --config validation.config.ts --project=service --list` listed nine examples. An isolated run with `--retries=0 --workers=1 --reporter=list` reported **9 skipped**; no product behavior steps ran.
 - The specification diff was inspected and whitespace checked. A read-only technical review found no blocking contract issue; renumbering IDs and adding this validation record did not change the reviewed behavior.
 
-This was not full repository generation with live fixtures, full CI, a browser rehearsal, a database test, a build or a passing product-behavior test. None of those is claimed. The actual connected journeys and production permission mapping remain unimplemented/unverified.
+For the current working revision, `git diff fcb2f8c --check` passes and a static check confirms the 17 onboarding IDs are unique, with 020–023 still tagged `@ui @draft @needs-human-validation`. The parser could not be rerun because this checkout has no installed `@cucumber/gherkin` or `@cucumber/messages` packages. This was not full repository generation with live fixtures, full CI, a browser rehearsal, a database test, a build or a passing product-behavior test. None of those is claimed. The actual connected journeys and production permission mapping remain unimplemented/unverified.
