@@ -6,6 +6,8 @@ import { workspaceIdFromHost } from "@wyatt/organization/contracts";
 import { createWorkspaceExecutionContext, getWorkspaceAccount } from "@/server/workspace-auth";
 import { getWyatt } from "@/server/wyatt";
 import * as s from "./page.css";
+import { WorkspaceNavigation } from "./workspace-frame";
+import * as frameStyles from "./workspace-frame.css";
 import * as homeStyles from "./public-home.css";
 
 async function workspaceHome(organizationId: OrganizationId, requestHeaders: Headers) {
@@ -69,21 +71,20 @@ export default function Home() {
 
 function PublicHome() {
   return (
-    <>
-      <header className={homeStyles.navbar}>
-        <div className={homeStyles.navInner}>
-          <Link className={homeStyles.wordmark} href="/" aria-label="Wyatt home">Wyatt</Link>
-          <nav className={homeStyles.navLinks} aria-label="Main navigation">
-            <Link className={homeStyles.navLink} href="#customization">Customization</Link>
-            <Link className={`${homeStyles.navLink} ${homeStyles.navSignIn}`} href="/login">Sign in</Link>
-          </nav>
-        </div>
-      </header>
+    <div className={frameStyles.shell}>
+      <WorkspaceNavigation navigation={
+        <>
+          <Link className={frameStyles.navLink} href="#customization">Customization</Link>
+          <Link className={`${frameStyles.navLink} ${frameStyles.navSignIn}`} href="/login">Sign in</Link>
+        </>
+      } />
       <main className={homeStyles.main}>
         <section className={homeStyles.hero} aria-labelledby="home-title">
           <div className={homeStyles.heroArtwork} aria-hidden="true" />
           <div className={homeStyles.heroContent}>
-            <h1 className={homeStyles.title} id="home-title">A clearer home for people operations.</h1>
+            <h1 className={homeStyles.title} id="home-title">
+              A clearer home for <span className={homeStyles.titleAccent}>people operations.</span>
+            </h1>
             <p className={homeStyles.lede}>
               Teams manage people and business operations in an adaptable workspace, tailored to how their organization works.
             </p>
@@ -131,7 +132,7 @@ function PublicHome() {
           </div>
         </section>
       </main>
-    </>
+    </div>
   );
 }
 
