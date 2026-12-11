@@ -44,14 +44,30 @@ async function workspaceHome(organizationId: OrganizationId, requestHeaders: Hea
   }
 
   return (
-    <main className={s.main}>
-      <header className={s.header}>
-        <h1 className={s.title}>{workspace.value.name}</h1>
-        <p className={s.lede}>{workspace.value.primaryOperatingJurisdiction}</p>
-      </header>
-      <p>Workspace: {workspace.value.name}</p>
-      <p>You are the initial administrator.</p>
-    </main>
+    <div className={frameStyles.shell}>
+      <WorkspaceNavigation navigationLabel="Workspace navigation" navigation={
+        <>
+          <a className={frameStyles.navLink} href="#workspace-overview">Overview</a>
+          <a className={frameStyles.navLink} href="#workspace-access">Access</a>
+        </>
+      } />
+      <main className={homeStyles.main}>
+        <header className={s.workspaceHeader} id="workspace-overview" tabIndex={-1}>
+          <h1 className={s.workspaceTitle}>{workspace.value.name}</h1>
+          <p className={s.lede}>Workspace: {workspace.value.name}</p>
+        </header>
+        <div className={s.workspaceDetails}>
+          <section className={s.workspaceCard} aria-labelledby="workspace-jurisdiction">
+            <h2 className={s.cardTitle} id="workspace-jurisdiction">Primary operating jurisdiction</h2>
+            <p className={s.cardMeta}>{workspace.value.primaryOperatingJurisdiction}</p>
+          </section>
+          <section className={s.workspaceCard} id="workspace-access" tabIndex={-1} aria-labelledby="workspace-access-title">
+            <h2 className={s.cardTitle} id="workspace-access-title">Workspace access</h2>
+            <p className={s.cardMeta}>You are the initial administrator.</p>
+          </section>
+        </div>
+      </main>
+    </div>
   );
 }
 
