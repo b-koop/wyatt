@@ -5,6 +5,10 @@ import { Suspense } from "react";
 import { getTestAccount, testSignInEnabled } from "@/server/test-accounts";
 import { signOutOfTestAccount } from "../login/test-account-actions";
 import * as styles from "../page.css";
+import { WorkspaceNavigation } from "../workspace-frame";
+import * as frame from "../workspace-frame.css";
+import * as dashboard from "./dashboard.css";
+import { dashboardSamples } from "./sample-dashboard";
 
 export default function DashboardPage() {
   return (
@@ -28,16 +32,62 @@ async function TestDashboard() {
     );
   }
 
+  const sample = dashboardSamples[account.id];
+
   return (
-    <main className={styles.main}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>Wyatt</h1>
-      </header>
-      <section aria-label="Test session">
-        <p>Signed in as {account.email}</p>
-        <p>Role: {account.role}</p>
-        <form action={signOutOfTestAccount}><button type="submit">Sign out</button></form>
-      </section>
-    </main>
+    <div className={frame.shell}>
+      <WorkspaceNavigation
+        navigationLabel="Dashboard navigation"
+        navigation={
+          <>
+            <a className={frame.navLink} href="#dashboard-overview">Overview</a>
+            <a className={frame.navLink} href="#sample-work">Sample work</a>
+          </>
+        }
+      />
+      <main className={dashboard.main} id="dashboard-overview">
+        <section className={dashboard.masthead} aria-label="Test session">
+          <div>
+            <h1 className={styles.title}>Wyatt</h1>
+            <p className={styles.cardMeta}>Signed in as {account.email}</p>
+            <p className={styles.cardMeta}>Role: {account.role}</p>
+          </div>
+          <form action={signOutOfTestAccount}>
+            <button className={dashboard.signOut} type="submit">Sign out</button>
+          </form>
+        </section>
+
+        <section className={styles.header} aria-labelledby="sample-dashboard-title">
+          <div>
+            <span className={dashboard.status}>Sample data</span>
+            <h2 id="sample-dashboard-title">{sample.title}</h2>
+            <p className={styles.lede}>{sample.summary}</p>
+          </div>
+          <dl className={dashboard.metrics}>
+            {sample.metrics.map(([label, value]) => (
+              <div className={styles.workspaceCard} key={label}>
+                <dt>{label}</dt>
+                <dd className={dashboard.metricValue}>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section className={dashboard.workPanel} id="sample-work" aria-labelledby="sample-work-title">
+          <h2 className={styles.cardTitle} id="sample-work-title">Sample work</h2>
+          <ul className={dashboard.workList}>
+            {sample.work.map(([label, detail, status]) => (
+              <li className={dashboard.workItem} key={label}>
+                <div>
+                  <strong>{label}</strong>
+                  <p className={styles.cardMeta}>{detail}</p>
+                </div>
+                <span className={dashboard.status}>{status}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </main>
+    </div>
   );
 }

@@ -27,5 +27,12 @@ When("I open the dashboard", async ({ page }) => {
 });
 
 Then("the internal tracking catalog is absent from my dashboard", async ({ page }) => {
-  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(0);
+  await expect(page.getByRole("main").locator('a[href="/tracking"]')).toHaveCount(0);
+});
+
+Then("I see the {string} sample dashboard", async ({ page }, title: string) => {
+  const preview = page.getByRole("region", { name: title });
+  await expect(preview.getByText("Sample data", { exact: true })).toBeVisible();
+  await expect(preview.locator("dt")).toHaveCount(3);
+  await expect(page.getByRole("region", { name: "Sample work" }).getByRole("listitem")).toHaveCount(3);
 });
