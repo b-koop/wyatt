@@ -6,7 +6,7 @@ import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, OrganizationId, PrincipalId } from '@wyatt/kernel';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { workforceMigrations } from '@wyatt/workforce/migrations';
-import { listAssignedEmployeeEvidence } from '../src/application/employee-evidence.js';
+import { getEmployeeEvidenceForReview, listAssignedEmployeeEvidence } from '../src/application/employee-evidence.js';
 import { listOwnContractorOnboardings } from '../src/application/list-own-contractor-onboardings.js';
 import { PostgresContractorOnboardingRepository } from '../src/infrastructure/postgres-contractor-onboarding-repository.js';
 import { PostgresEmployeeEvidenceRepository } from '../src/infrastructure/postgres-employee-evidence-repository.js';
@@ -18,7 +18,7 @@ function requiredDatabaseUrl(name: string): string {
   return value;
 }
 
-test('dashboard onboarding reads are scoped to the active reviewer or contractor and organization', async () => {
+test('DASHBOARD-002 HR dashboard lists assigned starter paperwork and scopes its detail', async () => {
   const ownerUrl = requiredDatabaseUrl('DATABASE_OWNER_URL');
   const appUrl = requiredDatabaseUrl('DATABASE_APP_URL');
   await migrateModule(ownerUrl, 'organization', organizationMigrations);
@@ -31,6 +31,7 @@ test('dashboard onboarding reads are scoped to the active reviewer or contractor
   const organizationB = randomUUID() as OrganizationId;
   const requestedId = randomUUID();
   const submittedId = randomUUID();
+  const submittedDocumentReference = randomUUID();
   const otherReviewerId = randomUUID();
   const otherOrganizationId = randomUUID();
   const futureId = randomUUID();
@@ -53,7 +54,7 @@ test('dashboard onboarding reads are scoped to the active reviewer or contractor
         const requests = organizationId === organizationA
           ? [
               [requestedId, 'Eligibility evidence', 'reviewer-a', '2027-01-02', null, null],
-              [submittedId, 'Identity evidence', 'reviewer-a', '2027-01-03', randomUUID(), '2027-01-04'],
+              [submittedId, 'Identity evidence', 'reviewer-a', '2027-01-03', submittedDocumentReference, '2027-01-04'],
               [otherReviewerId, 'Assigned elsewhere', 'reviewer-b', '2027-01-03', null, null],
               [futureId, 'Future requirement', 'reviewer-a', '2027-01-11', null, null],
             ]
@@ -73,6 +74,8 @@ test('dashboard onboarding reads are scoped to the active reviewer or contractor
 
     const list = (ctx: ExecutionContext) =>
       withOrganization(app, ctx, (transaction) => listAssignedEmployeeEvidence(ctx, new PostgresEmployeeEvidenceRepository(transaction)));
+    const readForReview = (ctx: ExecutionContext, requestId: string) =>
+      withOrganization(app, ctx, (transaction) => getEmployeeEvidenceForReview(ctx, { requestId }, new PostgresEmployeeEvidenceRepository(transaction)));
 
     assert.deepEqual(await list(context), {
       ok: true,
@@ -80,6 +83,21 @@ test('dashboard onboarding reads are scoped to the active reviewer or contractor
         { requestId: submittedId, employeePrincipalId: 'starter-a', requirement: 'Identity evidence', status: 'submitted' },
         { requestId: requestedId, employeePrincipalId: 'starter-a', requirement: 'Eligibility evidence', status: 'requested' },
       ],
+    });
+    assert.deepEqual(await readForReview(context, submittedId), {
+      ok: true,
+      value: {
+        requirement: 'Identity evidence',
+        documentReference: submittedDocumentReference,
+        status: 'submitted',
+        reason: null,
+      },
+    });
+    assert.deepEqual(await readForReview(context, otherReviewerId), {
+      ok: false, error: { code: 'not_found' },
+    });
+    assert.deepEqual(await readForReview(context, otherOrganizationId), {
+      ok: false, error: { code: 'not_found' },
     });
     assert.deepEqual(await list({ ...context, principal: { ...context.principal, permissions: [] } }), {
       ok: false, error: { code: 'forbidden' },

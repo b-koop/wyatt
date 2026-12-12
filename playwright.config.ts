@@ -7,6 +7,7 @@ const baseURL = process.env.BASE_URL ?? `http://localhost:${PORT}`;
 const checkpointFeature = process.env.WYATT_BDD_CHECKPOINT_FEATURE;
 const checkpointProject = process.env.WYATT_BDD_CHECKPOINT_PROJECT;
 const appFeatures = checkpointFeature ?? "e2e/features/*.feature";
+const authFeatures = checkpointFeature ?? [appFeatures, "e2e/features/dashboards/*.feature"];
 const serviceFeatures = checkpointFeature ?? "e2e/features/*/**/*.feature";
 const checkpointFeaturesFor = (project: string, normalFeatures: string | string[]) =>
   checkpointFeature && checkpointProject ? (checkpointProject === project ? checkpointFeature : []) : normalFeatures;
@@ -60,7 +61,7 @@ export default defineConfig({
     {
       ...defineBddProject({
         name: "auth-integration",
-        features: checkpointFeaturesFor("auth-integration", appFeatures),
+        features: checkpointFeaturesFor("auth-integration", authFeatures),
         ...(checkpointOutputDir ? { outputDir: path.join(checkpointOutputDir, "auth-integration") } : {}),
         steps,
         missingSteps: "fail-on-gen",
@@ -85,7 +86,7 @@ export default defineConfig({
         ...(checkpointOutputDir ? { outputDir: path.join(checkpointOutputDir, "service") } : {}),
         steps: ["e2e/support/**/*.ts", "e2e/steps/service/**/*.ts"],
         missingSteps: checkpointFeature ? "fail-on-gen" : "skip-scenario",
-        tags: "not @superseded",
+        tags: "not @superseded and not @auth-integration",
       }),
       // Service fixtures share the database work queue and run their own worker.
       workers: 1,

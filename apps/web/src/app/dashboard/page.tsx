@@ -30,11 +30,14 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
   const organizationId = workspaceIdFromHost(host ?? "", baseDomain);
   if (!organizationId) notFound();
 
-  const { evidence } = await searchParams;
+  const { evidence, equipment, timeAway, documentReview } = await searchParams;
   return <LiveDashboard
     organizationId={organizationId}
     requestHeaders={requestHeaders}
     evidenceRequestId={typeof evidence === "string" ? evidence : undefined}
+    equipmentRequestId={typeof equipment === "string" ? equipment : undefined}
+    timeAwayRequestId={typeof timeAway === "string" ? timeAway : undefined}
+    documentReviewId={typeof documentReview === "string" ? documentReview : undefined}
   />;
 }
 

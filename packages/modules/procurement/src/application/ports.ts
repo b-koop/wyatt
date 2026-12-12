@@ -1,6 +1,8 @@
 import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
 import type {
   BusinessNeedRequest,
+  AssignedBusinessNeedRequest,
+  AssignBusinessNeedRequestInput,
   ProposedSupplier,
   ProposeSupplierInput,
   SubmitBusinessNeedRequestInput,
@@ -13,6 +15,12 @@ export interface BusinessNeedRequestRepository {
     input: SubmitBusinessNeedRequestInput,
     createdAt: Date,
   ): Promise<BusinessNeedRequest>;
+}
+
+export interface AssignedBusinessNeedRequestRepository {
+  assign(context: import('@wyatt/kernel').ExecutionContext, input: AssignBusinessNeedRequestInput): Promise<AssignedBusinessNeedRequest | undefined>;
+  listAssigned(context: import('@wyatt/kernel').ExecutionContext): Promise<AssignedBusinessNeedRequest[]>;
+  getAssigned(context: import('@wyatt/kernel').ExecutionContext, requestId: string): Promise<AssignedBusinessNeedRequest | undefined>;
 }
 
 export interface SupplierProposalRepository {

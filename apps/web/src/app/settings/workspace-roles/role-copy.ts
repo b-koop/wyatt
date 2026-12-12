@@ -1,6 +1,8 @@
 export const roleOptions = [
   { id: "employee", label: "Employee" },
   { id: "hr-reviewer", label: "HR reviewer" },
+  { id: "line-manager", label: "Line manager" },
+  { id: "equipment-reviewer", label: "Equipment reviewer" },
 ] as const;
 
 export const roleSetupPath = "/settings/workspace-roles";

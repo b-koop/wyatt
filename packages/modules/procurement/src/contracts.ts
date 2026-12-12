@@ -4,10 +4,28 @@ export interface SubmitBusinessNeedRequestInput {
   readonly item: string;
   readonly quantity: number;
   readonly workSite: string;
+  readonly requestingTeam?: string;
   readonly requestedDeliveryDate: string;
   readonly purpose: string;
   readonly estimatedCost?: { readonly amountMinor: number; readonly currency: string };
   readonly priorCommitmentMadeWithoutApproval?: boolean;
+}
+
+export interface AssignBusinessNeedRequestInput {
+  readonly requestId: string;
+  readonly approverPrincipalId: PrincipalId;
+}
+
+export interface AssignedBusinessNeedRequest {
+  readonly id: string;
+  readonly item: string;
+  readonly quantity: number;
+  readonly workSite: string;
+  readonly requestingTeam?: string;
+  readonly purpose: string;
+  readonly requesterPrincipalId: PrincipalId;
+  readonly status: 'pending_review';
+  readonly createdAt: Date;
 }
 
 export interface BusinessNeedRequest {

@@ -15,6 +15,8 @@ export interface RecordContractorMembershipFromInvitationInput {
 export const workspaceRolePermissions = {
   employee: ['timekeeping.time_away.read.own', 'timekeeping.time_away.submit.own'],
   'hr-reviewer': ['onboarding.employee.evidence.review'],
+  'line-manager': ['timekeeping.time_away.assigned.decide'],
+  'equipment-reviewer': ['procurement.request.read_assigned'],
 } as const;
 
 export type WorkspaceRoleId = keyof typeof workspaceRolePermissions;

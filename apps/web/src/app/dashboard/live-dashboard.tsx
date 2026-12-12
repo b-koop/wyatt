@@ -10,15 +10,24 @@ import * as dashboard from "./dashboard.css";
 import { ContractorWork } from "./contractor-work";
 import { EmployeeTimeAway } from "./employee-time-away";
 import { HrEvidence } from "./hr-evidence";
+import { EquipmentReview } from "./equipment-review";
+import { ManagerTimeAway } from "./manager-time-away";
+import { ContractorDocumentReviews } from "./contractor-document-reviews";
 
 export async function LiveDashboard({
   organizationId,
   requestHeaders,
   evidenceRequestId,
+  equipmentRequestId,
+  timeAwayRequestId,
+  documentReviewId,
 }: {
   organizationId: OrganizationId;
   requestHeaders: Headers;
   evidenceRequestId?: string;
+  equipmentRequestId?: string;
+  timeAwayRequestId?: string;
+  documentReviewId?: string;
 }) {
   const account = await getWorkspaceAccount(requestHeaders);
   if (!account) {
@@ -52,6 +61,8 @@ export async function LiveDashboard({
 
   const canViewTimeAway = context.principal.permissions.includes("timekeeping.time_away.read.own");
   const canReviewEvidence = context.principal.permissions.includes("onboarding.employee.evidence.review");
+  const canDecideAssignedTimeAway = context.principal.permissions.includes("timekeeping.time_away.assigned.decide");
+  const canReadAssignedEquipment = context.principal.permissions.includes("procurement.request.read_assigned");
   const contractorOnboarding = contractor.ok ? await onboarding.listOwnContractorOnboardings(context, {}) : undefined;
 
   return (
@@ -84,6 +95,9 @@ export async function LiveDashboard({
         )}
         {employee.ok && canViewTimeAway && <EmployeeTimeAway context={context} />}
         {employee.ok && canReviewEvidence && <HrEvidence context={context} requestId={evidenceRequestId} />}
+        {canReadAssignedEquipment && <EquipmentReview context={context} requestId={equipmentRequestId} />}
+        {canDecideAssignedTimeAway && <ManagerTimeAway context={context} requestId={timeAwayRequestId} />}
+        {contractor.ok && <ContractorDocumentReviews context={context} reviewId={documentReviewId} />}
         {contractor.ok && contractorOnboarding && (
           <ContractorWork membership={contractor.value} onboarding={contractorOnboarding} />
         )}

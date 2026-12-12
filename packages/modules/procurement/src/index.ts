@@ -7,6 +7,8 @@ import { PostgresSupplierProposalRepository } from './infrastructure/postgres-su
 import type { DatabaseTransaction } from '@wyatt/db';
 import { submitBusinessNeedRequest } from './application/submit-business-need-request.ts';
 import { PostgresBusinessNeedRequestRepository } from './infrastructure/postgres-business-need-request-repository.ts';
+import { assignBusinessNeedRequest } from './application/assign-business-need-request.ts';
+import { getAssignedBusinessNeedRequest, getAssignedBusinessNeedRequestQueue } from './application/assigned-business-need-request.ts';
 
 import { getSupplierInvoiceReview, reviewSupplierInvoice } from './application/supplier-invoice-review.ts';
 import { PostgresSupplierInvoiceReviewRepository } from './infrastructure/postgres-supplier-invoice-review-repository.ts';
@@ -68,6 +70,8 @@ export type {
   ProposedSupplier,
   ProposeSupplierInput,
   SubmitBusinessNeedRequestInput,
+  AssignBusinessNeedRequestInput,
+  AssignedBusinessNeedRequest,
 } from './contracts.js';
 
 export function createProcurementModule() {
@@ -145,6 +149,12 @@ export function createProcurementModule() {
         input,
         new PostgresBusinessNeedRequestRepository(uow.transaction as DatabaseTransaction),
       ),
+      assignBusinessNeedRequest: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        assignBusinessNeedRequest(context, input, new PostgresBusinessNeedRequestRepository(uow.transaction as DatabaseTransaction)),
+      getAssignedBusinessNeedRequestQueue: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getAssignedBusinessNeedRequestQueue(context, input, new PostgresBusinessNeedRequestRepository(uow.transaction as DatabaseTransaction)),
+      getAssignedBusinessNeedRequest: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getAssignedBusinessNeedRequest(context, input, new PostgresBusinessNeedRequestRepository(uow.transaction as DatabaseTransaction)),
       proposeSupplier: async (
         context: Parameters<typeof proposeSupplier>[0],
         input: unknown,

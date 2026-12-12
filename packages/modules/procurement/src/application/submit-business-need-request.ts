@@ -19,6 +19,7 @@ export async function submitBusinessNeedRequest(
     item: value.item.trim(),
     quantity: value.quantity,
     workSite: value.workSite.trim(),
+    ...(value.requestingTeam === undefined ? {} : { requestingTeam: value.requestingTeam.trim() }),
     requestedDeliveryDate: value.requestedDeliveryDate,
     purpose: value.purpose.trim(),
     ...(value.estimatedCost ? { estimatedCost: value.estimatedCost } : {}),
@@ -41,6 +42,7 @@ function isInput(value: unknown): value is SubmitBusinessNeedRequestInput {
     const field = record[key];
     if (typeof field !== 'string' || field.trim().length === 0 || /[\u0000-\u001f\u007f]/.test(field)) return false;
   }
+  if (record.requestingTeam !== undefined && (typeof record.requestingTeam !== 'string' || record.requestingTeam.trim().length === 0 || /[\u0000-\u001f\u007f]/.test(record.requestingTeam))) return false;
   if (!Number.isSafeInteger(record.quantity) || (record.quantity as number) <= 0) return false;
   if (typeof record.requestedDeliveryDate !== 'string' || !isIsoCalendarDate(record.requestedDeliveryDate)) return false;
   if (record.estimatedCost !== undefined && !isEstimatedCost(record.estimatedCost)) return false;

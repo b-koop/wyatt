@@ -55,7 +55,7 @@ import { withOrganization, type Database, type DatabaseTransaction } from '@wyat
 import { createOrganizationModule } from '@wyatt/organization';
 import type { ConfigureContractorInvitationExpiryInput, ContractorInvitationExpiry, CreateWorkspaceInput, Workspace } from '@wyatt/organization/contracts';
 import { createOnboardingModule, type EmployeeOnboardingInstructions, type ConfigureOnboardingTriggerInput, type OnboardingTriggerOversight, type OnboardingTriggerConditionInput, type SuspendOnboardingTriggerInput, type EvaluateOnboardingTriggerInput, type OnboardingTriggerMatch, type ConfigureStartDateReminderInput, type StartDateReminderDraft, type EmployeeOnboardingStatusReport, type EmployeeOnboardingReminder, type SendEmployeeOnboardingReminderInput, type RecordEmployeeOnboardingProgressInput, type EmployeeOnboardingProgress, type EmployeeOnboardingFulfillment, type SubmitEmployeeOnboardingFulfillmentInput, type ApproveEmployeeOnboardingStartChangeInput, type EmployeeOnboardingStartChange, type PrepareEmployeeOnboardingInput } from '@wyatt/onboarding';
-import type { ContractorOnboardingPreparation, ContractingBusinessIdentity, IssueContractorInvitationInput, ContractorInvitation, ContractorInvitationRedemption, RecordContractingBusinessIdentityInput, WorkspaceAdministratorReader, ContractorInvitationExpiryReader, WorkspaceProfileReader, EmployeeI9ReviewStatus, GetEmployeeI9ReviewInput, RecordEmployeeI9ReviewInput, RecordEmployeeI9ReviewOutput, ContractorOnboarding, OwnContractorOnboardingSummary, StartContractorOnboardingInput } from '@wyatt/onboarding';
+import type { ContractorOnboardingPreparation, ContractingBusinessIdentity, IssueContractorInvitationInput, ContractorInvitation, ContractorInvitationRedemption, RecordContractingBusinessIdentityInput, WorkspaceAdministratorReader, ContractorInvitationExpiryReader, WorkspaceProfileReader, EmployeeI9ReviewStatus, GetEmployeeI9ReviewInput, RecordEmployeeI9ReviewInput, RecordEmployeeI9ReviewOutput, ContractorOnboarding, OwnContractorOnboardingSummary, StartContractorOnboardingInput, AssignContractorDocumentReviewInput, ContractorDocumentReview } from '@wyatt/onboarding';
 import { createRecruitingModule, RECRUITING_RECORD_PURGE_PERMISSION, RECRUITING_RETENTION_PURGE_JOB_NAME } from '@wyatt/recruiting';
 import type { AccommodationAssignment, AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, ApprovedRequisitionInput, AssessmentDecision, AssessmentDecisionInput, CandidateApplication, CandidateApplicationWithdrawal, CandidateOffer, CreateOfferTermsInput, GetOfferResponseStatusInput, OfferResponseStatus, OfferTerms, PublicationInput, PublishedVacancy, RecordSelectionDecisionInput, Requisition, RequisitionRequest, RequisitionRequestInput, RespondToOfferInput, ReviewCandidateOfferInput, SelectionDecision, SendOfferInput, ShortlistDecision, ShortlistDecisionInput, SubmitCandidateApplicationInput, WithdrawCandidateApplicationInput, RecruitingLegalHold, RecruitingRecordPurgeResult, RecruitingRecordType } from '@wyatt/recruiting';
 import { createApprovalRequestForSubject, createWorkflowModule, getApprovalGate } from '@wyatt/workflow';
@@ -64,6 +64,8 @@ import type { AuthorizeRecordTransferInput, OutstandingRecordTransfer, RecordTra
 import { createProcurementModule } from '@wyatt/procurement';
 import type {
   BusinessNeedRequest,
+  AssignedBusinessNeedRequest,
+  AssignBusinessNeedRequestInput,
   DeliveredGoodsInvoice,
   SubmitDeliveredGoodsInvoiceInput,
   AssignOrderToSupplierInput,
@@ -149,6 +151,8 @@ import type {
   RecordPublicHolidayInput,
   SubmitTimeAwayRequestInput,
   DecideTimeAwayRequestInput,
+  AssignTimeAwayRequestDecisionInput,
+  AssignedTimeAwayRequest,
   TimeAwayRequest,
   OwnWorkedShiftCorrection,
   PublishScheduleInput,
@@ -428,6 +432,9 @@ export interface WyattApplication extends Wyatt {
       reportOwnContractorStartChange: PublicOperation<ContractorStartChangeFollowup, ReportContractorStartChangeInput>;
       startContractorOnboarding: PublicOperation<ContractorOnboarding, StartContractorOnboardingInput>;
       listOwnContractorOnboardings: PublicOperation<readonly OwnContractorOnboardingSummary[], Record<string, never>>;
+      assignContractorDocumentReview: PublicOperation<ContractorDocumentReview, AssignContractorDocumentReviewInput>;
+      listOwnContractorDocumentReviews: PublicOperation<readonly ContractorDocumentReview[], Record<string, never>>;
+      getOwnContractorDocumentReview: PublicOperation<ContractorDocumentReview, { readonly reviewId: string }>;
       submitOwnEmployeeI9SectionOne: PublicOperation<EmployeeI9SectionOneReceipt, SubmitEmployeeI9SectionOneInput>;
       getOwnEmployeeI9SectionOne: PublicOperation<EmployeeI9SectionOneReceipt, Record<string, never>>;
       recordFormI9Review: PublicOperation<RecordEmployeeI9ReviewOutput, RecordEmployeeI9ReviewInput>;
@@ -827,6 +834,9 @@ export interface WyattApplication extends Wyatt {
       getOwnReturnedPurchaseRequest: PublicOperation<ReturnedPurchaseRequest, { readonly requestId: string }>;
       approvePurchaseRequest: PublicOperation<PurchaseRequestApproval, { readonly requestId: string }>;
       submitBusinessNeedRequest: PublicOperation<BusinessNeedRequest, SubmitBusinessNeedRequestInput>;
+      assignBusinessNeedRequest: PublicOperation<AssignedBusinessNeedRequest, AssignBusinessNeedRequestInput>;
+      getAssignedBusinessNeedRequestQueue: PublicOperation<readonly AssignedBusinessNeedRequest[], Record<string, never>>;
+      getAssignedBusinessNeedRequest: PublicOperation<AssignedBusinessNeedRequest, { readonly requestId: string }>;
       proposeSupplier: PublicOperation<ProposedSupplier, ProposeSupplierInput>;
     }>;
     readonly finance: Readonly<{
@@ -900,6 +910,9 @@ export interface WyattApplication extends Wyatt {
       recordWorkedShift: PublicOperation<WorkedShift, RecordWorkedShiftInput>;
       getOwnSchedule: PublicOperation<OwnSchedule, ReviewOwnScheduleInput>;
       decideTimeAwayRequest: PublicOperation<true, DecideTimeAwayRequestInput>;
+      assignTimeAwayRequestDecision: PublicOperation<true, AssignTimeAwayRequestDecisionInput>;
+      listAssignedPendingTimeAwayRequests: PublicOperation<readonly AssignedTimeAwayRequest[], Record<string, never>>;
+      decideAssignedTimeAwayRequest: PublicOperation<true, DecideTimeAwayRequestInput>;
       recordPublicHoliday: PublicOperation<true, RecordPublicHolidayInput>;
       getOwnHolidayCalendar: PublicOperation<OwnHolidayCalendar, ReviewOwnScheduleInput>;
       confirmShiftDisplayPolicy: PublicOperation<true, { readonly timeZone: string }>;

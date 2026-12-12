@@ -196,5 +196,8 @@ Then("I can manage roles for linked workforce accounts", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Workspace roles" })).toBeVisible();
   await expect(page.getByLabel("Linked workforce account ID")).toBeVisible();
   await expect(page.getByRole("button", { name: "Grant role" })).toBeVisible();
+  const roles = page.getByRole("combobox", { name: "Role", exact: true });
+  await expect(roles.locator('option[value="line-manager"]')).toHaveText("Line manager");
+  await expect(roles.locator('option[value="equipment-reviewer"]')).toHaveText("Equipment reviewer");
   await expect(page.getByText("No roles have been granted.", { exact: true })).toBeVisible();
 });

@@ -70,7 +70,7 @@ async function WorkspaceRolesContent({ searchParams }: { searchParams: Search })
 
         <section className={dashboard.workPanel} aria-labelledby="grant-role-heading">
           <h2 className={page.cardTitle} id="grant-role-heading">Grant a role</h2>
-          <p className={page.cardMeta} id="role-scope">Employees can work with their own time-off requests. HR reviewers can access paperwork assigned to them.</p>
+          <p className={page.cardMeta} id="role-scope">Employees can work with their own time-off requests. HR reviewers can access assigned paperwork. Line managers can decide assigned time-off requests. Equipment reviewers can open assigned requests.</p>
           <form className={styles.grantForm} action={grantRole}>
             <label className={styles.field}>
               Linked workforce account ID

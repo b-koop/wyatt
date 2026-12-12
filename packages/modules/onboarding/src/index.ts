@@ -40,8 +40,12 @@ import { PostgresEmployeeI9ReviewRepository } from './infrastructure/postgres-em
 import { startContractorOnboarding, START_CONTRACTOR_ONBOARDING_PERMISSION } from './application/start-contractor-onboarding.ts';
 import { listOwnContractorOnboardings } from './application/list-own-contractor-onboardings.ts';
 import { PostgresContractorOnboardingRepository } from './infrastructure/postgres-contractor-onboarding-repository.ts';
+import { assignContractorDocumentReview, getOwnContractorDocumentReview, listOwnContractorDocumentReviews, ASSIGN_CONTRACTOR_DOCUMENT_REVIEW_PERMISSION } from './application/contractor-engagement-document-review.ts';
+import { PostgresContractorEngagementDocumentReviewRepository } from './infrastructure/postgres-contractor-engagement-document-review-repository.ts';
 import type { ContractorOnboardingTask } from './contracts.ts';
 export { START_CONTRACTOR_ONBOARDING_PERMISSION };
+export { ASSIGN_CONTRACTOR_DOCUMENT_REVIEW_PERMISSION };
+export type { AssignContractorDocumentReviewInput, ContractorDocumentReview } from './application/contractor-engagement-document-review.ts';
 export type { ContractorOnboarding, ContractorOnboardingRecord, ContractorOnboardingTask, OwnContractorOnboardingSummary, StartContractorOnboardingInput } from './contracts.ts';
 export { PREPARE_CONTRACTOR_ONBOARDING_PERMISSION, prepareContractorOnboarding };
 export { READ_EMPLOYEE_I9_REVIEW_PERMISSION, RECORD_EMPLOYEE_I9_REVIEW_PERMISSION } from './contracts.ts';
@@ -200,6 +204,12 @@ export function createOnboardingModule(options: OnboardingModuleOptions) {
       },
       listOwnContractorOnboardings: async (context: ExecutionContext, _input: unknown, uow: { readonly transaction: unknown }) =>
         listOwnContractorOnboardings(context, new PostgresContractorOnboardingRepository(uow.transaction as DatabaseTransaction)),
+      assignContractorDocumentReview: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        assignContractorDocumentReview(context, input, new PostgresContractorEngagementDocumentReviewRepository(uow.transaction as DatabaseTransaction)),
+      listOwnContractorDocumentReviews: async (context: ExecutionContext, _input: unknown, uow: { readonly transaction: unknown }) =>
+        listOwnContractorDocumentReviews(context, new PostgresContractorEngagementDocumentReviewRepository(uow.transaction as DatabaseTransaction)),
+      getOwnContractorDocumentReview: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getOwnContractorDocumentReview(context, input, new PostgresContractorEngagementDocumentReviewRepository(uow.transaction as DatabaseTransaction)),
       issueContractorInvitation: async (context: ExecutionContext, input: unknown, uow: {
         readonly transaction: unknown;
         readonly outbox?: (event: unknown) => Promise<void>;

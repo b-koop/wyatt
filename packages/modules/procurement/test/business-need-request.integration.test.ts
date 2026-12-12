@@ -6,6 +6,7 @@ import type { ExecutionContext } from '@wyatt/kernel';
 import { migrateModule } from '@wyatt/db/migrate';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { createWyattApplication } from '@wyatt/service';
+import { createProcurementModule } from '../src/index.ts';
 import { procurementMigrations } from '../src/migrations.js';
 
 const ownerUrl = process.env.DATABASE_OWNER_URL;
@@ -39,12 +40,13 @@ test('Postgres procurement requests are organization-isolated under forced RLS a
     }
 
     const wyatt = createWyattApplication({ database: app, organizationBaseDomain: 'example.test' });
+    const procurement = createProcurementModule();
     const requestContext: ExecutionContext = {
       organizationId: organizationA,
       principal: {
         id: 'requester-a' as ExecutionContext['principal']['id'],
         kind: 'user',
-        permissions: ['procurement.request.create'],
+        permissions: ['procurement.request.create', 'procurement.request.assign', 'procurement.request.read_assigned'],
       },
       now: new Date('2026-01-01T00:00:00.000Z'),
     };
@@ -54,8 +56,45 @@ test('Postgres procurement requests are organization-isolated under forced RLS a
       workSite: 'North Plant',
       requestedDeliveryDate: '2026-01-15',
       purpose: 'Replace damaged protective equipment',
+      requestingTeam: 'Facilities',
     });
     assert.equal(submitted.ok, true);
+    const otherWorkspaceRequest = await wyatt.modules.procurement.submitBusinessNeedRequest({
+      ...requestContext,
+      organizationId: organizationB,
+    }, {
+      item: 'laptops', quantity: 2, workSite: 'Harbor office', requestingTeam: 'Design',
+      requestedDeliveryDate: '2026-01-15', purpose: 'Replace shared workstations',
+    });
+    assert.equal(otherWorkspaceRequest.ok, true);
+    if (!submitted.ok || !otherWorkspaceRequest.ok) throw new Error('Could not create assigned queue fixtures');
+    const assignedA = await withOrganization(app, { organizationId: organizationA }, (transaction) =>
+      procurement.operations.assignBusinessNeedRequest(requestContext, {
+        requestId: submitted.value.id, approverPrincipalId: 'approver-a',
+      }, { transaction }));
+    const assignedB = await withOrganization(app, { organizationId: organizationB }, (transaction) =>
+      procurement.operations.assignBusinessNeedRequest({ ...requestContext, organizationId: organizationB }, {
+        requestId: otherWorkspaceRequest.value.id, approverPrincipalId: 'approver-a',
+      }, { transaction }));
+    assert.equal(assignedA.ok, true);
+    assert.equal(assignedB.ok, true);
+    const approverContextA = { ...requestContext, principal: { id: 'approver-a' as ExecutionContext['principal']['id'], kind: 'user' as const, permissions: ['procurement.request.read_assigned'] } };
+    const queueA = await withOrganization(app, { organizationId: organizationA }, (transaction) =>
+      procurement.operations.getAssignedBusinessNeedRequestQueue(approverContextA, undefined, { transaction }));
+    assert.equal(queueA.ok, true);
+    if (queueA.ok) assert.deepEqual(queueA.value.map((request) => request.id), [submitted.value.id]);
+    const detailA = await withOrganization(app, { organizationId: organizationA }, (transaction) =>
+      procurement.operations.getAssignedBusinessNeedRequest(approverContextA, { requestId: submitted.value.id }, { transaction }));
+    assert.equal(detailA.ok, true);
+    if (detailA.ok) {
+      assert.equal(detailA.value.item, 'safety glasses');
+      assert.equal(detailA.value.requestingTeam, 'Facilities');
+      assert.equal(detailA.value.status, 'pending_review');
+    }
+    const queueB = await withOrganization(app, { organizationId: organizationB }, (transaction) =>
+      procurement.operations.getAssignedBusinessNeedRequestQueue({ ...approverContextA, organizationId: organizationB }, undefined, { transaction }));
+    assert.equal(queueB.ok, true);
+    if (queueB.ok) assert.deepEqual(queueB.value.map((request) => request.id), [otherWorkspaceRequest.value.id]);
     const unauthorized = await wyatt.modules.procurement.submitBusinessNeedRequest(requestContext, {
       item: 'safety glasses',
       quantity: 12,
@@ -100,7 +139,7 @@ test('Postgres procurement requests are organization-isolated under forced RLS a
     const visibleB = await withOrganization(app, { organizationId: organizationB }, async (_transaction, client) =>
       client.query('SELECT id FROM procurement.business_need_requests'),
     );
-    assert.equal(visibleB.rowCount, 0);
+    assert.deepEqual(visibleB.rows.map((row) => row.id), [otherWorkspaceRequest.value.id]);
   } finally {
     for (const organizationId of createdOrganizations) {
       await owner.pool.query('DELETE FROM organization.workspaces WHERE organization_id=$1', [organizationId]);
