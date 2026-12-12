@@ -120,6 +120,7 @@ Feature: Sign in to Wyatt
     And Wyatt assigns the workspace a stable platform-generated host
     And I become its initial administrator
     And my session is scoped to that organization
+    And the workspace overview actions have a visible gap
     When I open my workspace dashboard
     Then I see the saved jurisdiction on my workspace dashboard
     When I open workspace role setup

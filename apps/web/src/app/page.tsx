@@ -64,8 +64,10 @@ async function workspaceHome(organizationId: OrganizationId, requestHeaders: Hea
           <section className={s.workspaceCard} id="workspace-access" tabIndex={-1} aria-labelledby="workspace-access-title">
             <h2 className={s.cardTitle} id="workspace-access-title">Workspace access</h2>
             <p className={s.cardMeta}>You are the initial administrator.</p>
-            <Link className={s.publicHomeLink} href="/dashboard">Open dashboard</Link>
-            <Link className={s.publicHomeLink} href="/settings/workspace-roles">Manage workspace roles</Link>
+            <div className={s.actions}>
+              <Link className={s.publicHomeLink} href="/dashboard">Open dashboard</Link>
+              <Link className={s.publicHomeLink} href="/settings/workspace-roles">Manage workspace roles</Link>
+            </div>
           </section>
         </div>
       </main>

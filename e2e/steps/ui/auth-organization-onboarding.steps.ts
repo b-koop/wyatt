@@ -176,6 +176,14 @@ Then("my session is scoped to that organization", async ({ page, authScenario })
   await expect(page.getByText("Workspace: Harbor Works", { exact: true })).toBeVisible();
 });
 
+Then("the workspace overview actions have a visible gap", async ({ page }) => {
+  const dashboardAction = await page.getByRole("link", { name: "Open dashboard", exact: true }).boundingBox();
+  const rolesAction = await page.getByRole("link", { name: "Manage workspace roles", exact: true }).boundingBox();
+  expect(dashboardAction).not.toBeNull();
+  expect(rolesAction).not.toBeNull();
+  expect(rolesAction!.x - (dashboardAction!.x + dashboardAction!.width)).toBeGreaterThanOrEqual(8);
+});
+
 When("I open my workspace dashboard", async ({ page }) => {
   await page.getByRole("link", { name: "Open dashboard", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
