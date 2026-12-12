@@ -186,3 +186,15 @@ Then("I see the saved jurisdiction on my workspace dashboard", async ({ page }) 
   const workspace = page.getByRole("region", { name: "Workspace details" });
   await expect(workspace.getByText("Primary operating jurisdiction: Ontario, Canada", { exact: true })).toBeVisible();
 });
+
+When("I open workspace role setup", async ({ page }) => {
+  await page.getByRole("link", { name: "Workspace roles", exact: true }).click();
+  await expect(page).toHaveURL((url) => url.pathname === "/settings/workspace-roles");
+});
+
+Then("I can manage roles for linked workforce accounts", async ({ page }) => {
+  await expect(page.getByRole("heading", { name: "Workspace roles" })).toBeVisible();
+  await expect(page.getByLabel("Linked workforce account ID")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Grant role" })).toBeVisible();
+  await expect(page.getByText("No roles have been granted.", { exact: true })).toBeVisible();
+});

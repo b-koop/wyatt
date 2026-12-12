@@ -1,19 +1,24 @@
 import Link from "next/link";
 import type { OrganizationId } from "@wyatt/kernel";
 import { createWorkspaceExecutionContext, getWorkspaceAccount } from "@/server/workspace-auth";
+import { resolveDashboardPermissions } from "@/server/workspace-dashboard-context";
 import { getWyatt } from "@/server/wyatt";
 import * as styles from "../page.css";
 import { WorkspaceNavigation } from "../workspace-frame";
 import * as frame from "../workspace-frame.css";
 import * as dashboard from "./dashboard.css";
 import { ContractorWork } from "./contractor-work";
+import { EmployeeTimeAway } from "./employee-time-away";
+import { HrEvidence } from "./hr-evidence";
 
 export async function LiveDashboard({
   organizationId,
   requestHeaders,
+  evidenceRequestId,
 }: {
   organizationId: OrganizationId;
   requestHeaders: Headers;
+  evidenceRequestId?: string;
 }) {
   const account = await getWorkspaceAccount(requestHeaders);
   if (!account) {
@@ -28,7 +33,7 @@ export async function LiveDashboard({
     return <main className={styles.main}><h1>Verify your contact email</h1></main>;
   }
 
-  const context = createWorkspaceExecutionContext(organizationId, account.principal);
+  const context = await resolveDashboardPermissions(createWorkspaceExecutionContext(organizationId, account.principal));
   const { organization, access, workforce, onboarding } = getWyatt().modules;
   const [workspace, contractor, employee] = await Promise.all([
     organization.getWorkspace(context, {}),
@@ -45,6 +50,8 @@ export async function LiveDashboard({
     );
   }
 
+  const canViewTimeAway = context.principal.permissions.includes("timekeeping.time_away.read.own");
+  const canReviewEvidence = context.principal.permissions.includes("onboarding.employee.evidence.review");
   const contractorOnboarding = contractor.ok ? await onboarding.listOwnContractorOnboardings(context, {}) : undefined;
 
   return (
@@ -53,6 +60,7 @@ export async function LiveDashboard({
         <>
           <a className={frame.navLink} href="#dashboard-overview">Overview</a>
           {contractor.ok && <Link className={frame.navLink} href="/onboarding/contractor">Onboarding</Link>}
+          {workspace.ok && <Link className={frame.navLink} href="/settings/workspace-roles">Workspace roles</Link>}
           <Link className={frame.navLink} href="/settings/connected-accounts">Connected accounts</Link>
         </>
       } />
@@ -74,6 +82,8 @@ export async function LiveDashboard({
             {employee.value.workLocation && <p className={styles.cardMeta}>{employee.value.workLocation}</p>}
           </section>
         )}
+        {employee.ok && canViewTimeAway && <EmployeeTimeAway context={context} />}
+        {employee.ok && canReviewEvidence && <HrEvidence context={context} requestId={evidenceRequestId} />}
         {contractor.ok && contractorOnboarding && (
           <ContractorWork membership={contractor.value} onboarding={contractorOnboarding} />
         )}

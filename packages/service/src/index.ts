@@ -50,7 +50,7 @@ import type { ContractorCommercialTermsSubject, ContractorCommercialTermsReadine
 import { randomUUID } from 'node:crypto';
 import type { ExecutionContext, OrganizationId, Principal, Result } from '@wyatt/kernel';
 import { type ContractorEngagementAccessReview, type SubmitContractorEngagementAccessReviewInput, type ApproveContractorEngagementScopeInput, type ContractorEngagementAccessRequest, type RequestContractorEngagementAccessInput, CONTRACTOR_MEMBERSHIP_GRANT_PERMISSION, createAccessModule, type ReceiveWorkplaceDeviceInput, type WorkplaceDeviceReturnStatus, type WorkplaceDeviceInventory, type RegisterWorkplaceDeviceInput, type AssessWorkplaceDeviceIncidentInput, type WorkplaceDeviceIncident, type WorkplaceDeviceIncidentStatus, type CreateSharedAccountGroupInput, type RemoveSharedAccountGroupMemberInput, type SharedAccountGroupCreated, type SharedAccountGroupDeparture, type SoftwareAccessSeparationReview, type RecordWorkerAccessSeparationInput, type ProcessWorkerAccessSeparationInput, type WorkerAccessRemoval, type WorkerAccessRemovalInventory, type RecordApprovedMoverAccessChangeInput, type MoverAccessReconciliation, type RequestOwnMoverAccessInput, type CurrentRoleAccessDecision, type ReviewJoinerProvisioningFailureInput, type AuthorizeJoinerStartInput, type RequestJoinerAccessInput, type JoinerAccessRequest } from '@wyatt/access';
-import type { ContractorMembership, RecordContractorMembershipFromInvitationInput } from '@wyatt/access/contracts';
+import type { ContractorMembership, RecordContractorMembershipFromInvitationInput, WorkspaceRoleAssignment, WorkspaceRoleId } from '@wyatt/access/contracts';
 import { withOrganization, type Database, type DatabaseTransaction } from '@wyatt/db';
 import { createOrganizationModule } from '@wyatt/organization';
 import type { ConfigureContractorInvitationExpiryInput, ContractorInvitationExpiry, CreateWorkspaceInput, Workspace } from '@wyatt/organization/contracts';
@@ -434,6 +434,10 @@ export interface WyattApplication extends Wyatt {
       getFormI9Review: PublicOperation<EmployeeI9ReviewStatus, GetEmployeeI9ReviewInput>;
     }>;
     readonly access: Readonly<{
+      grantWorkspaceRole: PublicOperation<true, { readonly targetPrincipalId: string; readonly roleId: WorkspaceRoleId }>;
+      revokeWorkspaceRole: PublicOperation<true, { readonly targetPrincipalId: string; readonly roleId: WorkspaceRoleId }>;
+      getOwnWorkspacePermissions: PublicOperation<readonly string[], Record<string, never>>;
+      listWorkspaceRoleAssignments: PublicOperation<readonly WorkspaceRoleAssignment[], Record<string, never>>;
       getContractorMembership: PublicOperation<ContractorMembership>;
       confirmOwnWorkplaceDeviceReceipt: PublicOperation<true, { readonly assetReference: string }>;
       recordOwnWorkplaceDeviceReturnHandoff: PublicOperation<true, { readonly assetReference: string }>;
@@ -1014,7 +1018,6 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
   }
   const { organizationBaseDomain, workspaceProfiles, ...wyattAdapters } = adapters;
   const organization = createOrganizationModule({ baseDomain: organizationBaseDomain });
-  const access = createAccessModule();
   const recruiting = createRecruitingModule();
   const workflow = createWorkflowModule([PROJECT_PLAN_APPROVAL_ACTION, PROJECT_BUDGET_EXCEPTION_ACTION, PROJECT_RISK_DISPOSITION_ACTION, PROJECT_SCOPE_CHANGE_REVIEW_ACTION]);
   const workforce = createWorkforceModule();
@@ -1029,6 +1032,21 @@ export function createWyattApplication(adapters: WyattApplicationAdapters): Wyat
       return result.ok && (result.value as Workspace).isInitialAdministrator;
     },
   };
+  const access = createAccessModule({
+    workspaceRoles: {
+      isInitialAdministrator: workspaceAdministrator.isInitialAdministrator,
+      isLinkedEmployee: async (context, targetPrincipalId, transaction) => {
+        const targetContext: ExecutionContext = {
+          ...context,
+          principal: { id: targetPrincipalId, kind: 'user', permissions: [] },
+        };
+        const profile = await workforce.operations.getOwnEmployeeProfile(
+          targetContext, {}, { context: targetContext, transaction: transaction as DatabaseTransaction },
+        );
+        return profile.ok;
+      },
+    },
+  });
   const invitationExpiry: ContractorInvitationExpiryReader = {
     getConfiguredExpiryDays: async (context, transaction) => {
       const result = await organization.operations.getContractorInvitationExpiry(context, {}, { context, transaction: transaction as DatabaseTransaction });

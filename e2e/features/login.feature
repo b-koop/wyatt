@@ -122,6 +122,8 @@ Feature: Sign in to Wyatt
     And my session is scoped to that organization
     When I open my workspace dashboard
     Then I see the saved jurisdiction on my workspace dashboard
+    When I open workspace role setup
+    Then I can manage roles for linked workforce accounts
 
   @auth-integration @id-auth-017 @accepted @category-core @auth
   Scenario: Verify a contact email before creating an organization

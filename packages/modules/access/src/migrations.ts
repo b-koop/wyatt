@@ -77,4 +77,8 @@ export const accessMigrations = [
     version: '0019-workplace-device-handoff-evidence',
     sql: readFileSync(new URL('../migrations/0019-workplace-device-handoff-evidence.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: '0020-workspace-role-events',
+    sql: readFileSync(new URL('../migrations/0020-workspace-role-events.sql', import.meta.url), 'utf8'),
+  },
 ] as const;

@@ -12,15 +12,15 @@ import * as dashboard from "./dashboard.css";
 import { dashboardSamples } from "./sample-dashboard";
 import { LiveDashboard } from "./live-dashboard";
 
-export default function DashboardPage() {
+export default function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   return (
     <Suspense fallback={<main className={styles.main} aria-busy="true">Loading Wyatt…</main>}>
-      <DashboardContent />
+      <DashboardContent searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function DashboardContent() {
+async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, "searchParams">) {
   const requestHeaders = await headers();
   const host = requestHeaders.get("host");
   if (testSignInEnabled(host)) return <TestDashboard host={host} />;
@@ -30,7 +30,12 @@ async function DashboardContent() {
   const organizationId = workspaceIdFromHost(host ?? "", baseDomain);
   if (!organizationId) notFound();
 
-  return <LiveDashboard organizationId={organizationId} requestHeaders={requestHeaders} />;
+  const { evidence } = await searchParams;
+  return <LiveDashboard
+    organizationId={organizationId}
+    requestHeaders={requestHeaders}
+    evidenceRequestId={typeof evidence === "string" ? evidence : undefined}
+  />;
 }
 
 async function TestDashboard({ host }: { host: string | null }) {
