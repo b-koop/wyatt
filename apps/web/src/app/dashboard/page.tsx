@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { workspaceIdFromHost } from "@wyatt/organization/contracts";
 import { Suspense } from "react";
 import { getTestAccount, testSignInEnabled } from "@/server/test-accounts";
 import { signOutOfTestAccount } from "../login/test-account-actions";
@@ -9,19 +10,30 @@ import { WorkspaceNavigation } from "../workspace-frame";
 import * as frame from "../workspace-frame.css";
 import * as dashboard from "./dashboard.css";
 import { dashboardSamples } from "./sample-dashboard";
+import { LiveDashboard } from "./live-dashboard";
 
 export default function DashboardPage() {
   return (
     <Suspense fallback={<main className={styles.main} aria-busy="true">Loading Wyatt…</main>}>
-      <TestDashboard />
+      <DashboardContent />
     </Suspense>
   );
 }
 
-async function TestDashboard() {
-  const host = (await headers()).get("host");
-  if (!testSignInEnabled(host)) notFound();
+async function DashboardContent() {
+  const requestHeaders = await headers();
+  const host = requestHeaders.get("host");
+  if (testSignInEnabled(host)) return <TestDashboard host={host} />;
 
+  const baseDomain = process.env.WYATT_ORGANIZATION_BASE_DOMAIN;
+  if (!baseDomain) notFound();
+  const organizationId = workspaceIdFromHost(host ?? "", baseDomain);
+  if (!organizationId) notFound();
+
+  return <LiveDashboard organizationId={organizationId} requestHeaders={requestHeaders} />;
+}
+
+async function TestDashboard({ host }: { host: string | null }) {
   const account = await getTestAccount(host);
   if (!account) {
     return (

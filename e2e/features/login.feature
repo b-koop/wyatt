@@ -120,6 +120,8 @@ Feature: Sign in to Wyatt
     And Wyatt assigns the workspace a stable platform-generated host
     And I become its initial administrator
     And my session is scoped to that organization
+    When I open my workspace dashboard
+    Then I see the saved jurisdiction on my workspace dashboard
 
   @auth-integration @id-auth-017 @accepted @category-core @auth
   Scenario: Verify a contact email before creating an organization

@@ -65,6 +65,7 @@ async function ContractorOnboardingContent() {
     <main>
       <h1>Contractor onboarding</h1>
       <p>You have been invited to begin contractor onboarding.</p>
+      <Link href="/dashboard">Open my dashboard</Link>
     </main>
   );
 }

@@ -47,6 +47,25 @@ export class PostgresTimeAwayRequestRepository implements TimeAwayRequestReposit
   }
 
   async findOwn(context: ExecutionContext, id: string): Promise<TimeAwayRequest | undefined> {
+    const requests = await this.listOwnRequests(context, id);
+    return requests[0];
+  }
+
+  async listOwn(context: ExecutionContext): Promise<readonly TimeAwayRequest[]> {
+    return this.listOwnRequests(context);
+  }
+
+  async listPolicyReferences(context: ExecutionContext): Promise<readonly string[]> {
+    const result = await this.transaction.execute<{ policyReference: string }>(sql`
+      SELECT policy_reference AS "policyReference"
+      FROM timekeeping.time_away_policies
+      WHERE organization_id = ${context.organizationId}::uuid
+      ORDER BY policy_reference
+    `);
+    return result.rows.map(({ policyReference }) => policyReference);
+  }
+
+  private async listOwnRequests(context: ExecutionContext, id?: string): Promise<readonly TimeAwayRequest[]> {
     const result = await this.transaction.execute<
       Omit<TimeAwayRequest, 'status' | 'submittedAt' | 'decidedAt' | 'decisionReason'> & {
         submittedAt: string;
@@ -61,16 +80,15 @@ export class PostgresTimeAwayRequestRepository implements TimeAwayRequestReposit
       FROM timekeeping.time_away_requests request
       LEFT JOIN timekeeping.time_away_decisions decision
         ON decision.organization_id = request.organization_id AND decision.request_id = request.id
-      WHERE request.organization_id = ${context.organizationId}::uuid AND request.id = ${id}::uuid
+      WHERE request.organization_id = ${context.organizationId}::uuid
         AND request.employee_principal_id = ${context.principal.id}
+        ${id === undefined ? sql.empty() : sql`AND request.id = ${id}::uuid`}
+      ORDER BY request.submitted_at DESC, request.id
     `);
-    const row = result.rows[0];
-    if (!row) return undefined;
-    const { submittedAt, decision, decidedAt, reason, ...request } = row;
-    return {
+    return result.rows.map(({ submittedAt, decision, decidedAt, reason, ...request }) => ({
       ...request, status: decision ?? 'pending', submittedAt: new Date(submittedAt),
       ...(decidedAt ? { decidedAt: new Date(decidedAt) } : {}),
       ...(reason ? { decisionReason: reason } : {}),
-    };
+    }));
   }
 }

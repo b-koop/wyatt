@@ -2,8 +2,13 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type {
-  EmployeeEvidenceRepository, EmployeeEvidenceReview, RequestEmployeeEvidenceInput, ReviewEmployeeEvidenceInput, SubmitEmployeeEvidenceInput,
+  AssignedEmployeeEvidence, EmployeeEvidenceRepository, EmployeeEvidenceReview, RequestEmployeeEvidenceInput, ReviewEmployeeEvidenceInput, SubmitEmployeeEvidenceInput,
 } from '../application/employee-evidence.ts';
+
+function evidenceStatusAt(now: Date) {
+  return sql`CASE WHEN reviewed_at <= ${now} THEN outcome
+    WHEN submitted_at <= ${now} THEN 'submitted' ELSE 'requested' END`;
+}
 
 export class PostgresEmployeeEvidenceRepository implements EmployeeEvidenceRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
@@ -35,14 +40,25 @@ export class PostgresEmployeeEvidenceRepository implements EmployeeEvidenceRepos
   async read(context: ExecutionContext, id: string) {
     const result = await this.transaction.execute<EmployeeEvidenceReview>(sql`
       SELECT requirement, CASE WHEN submitted_at <= ${context.now} THEN document_reference END AS "documentReference",
-        CASE WHEN reviewed_at <= ${context.now} THEN outcome
-          WHEN submitted_at <= ${context.now} THEN 'submitted' ELSE 'requested' END AS status,
+        ${evidenceStatusAt(context.now)} AS status,
         CASE WHEN reviewed_at <= ${context.now} THEN reason END AS reason
       FROM onboarding.employee_evidence
       WHERE organization_id = ${context.organizationId}::uuid AND id = ${id}::uuid
         AND reviewer_principal_id = ${context.principal.id} AND requested_at <= ${context.now}
     `);
     return result.rows[0];
+  }
+
+  async listAssigned(context: ExecutionContext) {
+    const result = await this.transaction.execute<AssignedEmployeeEvidence>(sql`
+      SELECT id AS "requestId", employee_principal_id AS "employeePrincipalId",
+        requirement, ${evidenceStatusAt(context.now)} AS status
+      FROM onboarding.employee_evidence
+      WHERE organization_id = ${context.organizationId}::uuid
+        AND reviewer_principal_id = ${context.principal.id} AND requested_at <= ${context.now}
+      ORDER BY requested_at DESC, id
+    `);
+    return result.rows;
   }
 
   async review(context: ExecutionContext, input: ReviewEmployeeEvidenceInput) {

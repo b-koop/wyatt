@@ -175,3 +175,14 @@ Then("my session is scoped to that organization", async ({ page, authScenario })
   expect(session.userId).toBe(authScenario.getProviderUserId());
   await expect(page.getByText("Workspace: Harbor Works", { exact: true })).toBeVisible();
 });
+
+When("I open my workspace dashboard", async ({ page }) => {
+  await page.getByRole("link", { name: "Open dashboard", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+Then("I see the saved jurisdiction on my workspace dashboard", async ({ page }) => {
+  await expect(page.getByRole("heading", { name: "Harbor Works", exact: true })).toBeVisible();
+  const workspace = page.getByRole("region", { name: "Workspace details" });
+  await expect(workspace.getByText("Primary operating jurisdiction: Ontario, Canada", { exact: true })).toBeVisible();
+});

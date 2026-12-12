@@ -26,7 +26,10 @@ import { PostgresWorkedShiftRepository } from './infrastructure/postgres-worked-
 import { PostgresPublishedScheduleRepository } from './infrastructure/postgres-published-schedule-repository.ts';
 import { PostgresTimeRecordExceptionRepository } from './infrastructure/postgres-time-record-exception-repository.ts';
 
-import { decideTimeAwayRequest, getOwnTimeAwayRequest, registerTimeAwayPolicy, submitTimeAwayRequest } from './application/time-away-request.ts';
+import {
+  decideTimeAwayRequest, getOwnTimeAwayRequest, listOwnTimeAwayRequests, listTimeAwayPolicyReferences,
+  registerTimeAwayPolicy, submitTimeAwayRequest,
+} from './application/time-away-request.ts';
 import { PostgresTimeAwayRequestRepository } from './infrastructure/postgres-time-away-request-repository.ts';
 
 import { getOwnHolidayCalendar, recordPublicHoliday } from './application/holiday-calendar.ts';
@@ -140,6 +143,10 @@ export function createTimekeepingModule() {
         submitTimeAwayRequest(context, input, new PostgresTimeAwayRequestRepository(uow.transaction as DatabaseTransaction)),
       getOwnTimeAwayRequest: async (context: Parameters<typeof getOwnTimeAwayRequest>[0], input: unknown, uow: { readonly transaction: unknown }) =>
         getOwnTimeAwayRequest(context, input, new PostgresTimeAwayRequestRepository(uow.transaction as DatabaseTransaction)),
+      listOwnTimeAwayRequests: async (context: Parameters<typeof listOwnTimeAwayRequests>[0], _input: unknown, uow: { readonly transaction: unknown }) =>
+        listOwnTimeAwayRequests(context, new PostgresTimeAwayRequestRepository(uow.transaction as DatabaseTransaction)),
+      listTimeAwayPolicyReferences: async (context: Parameters<typeof listTimeAwayPolicyReferences>[0], _input: unknown, uow: { readonly transaction: unknown }) =>
+        listTimeAwayPolicyReferences(context, new PostgresTimeAwayRequestRepository(uow.transaction as DatabaseTransaction)),
       reviewWorkedShift: async (
         context: Parameters<typeof reviewWorkedShift>[0],
         input: unknown,
