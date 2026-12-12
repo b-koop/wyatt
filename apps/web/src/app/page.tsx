@@ -110,9 +110,10 @@ function PublicHome() {
               <Link className={homeStyles.primaryAction} href="/login?next=%2Fonboarding%2Forganization">
                 Create a workspace
               </Link>
+              <Link className={homeStyles.secondaryAction} href="/demo">Try the demo</Link>
               <Link className={homeStyles.secondaryAction} href="/login">Sign in</Link>
             </div>
-            <p className={homeStyles.actionNote}>You’ll sign in to get started.</p>
+            <p className={homeStyles.actionNote}>Sign in to create a workspace.</p>
           </div>
         </section>
 
