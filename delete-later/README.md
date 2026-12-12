@@ -4,7 +4,13 @@ Temporary screenshots for [PR #9](https://github.com/nivoset/wyatt/pull/9). Each
 
 ## Homepage
 
-![Homepage before and after](./comparison-home.png)
+### Desktop · 1440 px
+
+![Desktop homepage before and after](./comparison-home.png)
+
+### Mobile · 390 px
+
+![Updated mobile homepage](./home-mobile.png)
 
 ## Products page
 

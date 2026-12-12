@@ -15,7 +15,6 @@ export const hero = style({
   alignItems: "center",
   minHeight: "27rem",
   padding: `${vars.space[16]} 0 ${vars.space[12]}`,
-  overflow: "hidden",
   "@media": {
     "(max-width: 700px)": { minHeight: "unset", paddingBlock: `${vars.space[12]} ${vars.space[10]}` },
   },
@@ -24,18 +23,17 @@ export const hero = style({
 export const heroArtwork = style({
   position: "absolute",
   zIndex: 0,
-  top: "-12rem",
-  right: "-32rem",
-  width: "80rem",
-  height: "53.333rem",
+  insetBlock: "1rem",
+  insetInlineEnd: 0,
+  width: "52%",
   backgroundImage: 'url("/wyatt-hero-wash.png")',
   backgroundRepeat: "no-repeat",
-  backgroundPosition: "center right",
+  backgroundPosition: "center",
   backgroundSize: "contain",
   opacity: 0.25,
   pointerEvents: "none",
   "@media": {
-    "(max-width: 700px)": { display: "none" },
+    "(max-width: 64rem)": { display: "none" },
   },
 });
 
