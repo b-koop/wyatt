@@ -6,6 +6,8 @@ import { workspaceIdFromHost } from "@wyatt/organization/contracts";
 import { createWorkspaceExecutionContext, getWorkspaceAccount } from "@/server/workspace-auth";
 import { getWyatt } from "@/server/wyatt";
 import * as s from "./page.css";
+import { WorkspaceNavigation } from "./workspace-frame";
+import * as frameStyles from "./workspace-frame.css";
 import * as homeStyles from "./public-home.css";
 
 async function workspaceHome(organizationId: OrganizationId, requestHeaders: Headers) {
@@ -42,14 +44,32 @@ async function workspaceHome(organizationId: OrganizationId, requestHeaders: Hea
   }
 
   return (
-    <main className={s.main}>
-      <header className={s.header}>
-        <h1 className={s.title}>{workspace.value.name}</h1>
-        <p className={s.lede}>{workspace.value.primaryOperatingJurisdiction}</p>
-      </header>
-      <p>Workspace: {workspace.value.name}</p>
-      <p>You are the initial administrator.</p>
-    </main>
+    <div className={frameStyles.shell}>
+      <WorkspaceNavigation navigationLabel="Workspace navigation" navigation={
+        <>
+          <a className={frameStyles.navLink} href="#workspace-overview">Overview</a>
+          <a className={frameStyles.navLink} href="#workspace-access">Access</a>
+        </>
+      } />
+      <main className={homeStyles.main}>
+        <header className={s.workspaceHeader} id="workspace-overview" tabIndex={-1}>
+          <h1 className={s.workspaceTitle}>{workspace.value.name}</h1>
+          <p className={s.lede}>Workspace: {workspace.value.name}</p>
+        </header>
+        <div className={s.workspaceDetails}>
+          <section className={s.workspaceCard} aria-labelledby="workspace-jurisdiction">
+            <h2 className={s.cardTitle} id="workspace-jurisdiction">Primary operating jurisdiction</h2>
+            <p className={s.cardMeta}>{workspace.value.primaryOperatingJurisdiction}</p>
+          </section>
+          <section className={s.workspaceCard} id="workspace-access" tabIndex={-1} aria-labelledby="workspace-access-title">
+            <h2 className={s.cardTitle} id="workspace-access-title">Workspace access</h2>
+            <p className={s.cardMeta}>You are the initial administrator.</p>
+            <Link className={s.publicHomeLink} href="/dashboard">Open dashboard</Link>
+            <Link className={s.publicHomeLink} href="/settings/workspace-roles">Manage workspace roles</Link>
+          </section>
+        </div>
+      </main>
+    </div>
   );
 }
 
@@ -69,21 +89,20 @@ export default function Home() {
 
 function PublicHome() {
   return (
-    <>
-      <header className={homeStyles.navbar}>
-        <div className={homeStyles.navInner}>
-          <Link className={homeStyles.wordmark} href="/" aria-label="Wyatt home">Wyatt</Link>
-          <nav className={homeStyles.navLinks} aria-label="Main navigation">
-            <Link className={homeStyles.navLink} href="#customization">Customization</Link>
-            <Link className={`${homeStyles.navLink} ${homeStyles.navSignIn}`} href="/login">Sign in</Link>
-          </nav>
-        </div>
-      </header>
+    <div className={frameStyles.shell}>
+      <WorkspaceNavigation navigation={
+        <>
+          <Link className={frameStyles.navLink} href="#customization">Customization</Link>
+          <Link className={`${frameStyles.navLink} ${frameStyles.navSignIn}`} href="/login">Sign in</Link>
+        </>
+      } />
       <main className={homeStyles.main}>
         <section className={homeStyles.hero} aria-labelledby="home-title">
           <div className={homeStyles.heroArtwork} aria-hidden="true" />
           <div className={homeStyles.heroContent}>
-            <h1 className={homeStyles.title} id="home-title">A clearer home for people operations.</h1>
+            <h1 className={homeStyles.title} id="home-title">
+              A clearer home for <span className={homeStyles.titleAccent}>people operations.</span>
+            </h1>
             <p className={homeStyles.lede}>
               Teams manage people and business operations in an adaptable workspace, tailored to how their organization works.
             </p>
@@ -91,9 +110,10 @@ function PublicHome() {
               <Link className={homeStyles.primaryAction} href="/login?next=%2Fonboarding%2Forganization">
                 Create a workspace
               </Link>
+              <Link className={homeStyles.secondaryAction} href="/demo">Try the demo</Link>
               <Link className={homeStyles.secondaryAction} href="/login">Sign in</Link>
             </div>
-            <p className={homeStyles.actionNote}>You’ll sign in to get started.</p>
+            <p className={homeStyles.actionNote}>Sign in to create a workspace.</p>
           </div>
         </section>
 
@@ -131,7 +151,7 @@ function PublicHome() {
           </div>
         </section>
       </main>
-    </>
+    </div>
   );
 }
 

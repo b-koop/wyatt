@@ -7,6 +7,8 @@ export interface TimeAwayRequestRepository {
   submit(context: ExecutionContext, input: SubmitTimeAwayRequestInput): Promise<string | undefined>;
   decide(context: ExecutionContext, input: DecideTimeAwayRequestInput): Promise<boolean>;
   findOwn(context: ExecutionContext, id: string): Promise<TimeAwayRequest | undefined>;
+  listOwn(context: ExecutionContext): Promise<readonly TimeAwayRequest[]>;
+  listPolicyReferences(context: ExecutionContext): Promise<readonly string[]>;
 }
 
 function isReference(value: unknown): value is string {
@@ -80,4 +82,24 @@ export async function getOwnTimeAwayRequest(
   if (!isRequestId(id)) return err({ code: 'invalid_input' });
   const request = await repository.findOwn(context, id);
   return request ? ok(request) : err({ code: 'not_found' });
+}
+
+export async function listOwnTimeAwayRequests(
+  context: ExecutionContext,
+  repository: Pick<TimeAwayRequestRepository, 'listOwn'>,
+): Promise<Result<readonly TimeAwayRequest[]>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('timekeeping.time_away.read.own')) {
+    return err({ code: 'forbidden' });
+  }
+  return ok(await repository.listOwn(context));
+}
+
+export async function listTimeAwayPolicyReferences(
+  context: ExecutionContext,
+  repository: Pick<TimeAwayRequestRepository, 'listPolicyReferences'>,
+): Promise<Result<readonly string[]>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('timekeeping.time_away.submit.own')) {
+    return err({ code: 'forbidden' });
+  }
+  return ok(await repository.listPolicyReferences(context));
 }

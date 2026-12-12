@@ -15,6 +15,8 @@ import { FinanceScenario } from "./finance-scenario";
 import { TimekeepingScenario } from "./timekeeping-scenario";
 import { TalentScenario } from "./talent-scenario";
 import { ContractorStartScenario } from './contractor-start-scenario';
+import { DashboardAcceptanceScenario } from './dashboard-acceptance';
+import { ContractorDashboardAcceptanceScenario } from './contractor-dashboard-acceptance';
 type Fixtures = {
   projectsScenario: ProjectsScenario;
   commerceScenario: CommerceScenario;
@@ -32,6 +34,8 @@ type Fixtures = {
   formI9ReviewScenario: FormI9ReviewScenario;
   recruitingScenario: RecruitingScenario;
   contractorStartScenario: ContractorStartScenario;
+  dashboardAcceptanceScenario: DashboardAcceptanceScenario;
+  contractorDashboardAcceptanceScenario: ContractorDashboardAcceptanceScenario;
   scenarioTitle: string;
 };
 
@@ -133,6 +137,22 @@ export const test = base.extend<Fixtures>({
 
   contractorStartScenario: async ({}, use) => {
     const scenario = new ContractorStartScenario();
+    try {
+      await use(scenario);
+    } finally {
+      await scenario.close();
+    }
+  },
+  dashboardAcceptanceScenario: async ({}, use) => {
+    const scenario = new DashboardAcceptanceScenario();
+    try {
+      await use(scenario);
+    } finally {
+      await scenario.close();
+    }
+  },
+  contractorDashboardAcceptanceScenario: async ({}, use) => {
+    const scenario = new ContractorDashboardAcceptanceScenario();
     try {
       await use(scenario);
     } finally {

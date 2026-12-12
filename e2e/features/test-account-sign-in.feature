@@ -7,17 +7,18 @@ Feature: Sign in with a test account
     When I follow the "Sign in" account entry action
     And I choose the "<role>" test account
     Then I see the "Wyatt" heading
+    And I see the "<dashboard>" sample dashboard
     And the internal tracking catalog is absent from my dashboard
     When I reload the app
     Then I am signed in as "<email>" with the "<role>" role
 
     Examples:
-      | role                    | email                      |
-      | Workspace administrator | workspace-admin@wyatt.test |
-      | HR administrator        | hr-admin@wyatt.test        |
-      | Line manager            | line-manager@wyatt.test    |
-      | Employee                | employee@wyatt.test        |
-      | Contractor              | contractor@wyatt.test      |
+      | role                    | email                      | dashboard            |
+      | Workspace administrator | workspace-admin@wyatt.test | Workspace operations |
+      | HR administrator        | hr-admin@wyatt.test        | People operations    |
+      | Line manager            | line-manager@wyatt.test    | Team overview        |
+      | Employee                | employee@wyatt.test        | My work              |
+      | Contractor              | contractor@wyatt.test      | My engagement        |
 
   Scenario: Signing out clears the test account
     Given I open the home page

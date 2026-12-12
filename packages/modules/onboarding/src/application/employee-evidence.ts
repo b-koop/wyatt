@@ -13,10 +13,16 @@ export type EmployeeEvidenceReview = {
   reason: string | null;
 };
 
+export type AssignedEmployeeEvidence = Pick<EmployeeEvidenceReview, 'requirement' | 'status'> & {
+  readonly requestId: string;
+  readonly employeePrincipalId: string;
+};
+
 export interface EmployeeEvidenceRepository {
   request(context: ExecutionContext, input: RequestEmployeeEvidenceInput): Promise<string | undefined>;
   submit(context: ExecutionContext, input: SubmitEmployeeEvidenceInput): Promise<boolean>;
   read(context: ExecutionContext, id: string): Promise<EmployeeEvidenceReview | undefined>;
+  listAssigned(context: ExecutionContext): Promise<readonly AssignedEmployeeEvidence[]>;
   review(context: ExecutionContext, input: ReviewEmployeeEvidenceInput): Promise<boolean>;
 }
 
@@ -58,6 +64,11 @@ export async function getEmployeeEvidenceForReview(context: ExecutionContext, in
   if (!id) return err({ code: 'invalid_input' });
   const evidence = await repository.read(context, id);
   return evidence ? ok(evidence) : err({ code: 'not_found' });
+}
+
+export async function listAssignedEmployeeEvidence(context: ExecutionContext, repository: EmployeeEvidenceRepository) {
+  if (!canReview(context)) return err({ code: 'forbidden' });
+  return ok(await repository.listAssigned(context));
 }
 
 export async function reviewEmployeeEvidence(context: ExecutionContext, input: unknown, repository: EmployeeEvidenceRepository) {

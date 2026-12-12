@@ -175,3 +175,29 @@ Then("my session is scoped to that organization", async ({ page, authScenario })
   expect(session.userId).toBe(authScenario.getProviderUserId());
   await expect(page.getByText("Workspace: Harbor Works", { exact: true })).toBeVisible();
 });
+
+When("I open my workspace dashboard", async ({ page }) => {
+  await page.getByRole("link", { name: "Open dashboard", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+Then("I see the saved jurisdiction on my workspace dashboard", async ({ page }) => {
+  await expect(page.getByRole("heading", { name: "Harbor Works", exact: true })).toBeVisible();
+  const workspace = page.getByRole("region", { name: "Workspace details" });
+  await expect(workspace.getByText("Primary operating jurisdiction: Ontario, Canada", { exact: true })).toBeVisible();
+});
+
+When("I open workspace role setup", async ({ page }) => {
+  await page.getByRole("link", { name: "Workspace roles", exact: true }).click();
+  await expect(page).toHaveURL((url) => url.pathname === "/settings/workspace-roles");
+});
+
+Then("I can manage roles for linked workforce accounts", async ({ page }) => {
+  await expect(page.getByRole("heading", { name: "Workspace roles" })).toBeVisible();
+  await expect(page.getByLabel("Linked workforce account ID")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Grant role" })).toBeVisible();
+  const roles = page.getByRole("combobox", { name: "Role", exact: true });
+  await expect(roles.locator('option[value="line-manager"]')).toHaveText("Line manager");
+  await expect(roles.locator('option[value="equipment-reviewer"]')).toHaveText("Equipment reviewer");
+  await expect(page.getByText("No roles have been granted.", { exact: true })).toBeVisible();
+});

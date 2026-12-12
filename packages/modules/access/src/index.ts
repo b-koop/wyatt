@@ -15,6 +15,10 @@ export type { CurrentRoleAccessDecision, RecordApprovedMoverAccessChangeInput, M
 import { reviewJoinerProvisioningFailure, authorizeJoinerStart, requestOwnAssignedRoleAccess, requestJoinerAccess, approveJoinerAccess, provisionJoinerAccess, getOwnJoinerAccessRequest, listOwnJoinerEntitlements } from './application/joiner-access.ts';
 import { PostgresJoinerAccessRepository } from './infrastructure/postgres-joiner-access-repository.ts';
 export type { ReviewJoinerProvisioningFailureInput, AuthorizeJoinerStartInput, RequestJoinerAccessInput, JoinerAccessRequest } from './application/joiner-access.ts';
+import { createWorkspaceRoleOperations, type WorkspaceRoleAuthority } from './application/workspace-roles.ts';
+import { PostgresWorkspaceRoleRepository } from './infrastructure/postgres-workspace-role-repository.ts';
+export type { WorkspaceRoleAuthority };
+export type { ChangeWorkspaceRoleInput, WorkspaceRoleAssignment, WorkspaceRoleId } from './contracts.ts';
 import type { ExecutionContext } from '@wyatt/kernel';
 import type { DatabaseTransaction } from '@wyatt/db';
 import { getContractorMembership } from './application/get-contractor-membership.ts';
@@ -24,9 +28,18 @@ import { PostgresContractorMembershipRepository } from './infrastructure/postgre
 export { CONTRACTOR_MEMBERSHIP_GRANT_PERMISSION };
 export type { ContractorMembership, RecordContractorMembershipFromInvitationInput } from './contracts.ts';
 
-export function createAccessModule() {
+export function createAccessModule({ workspaceRoles }: { readonly workspaceRoles?: WorkspaceRoleAuthority } = {}) {
+  const roles = createWorkspaceRoleOperations(workspaceRoles);
   return {
     operations: {
+      grantWorkspaceRole: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        roles.change(context, input, 'grant', new PostgresWorkspaceRoleRepository(uow.transaction as DatabaseTransaction), uow.transaction),
+      revokeWorkspaceRole: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        roles.change(context, input, 'revoke', new PostgresWorkspaceRoleRepository(uow.transaction as DatabaseTransaction), uow.transaction),
+      listWorkspaceRoleAssignments: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        roles.list(context, input, new PostgresWorkspaceRoleRepository(uow.transaction as DatabaseTransaction), uow.transaction),
+      getOwnWorkspacePermissions: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        roles.resolveOwn(context, input, new PostgresWorkspaceRoleRepository(uow.transaction as DatabaseTransaction), uow.transaction),
       submitContractorEngagementAccessReview: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         submitContractorEngagementAccessReview(context, input, new PostgresContractorEngagementAccessRepository(uow.transaction as DatabaseTransaction)),
       approveContractorEngagementScope: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>

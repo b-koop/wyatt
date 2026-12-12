@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { ExecutionContext, OrganizationId, PrincipalId } from '@wyatt/kernel';
-import type { BusinessNeedRequest, ConfigurePurchaseApprovalLimitInput, PurchaseRequestApproval, RejectedPurchaseRequest, ReturnedPurchaseRequest, ReturnPurchaseRequestInput, SubmitBusinessNeedRequestInput } from '../contracts.js';
-import type { BusinessNeedRequestRepository } from '../application/ports.js';
+import type { AssignedBusinessNeedRequest, AssignBusinessNeedRequestInput, BusinessNeedRequest, ConfigurePurchaseApprovalLimitInput, PurchaseRequestApproval, RejectedPurchaseRequest, ReturnedPurchaseRequest, ReturnPurchaseRequestInput, SubmitBusinessNeedRequestInput } from '../contracts.js';
+import type { AssignedBusinessNeedRequestRepository, BusinessNeedRequestRepository } from '../application/ports.js';
 
-export class PostgresBusinessNeedRequestRepository implements BusinessNeedRequestRepository {
+export class PostgresBusinessNeedRequestRepository implements BusinessNeedRequestRepository, AssignedBusinessNeedRequestRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
 
   async create(
@@ -18,13 +18,13 @@ export class PostgresBusinessNeedRequestRepository implements BusinessNeedReques
       INSERT INTO procurement.business_need_requests (
         organization_id, id, item, quantity, work_site, requested_delivery_date,
         purpose, requester_principal_id, status, commitment_status, created_at,
-        estimated_cost_minor, estimated_cost_currency
+        estimated_cost_minor, estimated_cost_currency, requesting_team
       ) VALUES (
         ${organizationId}::uuid, ${randomUUID()}::uuid, ${input.item}, ${input.quantity},
         ${input.workSite}, ${input.requestedDeliveryDate}::date, ${input.purpose},
         ${requesterPrincipalId}, 'pending_review',
         ${input.priorCommitmentMadeWithoutApproval ? 'unauthorized_commitment' : 'none'}, ${createdAt},
-        ${input.estimatedCost?.amountMinor ?? null}::bigint, ${input.estimatedCost?.currency ?? null}
+        ${input.estimatedCost?.amountMinor ?? null}::bigint, ${input.estimatedCost?.currency ?? null}, ${input.requestingTeam ?? null}
       )
       RETURNING organization_id, id, item, quantity, work_site,
         to_char(requested_delivery_date, 'YYYY-MM-DD') AS requested_delivery_date,
@@ -45,6 +45,40 @@ export class PostgresBusinessNeedRequestRepository implements BusinessNeedReques
       commitmentStatus: String(row.commitment_status) as BusinessNeedRequest['commitmentStatus'],
       createdAt: row.created_at instanceof Date ? row.created_at : new Date(String(row.created_at)),
     };
+  }
+
+  async assign(context: ExecutionContext, input: AssignBusinessNeedRequestInput): Promise<AssignedBusinessNeedRequest | undefined> {
+    const result = await this.transaction.execute(sql`
+      UPDATE procurement.business_need_requests
+      SET assigned_approver_principal_id = ${input.approverPrincipalId}
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${input.requestId}::uuid
+        AND status = 'pending_review'
+      RETURNING id, item, quantity, work_site, requesting_team, purpose, requester_principal_id, status, created_at
+    `);
+    const row = result.rows[0];
+    return row ? toAssignedRequest(row) : undefined;
+  }
+
+  async listAssigned(context: ExecutionContext): Promise<AssignedBusinessNeedRequest[]> {
+    const result = await this.transaction.execute(sql`
+      SELECT id, item, quantity, work_site, requesting_team, purpose, requester_principal_id, status, created_at
+      FROM procurement.business_need_requests
+      WHERE organization_id = ${context.organizationId}::uuid
+        AND assigned_approver_principal_id = ${context.principal.id} AND status = 'pending_review'
+      ORDER BY created_at DESC, id
+    `);
+    return result.rows.map(toAssignedRequest);
+  }
+
+  async getAssigned(context: ExecutionContext, requestId: string): Promise<AssignedBusinessNeedRequest | undefined> {
+    const result = await this.transaction.execute(sql`
+      SELECT id, item, quantity, work_site, requesting_team, purpose, requester_principal_id, status, created_at
+      FROM procurement.business_need_requests
+      WHERE organization_id = ${context.organizationId}::uuid AND id = ${requestId}::uuid
+        AND assigned_approver_principal_id = ${context.principal.id} AND status = 'pending_review'
+    `);
+    const row = result.rows[0];
+    return row ? toAssignedRequest(row) : undefined;
   }
   async approve(context: ExecutionContext, requestId: string): Promise<PurchaseRequestApproval | undefined> {
     const result = await this.transaction.execute(sql`
@@ -141,4 +175,18 @@ export class PostgresBusinessNeedRequestRepository implements BusinessNeedReques
     `);
     return result.rows[0];
   }
+}
+
+function toAssignedRequest(row: Record<string, unknown>): AssignedBusinessNeedRequest {
+  return {
+    id: String(row.id),
+    item: String(row.item),
+    quantity: Number(row.quantity),
+    workSite: String(row.work_site),
+    ...(row.requesting_team === null || row.requesting_team === undefined ? {} : { requestingTeam: String(row.requesting_team) }),
+    purpose: String(row.purpose),
+    requesterPrincipalId: String(row.requester_principal_id) as PrincipalId,
+    status: 'pending_review',
+    createdAt: row.created_at instanceof Date ? row.created_at : new Date(String(row.created_at)),
+  };
 }

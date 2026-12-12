@@ -7,6 +7,8 @@ import { schemeVars, foundationVars, densityVars } from './theme.contract.css';
 
 const p = {
   gray: { 0: '#ffffff', 50: '#f7f8fa', 100: '#eef0f3', 200: '#dde1e7', 400: '#9aa3b0', 500: '#6b7482', 600: '#4f5866', 700: '#363d48', 800: '#232831', 900: '#15181e', 950: '#0c0e12' },
+  forest: { 50: '#f5f7f4', 100: '#eaf3ed', 200: '#dce6df', 500: '#65776d', 600: '#53645b', 700: '#344b40', 900: '#10251f' },
+  lavender: { 100: '#eee9fa', 200: '#e2d8f5', 600: '#6e568e', 700: '#5d477b', 800: '#493762' },
   blue: { 100: '#e6efff', 200: '#cfe0ff', 300: '#9cc0ff', 600: '#1f5fd6', 700: '#1a4fb3', 800: '#153f8f' },
   green: { 100: '#e5f6ec', 300: '#8fd6ab', 700: '#16703f', 800: '#0f5530' },
   amber: { 100: '#fff3d6', 300: '#f5c56b', 700: '#8a5a00', 800: '#6b4500' },
@@ -20,15 +22,15 @@ const st = (solid: string, hover: string, subtle: string, border: string, text: 
 createGlobalTheme(':root', schemeVars, {
   '@layer': theme,
   color: {
-    surface: { canvas: p.gray[50], default: p.gray[0], raised: p.gray[0], sunken: p.gray[100], overlay: p.gray[0], inverse: p.gray[900], selected: p.blue[100] },
-    text: { primary: p.gray[900], secondary: p.gray[700], muted: p.gray[600], disabled: p.gray[400], inverse: p.gray[0], link: p.blue[700], linkHover: p.blue[800] },
-    border: { subtle: p.gray[200], default: p.gray[500], strong: p.gray[600] }, // default/strong >= 3:1 (1.4.11)
-    accent: { solid: p.blue[600], solidHover: p.blue[700], solidActive: p.blue[800], subtle: p.blue[100], subtleHover: p.blue[200], text: p.blue[700], onSolid: '#ffffff' },
+    surface: { canvas: p.forest[50], default: p.gray[0], raised: p.gray[0], sunken: p.forest[100], overlay: p.gray[0], inverse: p.forest[900], selected: p.lavender[100] },
+    text: { primary: p.forest[900], secondary: p.forest[700], muted: p.forest[600], disabled: p.gray[400], inverse: p.gray[0], link: p.lavender[700], linkHover: p.lavender[800] },
+    border: { subtle: p.forest[200], default: p.forest[500], strong: p.forest[600] }, // default/strong >= 3:1 (1.4.11)
+    accent: { solid: p.lavender[600], solidHover: p.lavender[700], solidActive: p.lavender[800], subtle: p.lavender[100], subtleHover: p.lavender[200], text: p.lavender[700], onSolid: '#ffffff' },
     success: st(p.green[700], p.green[800], p.green[100], p.green[300], p.green[800]),
     warning: st(p.amber[700], p.amber[800], p.amber[100], p.amber[300], p.amber[800]),
     danger: st(p.red[700], p.red[800], p.red[100], p.red[300], p.red[800]),
     info: st(p.blue[700], p.blue[800], p.blue[100], p.blue[300], p.blue[800]),
-    focus: { ring: p.blue[600], ringOffset: p.gray[0] },
+    focus: { ring: p.lavender[600], ringOffset: p.gray[0] },
     backdrop: 'rgb(12 14 18 / 0.5)',
   },
   elevation: {
@@ -90,7 +92,7 @@ createGlobalTheme(':root', foundationVars, {
     lineHeight: { tight: '1.25', normal: '1.5', relaxed: '1.7' },
   },
   space: { '0': '0', '1': '0.25rem', '2': '0.5rem', '3': '0.75rem', '4': '1rem', '5': '1.25rem', '6': '1.5rem', '8': '2rem', '10': '2.5rem', '12': '3rem', '16': '4rem' },
-  radius: { none: '0', sm: '2px', md: '4px', lg: '8px', xl: '12px', pill: '9999px' },
+  radius: { none: '0', sm: '2px', md: '6px', lg: '10px', xl: '12px', pill: '9999px' },
   motion: {
     duration: { instant: '0ms', fast: '120ms', normal: '200ms', slow: '320ms' },
     easing: { standard: 'cubic-bezier(0.2, 0, 0, 1)', enter: 'cubic-bezier(0, 0, 0, 1)', exit: 'cubic-bezier(0.3, 0, 1, 1)' },

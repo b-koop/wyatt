@@ -1,97 +1,20 @@
 import { style } from "@vanilla-extract/css";
 import { vars } from "@wyatt/ui/theme/theme.contract.css";
 
-export const navbar = style({
-  borderBottom: `1px solid ${vars.color.border.subtle}`,
-});
-
-export const navInner = style({
-  maxWidth: "80rem",
-  width: "calc(100% - 3rem)",
-  minHeight: "5.25rem",
-  margin: "0 auto",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: vars.space[8],
-  "@media": {
-    "(max-width: 760px)": {
-      minHeight: "4.5rem",
-      gap: vars.space[4],
-    },
-    "(max-width: 360px)": {
-      width: "calc(100% - 2rem)",
-      flexDirection: "column",
-      alignItems: "stretch",
-      gap: vars.space[2],
-      paddingBlock: vars.space[2],
-    },
-  },
-});
-
-export const wordmark = style({
-  display: "inline-flex",
-  alignItems: "center",
-  minHeight: "2.75rem",
-  color: vars.color.text.primary,
-  fontSize: "1.75rem",
-  fontWeight: vars.font.weight.bold,
-  letterSpacing: "-0.04em",
-  textDecoration: "none",
-});
-
-export const navLinks = style({
-  display: "flex",
-  alignItems: "center",
-  gap: vars.space[8],
-  fontSize: vars.font.size.md,
-  "@media": {
-    "(max-width: 760px)": { gap: vars.space[4], fontSize: vars.font.size.sm },
-    "(max-width: 520px)": { gap: vars.space[2], fontSize: "0.8125rem" },
-    "(max-width: 360px)": { width: "100%", justifyContent: "space-between", gap: 0 },
-  },
-});
-
-export const navLink = style({
-  display: "inline-flex",
-  alignItems: "center",
-  minHeight: "2.75rem",
-  whiteSpace: "nowrap",
-  color: vars.color.text.primary,
-  textDecoration: "none",
-  selectors: {
-    "&:hover": { color: vars.color.text.link },
-    "&:focus-visible": { outline: `3px solid ${vars.color.focus.ring}`, outlineOffset: "3px", borderRadius: vars.radius.sm },
-  },
-});
-
-export const navSignIn = style({
-  padding: `${vars.space[3]} ${vars.space[5]}`,
-  border: `1px solid ${vars.color.border.default}`,
-  borderRadius: vars.radius.md,
-  fontWeight: vars.font.weight.semibold,
-  "@media": {
-    "(max-width: 520px)": { padding: `${vars.space[2]} ${vars.space[3]}` },
-  },
-});
-
 export const main = style({
+  width: "100%",
   maxWidth: "80rem",
-  width: "calc(100% - 3rem)",
-  margin: "0 auto",
+  marginInline: "auto",
+  paddingInline: "clamp(1rem, 4vw, 3.25rem)",
   paddingBottom: vars.space[12],
-  "@media": {
-    "(max-width: 520px)": { width: "calc(100% - 2rem)" },
-  },
 });
 
 export const hero = style({
   position: "relative",
   display: "flex",
   alignItems: "center",
-  minHeight: "38rem",
+  minHeight: "27rem",
   padding: `${vars.space[16]} 0 ${vars.space[12]}`,
-  overflow: "hidden",
   "@media": {
     "(max-width: 700px)": { minHeight: "unset", paddingBlock: `${vars.space[12]} ${vars.space[10]}` },
   },
@@ -100,18 +23,17 @@ export const hero = style({
 export const heroArtwork = style({
   position: "absolute",
   zIndex: 0,
-  top: "-9rem",
-  right: "-24rem",
-  width: "80rem",
-  height: "53.333rem",
+  insetBlock: "1rem",
+  insetInlineEnd: 0,
+  width: "52%",
   backgroundImage: 'url("/wyatt-hero-wash.png")',
   backgroundRepeat: "no-repeat",
-  backgroundPosition: "center right",
+  backgroundPosition: "center",
   backgroundSize: "contain",
-  opacity: 0.5,
+  opacity: 0.25,
   pointerEvents: "none",
   "@media": {
-    "(max-width: 700px)": { display: "none" },
+    "(max-width: 64rem)": { display: "none" },
   },
 });
 
@@ -124,7 +46,7 @@ export const heroContent = style({
 export const title = style({
   maxWidth: "9.75em",
   margin: 0,
-  fontSize: "clamp(3rem, 5vw, 4.5rem)",
+  fontSize: "clamp(2.75rem, 4.5vw, 4rem)",
   fontWeight: vars.font.weight.bold,
   letterSpacing: "-0.055em",
   lineHeight: 1.04,
@@ -133,11 +55,13 @@ export const title = style({
   },
 });
 
+export const titleAccent = style({ color: vars.color.accent.text });
+
 export const lede = style({
   maxWidth: "43ch",
   margin: `${vars.space[5]} 0 0`,
   color: vars.color.text.secondary,
-  fontSize: vars.font.size.xl,
+  fontSize: vars.font.size.lg,
   lineHeight: vars.font.lineHeight.relaxed,
 });
 
@@ -227,10 +151,13 @@ export const areaCard = style({
 
 export const areaIcon = style({
   display: "block",
-  width: "2.5rem",
-  height: "2.5rem",
+  width: "2.75rem",
+  height: "2.75rem",
+  padding: vars.space[2],
+  borderRadius: vars.radius.lg,
+  background: vars.color.accent.subtle,
   marginBottom: vars.space[3],
-  color: vars.color.accent.solid,
+  color: vars.color.accent.text,
 });
 
 export const areaTitle = style({

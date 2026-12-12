@@ -10,9 +10,9 @@ export type { EmployeeI9SectionOneReceipt, SubmitEmployeeI9SectionOneInput } fro
 import { requestEmployeePayrollInformation, submitOwnEmployeePayrollInformation, getOwnEmployeePayrollInformationStatus, submitOwnEmployeePayrollInformationChange, getOwnEmployeePayrollInformationChangeReceipt } from './application/employee-payroll-information.ts';
 import { PostgresEmployeePayrollInformationRepository } from './infrastructure/postgres-employee-payroll-information-repository.ts';
 export type { EmployeePayrollInformationStatus, RequestEmployeePayrollInformationInput, SubmitEmployeePayrollInformationInput } from './application/employee-payroll-information.ts';
-import { requestEmployeeEvidence, submitOwnEmployeeEvidence, getEmployeeEvidenceForReview, reviewEmployeeEvidence } from './application/employee-evidence.ts';
+import { requestEmployeeEvidence, submitOwnEmployeeEvidence, getEmployeeEvidenceForReview, listAssignedEmployeeEvidence, reviewEmployeeEvidence } from './application/employee-evidence.ts';
 import { PostgresEmployeeEvidenceRepository } from './infrastructure/postgres-employee-evidence-repository.ts';
-export type { EmployeeEvidenceReview, RequestEmployeeEvidenceInput, ReviewEmployeeEvidenceInput, SubmitEmployeeEvidenceInput } from './application/employee-evidence.ts';
+export type { AssignedEmployeeEvidence, EmployeeEvidenceReview, RequestEmployeeEvidenceInput, ReviewEmployeeEvidenceInput, SubmitEmployeeEvidenceInput } from './application/employee-evidence.ts';
 import { recordContractorStartChangeAgreement, reportOwnContractorStartChange } from './application/contractor-onboarding-start-change.ts';
 import { PostgresContractorOnboardingStartChangeRepository } from './infrastructure/postgres-contractor-onboarding-start-change-repository.ts';
 export type { RecordContractorStartChangeInput, ReportContractorStartChangeInput, ContractorStartChangeFollowup } from './application/contractor-onboarding-start-change.ts';
@@ -38,10 +38,15 @@ import { PREPARE_CONTRACTOR_ONBOARDING_PERMISSION, prepareContractorOnboarding }
 import { getFormI9Review, recordFormI9Review } from './application/form-i9-review.ts';
 import { PostgresEmployeeI9ReviewRepository } from './infrastructure/postgres-employee-i9-review-repository.ts';
 import { startContractorOnboarding, START_CONTRACTOR_ONBOARDING_PERMISSION } from './application/start-contractor-onboarding.ts';
+import { listOwnContractorOnboardings } from './application/list-own-contractor-onboardings.ts';
 import { PostgresContractorOnboardingRepository } from './infrastructure/postgres-contractor-onboarding-repository.ts';
+import { assignContractorDocumentReview, getOwnContractorDocumentReview, listOwnContractorDocumentReviews, ASSIGN_CONTRACTOR_DOCUMENT_REVIEW_PERMISSION } from './application/contractor-engagement-document-review.ts';
+import { PostgresContractorEngagementDocumentReviewRepository } from './infrastructure/postgres-contractor-engagement-document-review-repository.ts';
 import type { ContractorOnboardingTask } from './contracts.ts';
 export { START_CONTRACTOR_ONBOARDING_PERMISSION };
-export type { ContractorOnboarding, ContractorOnboardingRecord, ContractorOnboardingTask, StartContractorOnboardingInput } from './contracts.ts';
+export { ASSIGN_CONTRACTOR_DOCUMENT_REVIEW_PERMISSION };
+export type { AssignContractorDocumentReviewInput, ContractorDocumentReview } from './application/contractor-engagement-document-review.ts';
+export type { ContractorOnboarding, ContractorOnboardingRecord, ContractorOnboardingTask, OwnContractorOnboardingSummary, StartContractorOnboardingInput } from './contracts.ts';
 export { PREPARE_CONTRACTOR_ONBOARDING_PERMISSION, prepareContractorOnboarding };
 export { READ_EMPLOYEE_I9_REVIEW_PERMISSION, RECORD_EMPLOYEE_I9_REVIEW_PERMISSION } from './contracts.ts';
 export type {
@@ -109,6 +114,8 @@ export function createOnboardingModule(options: OnboardingModuleOptions) {
         submitOwnEmployeeEvidence(context, input, new PostgresEmployeeEvidenceRepository(uow.transaction as DatabaseTransaction)),
       getEmployeeEvidenceForReview: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         getEmployeeEvidenceForReview(context, input, new PostgresEmployeeEvidenceRepository(uow.transaction as DatabaseTransaction)),
+      listAssignedEmployeeEvidence: async (context: ExecutionContext, _input: unknown, uow: { readonly transaction: unknown }) =>
+        listAssignedEmployeeEvidence(context, new PostgresEmployeeEvidenceRepository(uow.transaction as DatabaseTransaction)),
       reviewEmployeeEvidence: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
         reviewEmployeeEvidence(context, input, new PostgresEmployeeEvidenceRepository(uow.transaction as DatabaseTransaction)),
 
@@ -195,6 +202,14 @@ export function createOnboardingModule(options: OnboardingModuleOptions) {
           },
         });
       },
+      listOwnContractorOnboardings: async (context: ExecutionContext, _input: unknown, uow: { readonly transaction: unknown }) =>
+        listOwnContractorOnboardings(context, new PostgresContractorOnboardingRepository(uow.transaction as DatabaseTransaction)),
+      assignContractorDocumentReview: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        assignContractorDocumentReview(context, input, new PostgresContractorEngagementDocumentReviewRepository(uow.transaction as DatabaseTransaction)),
+      listOwnContractorDocumentReviews: async (context: ExecutionContext, _input: unknown, uow: { readonly transaction: unknown }) =>
+        listOwnContractorDocumentReviews(context, new PostgresContractorEngagementDocumentReviewRepository(uow.transaction as DatabaseTransaction)),
+      getOwnContractorDocumentReview: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getOwnContractorDocumentReview(context, input, new PostgresContractorEngagementDocumentReviewRepository(uow.transaction as DatabaseTransaction)),
       issueContractorInvitation: async (context: ExecutionContext, input: unknown, uow: {
         readonly transaction: unknown;
         readonly outbox?: (event: unknown) => Promise<void>;
