@@ -20,6 +20,7 @@ jobs:
       DATABASE_AUTH_URL: postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyatt
       WORKER_DATABASE_URL: postgres://wyatt_worker:wyatt_worker_local@localhost:5432/wyatt
       BETTER_AUTH_URL: http://auth.localtest.me:3101
+      WYATT_WEB_URL: http://auth.localtest.me:3101
       WYATT_ORGANIZATION_BASE_DOMAIN: localtest.me
       BETTER_AUTH_SECRET: wyatt-local-development-secret-for-auth-testing-32chars
       WYATT_AUTH_DEV_PROVIDER: "true"
