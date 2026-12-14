@@ -181,6 +181,9 @@ importers:
       '@wyatt/auth-adapter-better-auth':
         specifier: workspace:*
         version: link:packages/platform/auth-adapter-better-auth
+      '@wyatt/commerce':
+        specifier: workspace:*
+        version: link:packages/modules/commerce
       '@wyatt/db':
         specifier: workspace:*
         version: link:packages/platform/db
@@ -199,6 +202,9 @@ importers:
       '@wyatt/procurement':
         specifier: workspace:*
         version: link:packages/modules/procurement
+      '@wyatt/projects':
+        specifier: workspace:*
+        version: link:packages/modules/projects
       '@wyatt/recruiting':
         specifier: workspace:*
         version: link:packages/modules/recruiting
@@ -352,6 +358,31 @@ importers:
         specifier: ^5
         version: 5.9.3
 
+  packages/modules/commerce:
+    dependencies:
+      '@wyatt/db':
+        specifier: workspace:*
+        version: link:../../platform/db
+      '@wyatt/kernel':
+        specifier: workspace:*
+        version: link:../../platform/kernel
+      drizzle-orm:
+        specifier: ^0.44.7
+        version: 0.44.7(@types/pg@8.23.1)(kysely@0.29.7)(pg@8.23.1)
+    devDependencies:
+      '@types/node':
+        specifier: ^22.19.7
+        version: 22.20.5
+      '@types/pg':
+        specifier: ^8.15.5
+        version: 8.23.1
+      tsx:
+        specifier: ^4.20.6
+        version: 4.23.15
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
   packages/modules/finance:
     dependencies:
       '@wyatt/db':
@@ -440,6 +471,31 @@ importers:
         version: 5.9.3
 
   packages/modules/procurement:
+    dependencies:
+      '@wyatt/db':
+        specifier: workspace:*
+        version: link:../../platform/db
+      '@wyatt/kernel':
+        specifier: workspace:*
+        version: link:../../platform/kernel
+      drizzle-orm:
+        specifier: ^0.44.7
+        version: 0.44.7(@types/pg@8.23.1)(kysely@0.29.7)(pg@8.23.1)
+    devDependencies:
+      '@types/node':
+        specifier: ^22.19.7
+        version: 22.20.5
+      '@types/pg':
+        specifier: ^8.15.5
+        version: 8.23.1
+      tsx:
+        specifier: ^4.20.6
+        version: 4.23.15
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
+  packages/modules/projects:
     dependencies:
       '@wyatt/db':
         specifier: workspace:*
@@ -694,6 +750,9 @@ importers:
       '@wyatt/access':
         specifier: workspace:*
         version: link:../modules/access
+      '@wyatt/commerce':
+        specifier: workspace:*
+        version: link:../modules/commerce
       '@wyatt/db':
         specifier: workspace:*
         version: link:../platform/db
@@ -712,6 +771,9 @@ importers:
       '@wyatt/procurement':
         specifier: workspace:*
         version: link:../modules/procurement
+      '@wyatt/projects':
+        specifier: workspace:*
+        version: link:../modules/projects
       '@wyatt/recruiting':
         specifier: workspace:*
         version: link:../modules/recruiting

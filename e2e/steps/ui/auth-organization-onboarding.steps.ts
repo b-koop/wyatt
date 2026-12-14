@@ -114,7 +114,16 @@ When("I verify the contact email address", async ({ page, authScenario }) => {
   await page.goto(await authScenario.waitForEmailVerificationLink(email));
 });
 
-Then("I can continue creating the organization", async ({ page }) => {
+Then("I can continue creating the organization", async ({ page, authScenario }) => {
+  const response = await page.request.get("/api/auth/get-session");
+  expect(response.ok()).toBe(true);
+  expect(await response.json()).toMatchObject({
+    user: {
+      id: authScenario.getProviderUserId(),
+      email: authScenario.getContactEmailAddress(),
+      emailVerified: true,
+    },
+  });
   await expect(page.getByLabel("Workspace name")).toBeVisible();
   await expect(page.getByLabel("Primary operating jurisdiction")).toBeVisible();
   await expect(page.getByRole("button", { name: "Create workspace" })).toBeVisible();
@@ -156,13 +165,47 @@ Then("I become its initial administrator", async ({ page }) => {
   await expect(page.getByText("You are the initial administrator.", { exact: true })).toBeVisible();
 });
 
-Then("my session is scoped to that organization", async ({ page }) => {
+Then("my session is scoped to that organization", async ({ page, authScenario }) => {
   const session = await page.evaluate(async () => {
     const response = await fetch("/api/auth/get-session", { credentials: "include" });
     const payload = await response.json() as { user?: { id?: string } };
     return { ok: response.ok, userId: payload.user?.id };
   });
   expect(session.ok).toBe(true);
-  expect(session.userId).toBeTruthy();
+  expect(session.userId).toBe(authScenario.getProviderUserId());
   await expect(page.getByText("Workspace: Harbor Works", { exact: true })).toBeVisible();
+});
+
+Then("the workspace overview actions have a visible gap", async ({ page }) => {
+  const dashboardAction = await page.getByRole("link", { name: "Open dashboard", exact: true }).boundingBox();
+  const rolesAction = await page.getByRole("link", { name: "Manage workspace roles", exact: true }).boundingBox();
+  expect(dashboardAction).not.toBeNull();
+  expect(rolesAction).not.toBeNull();
+  expect(rolesAction!.x - (dashboardAction!.x + dashboardAction!.width)).toBeGreaterThanOrEqual(8);
+});
+
+When("I open my workspace dashboard", async ({ page }) => {
+  await page.getByRole("link", { name: "Open dashboard", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+Then("I see the saved jurisdiction on my workspace dashboard", async ({ page }) => {
+  await expect(page.getByRole("heading", { name: "Harbor Works", exact: true })).toBeVisible();
+  const workspace = page.getByRole("region", { name: "Workspace details" });
+  await expect(workspace.getByText("Primary operating jurisdiction: Ontario, Canada", { exact: true })).toBeVisible();
+});
+
+When("I open workspace role setup", async ({ page }) => {
+  await page.getByRole("link", { name: "Workspace roles", exact: true }).click();
+  await expect(page).toHaveURL((url) => url.pathname === "/settings/workspace-roles");
+});
+
+Then("I can manage roles for linked workforce accounts", async ({ page }) => {
+  await expect(page.getByRole("heading", { name: "Workspace roles" })).toBeVisible();
+  await expect(page.getByLabel("Linked workforce account ID")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Grant role" })).toBeVisible();
+  const roles = page.getByRole("combobox", { name: "Role", exact: true });
+  await expect(roles.locator('option[value="line-manager"]')).toHaveText("Line manager");
+  await expect(roles.locator('option[value="equipment-reviewer"]')).toHaveText("Equipment reviewer");
+  await expect(page.getByText("No roles have been granted.", { exact: true })).toBeVisible();
 });

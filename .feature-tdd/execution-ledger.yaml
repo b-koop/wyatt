@@ -3,14 +3,42 @@ ledger_policy:
   history: append-only
   planned_scenarios_never_default_to_complete: true
 scenarios:
-  - id: AUTH-014
-    state: blocked
-    attempt_ids: [auth-014-runtime-local, auth-lane-generated-suite]
+  - id: AUTH-012
+    state: runtime-verified
+    attempt_ids: [auth-expanded-2026-12-04-1, auth-expanded-2026-12-04-2]
     lease: null
-    artifact_hashes: []
-    blockers:
-      - Real-auth browser journey did not reach provider authorization; test timed out waiting for /settings/connected-accounts while repeatedly navigating to /login.
-      - Current web development log contains unrelated source parser errors; causal relation to this failure is not established.
+    artifact_hashes: ["sha256:ac67f503d1dcbc59e327cc75b8db49ceee3d42ff208f66d52eadbb35bc47780a"]
+    blockers: []
+    attempts:
+      - attempt_id: auth-expanded-2026-12-04-1
+        command: pnpm exec playwright test --project=auth-integration --retries=0 --workers=2
+        result: passed
+        evidence: .feature-tdd/runs/2026-12-04-auth-expanded.md
+      - attempt_id: auth-expanded-2026-12-04-2
+        command: pnpm exec playwright test --project=auth-integration --retries=0 --workers=2
+        result: passed
+        evidence: .feature-tdd/runs/2026-12-04-auth-expanded.md
+  - id: AUTH-013
+    state: runtime-verified
+    attempt_ids: [auth-expanded-2026-12-04-1, auth-expanded-2026-12-04-2]
+    lease: null
+    artifact_hashes: ["sha256:ac67f503d1dcbc59e327cc75b8db49ceee3d42ff208f66d52eadbb35bc47780a"]
+    blockers: []
+    attempts:
+      - attempt_id: auth-expanded-2026-12-04-1
+        command: pnpm exec playwright test --project=auth-integration --retries=0 --workers=2
+        result: passed
+        evidence: .feature-tdd/runs/2026-12-04-auth-expanded.md
+      - attempt_id: auth-expanded-2026-12-04-2
+        command: pnpm exec playwright test --project=auth-integration --retries=0 --workers=2
+        result: passed
+        evidence: .feature-tdd/runs/2026-12-04-auth-expanded.md
+  - id: AUTH-014
+    state: runtime-verified
+    attempt_ids: [auth-014-runtime-local, auth-lane-generated-suite, auth-2026-12-04-1, auth-2026-12-04-2]
+    lease: null
+    artifact_hashes: ["sha256:a8f6069c3818ea542df308d2d2c3e8bf72d83cb9fde3df61bd61055ee7214d9e"]
+    blockers: []
     attempts:
       - attempt_id: auth-014-runtime-local
         command: focused Playwright run for @id-auth-014 with local PostgreSQL and local development OAuth settings
@@ -20,19 +48,48 @@ scenarios:
         command: pnpm test:e2e:auth -- --list
         result: failed; two generated scenarios were executed instead of list-only because arguments were appended after the composed script
         evidence: test-results/e2e-features-login.feature-3aead-re-creating-an-organization-auth-integration-retry2/error-context.md; execution output showed exactly AUTH-014 and AUTH-017 and both failed
+      - attempt_id: auth-2026-12-04-1
+        command: pnpm exec playwright test --project=auth-integration --retries=0 --workers=2
+        result: passed
+        evidence: .feature-tdd/runs/2026-12-04-auth.md
+      - attempt_id: auth-2026-12-04-2
+        command: pnpm exec playwright test --project=auth-integration --retries=0 --workers=2
+        result: passed
+        evidence: .feature-tdd/runs/2026-12-04-auth.md
   - id: AUTH-017
-    state: blocked
-    attempt_ids: [auth-lane-generated-suite]
+    state: runtime-verified
+    attempt_ids: [auth-lane-generated-suite, auth-2026-12-04-1, auth-2026-12-04-2]
     lease: null
-    artifact_hashes: []
-    blockers:
-      - Test timed out before provider authorization; Mailpit verification path was not reached.
-      - Runtime failure is not evidence that email verification behavior passed or failed.
+    artifact_hashes: ["sha256:a8f6069c3818ea542df308d2d2c3e8bf72d83cb9fde3df61bd61055ee7214d9e"]
+    blockers: []
     attempts:
       - attempt_id: auth-lane-generated-suite
         command: pnpm test:e2e:auth -- --list
         result: failed; generated scenario executed, not listed
         evidence: test-results/e2e-features-login.feature-3aead-re-creating-an-organization-auth-integration-retry2/error-context.md
+      - attempt_id: auth-2026-12-04-1
+        command: pnpm exec playwright test --project=auth-integration --retries=0 --workers=2
+        result: passed
+        evidence: .feature-tdd/runs/2026-12-04-auth.md
+      - attempt_id: auth-2026-12-04-2
+        command: pnpm exec playwright test --project=auth-integration --retries=0 --workers=2
+        result: passed
+        evidence: .feature-tdd/runs/2026-12-04-auth.md
+  - id: AUTH-022
+    state: runtime-verified
+    attempt_ids: [auth-2026-12-04-1, auth-2026-12-04-2]
+    lease: null
+    artifact_hashes: ["sha256:a8f6069c3818ea542df308d2d2c3e8bf72d83cb9fde3df61bd61055ee7214d9e"]
+    blockers: []
+    attempts:
+      - attempt_id: auth-2026-12-04-1
+        command: pnpm exec playwright test --project=auth-integration --retries=0 --workers=2
+        result: passed
+        evidence: .feature-tdd/runs/2026-12-04-auth.md
+      - attempt_id: auth-2026-12-04-2
+        command: pnpm exec playwright test --project=auth-integration --retries=0 --workers=2
+        result: passed
+        evidence: .feature-tdd/runs/2026-12-04-auth.md
 transition_history:
   - sequence: 1
     scenario_id: AUTH-014
@@ -49,3 +106,28 @@ transition_history:
     from: blocked
     to: blocked
     evidence: AuthLanePlanReviewer verified the lane selector scope; runtime blocker remains unresolved
+  - sequence: 4
+    scenario_id: AUTH-014
+    from: blocked
+    to: runtime-verified
+    evidence: .feature-tdd/runs/2026-12-04-auth.md
+  - sequence: 5
+    scenario_id: AUTH-017
+    from: blocked
+    to: runtime-verified
+    evidence: .feature-tdd/runs/2026-12-04-auth.md
+  - sequence: 6
+    scenario_id: AUTH-022
+    from: planned
+    to: runtime-verified
+    evidence: .feature-tdd/runs/2026-12-04-auth.md
+  - sequence: 7
+    scenario_id: AUTH-012
+    from: planned
+    to: runtime-verified
+    evidence: .feature-tdd/runs/2026-12-04-auth-expanded.md
+  - sequence: 8
+    scenario_id: AUTH-013
+    from: planned
+    to: runtime-verified
+    evidence: .feature-tdd/runs/2026-12-04-auth-expanded.md

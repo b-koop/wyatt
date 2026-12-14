@@ -41,7 +41,7 @@ test('Postgres offer records enforce tenant RLS, immutable terms, and one-time c
     const created = await withOrganization(app, { organizationId: organizationA }, async (transaction) => {
       const repo = new PostgresOfferRepository(transaction);
       const application = await repo.submitApplication(organizationA, vacancy, candidate, 'candidate@example.test', at);
-      assert.ok(application);
+      if (!application || application === 'closed') assert.fail('The candidate application must be recorded before selection.');
       assert.equal(application.verifiedEmail, 'candidate@example.test');
       const actualDecision = await repo.recordSelection(organizationA, application.id, 'selected', recruiter as never, at);
       if (!actualDecision || actualDecision === 'already_decided') assert.fail('The application must receive its final selection decision.');
@@ -104,7 +104,7 @@ test('Postgres stores each candidate response state from the one-time offer link
       const outcome = await withOrganization(app, { organizationId }, async (transaction) => {
         const repository = new PostgresOfferRepository(transaction);
         const application = await repository.submitApplication(organizationId, vacancyId, randomUUID() as ExecutionContext['principal']['id'], `candidate-${index}@example.test`, at);
-        if (!application) assert.fail('The candidate application must be recorded before selection.');
+        if (!application || application === 'closed') assert.fail('The candidate application must be recorded before selection.');
         const selection = await repository.recordSelection(organizationId, application.id, 'selected', recruiter as never, at);
         if (!selection || selection === 'already_decided') assert.fail('The application must receive a final selection decision.');
         const terms = await repository.createTerms(organizationId, selection.id, 'Offer', 'Exact document version', respondBy, at);
@@ -122,6 +122,95 @@ test('Postgres stores each candidate response state from the one-time offer link
       assert.deepEqual(await withOrganization(app, { organizationId }, async (transaction) =>
         new PostgresOfferRepository(transaction).status(organizationId, outcome.offer.offerId)), outcome.recorded);
     }
+  } finally {
+    await withOrganization(owner, { organizationId }, async (_transaction, client) => {
+      await client.query('DELETE FROM organization.workspaces WHERE organization_id=$1', [organizationId]);
+    });
+    await Promise.all([owner.close(), app.close()]);
+  }
+});
+
+test('a candidate cannot apply at exactly the vacancy closing time', async () => {
+  await migrateModule(ownerUrl!, 'organization', organizationMigrations);
+  await migrateModule(ownerUrl!, 'recruiting', recruitingMigrations);
+  const owner = createDatabase(ownerUrl!);
+  const app = createDatabase(appUrl!);
+  const organizationId = randomUUID() as ExecutionContext['organizationId'];
+  const recruiter = randomUUID();
+  const candidate = randomUUID() as ExecutionContext['principal']['id'];
+  const requisitionId = randomUUID();
+  const vacancyId = randomUUID();
+  const at = new Date('2026-01-02T00:00:00.000Z');
+  const publishedAt = new Date(at.getTime() - 60_000);
+  try {
+    await withOrganization(owner, { organizationId }, async (_transaction, client) => {
+      await client.query(
+        'INSERT INTO organization.workspaces (organization_id,name,primary_operating_jurisdiction,created_by_principal_id) VALUES ($1,$2,$3,$4)',
+        [organizationId, 'Closing-time integration', 'United States', recruiter],
+      );
+      await client.query(`INSERT INTO recruiting.requisitions (organization_id,id,role_title,approved_budget_reference,location,hiring_manager_id,status,opened_at,opened_by_principal_id)
+        VALUES ($1,$2,'Engineer','budget','Remote',$3,'sourcing',$4,$3)`, [organizationId, requisitionId, recruiter, publishedAt]);
+      await client.query(`INSERT INTO recruiting.vacancies (organization_id,id,requisition_id,essential_criteria,application_steps,application_route,access_needs_contact,published_at,closes_at)
+        VALUES ($1,$2,$3,'["Experience"]','["Apply"]','https://example.test','access@example.test',$4,$5)`, [organizationId, vacancyId, requisitionId, publishedAt, at]);
+    });
+
+    const submitted = await withOrganization(app, { organizationId }, async (transaction) =>
+      new PostgresOfferRepository(transaction).submitApplication(organizationId, vacancyId, candidate, 'candidate@example.test', at));
+    assert.equal(submitted, 'closed');
+
+    const application = await withOrganization(owner, { organizationId }, async (_transaction, client) =>
+      client.query<{ exists: boolean }>(
+        'SELECT EXISTS (SELECT 1 FROM recruiting.candidate_applications WHERE organization_id=$1 AND vacancy_id=$2) AS exists',
+        [organizationId, vacancyId],
+      ),
+    );
+    assert.equal(application.rows[0]?.exists, false);
+  } finally {
+    await withOrganization(owner, { organizationId }, async (_transaction, client) => {
+      await client.query('DELETE FROM organization.workspaces WHERE organization_id=$1', [organizationId]);
+    });
+    await Promise.all([owner.close(), app.close()]);
+  }
+});
+test('Postgres retains a withdrawn candidate application and prevents later selection', async () => {
+  const owner = createDatabase(ownerUrl!);
+  const app = createDatabase(appUrl!);
+  const organizationId = randomUUID() as ExecutionContext['organizationId'];
+  const recruiter = randomUUID();
+  const candidate = randomUUID() as ExecutionContext['principal']['id'];
+  const requisitionId = randomUUID();
+  const vacancyId = randomUUID();
+  const at = new Date();
+  try {
+    await migrateModule(ownerUrl!, 'organization', organizationMigrations);
+    await migrateModule(ownerUrl!, 'recruiting', recruitingMigrations);
+    await withOrganization(owner, { organizationId }, async (_transaction, client) => {
+      await client.query('INSERT INTO organization.workspaces (organization_id,name,primary_operating_jurisdiction,created_by_principal_id) VALUES ($1,$2,$3,$4)', [organizationId, 'Withdrawal integration', 'United States', recruiter]);
+      await client.query(`INSERT INTO recruiting.requisitions (organization_id,id,role_title,approved_budget_reference,location,hiring_manager_id,status,opened_at,opened_by_principal_id)
+        VALUES ($1,$2,'Engineer','budget','Remote',$3,'sourcing',$4,$3)`, [organizationId, requisitionId, recruiter, at]);
+      await client.query(`INSERT INTO recruiting.vacancies (organization_id,id,requisition_id,essential_criteria,application_steps,application_route,access_needs_contact,published_at)
+        VALUES ($1,$2,$3,'["Experience"]','["Apply"]','https://example.test','access@example.test',$4)`, [organizationId, vacancyId, requisitionId, at]);
+    });
+    const application = await withOrganization(app, { organizationId }, async (transaction) => {
+      const repo = new PostgresOfferRepository(transaction);
+      const result = await repo.submitApplication(organizationId, vacancyId, candidate, 'candidate@example.test', at);
+      if (!result || result === 'closed') assert.fail('The candidate application must be recorded before withdrawal.');
+      return result;
+    });
+    const withdrawal = await withOrganization(app, { organizationId }, async (transaction) =>
+      new PostgresOfferRepository(transaction).withdrawApplication(organizationId, application.id, candidate, at));
+    assert.deepEqual(withdrawal, { applicationId: application.id, status: 'withdrawn', withdrawnAt: at });
+    const repeated = await withOrganization(app, { organizationId }, async (transaction) =>
+      new PostgresOfferRepository(transaction).withdrawApplication(organizationId, application.id, candidate, at));
+    assert.equal(repeated, 'already_withdrawn');
+    const selection = await withOrganization(app, { organizationId }, async (transaction) =>
+      new PostgresOfferRepository(transaction).recordSelection(organizationId, application.id, 'selected', recruiter as never, at));
+    assert.equal(selection, 'already_decided');
+    const persisted = await withOrganization(owner, { organizationId }, async (_transaction, client) =>
+      client.query<{ application_count: string; withdrawal_count: string }>(`SELECT
+        (SELECT count(*) FROM recruiting.candidate_applications WHERE organization_id=$1 AND id=$2) AS application_count,
+        (SELECT count(*) FROM recruiting.candidate_application_withdrawals WHERE organization_id=$1 AND application_id=$2) AS withdrawal_count`, [organizationId, application.id]));
+    assert.deepEqual(persisted.rows, [{ application_count: '1', withdrawal_count: '1' }]);
   } finally {
     await withOrganization(owner, { organizationId }, async (_transaction, client) => {
       await client.query('DELETE FROM organization.workspaces WHERE organization_id=$1', [organizationId]);

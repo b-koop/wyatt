@@ -12,24 +12,12 @@ export class AppShell {
     return this.page.getByRole("heading", { level: 1, name });
   }
 
-  domainCards() {
-    return this.page.getByRole("main").getByRole("listitem");
-  }
-
-  button(name: string) {
-    return this.page.getByRole("button", { name });
-  }
-
   signInLink() {
     return this.page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Sign in" });
   }
 
   homeLink() {
     return this.page.getByRole("link", { name: "Wyatt home" });
-  }
-
-  publicHomeLink() {
-    return this.page.getByRole("link", { name: "Back to public home" });
   }
 
   customizationLink() {
@@ -52,10 +40,6 @@ export class AppShell {
     return this.page.getByRole("link", { name: "Create a workspace" });
   }
 
-  trackingLink() {
-    return this.page.getByRole("link", { name: "Tracking" });
-  }
-
   /** Resolved value of a --wy-* token on <html>, normalised to rgb() by the browser. */
   async token(name: `--wy-${string}`) {
     return this.page.evaluate((n) => {
@@ -66,11 +50,5 @@ export class AppShell {
       probe.remove();
       return value;
     }, name);
-  }
-
-  /** Raw value a token is given inside the organization <style> block (undefined if the organization doesn't set it). */
-  async organizationValue(name: `--wy-${string}`) {
-    const css = await this.page.locator("style#wy-organization").textContent();
-    return css?.match(new RegExp(`:root\\{[^}]*${name}:([^;}]+)`))?.[1];
   }
 }

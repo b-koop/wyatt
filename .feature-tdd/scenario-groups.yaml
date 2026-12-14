@@ -38,3 +38,34 @@ scenario_groups:
       - e2e/steps/ui/auth-organization-onboarding.steps.ts:110-113
       - README.md:278-345
       - docs/adr/0010-authentication-oauth.md:59-78
+  - group_id: auth-local-test-account
+    primary_scenarios: [AUTH-022]
+    purpose: Prove the reusable development account works through the normal login page.
+    responsibility_boundary: Browser login and verified Better Auth session backed by PostgreSQL.
+    shared_fixtures_and_contracts:
+      - Fixed local development persona and fresh browser context
+      - Local OAuth provider enabled in development
+    risks:
+      - An auth mock can make the login assertion pass without a valid account session.
+      - A previous browser session can conceal a broken sign-in.
+    dependencies: []
+    citations:
+      - e2e/features/login.feature:216-223
+      - apps/web/src/app/api/dev-oauth/test-account/route.ts
+      - e2e/steps/ui/auth-account-linking.steps.ts
+  - group_id: auth-012
+    primary_scenarios: [AUTH-012]
+    purpose: Create a Wyatt account with a social provider
+    responsibility_boundary: Real development OAuth, Better Auth, and browser behavior
+    shared_fixtures_and_contracts: [Fresh development OAuth persona]
+    risks: [A mocked auth response can hide broken account creation or onboarding.]
+    dependencies: []
+    citations: [e2e/features/login.feature, e2e/support/auth-scenario.ts]
+  - group_id: auth-013
+    primary_scenarios: [AUTH-013]
+    purpose: Choose whether to create or join an organization
+    responsibility_boundary: Real development OAuth, Better Auth, and browser behavior
+    shared_fixtures_and_contracts: [Fresh development OAuth persona]
+    risks: [A mocked auth response can hide broken account creation or onboarding.]
+    dependencies: []
+    citations: [e2e/features/login.feature, e2e/support/auth-scenario.ts]

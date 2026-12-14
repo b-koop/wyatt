@@ -93,14 +93,14 @@ Feature: Sign in to Wyatt
     Then Wyatt associates the provider identity with the invited account in that organization
     And I receive a session only for that organization
 
-  @id-auth-012 @mvp @accepted @category-core @auth
+  @auth-integration @id-auth-012 @mvp @accepted @category-core @auth
   Scenario: Create a Wyatt account with a social provider
     Given I do not already have a Wyatt account for this provider identity
     And the provider email does not match an existing Wyatt account as verified
     When I choose to sign up with GitHub or Discord
     Then Wyatt creates an account for my provider identity
 
-  @id-auth-013 @accepted @category-core @auth
+  @auth-integration @id-auth-013 @accepted @category-core @auth
   Scenario: Choose whether to create or join an organization
     Given I have signed up with GitHub or Discord
     And I do not yet belong to a Wyatt organization
@@ -120,6 +120,11 @@ Feature: Sign in to Wyatt
     And Wyatt assigns the workspace a stable platform-generated host
     And I become its initial administrator
     And my session is scoped to that organization
+    And the workspace overview actions have a visible gap
+    When I open my workspace dashboard
+    Then I see the saved jurisdiction on my workspace dashboard
+    When I open workspace role setup
+    Then I can manage roles for linked workforce accounts
 
   @auth-integration @id-auth-017 @accepted @category-core @auth
   Scenario: Verify a contact email before creating an organization
@@ -213,29 +218,34 @@ Feature: Sign in to Wyatt
     When the provider returns that same email address as verified
     Then Wyatt links the provider identity to my existing account
     And I receive a session for that existing account
-  @id-auth-022 @accepted @category-core @auth @dev-only
+  @auth-integration @id-auth-022 @accepted @category-core @auth @dev-only
   Scenario: Sign in with Wyatt's local test account during development
-    Given I am not signed in
+    Given I have no active Wyatt session
     And development OAuth is enabled for this Wyatt deployment
-    When I visit the Wyatt login page
+    And I open the home page
+    When I follow the "Sign in" account entry action
     Then I see an option to use the local development test account
     When I choose the local development test account
     Then I am signed in as Wyatt's local development test account
+    When I sign out from connected accounts
+    Then the public home is visible and my session is cleared
 
-  @auth-ui-only @id-auth-025 @accepted @category-core @auth @dev-only
+  @auth-integration @id-auth-025 @accepted @category-core @auth @dev-only
   Scenario: Sign in as the small-business account during development
     Given I am signed out using local development authentication
     And development OAuth is enabled for this Wyatt deployment
-    When I visit the Wyatt login page
+    And I open the home page
+    When I follow the "Sign in" account entry action
     Then I see an option to use the small-business administrator test account
     When I choose the small-business administrator test account
     Then I am signed in as the small-business administrator test account
 
-  @auth-ui-only @id-auth-026 @accepted @category-core @auth @dev-only
+  @auth-integration @id-auth-026 @accepted @category-core @auth @dev-only
   Scenario: Sign in as the contractor account during development
     Given I am signed out using local development authentication
     And development OAuth is enabled for this Wyatt deployment
-    When I visit the Wyatt login page
+    And I open the home page
+    When I follow the "Sign in" account entry action
     Then I see an option to use the contractor test account
     When I choose the contractor test account
     Then I am signed in as the contractor test account

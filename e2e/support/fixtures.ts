@@ -1,3 +1,5 @@
+import { ProjectsScenario } from './projects-scenario';
+import { CommerceScenario } from './commerce-scenario';
 import { test as base, createBdd } from "playwright-bdd";
 import { AppShell } from "./app-shell";
 import { WorkforceScenario } from "./workforce-scenario";
@@ -13,7 +15,11 @@ import { FinanceScenario } from "./finance-scenario";
 import { TimekeepingScenario } from "./timekeeping-scenario";
 import { TalentScenario } from "./talent-scenario";
 import { ContractorStartScenario } from './contractor-start-scenario';
+import { DashboardAcceptanceScenario } from './dashboard-acceptance';
+import { ContractorDashboardAcceptanceScenario } from './contractor-dashboard-acceptance';
 type Fixtures = {
+  projectsScenario: ProjectsScenario;
+  commerceScenario: CommerceScenario;
   financeScenario: FinanceScenario;
   timekeepingScenario: TimekeepingScenario;
   talentScenario: TalentScenario;
@@ -26,11 +32,30 @@ type Fixtures = {
   contractingBusinessIdentityScenario: ContractingBusinessIdentityScenario;
   contractorInvitationScenario: ContractorInvitationScenario;
   formI9ReviewScenario: FormI9ReviewScenario;
+  recruitingScenario: RecruitingScenario;
   contractorStartScenario: ContractorStartScenario;
+  dashboardAcceptanceScenario: DashboardAcceptanceScenario;
+  contractorDashboardAcceptanceScenario: ContractorDashboardAcceptanceScenario;
   scenarioTitle: string;
 };
 
 export const test = base.extend<Fixtures>({
+  projectsScenario: async ({}, use) => {
+    const scenario = new ProjectsScenario();
+    try {
+      await use(scenario);
+    } finally {
+      await scenario.close();
+    }
+  },
+  commerceScenario: async ({}, use) => {
+    const scenario = new CommerceScenario();
+    try {
+      await use(scenario);
+    } finally {
+      await scenario.close();
+    }
+  },
   scenarioTitle: async ({}, use, testInfo) => {
     await use(testInfo.title);
   },
@@ -112,6 +137,22 @@ export const test = base.extend<Fixtures>({
 
   contractorStartScenario: async ({}, use) => {
     const scenario = new ContractorStartScenario();
+    try {
+      await use(scenario);
+    } finally {
+      await scenario.close();
+    }
+  },
+  dashboardAcceptanceScenario: async ({}, use) => {
+    const scenario = new DashboardAcceptanceScenario();
+    try {
+      await use(scenario);
+    } finally {
+      await scenario.close();
+    }
+  },
+  contractorDashboardAcceptanceScenario: async ({}, use) => {
+    const scenario = new ContractorDashboardAcceptanceScenario();
     try {
       await use(scenario);
     } finally {

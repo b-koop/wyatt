@@ -25,6 +25,8 @@ export interface ContractorOnboarding extends ContractorOnboardingRecord {
   readonly tasks: readonly ContractorOnboardingTask[];
 }
 
+export type OwnContractorOnboardingSummary = Pick<ContractorOnboardingRecord, 'id' | 'workState' | 'startDate' | 'status'>;
+
 
 export const RECORD_EMPLOYEE_I9_REVIEW_PERMISSION = 'onboarding.employee_i9_review.record';
 export const READ_EMPLOYEE_I9_REVIEW_PERMISSION = 'onboarding.employee_i9_review.read';

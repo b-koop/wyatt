@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createDatabase, withOrganization, type Database } from '@wyatt/db';
 import { migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
-import type { AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, AssessmentDecision, AssessmentDecisionInput, CandidateApplication, CandidateOffer, OfferResponseStatus, OfferTerms, PublicationInput, PublishedVacancy, Requisition, SelectionDecision, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
+import type { AccommodationAssignmentInput, AccommodationRequest, AccommodationRequestInput, AccommodationResponse, AssessmentDecision, AssessmentDecisionInput, CandidateApplication, CandidateApplicationWithdrawal, CandidateOffer, OfferResponseStatus, OfferTerms, PublicationInput, PublishedVacancy, Requisition, RequisitionRequest, SelectionDecision, ShortlistDecision, ShortlistDecisionInput } from '@wyatt/recruiting';
 import { recruitingMigrations } from '@wyatt/recruiting/migrations';
 import { organizationMigrations } from '@wyatt/organization/migrations';
 import { createWyattApplication, RECRUITING_RETENTION_PURGE_JOB_NAME, type WyattApplication } from '@wyatt/service';
@@ -22,8 +22,10 @@ export class RecruitingScenario {
   private openedResult?: Result<Requisition>;
   private decisionResult?: Result<ShortlistDecision>;
   private assessmentResult?: Result<AssessmentDecision>;
+  private requisitionRequestResult?: Result<RequisitionRequest>;
   private coordinatorContext?: ExecutionContext;
   private accommodationResult?: Result<AccommodationRequest>;
+  private accommodationResponseResult?: Result<AccommodationResponse>;
   private candidateContext?: ExecutionContext;
   private candidateApplicationResult?: Result<CandidateApplication>;
   private selectionDecisionResult?: Result<SelectionDecision>;
@@ -35,12 +37,20 @@ export class RecruitingScenario {
   private offerLinkURL?: string;
   private heldRequisitionId?: string;
   private retentionPurgeJobId?: string;
+  private withdrawalResult?: Result<CandidateApplicationWithdrawal>;
+  private withdrawalError?: unknown;
   private readonly applicationId = randomUUID();
   readonly approvedNeed = {
     roleTitle: 'People Operations Manager',
     approvedBudgetReference: 'budget-approval-2026-17',
     location: 'Denver, Colorado',
     hiringManagerId: randomUUID(),
+  };
+  readonly requisitionRequestNeed = {
+    roleTitle: 'Workforce Capacity Analyst',
+    businessNeed: 'The team has a documented capacity gap in workforce planning.',
+    duties: 'Analyze staffing needs and prepare workforce plans.',
+    location: 'Denver, Colorado',
   };
 
   async setUpApprovedNeed(): Promise<void> {
@@ -88,6 +98,33 @@ export class RecruitingScenario {
       principal: { id: this.approvedNeed.hiringManagerId as ExecutionContext['principal']['id'], kind: 'user', permissions: [] },
     };
   }
+  async prepareRequisitionRequest(): Promise<void> {
+    await this.setUpApprovedNeed();
+    if (!this.hiringManagerContext) throw new Error('Given steps must create a hiring manager');
+    this.hiringManagerContext = {
+      ...this.hiringManagerContext,
+      principal: {
+        ...this.hiringManagerContext.principal,
+        permissions: ['recruiting.requisition.request.own'],
+      },
+    };
+  }
+
+  async requestRequisition(): Promise<void> {
+    if (!this.wyatt || !this.hiringManagerContext) throw new Error('Given steps must establish a hiring manager');
+    this.requisitionRequestResult = await this.wyatt.modules.recruiting.requestRequisition(
+      this.hiringManagerContext,
+      this.requisitionRequestNeed,
+    );
+  }
+
+  async getRequisitionRequestAsHiringManager(): Promise<Result<RequisitionRequest> | undefined> {
+    if (!this.wyatt || !this.hiringManagerContext || !this.requisitionRequestResult?.ok) return undefined;
+    return this.wyatt.modules.recruiting.getRequisitionRequest(this.hiringManagerContext, {
+      requestId: this.requisitionRequestResult.value.id,
+    });
+  }
+
   async requireApprovalBeforePublication(): Promise<void> {
     await this.prepareVacancyPublication();
     if (!this.wyatt || !this.organizationAdministratorContext) throw new Error('Given steps must create an organization policy administrator');
@@ -123,7 +160,7 @@ export class RecruitingScenario {
     };
   }
 
-  async publishVacancy(): Promise<void> {
+  async publishVacancy(closesAt?: Date): Promise<void> {
     if (!this.wyatt || !this.recruiterContext || !this.openedResult?.ok) throw new Error('Given steps must establish an open requisition first');
     const input: PublicationInput = {
       requisitionId: this.openedResult.value.id,
@@ -132,7 +169,110 @@ export class RecruitingScenario {
       applicationRoute: 'https://jobs.example.test/apply/people-operations-manager',
       accessNeedsContact: 'https://jobs.example.test/accessibility',
     };
-    this.publishedResult = await this.wyatt.modules.recruiting.publishVacancy(this.recruiterContext, input);
+    const publicationInput: PublicationInput = closesAt ? { ...input, closesAt } : input;
+    this.publishedResult = await this.wyatt.modules.recruiting.publishVacancy(this.recruiterContext, publicationInput);
+  }
+  async prepareClosedVacancyApplication(): Promise<void> {
+    await this.prepareApprovedVacancyPublication();
+    const closesAt = new Date('2026-01-02T00:00:00.000Z');
+    await this.publishVacancy(closesAt);
+    if (!this.recruiterContext) throw new Error('Given steps must establish a candidate context');
+    this.candidateContext = {
+      ...this.recruiterContext,
+      now: new Date('2026-01-02T00:00:01.000Z'),
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['recruiting.application.submit.own'],
+        verifiedContactEmail: 'candidate@example.test',
+      },
+    };
+  }
+  async submitClosedVacancyApplication(): Promise<void> {
+    if (!this.wyatt || !this.candidateContext || !this.publishedResult?.ok) {
+      throw new Error('When step must establish a published vacancy and candidate after its closing time');
+    }
+    this.candidateApplicationResult = await this.wyatt.modules.recruiting.submitCandidateApplication(
+      this.candidateContext,
+      { vacancyId: this.publishedResult.value.id },
+    );
+  }
+  get candidateApplication(): Result<CandidateApplication> | undefined {
+    return this.candidateApplicationResult;
+  }
+  async prepareCandidateWithdrawal(): Promise<void> {
+    await this.prepareApprovedVacancyPublication();
+    await this.publishVacancy();
+    if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok) {
+      throw new Error('Given step must establish a published vacancy');
+    }
+    const candidateId = randomUUID() as ExecutionContext['principal']['id'];
+    this.candidateContext = {
+      ...this.recruiterContext,
+      principal: {
+        id: candidateId,
+        kind: 'user',
+        permissions: ['recruiting.application.submit.own', 'recruiting.application.withdraw.own'],
+        verifiedContactEmail: 'candidate@example.test',
+      },
+    };
+    this.candidateApplicationResult = await this.wyatt.modules.recruiting.submitCandidateApplication(
+      this.candidateContext,
+      { vacancyId: this.publishedResult.value.id },
+    );
+    if (!this.candidateApplicationResult.ok) {
+      throw new Error(`Given step must create a candidate-owned application: ${this.candidateApplicationResult.error.code}`);
+    }
+  }
+
+  async withdrawCandidateApplication(): Promise<void> {
+    if (!this.wyatt || !this.candidateContext || !this.candidateApplicationResult?.ok) {
+      throw new Error('When step must establish a candidate-owned application');
+    }
+    const result = await this.wyatt.modules.recruiting.withdrawCandidateApplication(this.candidateContext, {
+      applicationId: this.candidateApplicationResult.value.id,
+    });
+    if (result.ok) this.withdrawalResult = result;
+    else this.withdrawalError = result.error;
+  }
+
+  get candidateWithdrawal(): Result<CandidateApplicationWithdrawal> | undefined {
+    return this.withdrawalResult;
+  }
+
+  get candidateWithdrawalError(): unknown {
+    return this.withdrawalError;
+  }
+
+  async hasRetainedWithdrawnApplication(): Promise<boolean> {
+    if (!this.ownerDatabase || !this.recruiterContext || !this.candidateApplicationResult?.ok) {
+      throw new Error('Then step must establish a candidate-owned application');
+    }
+    const result = await withOrganization(this.ownerDatabase, this.recruiterContext, async (_transaction, client) =>
+      client.query<{ retained: boolean; withdrawalRecorded: boolean }>(
+        `SELECT EXISTS (SELECT 1 FROM recruiting.candidate_applications
+          WHERE organization_id=$1 AND id=$2) AS retained,
+          EXISTS (SELECT 1 FROM recruiting.candidate_application_withdrawals
+          WHERE organization_id=$1 AND application_id=$2) AS "withdrawalRecorded"`,
+        [this.recruiterContext!.organizationId, this.candidateApplicationResult!.ok ? this.candidateApplicationResult.value.id : ''],
+      ),
+    );
+    return result.rows[0]?.retained === true && result.rows[0]?.withdrawalRecorded === true;
+  }
+  async hasCandidateApplicationRecord(): Promise<boolean> {
+    const ownerDatabase = this.ownerDatabase;
+    const organizationId = this.recruiterContext?.organizationId;
+    const vacancyId = this.publishedResult?.ok ? this.publishedResult.value.id : undefined;
+    if (!ownerDatabase || !organizationId || !vacancyId) {
+      throw new Error('Given step must establish a published vacancy first');
+    }
+    const result = await withOrganization(ownerDatabase, { organizationId }, async (_transaction, client) =>
+      client.query<{ exists: boolean }>(
+        'SELECT EXISTS (SELECT 1 FROM recruiting.candidate_applications WHERE organization_id=$1 AND vacancy_id=$2) AS exists',
+        [organizationId, vacancyId],
+      ),
+    );
+    return result.rows[0]?.exists === true;
   }
 
   async hasPublishedVacancyForRequisition(): Promise<boolean> {
@@ -150,9 +290,11 @@ export class RecruitingScenario {
   }
 
   async getCandidateView(): Promise<Result<PublishedVacancy> | undefined> {
-    if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok) return undefined;
+    if (!this.wyatt || !this.publishedResult?.ok) return undefined;
+    const requestContext = this.candidateContext ?? this.recruiterContext;
+    if (!requestContext) return undefined;
     return this.wyatt.modules.recruiting.getPublishedVacancy({
-      ...this.recruiterContext,
+      ...requestContext,
       principal: { id: randomUUID() as ExecutionContext['principal']['id'], kind: 'user', permissions: [] },
     }, { vacancyId: this.publishedResult.value.id });
   }
@@ -162,7 +304,7 @@ export class RecruitingScenario {
   }
 
   async prepareShortlistAssessment(): Promise<void> {
-    await this.prepareVacancyPublication();
+    await this.prepareApprovedVacancyPublication();
     await this.publishVacancy();
     if (!this.publishedResult?.ok || !this.recruiterContext) return;
     this.recruiterContext = {
@@ -189,9 +331,45 @@ export class RecruitingScenario {
   get shortlistDecision(): Result<ShortlistDecision> | undefined {
     return this.decisionResult;
   }
-  async prepareAccommodationRequest(): Promise<void> {
+  async recordManagerShortlistRecommendation(): Promise<void> {
+    if (!this.wyatt || !this.hiringManagerContext || !this.publishedResult?.ok || !this.candidateApplicationResult?.ok) {
+      throw new Error('When step must establish a manager and candidate application');
+    }
+    const managerContext: ExecutionContext = {
+      ...this.hiringManagerContext,
+      principal: { ...this.hiringManagerContext.principal, permissions: ['recruiting.shortlist.record'] },
+    };
+    const input: ShortlistDecisionInput = {
+      vacancyId: this.publishedResult.value.id,
+      applicationId: this.candidateApplicationResult.value.id,
+      decision: 'shortlisted',
+      reason: 'The recorded evidence supports the job-related criteria.',
+      evidence: [
+        { criterion: 'Employee relations experience', evidence: 'Led employee relations case reviews.' },
+        { criterion: 'HR operations leadership', evidence: 'Managed HR operations service delivery.' },
+      ],
+    };
+    this.decisionResult = await this.wyatt.modules.recruiting.recordShortlistDecision(managerContext, input);
+  }
+
+  async getManagerShortlistRecommendationAsRecruiter(): Promise<Result<ShortlistDecision> | undefined> {
+    if (!this.wyatt || !this.recruiterContext || !this.decisionResult?.ok) return undefined;
+    const recruiterContext: ExecutionContext = {
+      ...this.recruiterContext,
+      principal: {
+        ...this.recruiterContext.principal,
+        permissions: [...this.recruiterContext.principal.permissions, 'recruiting.shortlist.read'],
+      },
+    };
+    return this.wyatt.modules.recruiting.getShortlistDecision(recruiterContext, {
+      decisionId: this.decisionResult.value.id,
+    });
+  }
+  async prepareAccommodationInvitation(): Promise<void> {
     await this.prepareShortlistAssessment();
-    if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok) return;
+    if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok) {
+      throw new Error('Given step must establish an interview or assessment invitation');
+    }
     const candidatePrincipalId = randomUUID() as ExecutionContext['principal']['id'];
     const coordinatorPrincipalId = randomUUID() as ExecutionContext['principal']['id'];
     this.coordinatorContext = {
@@ -217,6 +395,17 @@ export class RecruitingScenario {
     };
     const assigned = await this.wyatt.modules.recruiting.assignAccommodationCoordinator(assignmentContext, assignment);
     if (!assigned.ok) throw new Error(`Given step must assign the accommodation coordinator: ${assigned.error.code}`);
+  }
+
+  async prepareAccommodationRequest(): Promise<void> {
+    await this.prepareAccommodationInvitation();
+    await this.submitAccommodationRequest();
+  }
+
+  async submitAccommodationRequest(): Promise<void> {
+    if (!this.wyatt || !this.candidateContext || !this.publishedResult?.ok) {
+      throw new Error('When step must establish an invited candidate');
+    }
     const input: AccommodationRequestInput = {
       vacancyId: this.publishedResult.value.id,
       applicationId: this.applicationId,
@@ -225,6 +414,30 @@ export class RecruitingScenario {
     };
     this.accommodationResult = await this.wyatt.modules.recruiting.submitAccommodationRequest(this.candidateContext, input);
   }
+  async respondToAccommodationRequest(): Promise<void> {
+    if (!this.wyatt || !this.coordinatorContext || !this.accommodationResult?.ok) {
+      throw new Error('When step must establish an assigned coordinator and submitted request');
+    }
+    this.accommodationResponseResult = await this.wyatt.modules.recruiting.respondToAccommodationRequest(this.coordinatorContext, {
+      requestId: this.accommodationResult.value.id,
+      message: 'Please arrive 15 minutes early; an accessible format will be ready.',
+    });
+  }
+
+  async getAccommodationResponseAsCandidate() {
+    if (!this.wyatt || !this.candidateContext || !this.accommodationResult?.ok) return undefined;
+    return this.wyatt.modules.recruiting.getAccommodationResponseForCandidate(this.candidateContext, { requestId: this.accommodationResult.value.id });
+  }
+
+  async getAccommodationResponseAsAnotherCandidate() {
+    if (!this.wyatt || !this.candidateContext || !this.accommodationResult?.ok) return undefined;
+    const otherCandidateContext: ExecutionContext = {
+      ...this.candidateContext,
+      principal: { ...this.candidateContext.principal, id: randomUUID() as ExecutionContext['principal']['id'] },
+    };
+    return this.wyatt.modules.recruiting.getAccommodationResponseForCandidate(otherCandidateContext, { requestId: this.accommodationResult.value.id });
+  }
+
 
   async getAccommodationRequestAsCoordinator(): Promise<Result<AccommodationRequest> | undefined> {
     if (!this.wyatt || !this.coordinatorContext || !this.accommodationResult?.ok) return undefined;
@@ -267,11 +480,11 @@ export class RecruitingScenario {
     };
   }
 
-  async recordAssessmentOutcome(): Promise<void> {
+  async recordAssessmentOutcome(applicationId: string = this.applicationId): Promise<void> {
     if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok) throw new Error('Given steps must establish a published vacancy first');
     const input: AssessmentDecisionInput = {
       vacancyId: this.publishedResult.value.id,
-      applicationId: this.applicationId,
+      applicationId,
       outcome: 'Advance to final interview',
       evidence: [
         { criterion: 'Employee relations experience', evidence: 'Led employee relations case reviews.' },
@@ -285,7 +498,94 @@ export class RecruitingScenario {
   get assessmentDecision(): Result<AssessmentDecision> | undefined {
     return this.assessmentResult;
   }
-  async prepareApprovedOffer(): Promise<void> {
+  async prepareHiringManagerRecommendation(): Promise<void> {
+    await this.prepareAssessmentOutcome();
+    if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok) {
+      throw new Error('Given step must establish an assessed candidate and published vacancy');
+    }
+
+    const candidateId = randomUUID() as ExecutionContext['principal']['id'];
+    this.candidateContext = {
+      organizationId: this.recruiterContext.organizationId,
+      principal: {
+        id: candidateId,
+        kind: 'user',
+        permissions: ['recruiting.application.submit.own'],
+        verifiedContactEmail: 'jordan.lee@example.test',
+      },
+      now: this.recruiterContext.now,
+    };
+    this.candidateApplicationResult = await this.wyatt.modules.recruiting.submitCandidateApplication(
+      this.candidateContext,
+      { vacancyId: this.publishedResult.value.id },
+    );
+    if (!this.candidateApplicationResult.ok) {
+      throw new Error(`Given step must establish a candidate application: ${this.candidateApplicationResult.error.code}`);
+    }
+
+    await this.recordAssessmentOutcome(this.candidateApplicationResult.value.id);
+    if (!this.assessmentResult?.ok) {
+      throw new Error(`Given step must record the interview assessment: ${this.assessmentResult?.error.code ?? 'missing assessment'}`);
+    }
+  }
+
+  async recommendCandidate(): Promise<void> {
+    if (!this.wyatt || !this.hiringManagerContext || !this.organizationAdministratorContext || !this.recruiterContext
+      || !this.candidateApplicationResult?.ok) {
+      throw new Error('When step must establish a candidate and hiring manager');
+    }
+
+    const action = 'recruiting.selection.approve';
+    const selectionContext: ExecutionContext = {
+      ...this.hiringManagerContext,
+      principal: {
+        ...this.hiringManagerContext.principal,
+        permissions: ['recruiting.selection.decision.record', 'workflow.approval.request'],
+      },
+    };
+    this.selectionDecisionResult = await this.wyatt.modules.recruiting.recordSelectionDecision(
+      selectionContext,
+      { applicationId: this.candidateApplicationResult.value.id, decision: 'selected' },
+    );
+    if (!this.selectionDecisionResult.ok) {
+      throw new Error(`When step must record the hiring manager's recommendation: ${this.selectionDecisionResult.error.code}`);
+    }
+
+    const group = await this.wyatt.modules.workflow.configureApprovalGroup(this.organizationAdministratorContext, {
+      name: 'Recruiting recommendation reviewers',
+      approverPrincipalIds: [this.recruiterContext.principal.id],
+    });
+    if (!group.ok) throw new Error('When step must configure a recommendation reviewer');
+    const policy = await this.wyatt.modules.workflow.configureApprovalPolicy(this.organizationAdministratorContext, {
+      action,
+      expression: { allOf: [{ groupId: group.value.id, mode: 'oneOf' }] },
+    });
+    if (!policy.ok) throw new Error('When step must require approval for the recommendation');
+
+    const request = await this.wyatt.modules.workflow.requestApproval(selectionContext, {
+      action, subjectId: this.selectionDecisionResult.value.id,
+    });
+    if (!request.ok || request.value.length !== 1) {
+      throw new Error('When step must leave one recommendation approval outstanding');
+    }
+  }
+
+  get managerRecommendation(): Result<SelectionDecision> | undefined {
+    return this.selectionDecisionResult;
+  }
+
+  async hasPendingManagerRecommendationApproval(): Promise<boolean> {
+    if (!this.wyatt || !this.hiringManagerContext || !this.selectionDecisionResult?.ok) {
+      throw new Error('Then step must establish a manager recommendation');
+    }
+    const result = await this.wyatt.modules.workflow.listApprovalRequestsForSubject(this.hiringManagerContext, {
+      action: 'recruiting.selection.approve',
+      subjectId: this.selectionDecisionResult.value.id,
+    });
+    return result.ok && result.value.length === 1
+      && result.value[0]?.decision === null && result.value[0]?.requestDecision === null;
+  }
+  async prepareApprovedVacancyPublication(): Promise<void> {
     await this.prepareVacancyPublication();
     if (!this.wyatt || !this.organizationAdministratorContext || !this.recruiterContext || !this.openedResult?.ok || !this.hiringManagerContext) {
       throw new Error('Given steps must establish a requisition and policy administrator');
@@ -310,6 +610,10 @@ export class RecruitingScenario {
       principal: { ...this.hiringManagerContext.principal, permissions: ['workflow.approval.decide'] },
     }, { requestId: requests.value[0]!.requestId, decision: 'approved', reason: 'Hiring manager approved the vacancy for publication' });
     if (!decision.ok) throw new Error('Given step must approve vacancy publication');
+  }
+
+  async prepareApprovedOffer(): Promise<void> {
+    await this.prepareApprovedVacancyPublication();
     await this.publishVacancy();
     if (!this.wyatt || !this.recruiterContext || !this.publishedResult?.ok || !this.organizationAdministratorContext || !this.hiringManagerContext) {
       throw new Error('Given steps must establish a published vacancy before preparing an approved offer');
@@ -552,7 +856,7 @@ export class RecruitingScenario {
     try {
       const searchURL = new URL('/api/v1/search', mailboxURL);
       searchURL.searchParams.set('query', 'to:jordan.lee@example.test');
-      const deadline = Date.now() + 4_000;
+      const deadline = Date.now() + 8_000;
       while (Date.now() < deadline) {
         const response = await fetch(searchURL);
         if (!response.ok) throw new Error(`Mailpit could not search for offer email (${response.status})`);

@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
 import type { ApprovalGate } from '@wyatt/workflow/contracts';
-import type { OfferRepository, OfferResponse, OfferResponseStatus, SendOfferOutbox } from './offer-ports.js';
+import type { CandidateApplicationWithdrawal, OfferRepository, OfferResponse, OfferResponseStatus, SendOfferOutbox } from './offer-ports.js';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -15,7 +15,15 @@ export async function submitCandidateApplication(context: ExecutionContext, inpu
   const verifiedEmail = (context.principal as typeof context.principal & { verifiedContactEmail?: unknown }).verifiedContactEmail;
   if (typeof verifiedEmail !== 'string' || !email.test(verifiedEmail)) return err({ code: 'invalid_input' });
   const application = await repo.submitApplication(context.organizationId, input.vacancyId, context.principal.id, verifiedEmail, context.now);
+  if (application === 'closed') return err({ code: 'conflict', details: { reason: 'applications_closed' } });
   return application ? ok(application) : err({ code: 'not_found' });
+}
+export async function withdrawCandidateApplication(context: ExecutionContext, input: unknown, repo: OfferRepository): Promise<Result<CandidateApplicationWithdrawal>> {
+  if (!allowed(context, 'recruiting.application.withdraw.own')) return err({ code: 'forbidden' });
+  if (!inputObject(input, ['applicationId']) || typeof input.applicationId !== 'string' || !uuid.test(input.applicationId)) return err({ code: 'invalid_input' });
+  const result = await repo.withdrawApplication(context.organizationId, input.applicationId, context.principal.id, context.now);
+  if (result === 'already_withdrawn' || result === 'already_decided') return err({ code: 'conflict' });
+  return result ? ok(result) : err({ code: 'not_found' });
 }
 export async function recordSelectionDecision(context: ExecutionContext, input: unknown, repo: OfferRepository) {
   if (!allowed(context, 'recruiting.selection.decision.record')) return err({ code: 'forbidden' });

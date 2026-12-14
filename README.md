@@ -126,11 +126,12 @@ There are no cross-module database joins or foreign keys. Modules refer to each 
 | `spend` | Expenses, reimbursements, budgets | `finance-and-spend` |
 | `payables` | Supplier and contractor invoices (one owner for both) | invoice scenarios in `finance-and-spend`, `pay-and-benefits`, `procurement-and-supply-chain` |
 | `procurement` | Purchase requisitions, purchase orders, suppliers, receipts | `procurement-and-supply-chain` |
-| `projects-assets` | Projects, assignments, assets and equipment | `projects-assets-operations` |
+| `commerce` | Product offers, confirmed customer orders and supply reservations | `product-sales-customer-delivery` |
+| `projects` | Project plans and approval state. Assignment and asset workflows are planned. | `projects-assets-operations` |
 | `workplace-access` | Provisioning and removing access to external workplace systems; reacts to workforce events | `identity-workplace-technology` |
 | `analytics` | Read models only, never writes to other modules | `people-analytics` |
 
-**Deferred until needed:** `commerce` (`product-sales-customer-delivery`), `ledger` (accounting postings).
+**Deferred until needed:** `ledger` (accounting postings).
 
 Implemented vertical slices (not full module coverage): `@wyatt/procurement` captures business-need requests and unauthorized commitments, and lets an authorized buyer record a supplier's supplied business identity and contact details as a proposed (not purchasing-approved) supplier; `@wyatt/finance` captures employee expense claims with opaque receipt references, preserves an employee-supplied explanation when a receipt is unavailable without deciding evidence sufficiency, leaves claims pending without creating a review request when no organization workflow policy is configured, and with an explicitly configured policy lets an authorized reviewer read claim details and evidence while workflow owns the decision; finance records approved/rejected status and all decision reasons through the outbox, and the claimant can review the original amount, currency, transaction date, and decision history without inferred conversion; `@wyatt/timekeeping` records employee-entered worked shifts, publishes administrator-supplied reviewed schedules, lets employees review their own published shifts, and supports append-only employee-requested corrections with authorized-approver review, approval, and reasoned decline; `@wyatt/talent` records worker-reported learning completions and objectives, preserves exact worker responses beside disputed statements, reports worker-described access barriers, records administrator-supplied factual corrections with before/after history, creates individual manager-supplied learning assignments whose purpose and due date are visible through the worker's own query, and completes manager reviews linked to an existing worker objective and exact worker comments with dated feedback, supplied evidence/outcome, and agreed next steps. These operations do not add manager hierarchy rules, validate learning-resource catalogs/content, group assignments or aggregate completion/access status, infer objective outcomes, apply performance ratings or talent-record approval decisions, assess accessibility/legal compliance, decide accommodations or factual accuracy, create support workflows, verify qualifications, handle schedule conflicts, send reminders/notifications, process payments/payroll, upload documents, or implement the rest of their catalogue rows.
 
@@ -233,7 +234,20 @@ pnpm dev                                 # http://localhost:3000
 
 **Styling.** vanilla-extract theme rendering and components live in `packages/ui`; pure organization theme schema, validation and contrast functions live in `packages/platform/theme-core`. Import UI features through `@wyatt/ui` and styles/assets through declared package exports. `apps/web/src/app/layout.tsx` loads the layer and base styles, then injects the active organization's compiled stylesheet. The Next.js config is in `apps/web/next.config.ts`.
 
-**Tests and behavior specs.** `pnpm check` runs web lint/typecheck/build, package tests, dependency-boundary checks and `pnpm api:check`. The Playwright BDD harness has `service` and `ui` projects: `service` discovers domain scenarios without a browser/web server and skips unimplemented steps; `ui` runs top-level app-shell scenarios in the browser. Gherkin in `e2e/features/` remains the behavior contract. Checkpoint runs fail generation if the requested prefix contains an unimplemented step. Recruiting offer delivery in local E2E runs also requires `WYATT_WEB_URL` (the public web origin, e.g. `http://localhost:3000`), `MAILPIT_API_URL`, `WYATT_EMAIL_SMTP_URL`, and `WYATT_EMAIL_FROM`; `WYATT_WEB_URL` is separate from `BETTER_AUTH_URL`.
+**Tests and behavior specs.** `pnpm check` runs web lint, type checks, build, package tests, dependency boundary checks, and `pnpm api:check`. Gherkin in `e2e/features/` is the behavior contract.
+
+The unified Playwright runner includes `ui` (browser UI), `auth-integration` (real Better Auth with local development OAuth), and `service` (in-process workflows with PostgreSQL). Existing `Needs implementation` steps fail visibly. Drafts with missing steps are skipped. The runner loads connection and mail settings from `.env.example`, then `.env.local`, then the shell. It starts the default local PostgreSQL and Mailpit services with Docker Compose if needed and migrates the test database before running. If you supply custom endpoints, start them before running the suite.
+
+```bash
+pnpm exec playwright install chromium  # once per machine
+pnpm test:e2e:ui                       # interactive runner with all three projects
+pnpm test:e2e --list                   # discover cases without starting services
+pnpm test:e2e                          # run all cases with retries disabled
+```
+
+The browser UI and auth servers use ports 3100 and 3101. Set `WYATT_E2E_UI_PORT` and `WYATT_E2E_AUTH_PORT` to use different ports. To use running servers, set `BASE_URL` for the browser UI and set `WYATT_E2E_AUTH_URL` with `WYATT_E2E_START_AUTH_SERVER=false` for real auth. Headless reports are available with `pnpm test:e2e:report`. Playwright records videos for browser cases and retains failure traces.
+
+To run workspace unit tests or checks separately, use the following setup.
 
 ```bash
 pnpm exec playwright install chromium                         # once per machine
@@ -258,8 +272,7 @@ WYATT_ORGANIZATION_BASE_DOMAIN=localtest.me \
 BETTER_AUTH_SECRET=wyatt-local-development-secret-for-auth-testing-32chars \
 WYATT_AUTH_DEV_PROVIDER=true \
 pnpm check
-pnpm test:e2e                                                  # currently blocked by missing BDD steps
-pnpm test:e2e:app                                               # top-level UI features
+pnpm test:e2e:app                                               # browser UI with test accounts
 pnpm exec bddgen test --tags @id-workforce-001                  # single accepted workforce scenario
 pnpm exec bddgen test --tags @id-onboarding-001                 # single accepted contractor-identity scenario
 pnpm exec bddgen test --tags @id-auth-009                        # single accepted provider-link scenario
@@ -273,6 +286,12 @@ CI= DATABASE_AUTH_URL=postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyat
 CI= DATABASE_AUTH_URL=postgres://wyatt_auth:wyatt_auth_local@localhost:5432/wyatt BETTER_AUTH_URL=http://localhost:3101 WYATT_ORGANIZATION_BASE_DOMAIN=localhost BETTER_AUTH_SECRET="$(openssl rand -base64 32)" WYATT_AUTH_DEV_PROVIDER=true PORT=3101 pnpm exec playwright test --project=ui --grep @id-auth-013 --retries=0
 # AUTH-014 tenant-host flow: use localtest.me as described below.
 ```
+
+**Post-login UI testing**
+
+See the [test account guide](docs/test-accounts.md) for the five roles, manual sign-in, and browser test setup.
+
+The GitHub **Check** workflow runs on pull requests and pushes. One job runs the build and workspace unit tests and uploads the unit test log. A second job runs the Playwright browser UI and implemented service scenarios with retries disabled. Each job has its own PostgreSQL instance. The Playwright job uploads HTML and JSON results, traces on failure, and video for every browser test. Service scenarios run in-process without a browser. The service summary counts unfinished placeholder cases and drafts with missing steps, and unexpected non-draft skips fail the job.
 
 **AUTH-014 local browser setup:** `.localhost` does not share the Better Auth session cookie across generated subdomains in Chromium. Use `localtest.me` (resolves to loopback) for the tenant-host flow.
 
@@ -305,8 +324,9 @@ pnpm test:e2e:auth
 ```
 
 Local authentication requires `DATABASE_AUTH_URL`, `BETTER_AUTH_URL`, `WYATT_ORGANIZATION_BASE_DOMAIN`, and a `BETTER_AUTH_SECRET` of at least 32 characters. The configured base domain must match the auth URL host or one of its subdomains; auth cookies and trusted origins cover generated workspace subdomains. Contact-email verification additionally requires `WYATT_EMAIL_SMTP_URL` and `WYATT_EMAIL_FROM`; local Docker Compose runs Mailpit on SMTP port 1025 and its UI/API at `http://localhost:8025`, so messages stay local. Set `WYATT_AUTH_DEV_PROVIDER=true` only for local development and tests; the adapter rejects this provider in production. The development provider uses the real Better Auth OAuth callback and the dedicated `wyatt_auth` PostgreSQL role, but does not validate live GitHub or Discord credentials.
-Run the selected real-auth browser journeys with `pnpm test:e2e:auth` after starting the web server and setting the environment above. The lane selects AUTH-014 and AUTH-017, uses real Better Auth callbacks, sessions, and PostgreSQL, and does not install `/api/auth/*` mocks. Local development OAuth replaces the external identity provider; Mailpit replaces external email delivery.
-To run both selected scenarios from a second terminal:
+Run the selected real-auth browser journeys with `pnpm test:e2e:auth` after starting the web server and setting the environment above. AUTH-012, AUTH-013, AUTH-014, and AUTH-017 create fresh development OAuth personas. AUTH-022 signs in with the reusable local test account. All five exercise real Better Auth callbacks, sessions, and PostgreSQL. AUTH-017 also uses Mailpit for contact-email verification.
+
+Run the selected scenarios from a second terminal.
 
 ```bash
 BASE_URL=http://auth.localtest.me:3101 PORT=3101 CI= \

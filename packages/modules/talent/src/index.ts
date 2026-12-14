@@ -1,3 +1,11 @@
+import { getMissedObjectiveDeadline, recordMissedObjectiveDeadline, recordPerformanceFeedback, reviewPerformanceHandoff, type ReportingManagerReader } from './application/performance-handoff.ts';
+import { PostgresPerformanceHandoffRepository } from './infrastructure/postgres-performance-handoff-repository.ts';
+import { recordCriticalSuccessionRole, recordSuccessionEvidence, reviewSuccessionCoverage } from './application/succession-coverage.ts';
+import { PostgresSuccessionCoverageRepository } from './infrastructure/postgres-succession-coverage-repository.ts';
+import { getQualificationEvidence, recordQualificationEvidence } from './application/qualification-evidence.ts';
+import { PostgresQualificationEvidenceRepository } from './infrastructure/postgres-qualification-evidence-repository.ts';
+import type { ExecutionContext } from '@wyatt/kernel';
+import { reviewLearningAssignmentStatus } from './application/review-learning-assignment-status.ts';
 import { assignDevelopmentLearning } from './application/assign-development-learning.ts';
 import { getOwnDevelopmentLearningAssignments } from './application/get-own-development-learning-assignments.ts';
 import { PostgresLearningAssignmentRepository } from './infrastructure/postgres-learning-assignment-repository.ts';
@@ -18,10 +26,24 @@ import { PostgresPerformanceObjectiveRepository } from './infrastructure/postgre
 export type {
   AssignDevelopmentLearningInput,
   CompletePerformanceReviewInput,
+  CriticalSuccessionRole,
+  SuccessionCoverage,
+  SuccessionEvidence,
   LearningAccessBarrierReport,
   LearningAssignment,
+  QualificationEvidence,
+  QualificationEvidenceStatus,
+  RecordQualificationEvidenceInput,
+  LearningAssignmentStatus,
+  ReviewLearningAssignmentStatusInput,
   LearningCompletion,
   PerformanceObjective,
+  MissedObjectiveInput,
+  MissedObjectiveOutcome,
+  RecordMissedObjectiveInput,
+  PerformanceHandoff,
+  PerformanceHandoffInput,
+  RecordPerformanceFeedbackInput,
   PerformanceRecordCorrection,
   PerformanceRecordCorrectionHistoryEntry,
   PerformanceReview,
@@ -35,9 +57,48 @@ export type {
   ReportOwnLearningAccessBarrierInput,
 } from './contracts.js';
 
-export function createTalentModule() {
+export function createTalentModule(isCurrentReportingManager?: ReportingManagerReader) {
   return {
     operations: {
+      recordMissedObjectiveDeadline: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        recordMissedObjectiveDeadline(
+          context, input, new PostgresPerformanceHandoffRepository(uow.transaction as DatabaseTransaction),
+          id => isCurrentReportingManager?.(context, id, uow.transaction) ?? Promise.resolve(false),
+        ),
+      getMissedObjectiveDeadline: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getMissedObjectiveDeadline(
+          context, input, new PostgresPerformanceHandoffRepository(uow.transaction as DatabaseTransaction),
+          id => isCurrentReportingManager?.(context, id, uow.transaction) ?? Promise.resolve(false),
+        ),
+      recordPerformanceFeedback: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        recordPerformanceFeedback(
+          context, input, new PostgresPerformanceHandoffRepository(uow.transaction as DatabaseTransaction),
+          id => isCurrentReportingManager?.(context, id, uow.transaction) ?? Promise.resolve(false),
+        ),
+      reviewPerformanceHandoff: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        reviewPerformanceHandoff(
+          context, input, new PostgresPerformanceHandoffRepository(uow.transaction as DatabaseTransaction),
+          id => isCurrentReportingManager?.(context, id, uow.transaction) ?? Promise.resolve(false),
+        ),
+      recordCriticalSuccessionRole: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        recordCriticalSuccessionRole(context, input, new PostgresSuccessionCoverageRepository(uow.transaction as DatabaseTransaction)),
+      recordSuccessionEvidence: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        recordSuccessionEvidence(context, input, new PostgresSuccessionCoverageRepository(uow.transaction as DatabaseTransaction)),
+      reviewSuccessionCoverage: async (context: ExecutionContext, _input: unknown, uow: { readonly transaction: unknown }) =>
+        reviewSuccessionCoverage(context, new PostgresSuccessionCoverageRepository(uow.transaction as DatabaseTransaction)),
+      recordQualificationEvidence: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        recordQualificationEvidence(context, input, new PostgresQualificationEvidenceRepository(uow.transaction as DatabaseTransaction)),
+      getQualificationEvidence: async (context: ExecutionContext, input: unknown, uow: { readonly transaction: unknown }) =>
+        getQualificationEvidence(context, input, new PostgresQualificationEvidenceRepository(uow.transaction as DatabaseTransaction)),
+      reviewLearningAssignmentStatus: async (
+        context: Parameters<typeof reviewLearningAssignmentStatus>[0],
+        input: unknown,
+        uow: { readonly transaction: unknown },
+      ) => reviewLearningAssignmentStatus(
+        context,
+        input,
+        new PostgresLearningAssignmentRepository(uow.transaction as DatabaseTransaction),
+      ),
       recordOwnLearningCompletion: async (
         context: Parameters<typeof recordOwnLearningCompletion>[0],
         input: unknown,

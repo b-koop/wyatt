@@ -24,6 +24,41 @@ Feature: Worker performance; development
     When the worker reports the access barrier
     Then the assignment remains visibly unresolved. The worker can see that support is needed
 
+  @draft @gap-identified
+  Scenario: Route an access barrier and show the worker who can help
+    Given an organization has configured a learning support owner
+    And a worker cannot access the format of required assigned learning
+    When the worker reports the access barrier without providing a diagnosis
+    Then the configured owner can see the affected assignment and the operational barrier
+    And the worker sees that the assignment is blocked and how to contact the owner
+    And the assignment remains incomplete
+    And people without access to the support case cannot see the report details
+    And the support record contains only details needed to address the learning access barrier
+
+  @draft @gap-identified
+  Scenario: Offering an alternative leaves the assignment blocked until the worker can access it
+    Given a required assignment is blocked by a reported access barrier
+    When the authorized support owner provides an alternative through the assignment
+    Then the worker can see how to access the alternative
+    And the required assignment remains incomplete and blocked pending confirmation of access
+
+  @draft @gap-identified
+  Scenario: Resume the same assignment after the worker confirms access
+    Given an authorized support owner provided an alternative on a blocked assignment
+    And the worker has progress recorded on that assignment
+    When the worker confirms they can access the alternative
+    Then the same assignment is available for the remaining required work
+    And prior progress and history remain visible
+    And the assignment stays incomplete until the remaining work is completed and recorded
+
+  @draft @gap-identified
+  Scenario: Keep the same support owner when an alternative is also inaccessible
+    Given an authorized support owner provided an alternative on a blocked assignment
+    When the worker reports that they cannot access the alternative
+    Then the assignment remains visibly blocked and incomplete
+    And the worker can still see how to contact the same support owner
+    And that owner can see the unresolved barrier and provide another alternative
+
   # Candidate workflow informed by CIPD development guidance; not evidence of software behavior. https://www.cipd.org/uk/knowledge/guides/manager-guide-effective-performance-management/
   @actor_worker @process_training @operation_complete @evidence_domain_reference @coverage_suggested @id-talent-001 @accepted
   Scenario: Record learning completion

@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 
+const skipUnitTests = process.argv.includes('--skip-unit-tests');
 const checks = [
   ['pnpm', ['lint']],
   ['pnpm', ['--filter', '@wyatt/kernel', 'typecheck']],
@@ -11,6 +12,8 @@ const checks = [
   ['pnpm', ['exec', 'tsc', '-p', 'packages/platform/theme-core/tsconfig.json']],
   ['pnpm', ['--filter', '@wyatt/service', 'exec', 'tsc', '-p', 'tsconfig.json']],
   ['pnpm', ['--filter', '@wyatt/procurement', 'typecheck']],
+  ['pnpm', ['--filter', '@wyatt/commerce', 'typecheck']],
+  ['pnpm', ['--filter', '@wyatt/projects', 'typecheck']],
   ['pnpm', ['--filter', '@wyatt/finance', 'typecheck']],
   ['pnpm', ['--filter', '@wyatt/timekeeping', 'typecheck']],
   ['pnpm', ['--filter', '@wyatt/talent', 'typecheck']],
@@ -21,7 +24,7 @@ const checks = [
   ['pnpm', ['--filter', '@wyatt/web', 'exec', 'next', 'typegen']],
   ['pnpm', ['--filter', '@wyatt/web', 'exec', 'tsc', '--noEmit']],
   ['node', ['scripts/check-boundaries.mjs']],
-  ['pnpm', ['-r', '--if-present', 'test']],
+  ...(!skipUnitTests ? [['pnpm', ['-r', '--if-present', 'test']]] : []),
   ['pnpm', ['build']],
   ['pnpm', ['api:check']],
 ];

@@ -1,12 +1,13 @@
 {
   "schemaVersion": 1,
   "organizationId": "harbor-pine",
-  "brand": { "primary": "#0f6e66", "primaryDark": "#5cc3b6", "neutralTint": "#c9b98f" },
+  "brand": { "primary": "#6e568e", "primaryDark": "#d8c7f4" },
   "typography": {
     "headingFamily": "Fraunces",
     "bodyFamily": "Source Sans 3",
     "fontFaces": []
   },
+  "tokens": { "light": { "color.surface.canvas": "#f5f7f4" } },
   "shape": { "radius": "rounded" },
   "density": { "default": "comfortable" },
   "assets": { "logo": "https://cdn.example.com/harbor-pine/logo.svg", "alt": "Harbor & Pine" },

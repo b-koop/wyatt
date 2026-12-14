@@ -1,3 +1,4 @@
+import { isIsoCalendarDate } from './calendar-date.ts';
 import { err, ok, type ExecutionContext, type Result } from '@wyatt/kernel';
 import type { BusinessNeedRequest, SubmitBusinessNeedRequestInput } from '../contracts.js';
 import type { BusinessNeedRequestRepository } from './ports.js';
@@ -18,8 +19,10 @@ export async function submitBusinessNeedRequest(
     item: value.item.trim(),
     quantity: value.quantity,
     workSite: value.workSite.trim(),
+    ...(value.requestingTeam === undefined ? {} : { requestingTeam: value.requestingTeam.trim() }),
     requestedDeliveryDate: value.requestedDeliveryDate,
     purpose: value.purpose.trim(),
+    ...(value.estimatedCost ? { estimatedCost: value.estimatedCost } : {}),
     priorCommitmentMadeWithoutApproval: value.priorCommitmentMadeWithoutApproval ?? false,
   };
   const request = await repository.create(
@@ -39,20 +42,23 @@ function isInput(value: unknown): value is SubmitBusinessNeedRequestInput {
     const field = record[key];
     if (typeof field !== 'string' || field.trim().length === 0 || /[\u0000-\u001f\u007f]/.test(field)) return false;
   }
+  if (record.requestingTeam !== undefined && (typeof record.requestingTeam !== 'string' || record.requestingTeam.trim().length === 0 || /[\u0000-\u001f\u007f]/.test(record.requestingTeam))) return false;
   if (!Number.isSafeInteger(record.quantity) || (record.quantity as number) <= 0) return false;
   if (typeof record.requestedDeliveryDate !== 'string' || !isIsoCalendarDate(record.requestedDeliveryDate)) return false;
+  if (record.estimatedCost !== undefined && !isEstimatedCost(record.estimatedCost)) return false;
   if (record.priorCommitmentMadeWithoutApproval !== undefined && typeof record.priorCommitmentMadeWithoutApproval !== 'boolean') return false;
   return true;
 }
 
-function isIsoCalendarDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const [year, month, day] = value.split('-').map(Number);
-  const date = new Date(Date.UTC(year!, month! - 1, day!));
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month! - 1 && date.getUTCDate() === day;
-}
 function isMissingDeliveryLocation(value: unknown): boolean {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
   const location = (value as Record<string, unknown>).workSite;
   return typeof location !== 'string' || location.trim().length === 0;
+}
+
+function isEstimatedCost(value: unknown): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const { amountMinor, currency } = value as Record<string, unknown>;
+  return typeof amountMinor === 'number' && Number.isSafeInteger(amountMinor) && amountMinor > 0
+    && typeof currency === 'string' && /^[A-Z]{3}$/.test(currency);
 }

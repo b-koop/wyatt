@@ -29,6 +29,7 @@ function createRepository(): ShortlistRepository & { decisions: ShortlistDecisio
     async getPublishedVacancy(organizationId, vacancyId) {
       return organizationId === 'organization-a' && vacancyId === vacancy.id ? vacancy : undefined;
     },
+    async getDecision() { return undefined; },
     async recordDecision(organizationId, input, publishedCriteria, recordedAt) {
       const decision = {
         id: `decision-${this.decisions.length + 1}`,
@@ -86,6 +87,7 @@ test('a shortlist decision cannot cite evidence outside the vacancy criteria', a
   let persisted = false;
   const repository: ShortlistRepository = {
     async getPublishedVacancy() { return vacancy; },
+    async getDecision() { return undefined; },
     async recordDecision() {
       persisted = true;
       throw new Error('A decision using non-vacancy criteria must not be stored');
@@ -102,6 +104,7 @@ test('a person without shortlist-recording authority cannot record an applicatio
   let read = false;
   const repository: ShortlistRepository = {
     async getPublishedVacancy() { read = true; return vacancy; },
+    async getDecision() { return undefined; },
     async recordDecision() { throw new Error('An unauthorized decision must not be stored'); },
   };
   const result = await recordShortlistDecision({

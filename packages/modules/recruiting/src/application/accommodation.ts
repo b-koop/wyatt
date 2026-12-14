@@ -5,6 +5,7 @@ import type {
   AccommodationRequest,
   AccommodationRequestInput,
   AccommodationRepository,
+  AccommodationResponse,
 } from './accommodation-ports.js';
 
 export async function assignAccommodationCoordinator(
@@ -49,6 +50,56 @@ export async function getAccommodationRequest(
   if (!request) return err({ code: 'not_found' });
   if (request.coordinatorPrincipalId !== context.principal.id) return err({ code: 'forbidden' });
   return ok(request);
+}
+
+export async function respondToAccommodationRequest(
+  context: ExecutionContext,
+  input: unknown,
+  repository: AccommodationRepository,
+): Promise<Result<AccommodationResponse>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('recruiting.accommodation.coordinate')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!isAccommodationResponseInput(input)) return err({ code: 'invalid_input' });
+  const request = await repository.getRequest(context.organizationId, input.requestId);
+  if (!request) return err({ code: 'not_found' });
+  if (request.coordinatorPrincipalId !== context.principal.id) return err({ code: 'forbidden' });
+  if (request.requesterPrincipalId == null) return err({ code: 'conflict' });
+  const response = await repository.respondToRequest(
+    context.organizationId,
+    input.requestId,
+    context.principal.id,
+    input.message,
+    context.now,
+  );
+  return response ? ok(response) : err({ code: 'conflict' });
+}
+
+export async function getAccommodationResponseForCandidate(
+  context: ExecutionContext,
+  input: unknown,
+  repository: AccommodationRepository,
+): Promise<Result<AccommodationResponse>> {
+  if (context.principal.kind !== 'user' || !context.principal.permissions.includes('recruiting.accommodation.request')) {
+    return err({ code: 'forbidden' });
+  }
+  if (!isRequestIdInput(input)) return err({ code: 'invalid_input' });
+  const response = await repository.getResponseForCandidate(
+    context.organizationId,
+    input.requestId,
+    context.principal.id,
+  );
+  return response ? ok(response) : err({ code: 'not_found' });
+}
+
+function isAccommodationResponseInput(value: unknown): value is { readonly requestId: string; readonly message: string } {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  return Object.keys(record).length === 2
+    && 'requestId' in record
+    && 'message' in record
+    && isUuid(record.requestId)
+    && isText(record.message);
 }
 
 function isAccommodationAssignmentInput(value: unknown): value is AccommodationAssignmentInput {

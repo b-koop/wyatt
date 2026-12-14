@@ -21,11 +21,51 @@ Then('the recruiter can see the approved role details; the hiring manager can se
 });
 
 Given('an open requisition has approved essential criteria; an accessible application route is available', async ({ recruitingScenario }) => {
-  await recruitingScenario.prepareVacancyPublication();
+  await recruitingScenario.prepareApprovedVacancyPublication();
 });
 
 When('a recruiter publishes the vacancy', async ({ recruitingScenario }) => {
   await recruitingScenario.publishVacancy();
+});
+
+Given('a candidate opens a vacancy after its stated closing time', async ({ recruitingScenario }) => {
+  await recruitingScenario.prepareClosedVacancyApplication();
+  expect(recruitingScenario.published).toMatchObject({ ok: true });
+});
+
+When('the candidate tries to submit an application', async ({ recruitingScenario }) => {
+  await recruitingScenario.submitClosedVacancyApplication();
+});
+
+Then('the candidate is told that applications are closed; no submission confirmation is shown', async ({ recruitingScenario }) => {
+  expect(await recruitingScenario.getCandidateView()).toMatchObject({
+    ok: true, value: { closesAt: new Date('2026-01-02T00:00:00.000Z') },
+  });
+  expect(recruitingScenario.candidateApplication).toMatchObject({
+    ok: false, error: { code: 'conflict', details: { reason: 'applications_closed' } },
+  });
+  expect(await recruitingScenario.hasCandidateApplicationRecord()).toBe(false);
+});
+
+Given('a candidate has an active application', async ({ recruitingScenario }) => {
+  await recruitingScenario.prepareCandidateWithdrawal();
+});
+
+When('the candidate withdraws from the vacancy', async ({ recruitingScenario }) => {
+  await recruitingScenario.withdrawCandidateApplication();
+});
+
+Then('the candidate receives confirmation; the application is no longer presented as active', async ({ recruitingScenario }) => {
+  const withdrawal = recruitingScenario.candidateWithdrawal;
+  expect(recruitingScenario.candidateWithdrawalError).toBeUndefined();
+  expect(withdrawal?.ok).toBe(true);
+  if (!withdrawal?.ok) return;
+  expect(withdrawal.value).toMatchObject({
+    applicationId: recruitingScenario.candidateApplication?.ok ? recruitingScenario.candidateApplication.value.id : undefined,
+    status: 'withdrawn',
+  });
+  expect(withdrawal.value.withdrawnAt).toBeInstanceOf(Date);
+  expect(await recruitingScenario.hasRetainedWithdrawnApplication()).toBe(true);
 });
 
 Then('candidates can review the role requirements, application steps; an access-needs contact route is provided', async ({ recruitingScenario }) => {
@@ -107,6 +147,32 @@ Then('the request is handled privately; the candidate is assessed against the ro
     },
   });
 });
+Given('a candidate is invited to an interview or assessment', async ({ recruitingScenario }) => {
+  await recruitingScenario.prepareAccommodationInvitation();
+});
+
+When('the candidate asks for an adjustment to participate', async ({ recruitingScenario }) => {
+  await recruitingScenario.submitAccommodationRequest();
+});
+
+When('the assigned coordinator responds with an arrangement', async ({ recruitingScenario }) => {
+  await recruitingScenario.respondToAccommodationRequest();
+});
+Then('the candidate receives a private response about arranging the request without disclosing it to other candidates', async ({ recruitingScenario }) => {
+  expect(await recruitingScenario.getAccommodationResponseAsCandidate()).toMatchObject({
+    ok: true,
+    value: {
+      requestId: expect.any(String),
+      message: 'Please arrive 15 minutes early; an accessible format will be ready.',
+      coordinatorPrincipalId: expect.any(String),
+      respondedAt: expect.any(Date),
+    },
+  });
+  expect(await recruitingScenario.getAccommodationResponseAsAnotherCandidate()).toEqual({
+    ok: false,
+    error: { code: 'not_found' },
+  });
+});
 
 Given('a candidate has completed the announced selection stages', async ({ recruitingScenario }) => {
   await recruitingScenario.prepareAssessmentOutcome();
@@ -129,6 +195,40 @@ Then('the decision record shows the criteria, evidence, outcome, along with any 
       requiredReviewerId: recruitingScenario.approvedNeed.hiringManagerId,
     },
   });
+});
+Given('interviewers have assessed candidates using the announced criteria', async ({ recruitingScenario }) => {
+  await recruitingScenario.prepareHiringManagerRecommendation();
+});
+
+When('a hiring manager recommends a candidate', async ({ recruitingScenario }) => {
+  await recruitingScenario.recommendCandidate();
+});
+
+Then('the recommendation cites role-related evidence; required approval remains outstanding', async ({ recruitingScenario }) => {
+  const assessment = recruitingScenario.assessmentDecision;
+  const recommendation = recruitingScenario.managerRecommendation;
+  expect(assessment).toMatchObject({
+    ok: true,
+    value: {
+      criteria: ['Employee relations experience', 'HR operations leadership'],
+      evidence: [
+        { criterion: 'Employee relations experience', evidence: 'Led employee relations case reviews.' },
+        { criterion: 'HR operations leadership', evidence: 'Managed HR operations service delivery.' },
+      ],
+    },
+  });
+  expect(recommendation).toMatchObject({
+    ok: true,
+    value: {
+      decision: 'selected',
+      recordedBy: recruitingScenario.approvedNeed.hiringManagerId,
+    },
+  });
+  if (!assessment?.ok || !recommendation?.ok) {
+    throw new Error('Expected the recommendation and assessment to be recorded');
+  }
+  expect(recommendation.value.applicationId).toBe(assessment.value.applicationId);
+  expect(await recruitingScenario.hasPendingManagerRecommendationApproval()).toBe(true);
 });
 
 Given('a requisition does not have the approval required by the organization', async ({ recruitingScenario }) => {

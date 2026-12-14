@@ -158,3 +158,117 @@ export type TimeRecordExceptionNote = DocumentTimeRecordExceptionInput & {
   readonly recordedByPrincipalId: PrincipalId;
   readonly recordedAt: Date;
 };
+
+export type ReviewWorkedShiftInput = { readonly workedShiftId: string } & (
+  | { readonly decision: 'approved' }
+  | { readonly decision: 'returned'; readonly reason: string }
+);
+
+export type WorkedShiftReview = { readonly workedShiftId: string; readonly reviewedAt: Date } & (
+  | { readonly decision: 'approved' }
+  | { readonly decision: 'returned'; readonly reason: string; readonly nextAction: 'request_correction' }
+);
+
+export interface ApprovedScheduleTimeAway {
+  readonly reference: string;
+  readonly employeePrincipalId: PrincipalId;
+  readonly startDate: string;
+  readonly endDate: string;
+}
+
+export interface ReviewScheduleConflictsInput extends PublishScheduleInput {
+  readonly approvedTimeAway?: readonly ApprovedScheduleTimeAway[];
+}
+
+export type ScheduleConflict =
+  | { readonly kind: 'overlapping_shifts'; readonly firstShiftIndex: number; readonly secondShiftIndex: number }
+  | { readonly kind: 'approved_time_away'; readonly shiftIndex: number; readonly timeAwayReference: string };
+
+export interface ScheduleConflictReview {
+  readonly conflicts: readonly ScheduleConflict[];
+}
+
+export interface ConfigureWorkedShiftApprovalRouteInput {
+  readonly workedShiftId: string;
+  readonly assignedApproverPrincipalId: string;
+  readonly route: {
+    readonly kind: 'reassignment' | 'escalation';
+    readonly targetPrincipalId: string;
+  };
+}
+
+export interface WorkedShiftApprovalRoute extends ConfigureWorkedShiftApprovalRouteInput {
+  readonly status: 'pending';
+  readonly assignedApproverAvailability: 'unavailable';
+  readonly configuredAt: Date;
+}
+
+export interface SubmitTimeAwayRequestInput {
+  readonly requestReference: string;
+  readonly policyReference: string;
+  readonly startDate: string;
+  readonly endDate: string;
+}
+
+export interface DecideTimeAwayRequestInput {
+  readonly requestId: string;
+  readonly decision: 'approved' | 'declined';
+  readonly reason?: string;
+}
+
+export interface TimeAwayRequest extends SubmitTimeAwayRequestInput {
+  readonly id: string;
+  readonly status: 'pending' | 'approved' | 'declined';
+  readonly submittedAt: Date;
+  readonly decidedAt?: Date;
+  readonly decisionReason?: string;
+}
+
+export interface RecordPublicHolidayInput {
+  readonly date: string;
+  readonly label: string;
+  readonly affectsScheduledWork: boolean;
+}
+
+export interface OwnHolidayCalendar extends ReviewOwnScheduleInput {
+  readonly holidays: readonly {
+    readonly date: string;
+    readonly label: string;
+    readonly affectsSchedule: boolean;
+  }[];
+}
+
+export interface WorkedShiftTimeReview {
+  readonly workedShiftId: string;
+  readonly timeZone: string;
+  readonly start: { readonly localDateTime: string; readonly utcOffset: string };
+  readonly end: { readonly localDateTime: string; readonly utcOffset: string };
+  readonly elapsedMinutes: number;
+  readonly unpaidBreakMinutes: number;
+}
+
+export interface PreparedPayrollTime {
+  readonly workedShiftId: string;
+  readonly workedMilliseconds: number;
+}
+
+export interface ReconcilePayrollTimeInput {
+  readonly reconciliationReference: string;
+  readonly periodStart: string;
+  readonly periodEnd: string;
+  readonly prepared: readonly PreparedPayrollTime[];
+  readonly notes: readonly { readonly workedShiftId: string; readonly note: string }[];
+}
+
+export interface PayrollTimeDifference {
+  readonly workedShiftId: string;
+  readonly approvedMilliseconds: number | null;
+  readonly preparedMilliseconds: number | null;
+  readonly note?: string;
+}
+
+export interface PayrollTimeReconciliation extends ReconcilePayrollTimeInput {
+  readonly approved: readonly PreparedPayrollTime[];
+  readonly differences: readonly PayrollTimeDifference[];
+  readonly status: 'needs_documentation' | 'documented';
+}

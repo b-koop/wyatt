@@ -29,8 +29,14 @@ export interface PolicyApprovalRequestRepository {
   findRequester(organizationId: ExecutionContext['organizationId'], requestId: string): Promise<string | undefined>;
 }
 
-export async function requestPolicyApproval(context: ExecutionContext, input: unknown, repository: PolicyApprovalRequestRepository): Promise<Result<readonly PolicyApprovalAssignment[]>> {
+export async function requestPolicyApproval(
+  context: ExecutionContext,
+  input: unknown,
+  repository: PolicyApprovalRequestRepository,
+  subjectManagedActions: readonly string[] = [],
+): Promise<Result<readonly PolicyApprovalAssignment[]>> {
   if (context.principal.kind !== 'user' || !context.principal.permissions.includes(REQUEST_APPROVAL_PERMISSION)) return err({ code: 'forbidden' });
+  if (isRequestInput(input) && subjectManagedActions.includes(input.action)) return err({ code: 'forbidden' });
   return createPolicyApprovalRequest(context, input, repository);
 }
 

@@ -1,0 +1,9 @@
+import { fileURLToPath } from 'node:url';
+import { migrateModule } from '@wyatt/db/migrate';
+import { projectsMigrations } from './migrations.js';
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) throw new Error('DATABASE_URL is required');
+  await migrateModule(connectionString, 'projects', projectsMigrations);
+}

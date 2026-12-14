@@ -75,8 +75,14 @@ Then("Wyatt creates an account for my provider identity", async ({ page, authSce
   const signedIn = page.getByText(/^Signed in as /);
   await expect(signedIn).toBeVisible();
   const identity = (await signedIn.textContent())?.match(/^Signed in as (.+)$/);
-  expect(identity).not.toBeNull();
-  expect(identity?.[1]).not.toBe(authScenario.getExistingAccountEmail());
+  const email = identity?.[1];
+  expect(email).toBeTruthy();
+  expect(email).not.toBe(authScenario.getExistingAccountEmail());
+  const response = await page.request.get("/api/auth/get-session");
+  expect(response.ok()).toBe(true);
+  const session = await response.json() as { user?: { id?: string; email?: string } };
+  expect(session.user).toMatchObject({ id: expect.any(String), email });
+  expect(session.user?.id).not.toBe(authScenario.getProviderUserId());
   await expect(page.getByText("Discord connected")).toBeVisible();
 });
 Given("I am not signed in", async ({ page }) => {
@@ -117,9 +123,8 @@ Given("development OAuth is enabled for this Wyatt deployment", async () => {
   expect(process.env.WYATT_AUTH_DEV_PROVIDER).toBe("true");
 });
 
-When("I submit forged requests to the local OAuth endpoints", async ({ page }) => {
-  const baseURL = process.env.BASE_URL ?? "http://localhost:3000";
-  const origin = new URL(baseURL).origin;
+When("I submit forged requests to the local OAuth endpoints", async ({ page, baseURL }) => {
+  const origin = new URL(baseURL ?? "http://localhost:3000").origin;
   const authorizeURL = new URL("/api/dev-oauth/authorize", origin);
   authorizeURL.search = new URLSearchParams({
     client_id: "wyatt-dev-github",
@@ -177,6 +182,13 @@ When("I visit the Wyatt login page", async ({ page }) => {
   await page.goto("/login");
 });
 
+Given("I have no active Wyatt session", async ({ page }) => {
+  await page.context().clearCookies();
+  const response = await page.request.get("/api/auth/get-session");
+  expect(response.ok()).toBe(true);
+  expect(await response.json()).toBeNull();
+});
+
 Then("I see an option to use the local development test account", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Use local test account" })).toBeVisible();
 });
@@ -189,6 +201,11 @@ When("I choose the local development test account", async ({ page }) => {
 
 Then("I am signed in as Wyatt's local development test account", async ({ page }) => {
   await expect(page.getByText("Signed in as local-test-account@wyatt.test")).toBeVisible();
+  const response = await page.request.get("/api/auth/get-session");
+  expect(response.ok()).toBe(true);
+  expect(await response.json()).toMatchObject({
+    user: { email: "local-test-account@wyatt.test", emailVerified: true },
+  });
 });
 
 Then("I see an option to use the small-business administrator test account", async ({ page }) => {
@@ -316,4 +333,16 @@ Then("I see a recoverable sign-in error without secrets or provider tokens", asy
   await expect(page.locator("p[role='alert']")).toHaveText("Sign-in could not be completed. Choose a provider to try again.");
   await expect(page.getByRole("button", { name: "Sign up with GitHub" })).toBeVisible();
   await expect(page.locator("body")).not.toContainText("provider-secret-token");
+});
+
+When("I sign out from connected accounts", async ({ page }) => {
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+});
+
+Then("the public home is visible and my session is cleared", async ({ page }) => {
+  await expect(page).toHaveURL((url) => url.pathname === "/");
+  await expect(page.getByRole("heading", { name: "A clearer home for people operations." })).toBeVisible();
+  const response = await page.request.get("/api/auth/get-session");
+  expect(response.ok()).toBe(true);
+  expect(await response.json()).toBeNull();
 });

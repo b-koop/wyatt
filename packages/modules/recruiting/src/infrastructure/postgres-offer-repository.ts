@@ -2,23 +2,31 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
-import type { CandidateApplication, CandidateOffer, OfferRepository, OfferResponse, OfferResponseStatus, OfferTerms, SelectionDecision } from '../application/offer-ports.js';
+import type { CandidateApplication, CandidateApplicationWithdrawal, CandidateOffer, OfferRepository, OfferResponse, OfferResponseStatus, OfferTerms, SelectionDecision } from '../application/offer-ports.js';
 
 export class PostgresOfferRepository implements OfferRepository {
   constructor(private readonly transaction: DatabaseTransaction) {}
-  async submitApplication(organizationId: OrganizationId, vacancyId: string, candidatePrincipalId: PrincipalId, verifiedEmail: string, at: Date): Promise<CandidateApplication | undefined> {
+  async submitApplication(organizationId: OrganizationId, vacancyId: string, candidatePrincipalId: PrincipalId, verifiedEmail: string, at: Date): Promise<CandidateApplication | 'closed' | undefined> {
     const result = await this.transaction.execute(sql`INSERT INTO recruiting.candidate_applications (organization_id,id,vacancy_id,candidate_principal_id,verified_email,applied_at)
       SELECT ${organizationId}::uuid,${randomUUID()}::uuid,v.id,${candidatePrincipalId}::uuid,${verifiedEmail},${at} FROM recruiting.vacancies v
-      WHERE v.organization_id=${organizationId}::uuid AND v.id=${vacancyId}::uuid ON CONFLICT (organization_id,vacancy_id,candidate_principal_id) DO NOTHING
+      WHERE v.organization_id=${organizationId}::uuid AND v.id=${vacancyId}::uuid AND (v.closes_at IS NULL OR v.closes_at > ${at})
+      ON CONFLICT (organization_id,vacancy_id,candidate_principal_id) DO NOTHING
       RETURNING id,organization_id,vacancy_id,candidate_principal_id,verified_email,applied_at`);
     const row = result.rows[0];
-    return row ? application(row) : undefined;
+    if (row) return application(row);
+    const closed = await this.transaction.execute(sql`SELECT 1 FROM recruiting.vacancies
+      WHERE organization_id=${organizationId}::uuid AND id=${vacancyId}::uuid AND closes_at <= ${at}`);
+    return closed.rows[0] ? 'closed' : undefined;
   }
+
   async getApplication(organizationId: OrganizationId, id: string): Promise<CandidateApplication | undefined> {
     const result = await this.transaction.execute(sql`SELECT id,organization_id,vacancy_id,candidate_principal_id,verified_email,applied_at FROM recruiting.candidate_applications WHERE organization_id=${organizationId}::uuid AND id=${id}::uuid`);
     const row = result.rows[0]; return row ? application(row) : undefined;
   }
   async recordSelection(organizationId: OrganizationId, applicationId: string, decision: 'selected' | 'not_selected', recordedBy: PrincipalId, at: Date): Promise<SelectionDecision | 'already_decided' | undefined> {
+    await this.lockApplicationLifecycle(organizationId, applicationId);
+    const withdrawn = await this.transaction.execute(sql`SELECT 1 FROM recruiting.candidate_application_withdrawals WHERE organization_id=${organizationId}::uuid AND application_id=${applicationId}::uuid`);
+    if (withdrawn.rows[0]) return 'already_decided';
     const result = await this.transaction.execute(sql`INSERT INTO recruiting.selection_decisions (organization_id,id,application_id,decision,recorded_by_principal_id,recorded_at)
       SELECT a.organization_id,${randomUUID()}::uuid,a.id,${decision},${recordedBy}::uuid,${at} FROM recruiting.candidate_applications a
       WHERE a.organization_id=${organizationId}::uuid AND a.id=${applicationId}::uuid ON CONFLICT (organization_id,application_id) DO NOTHING
@@ -27,6 +35,23 @@ export class PostgresOfferRepository implements OfferRepository {
     if (row) return selection(row);
     const existing = await this.transaction.execute(sql`SELECT id FROM recruiting.selection_decisions WHERE organization_id=${organizationId}::uuid AND application_id=${applicationId}::uuid`);
     return existing.rows[0] ? 'already_decided' : undefined;
+  }
+  async withdrawApplication(organizationId: OrganizationId, applicationId: string, candidatePrincipalId: PrincipalId, at: Date): Promise<CandidateApplicationWithdrawal | 'already_withdrawn' | 'already_decided' | undefined> {
+    await this.lockApplicationLifecycle(organizationId, applicationId);
+    const applicationResult = await this.transaction.execute(sql`SELECT id FROM recruiting.candidate_applications WHERE organization_id=${organizationId}::uuid AND id=${applicationId}::uuid AND candidate_principal_id=${candidatePrincipalId}::uuid`);
+    if (!applicationResult.rows[0]) return undefined;
+    const decided = await this.transaction.execute(sql`SELECT 1 FROM recruiting.selection_decisions WHERE organization_id=${organizationId}::uuid AND application_id=${applicationId}::uuid`);
+    if (decided.rows[0]) return 'already_decided';
+    const inserted = await this.transaction.execute(sql`INSERT INTO recruiting.candidate_application_withdrawals (organization_id,id,application_id,candidate_principal_id,withdrawn_at)
+      VALUES (${organizationId}::uuid,${randomUUID()}::uuid,${applicationId}::uuid,${candidatePrincipalId}::uuid,${at})
+      ON CONFLICT (organization_id,application_id) DO NOTHING RETURNING application_id,withdrawn_at`);
+    const row = inserted.rows[0];
+    if (row) return { applicationId: String(row.application_id), status: 'withdrawn', withdrawnAt: date(row.withdrawn_at) };
+    return 'already_withdrawn';
+  }
+  private async lockApplicationLifecycle(organizationId: OrganizationId, applicationId: string) {
+    const key = `recruiting.application:${organizationId}:${applicationId}`;
+    await this.transaction.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`);
   }
   async getDecision(organizationId: OrganizationId, id: string): Promise<SelectionDecision | undefined> {
     const result = await this.transaction.execute(sql`SELECT id,application_id,decision,recorded_by_principal_id,recorded_at FROM recruiting.selection_decisions WHERE organization_id=${organizationId}::uuid AND id=${id}::uuid`);

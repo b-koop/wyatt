@@ -13,5 +13,9 @@ module.exports = {
     { name: 'better-auth-adapter-only', severity: 'error', from: { path: '^(apps|packages)/', pathNot: '^packages/platform/auth-adapter-better-auth/' }, to: { path: '^(?:better-auth(?:/|$)|@better-auth/)' } },
     { name: 'server-only-web-server-only', severity: 'error', from: { path: '^(apps|packages)/', pathNot: '^apps/web/src/server/' }, to: { path: 'server-only' } },
   ],
-  options: { doNotFollow: { path: 'node_modules' }, tsConfig: { fileName: 'tsconfig.json' } },
+  options: {
+    doNotFollow: { path: 'node_modules' },
+    exclude: { path: '^apps/web/\\.next[/-]' },
+    tsConfig: { fileName: 'tsconfig.json' },
+  },
 };

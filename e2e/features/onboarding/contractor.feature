@@ -63,6 +63,29 @@ Feature: Contractor onboarding
       And Wyatt invalidates the previously sent invitation link
       And Wyatt preserves the pending invitation's original expiry
 
+    @draft @gap-identified
+    Scenario Outline: Opening an unavailable link has no effect on the invitation
+      Given a contractor invitation was pending when its link was issued
+      And <condition>
+      When the contractor opens that link
+      Then Wyatt says the link is unavailable and directs the contractor to contact the original inviter
+      And the response reveals no contractor, inviter, organization, or invitation details
+      And no onboarding starts and no account or access is created
+      And opening that link does not change the invitation or consume any newer link
+
+      Examples:
+        | condition                                                             |
+        | the link is current and the invitation expiry has just arrived        |
+        | the link is current and the invitation expiry has passed              |
+        | a resend replaced the link and the original expiry has not arrived    |
+
+    @draft @gap-identified
+    Scenario: The replacement link is usable before the original deadline
+      Given an authorized administrator resent a pending contractor invitation
+      And its replacement link is unused and the original expiry has not arrived
+      When the intended contractor opens the replacement link
+      Then Wyatt allows the contractor to proceed to the invitation acceptance step
+
     @id-onboarding-002 @mvp @draft @needs-human-validation @category-core @actor_contractor @process_workforce_record @operation_create @condition_country_specific @jurisdiction_us @coverage_unknown
     Scenario: Start U.S. contractor onboarding with configured service tasks
       Given U.S. contractor sign-up preapproval is in place
@@ -132,6 +155,164 @@ Feature: Contractor onboarding
       Given the agreed scope requires organization access or equipment
       When the contractor reviews the engagement start instructions
       Then the contractor can identify the approved access or equipment arrangements or report what is missing
+
+    # Product Workshop proposal, 2026-12-09: unaccepted and unimplemented.
+    # Scope, reviewer disagreements and open authority choices: README.md and DEC-0011.
+    # These examples extend the start-arrangements outcome above; they do not replace
+    # the workplace-technology receipt scenario or establish contractor readiness.
+    @id-onboarding-014 @draft @needs-human-validation @category-core @actor_contractor
+    Scenario: Find the next equipment action after returning to onboarding
+      Given a synthetic contractor equipment rehearsal has one laptop assignment "LT-001" for Riley Morgan
+      And the rehearsal records "Ops coordinator Morgan" as the accountable contact
+      And no operational target or promised delivery date has been agreed
+      When Riley signs in and opens the engagement's equipment instructions
+      Then Riley can identify assignment "LT-001", the next action and who must take it
+      And Riley can identify how to contact "Ops coordinator Morgan" for help
+      And the instructions say that the target date is not yet agreed
+      And the instructions do not imply that the laptop has been received or the engagement is ready to start
+
+    @id-onboarding-015 @draft @needs-human-validation @category-core @actor_people_ops @actor_contractor
+    Scenario: Keep a reported laptop handoff separate from contractor acknowledgement
+      Given a synthetic contractor equipment rehearsal has one laptop assignment "LT-001" for Riley Morgan
+      And an already-authorized equipment fulfiller is signed in as Jordan
+      And assignment "LT-001" identifies laptop serial "WYATT-TEST-001"
+      When Jordan records handoff reference "HANDOFF-001" for that assignment
+      Then the assignment records Jordan, the handoff time, serial and reference
+      And the assignment shows that contractor acknowledgement is still outstanding
+      And approval, assignment and the reported handoff alone do not establish confirmed receipt
+      And the assignment does not show the equipment handoff as complete
+
+    @id-onboarding-016 @draft @needs-human-validation @category-core @actor_contractor @actor_people_ops
+    Scenario: Preserve matching independent handoff evidence across fresh sign-in
+      Given a synthetic contractor equipment rehearsal has one laptop assignment "LT-001" for Riley Morgan
+      And Jordan's persisted handoff reference "HANDOFF-001" identifies that assignment and serial "WYATT-TEST-001"
+      And Riley has signed out after the handoff was reported
+      When Riley signs in afresh and finds the same assignment without redeeming the invitation again
+      And Riley separately acknowledges receipt of laptop serial "WYATT-TEST-001"
+      And Riley and the already-authorized Ops coordinator each sign out and sign in afresh to review the assignment
+      Then both can identify the matching handoff reference and Riley's separate acknowledgement on assignment "LT-001"
+      And the acknowledgement identifies Riley and when Riley acknowledged receipt
+      And the history distinguishes Jordan's reported handoff from Riley's acknowledgement
+      And the record identifies Riley as the acknowledged custodian of that laptop
+      And matching evidence is available for reconciliation without deciding who may close the checklist entry
+      # Matching records are evidence of recorded custody, not independent proof of physical delivery.
+      # Completion authority and any automatic closure remain unresolved; see DEC-0011.
+
+    @id-onboarding-017 @draft @needs-human-validation @category-core @actor_people_ops @actor_contractor
+    Scenario Outline: Recover an unresolved equipment handoff through an already-authorized backup
+      Given a synthetic contractor equipment rehearsal has one laptop assignment "LT-001" for Riley Morgan
+      And the handoff is unresolved because <condition>
+      And "Ops coordinator Morgan" is unavailable
+      And "Ops backup Casey" is already authorized for this assignment under the rehearsal's stated permissions
+      When Casey takes over responsibility for resolving that assignment
+      Then the assignment identifies Casey as its one current accountable Ops owner
+      And the history retains Morgan's previous responsibility and Casey's takeover with actor and time
+      And Casey can identify the recorded blocker, evidence and next recovery action
+      And Riley can identify Casey as the contact without a second contractor task for the Ops recovery work
+      And taking over does not mark the handoff complete or change the recorded custody by itself
+      # This assumes authorization for the rehearsal; it grants no production permission
+      # and does not choose stale-owner access, escalation timing or a closure policy.
+
+      Examples:
+        | condition                                    |
+        | the fulfiller has reported a delivery blocker |
+        | the recorded operational target has passed    |
+        | Riley has refused the reported laptop handoff |
+
+    @id-onboarding-018 @draft @needs-human-validation @category-core @actor_people_ops @actor_contractor
+    Scenario Outline: Preserve disputed laptop handoff evidence under one accountable Ops owner
+      Given a synthetic contractor equipment rehearsal has one laptop assignment "LT-001" for Riley Morgan
+      And Jordan has reported handoff "HANDOFF-001" of serial "WYATT-TEST-001"
+      And "Ops coordinator Morgan" is the assignment's accountable Ops owner
+      When Riley reports <discrepancy> against that assignment
+      And Riley and the already-authorized Ops coordinator each sign out and sign in afresh
+      Then the same assignment retains Jordan's report and Riley's conflicting report with their actors and times
+      And the assignment remains unresolved and does not show the handoff as complete
+      And the recorded custody claim remains disputed rather than presenting Riley as a confirmed custodian
+      And the assignment names "Ops coordinator Morgan" as accountable for investigating the discrepancy
+      And Riley sees that Ops owns the next action and how to contact Morgan
+      And the discrepancy does not create a second contractor to-do while Ops owns its resolution
+      And the conflicting reports remain available for reconciliation without overwriting either account
+
+      Examples:
+        | discrepancy                                                |
+        | that the reported laptop has not been received              |
+        | that the received laptop has serial "WYATT-TEST-002" instead |
+
+    @id-onboarding-019 @draft @needs-human-validation @category-core @actor_people_ops
+    Scenario: Reconcile one checklist outcome without maintaining the owner twice
+      Given a synthetic contractor equipment rehearsal has one laptop assignment "LT-001" for Riley Morgan
+      And the rehearsal keeps its existing checklist authoritative for completion of that handoff
+      And the checklist references assignment "LT-001" for its current accountable Ops owner
+      And Wyatt holds that assignment's one current accountable Ops owner
+      When the already-authorized coordinator reconciles the handoff with the checklist
+      Then the checklist mirrors only the selected handoff outcome and its evidence reference
+      And the checklist does not require a separately maintained copy of the current owner
+      And proposed completion in Wyatt alone does not automatically close the checklist entry
+      And the selected handoff outcome does not mark other onboarding requirements complete
+      # This is a proposed shadow-rehearsal arrangement, not a production authority decision.
+
+    # Product Workshop next round, 2026-12-09. These drafts are browser-visible
+    # observations only. Service evidence remains in IDs 015-018 above.
+    # They remain nested service-path proposals for now; see next-round.md for the
+    # root-level UI feature plan and current selection boundary.
+    @id-onboarding-020 @ui @draft @needs-human-validation @category-core @actor_contractor
+    Scenario: Return to the same equipment action without changing another onboarding task
+      Given synthetic assignment "LT-001" for "Riley Morgan" has a reported handoff of serial "WYATT-TEST-001" awaiting acknowledgement
+      And "Riley Morgan" also has onboarding task "Review engagement instructions" with status "not_started"
+      When "Riley Morgan" opens "/onboarding/contractor" in a fresh browser session after signing in
+      Then the page shows one equipment action for assignment "LT-001" to confirm the matching serial or report an issue
+      And the page still shows "Review engagement instructions" as "not_started"
+      And neither task view says the laptop was received or the engagement is ready to start
+
+    @id-onboarding-021 @ui @draft @needs-human-validation @category-core @actor_contractor @actor_people_ops
+    Scenario Outline: Show one Ops action and no duplicate contractor task after an equipment discrepancy
+      Given synthetic assignment "LT-001" for "Riley Morgan" has handoff "HANDOFF-001" reported by "Jordan" with serial "WYATT-TEST-001"
+      And "Ops coordinator Morgan" is the assignment's one accountable Ops owner
+      And the test workspace has approved support route "ops-help@example.test" for "Ops coordinator Morgan"
+      And "Riley Morgan" also has onboarding task "Review engagement instructions" with status "not_started"
+      When "Riley Morgan" reports <discrepancy> in the browser
+      And "Riley Morgan" and "Ops coordinator Morgan" sign in again with fresh browser sessions
+      Then "Riley Morgan" sees the handoff as unresolved and "Ops coordinator Morgan" as its investigation owner
+      And "Riley Morgan" sees the approved workspace support route for "Ops coordinator Morgan"
+      And "Riley Morgan" sees no separate equipment investigation task for assignment "LT-001"
+      And "Ops coordinator Morgan" sees exactly one equipment investigation action for assignment "LT-001"
+      And "Riley Morgan" still sees "Review engagement instructions" with status "not_started"
+      And neither view presents the device as received or the engagement as ready to start
+
+      Examples:
+        | discrepancy                                                       |
+        | that "Riley Morgan" has not received the reported laptop                  |
+        | that the received laptop has serial "WYATT-TEST-002" instead      |
+
+    @id-onboarding-022 @ui @draft @needs-human-validation @category-core @actor_people_ops @actor_contractor
+    Scenario: Show no Ops investigation action before the contractor reports a discrepancy
+      Given synthetic assignment "LT-001" for "Riley Morgan" has handoff "HANDOFF-001" reported by "Jordan" with serial "WYATT-TEST-001"
+      And the handoff is awaiting "Riley Morgan"'s acknowledgement
+      And "Ops coordinator Morgan" is the assignment's one accountable Ops owner
+      And "Riley Morgan" also has onboarding task "Review engagement instructions" with status "not_started"
+      # The route is a proposal only; confirm it before UI implementation.
+      When "Riley Morgan" opens "/onboarding/contractor" and "Ops coordinator Morgan" opens proposed route "/ops/equipment" in fresh browser sessions
+      Then "Riley Morgan" sees one equipment action to confirm the matching serial or report a discrepancy
+      And "Ops coordinator Morgan" sees zero equipment investigation actions for assignment "LT-001"
+      And "Ops coordinator Morgan" remains the accountable Ops owner for assignment "LT-001"
+      And "Riley Morgan"'s unrelated "Review engagement instructions" task remains "not_started"
+
+    @id-onboarding-023 @ui @draft @needs-human-validation @category-core @actor_people_ops @actor_contractor
+    Scenario: Keep one Ops action when the same discrepancy submission is retried
+      Given synthetic assignment "LT-001" for "Riley Morgan" has handoff "HANDOFF-001" reported by "Jordan" with serial "WYATT-TEST-001"
+      And "Ops coordinator Morgan" is the assignment's one accountable Ops owner
+      And the test workspace has approved support route "ops-help@example.test" for "Ops coordinator Morgan"
+      And "Riley Morgan" also has onboarding task "Review engagement instructions" with status "not_started"
+      And "Riley Morgan" has reported that the laptop was not received
+      And the first browser response was lost after "Riley Morgan"'s report was saved
+      When "Riley Morgan" retries the same report after the browser did not receive the first confirmation
+      And "Riley Morgan" and "Ops coordinator Morgan" open their views in fresh browser sessions
+      Then "Ops coordinator Morgan" sees exactly one equipment investigation action for assignment "LT-001"
+      And "Riley Morgan" sees the unresolved status and the approved workspace support route for "Ops coordinator Morgan"
+      And "Riley Morgan" has no duplicate equipment task for assignment "LT-001"
+      And "Riley Morgan" still sees "Review engagement instructions" with status "not_started"
+      And "Riley Morgan" sees one unresolved equipment state while report-history semantics remain subject to human decision
 
     @actor_contractor @process_workforce_record @operation_create @condition_country_specific @coverage_unknown
     Scenario: Ask why requested personal or business data is needed

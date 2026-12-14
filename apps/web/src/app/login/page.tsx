@@ -4,6 +4,8 @@ import { cookies, headers } from "next/headers";
 import { workspaceIdFromHost } from "@wyatt/organization/contracts";
 import { getAuthAdapter } from "@/server/auth";
 import { CONTRACTOR_INVITATION_COOKIE, createWorkspaceRouteURL } from "@/server/workspace-auth";
+import { testAccounts, testSignInEnabled } from "@/server/test-accounts";
+import { signInWithTestAccount } from "./test-account-actions";
 import { LoginOptions } from "./login-options";
 import * as styles from "./login.css";
 
@@ -65,12 +67,25 @@ async function ConfiguredLoginOptions({ searchParams }: LoginPageProps) {
         "invitation-email-mismatch": "Your verified contact email must match the invitation email. Verify that address below to continue.",
       }[errorCode] ?? "Sign-in could not be completed. Choose a provider to try again."
     : undefined;
-  return <LoginOptions
-    providers={providers}
-    callbackURL={callbackURL}
-    initialError={initialError}
-    showInvitationEmailPrompt={showInvitationEmailPrompt}
-    verificationCallbackURL={verificationCallbackURL}
-  />;
+  return (
+    <>
+      <LoginOptions
+        providers={providers}
+        callbackURL={callbackURL}
+        initialError={initialError}
+        showInvitationEmailPrompt={showInvitationEmailPrompt}
+        verificationCallbackURL={verificationCallbackURL}
+      />
+      {testSignInEnabled(requestHeaders.get("host")) && (
+        <section className={styles.main} aria-labelledby="test-accounts">
+          <h2 id="test-accounts">Test accounts</h2>
+          <form action={signInWithTestAccount}>
+            {testAccounts.map(({ id, role }) => (
+              <button key={id} name="account" value={id} type="submit">{role}</button>
+            ))}
+          </form>
+        </section>
+      )}
+    </>
+  );
 }
-

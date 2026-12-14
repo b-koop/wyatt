@@ -50,4 +50,20 @@ export const recruitingMigrations = [
     version: '0012-recruiting-purge-worker-job-authorization',
     sql: readFileSync(fileURLToPath(new URL('../migrations/0012-recruiting-purge-worker-job-authorization.sql', import.meta.url)), 'utf8'),
   },
+  {
+    version: '0013-recruiting-accommodation-responses',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0013-recruiting-accommodation-responses.sql', import.meta.url)), 'utf8'),
+  },
+  {
+    version: '0014-recruiting-vacancy-closing-time',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0014-recruiting-vacancy-closing-time.sql', import.meta.url)), 'utf8'),
+  },
+  {
+    version: '0015-recruiting-candidate-application-withdrawals',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0015-recruiting-candidate-application-withdrawals.sql', import.meta.url)), 'utf8'),
+  },
+  {
+    version: '0016-recruiting-requisition-requests',
+    sql: readFileSync(fileURLToPath(new URL('../migrations/0016-recruiting-requisition-requests.sql', import.meta.url)), 'utf8'),
+  },
 ] as const;

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { WorkspaceNavigation } from "../workspace-frame";
+import * as frameStyles from "../workspace-frame.css";
 import * as s from "./products.css";
 
 export const metadata: Metadata = {
@@ -9,17 +11,14 @@ export const metadata: Metadata = {
 
 const productAreas = [
   {
-    number: "01",
     title: "People",
     description: "People, roles, and relationships—made visible.",
   },
   {
-    number: "02",
     title: "Work",
     description: "Bring everyday work into view across teams and responsibilities.",
   },
   {
-    number: "03",
     title: "Operations",
     description: "Give your organization’s structure and shared practices a place to take shape.",
   },
@@ -101,25 +100,21 @@ const competitors = [
 
 export default function ProductsPage() {
   return (
-    <>
+    <div className={frameStyles.shell}>
       <a className={s.skipLink} href="#products-main">Skip to main content</a>
-      <header className={s.navbar}>
-        <div className={s.navInner}>
-          <Link className={s.wordmark} href="/" aria-label="Wyatt home">Wyatt</Link>
-          <nav className={s.navLinks} aria-label="Main navigation">
-            <Link className={s.navLink} href="#product-areas">Product areas</Link>
-            <Link className={s.navLink} href="#fit">Find your fit</Link>
-            <Link className={s.navLink} href="#cost-guide">Cost guide</Link>
-            <Link className={s.navSignIn} href="/login">Sign in</Link>
-          </nav>
-        </div>
-      </header>
-
+      <WorkspaceNavigation navigation={
+        <>
+          <Link className={frameStyles.navLink} href="#product-areas">Product areas</Link>
+          <Link className={frameStyles.navLink} href="#fit">Find your fit</Link>
+          <Link className={frameStyles.navLink} href="#cost-guide">Cost guide</Link>
+          <Link className={`${frameStyles.navLink} ${frameStyles.navSignIn}`} href="/login">Sign in</Link>
+        </>
+      } />
       <main className={s.main} id="products-main" tabIndex={-1}>
         <section className={s.hero} aria-labelledby="products-title">
           <div className={s.heroCopy}>
             <p className={s.eyebrow}><span className={s.eyebrowMark} /> Built for the way your organization moves</p>
-            <h1 className={s.heroTitle} id="products-title">Make the way you work your advantage.</h1>
+            <h1 className={s.heroTitle} id="products-title">Make the way you work <span className={s.heroAccent}>your advantage.</span></h1>
             <p className={s.heroLede}>
               A stronger operating foundation starts with seeing how people, responsibilities, and everyday work fit together.
             </p>
@@ -145,9 +140,6 @@ export default function ProductsPage() {
           <ul className={s.areaGrid}>
             {productAreas.map((area) => (
               <li className={s.areaCard} key={area.title}>
-                <div className={s.areaCardTop}>
-                  <span className={s.areaNumber}>{area.number}</span>
-                </div>
                 <h3 className={s.areaTitle}>{area.title}</h3>
                 <p className={s.areaDescription}>{area.description}</p>
               </li>
@@ -239,6 +231,6 @@ export default function ProductsPage() {
           <Link className={s.primaryAction} href="/login?next=%2Fonboarding%2Forganization">Create a workspace <span aria-hidden="true">↗</span></Link>
         </section>
       </main>
-    </>
+    </div>
   );
 }

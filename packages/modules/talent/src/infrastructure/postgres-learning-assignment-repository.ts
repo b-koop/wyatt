@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@wyatt/db';
 import type { OrganizationId, PrincipalId } from '@wyatt/kernel';
-import type { AssignDevelopmentLearningInput, LearningAssignment } from '../contracts.js';
+import type { AssignDevelopmentLearningInput, LearningAssignment, LearningAssignmentStatus } from '../contracts.js';
 import type { LearningAssignmentRepository } from '../application/ports.js';
 
 export class PostgresLearningAssignmentRepository implements LearningAssignmentRepository {
@@ -43,6 +43,42 @@ export class PostgresLearningAssignmentRepository implements LearningAssignmentR
       ORDER BY due_date ASC, assigned_at ASC, id ASC
     `);
     return result.rows.map((row) => this.toAssignment(row));
+  }
+
+  async reviewStatus(organizationId: OrganizationId, learningReference: string): Promise<readonly LearningAssignmentStatus[]> {
+    const result = await this.transaction.execute<{
+      id: string;
+      worker_principal_id: PrincipalId;
+      status: LearningAssignmentStatus['status'];
+    }>(sql`
+      SELECT assignment.id, assignment.worker_principal_id,
+        CASE
+          WHEN EXISTS (
+            SELECT 1 FROM talent.learning_completions AS completion
+            WHERE completion.organization_id = assignment.organization_id
+              AND completion.learner_principal_id = assignment.worker_principal_id
+              AND completion.learning_reference = assignment.learning_reference
+              AND completion.completion_date >= (assignment.assigned_at AT TIME ZONE 'UTC')::date
+          ) THEN 'completed'
+          WHEN EXISTS (
+            SELECT 1 FROM talent.learning_access_barrier_reports AS barrier
+            WHERE barrier.organization_id = assignment.organization_id
+              AND barrier.worker_principal_id = assignment.worker_principal_id
+              AND barrier.assignment_reference = assignment.id::text
+              AND barrier.status = 'unresolved'
+          ) THEN 'blocked'
+          ELSE 'pending'
+        END AS status
+      FROM talent.learning_assignments AS assignment
+      WHERE assignment.organization_id = ${organizationId}::uuid
+        AND assignment.learning_reference = ${learningReference}
+      ORDER BY assignment.due_date, assignment.assigned_at, assignment.id
+    `);
+    return result.rows.map((row) => ({
+      assignmentId: row.id,
+      workerPrincipalId: row.worker_principal_id,
+      status: row.status,
+    }));
   }
 
   private toAssignment(row: Record<string, unknown>): LearningAssignment {

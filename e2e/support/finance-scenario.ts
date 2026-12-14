@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createDatabase, processClaimedWork, withOrganization, type ClaimedWork, type Database } from '@wyatt/db';
-import type { SubmitExpenseClaimInput } from '@wyatt/finance';
+import type { ReviewUsContractorReportingInput, ReviewUsWageReportingInput, ReviewPayrollInputsInput, SubmitExpenseClaimInput } from '@wyatt/finance';
 import { migrate, migrateModule } from '@wyatt/db/migrate';
 import type { ExecutionContext, Result } from '@wyatt/kernel';
 import { organizationMigrations } from '@wyatt/organization/migrations';
@@ -60,7 +60,80 @@ export class FinanceScenario {
     currency: 'EUR',
   };
 
+  async prepareDeliveryBillingAccounts() {
+    await this.setUpFinancePrincipal(['finance.delivery.record', 'finance.delivery.handoff']);
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected delivery billing accounts');
+    const billing = {
+      ...context, principal: { ...context.principal, id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: ['finance.delivery.review'] },
+    };
+    return { finance: wyatt.modules.finance, delivery: context, billing };
+  }
+
+  async prepareCustomerBillingAccounts() {
+    const { finance, delivery, billing } = await this.prepareDeliveryBillingAccounts();
+    const customer = {
+      ...delivery, principal: { ...delivery.principal, id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: ['finance.customer_invoice.dispute'] },
+    };
+    return {
+      finance, delivery, customer,
+      billing: { ...billing, principal: { ...billing.principal,
+        permissions: ['finance.customer_invoice.record', 'finance.customer_invoice.review_dispute'],
+      } },
+    };
+  }
+
+  async preparePayrollResultAccounts() {
+    await this.setUpFinancePrincipal(['finance.payroll.results.review']);
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected payroll result review accounts');
+    const approver = {
+      ...context, principal: { ...context.principal, id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: ['finance.payroll.results.decide', 'finance.payroll.results.read'] },
+    };
+    return { finance: wyatt.modules.finance, reviewer: context, approver };
+  }
+
+  async setUpContractorReportingReview() {
+    await this.setUpFinancePrincipal(['finance.payroll.us_contractor_reporting.review']);
+  }
+
+  async reviewUsContractorReporting(input: ReviewUsContractorReportingInput, authorized = true) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a contractor reporting reviewer');
+    const actor = authorized ? context : { ...context, principal: { ...context.principal, permissions: [] } };
+    return wyatt.modules.finance.reviewUsContractorReporting(actor, input);
+  }
+
+  async setUpWageReportingReview() {
+    await this.setUpFinancePrincipal(['finance.payroll.us_wage_reporting.review']);
+  }
+
+  async reviewUsWageReporting(input: ReviewUsWageReportingInput, authorized = true) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a wage reporting reviewer');
+    const actor = authorized ? context : { ...context, principal: { ...context.principal, permissions: [] } };
+    return wyatt.modules.finance.reviewUsWageReporting(actor, input);
+  }
+
+  async setUpPayrollReview() {
+    await this.setUpFinancePrincipal(['finance.payroll.inputs.review']);
+  }
+
+  async reviewPayrollInputs(input: ReviewPayrollInputsInput, authorized = true) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a payroll review actor');
+    const actor = authorized ? context : { ...context, principal: { ...context.principal, permissions: [] } };
+    return wyatt.modules.finance.reviewPayrollInputs(actor, input);
+  }
+
   async setUpEmployee(): Promise<void> {
+    await this.setUpFinancePrincipal(['finance.expense.submit', 'finance.expense.read.own']);
+  }
+
+  private async setUpFinancePrincipal(permissions: readonly string[]): Promise<void> {
     const ownerUrl = process.env.DATABASE_OWNER_URL;
     const appUrl = process.env.DATABASE_APP_URL;
     if (!ownerUrl || !appUrl) throw new Error('DATABASE_OWNER_URL and DATABASE_APP_URL are required for finance scenarios');
@@ -87,10 +160,294 @@ export class FinanceScenario {
       principal: {
         id: randomUUID() as ExecutionContext['principal']['id'],
         kind: 'user',
-        permissions: ['finance.expense.submit', 'finance.expense.read.own'],
+        permissions,
       },
       now: new Date('2026-01-20T00:00:00.000Z'),
     };
+  }
+
+  readonly workAsset = {
+    assetReference: 'ASSET-704',
+    description: 'Site inspection camera',
+    amountMinor: 34500,
+    currency: 'USD',
+    accountingClassification: 'Field equipment',
+    custodianReference: 'FIELD-OPERATIONS',
+  };
+  private workAssetId?: string;
+
+  async setUpWorkAssetAcquisition() {
+    await this.setUpFinancePrincipal(['finance.work_asset.record']);
+  }
+
+  async recordWorkAsset(authorized = true, custodianReference = this.workAsset.custodianReference) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected an organization for the work asset');
+    const result = await wyatt.modules.finance.recordWorkAssetAcquisition(authorized ? context : {
+      ...context,
+      principal: { ...context.principal, permissions: ['finance.work_asset.read'] },
+    }, { ...this.workAsset, custodianReference });
+    if (result.ok) this.workAssetId = result.value;
+    return result;
+  }
+
+  async readWorkAsset(authorized = true) {
+    const { wyatt, context, workAssetId } = this;
+    if (!wyatt || !context || !workAssetId) throw new Error('Expected the work asset acquisition first');
+    return wyatt.modules.finance.getWorkAssetAcquisition(authorized ? {
+      ...context,
+      principal: { ...context.principal, permissions: ['finance.work_asset.read'] },
+    } : context, { assetId: workAssetId });
+  }
+
+  readonly financialReportSelection = { periodStart: '2026-01-01', periodEnd: '2026-01-31', currency: 'USD' };
+  financialReport?: Result<unknown>;
+
+  async setUpFinancialReportSources() {
+    await this.recordPostedEntry();
+    const corrected = await this.correctPostedEntry();
+    if (!corrected.ok) throw new Error('Expected the source correction to be recorded');
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a financial report source recorder');
+    const otherCurrency = await wyatt.modules.finance.recordPostedAccountingEntry(context, {
+      ...this.postedEntry, ledgerReference: 'LEDGER-EUR', currency: 'EUR',
+    });
+    const afterPeriod = await wyatt.modules.finance.recordPostedAccountingEntry({
+      ...context, now: new Date('2026-02-01T00:00:00.000Z'),
+    }, { ...this.postedEntry, ledgerReference: 'LEDGER-FEB' });
+    if (!otherCurrency.ok || !afterPeriod.ok) throw new Error('Expected source entries outside the selection');
+  }
+
+  async prepareFinancialReport(permissions: readonly string[]) {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected financial report sources first');
+    return wyatt.modules.finance.prepareFinancialReport({
+      ...context,
+      principal: { ...context.principal, permissions },
+    }, this.financialReportSelection);
+  }
+
+  readonly postedEntry = {
+    ledgerReference: 'LEDGER-2026-110',
+    amountMinor: 12500,
+    currency: 'USD',
+    approvalReference: 'POSTING-110',
+  };
+  readonly accountingCorrection = {
+    correctedAmountMinor: 12000,
+    reason: 'The entry used an outdated supplier amount',
+    policyReference: 'ACCOUNTING-POLICY-4',
+    approvalReference: 'CORRECTION-110',
+  };
+  private postedEntryId?: string;
+
+  async recordPostedEntry() {
+    await this.setUpFinancePrincipal(['finance.accounting.entry.record']);
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a posted accounting entry recorder');
+    const result = await wyatt.modules.finance.recordPostedAccountingEntry(context, this.postedEntry);
+    if (!result.ok) throw new Error('Expected the original posting to be recorded');
+    this.postedEntryId = result.value;
+  }
+
+  async correctPostedEntry(authorized = true, correctedAmountMinor = this.accountingCorrection.correctedAmountMinor) {
+    const { wyatt, context, postedEntryId } = this;
+    if (!wyatt || !context || !postedEntryId) throw new Error('Original posting must be recorded first');
+    return wyatt.modules.finance.recordAccountingCorrection(authorized ? {
+      ...context,
+      principal: {
+        ...context.principal,
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: ['finance.accounting.correction.record'],
+      },
+    } : context, { entryId: postedEntryId, ...this.accountingCorrection, correctedAmountMinor });
+  }
+
+  async readPostedEntryHistory() {
+    const { wyatt, context, postedEntryId } = this;
+    if (!wyatt || !context || !postedEntryId) throw new Error('Original posting must be recorded first');
+    return wyatt.modules.finance.getAccountingEntryHistory({
+      ...context,
+      principal: { ...context.principal, permissions: ['finance.accounting.history.read'] },
+    }, { entryId: postedEntryId });
+  }
+
+  readonly reconciliationPeriod = { periodStart: '2026-01-01', periodEnd: '2026-01-31' };
+  readonly matchedPayment = { reference: 'PAY-301', date: '2026-01-18', amountMinor: 12500, currency: 'USD' };
+  readonly matchedAccounting = { ...this.matchedPayment, date: '2026-01-19' };
+  readonly unmatchedPayment = { ...this.matchedPayment, reference: 'PAY-302' };
+  readonly mismatchedPayment = { ...this.matchedPayment, reference: 'PAY-303' };
+  readonly mismatchedAccounting = { ...this.mismatchedPayment, amountMinor: 12501 };
+  readonly unmatchedAccounting = { ...this.matchedAccounting, reference: 'PAY-304' };
+  private reconciliationId?: string;
+
+  async recordReconciliationSources() {
+    await this.setUpFinancePrincipal(['finance.reconciliation.sources.record']);
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a reconciliation source recorder');
+    const result = await wyatt.modules.finance.recordPaymentReconciliationSources(context, {
+      ...this.reconciliationPeriod,
+      payments: [this.matchedPayment, this.unmatchedPayment, this.mismatchedPayment],
+      accounting: [this.matchedAccounting, this.mismatchedAccounting, this.unmatchedAccounting],
+    });
+    if (!result.ok) throw new Error('Expected the reconciliation sources to be recorded');
+    this.reconciliationId = result.value;
+  }
+
+  async reconcilePayments(authorized = true) {
+    const { wyatt, context, reconciliationId } = this;
+    if (!wyatt || !context || !reconciliationId) throw new Error('Reconciliation sources must be recorded first');
+    return wyatt.modules.finance.reconcilePaymentRecords(authorized ? {
+      ...context,
+      principal: { ...context.principal, permissions: ['finance.reconciliation.perform'] },
+    } : context, { reconciliationId });
+  }
+
+  async readPaymentReconciliation() {
+    const { wyatt, context, reconciliationId } = this;
+    if (!wyatt || !context || !reconciliationId) throw new Error('Reconciliation sources must be recorded first');
+    return wyatt.modules.finance.getPaymentReconciliation({
+      ...context,
+      principal: { ...context.principal, permissions: ['finance.reconciliation.read'] },
+    }, { reconciliationId });
+  }
+
+  readonly supplierInvoice = {
+    invoiceReference: 'INV-SUP-104',
+    supplierReference: 'SUP-220',
+    reviewReference: 'REVIEW-230',
+  };
+  readonly supplierInvoiceAccountCode = '6100';
+  private supplierInvoiceId?: string;
+
+  async approveSupplierInvoice() {
+    await this.setUpFinancePrincipal(['finance.supplier_invoice.approval.record']);
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Expected a supplier invoice approver');
+    const approved = await wyatt.modules.finance.recordSupplierInvoiceApproval(context, this.supplierInvoice);
+    if (!approved.ok) throw new Error('Expected the invoice approval to be recorded');
+    this.supplierInvoiceId = approved.value;
+  }
+
+  async accountForSupplierInvoice(authorized = true) {
+    const { wyatt, context, supplierInvoiceId } = this;
+    if (!wyatt || !context || !supplierInvoiceId) throw new Error('Invoice approval must be recorded first');
+    const actor = authorized ? {
+      ...context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user' as const,
+        permissions: ['finance.supplier_invoice.accounting.record'],
+      },
+    } : context;
+    return wyatt.modules.finance.recordSupplierInvoiceAccounting(actor, {
+      invoiceId: supplierInvoiceId,
+      accountCode: this.supplierInvoiceAccountCode,
+    });
+  }
+
+  async readSupplierInvoiceAccounting() {
+    const { wyatt, context, supplierInvoiceId } = this;
+    if (!wyatt || !context || !supplierInvoiceId) throw new Error('Invoice approval must be recorded first');
+    return wyatt.modules.finance.getSupplierInvoiceAccounting({
+      ...context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['finance.supplier_invoice.accounting.read'],
+      },
+    }, { invoiceId: supplierInvoiceId });
+  }
+
+  readonly contractorInvoice = {
+    invoiceReference: 'INV-104',
+    agreementReference: 'CON-220',
+    workDescription: 'Completed site inspection under the service agreement',
+    amountMinor: 87500,
+    currency: 'USD',
+  };
+  private contractorInvoiceId?: string;
+  submittedContractorInvoice?: Result<unknown>;
+  duplicateContractorInvoice?: Result<unknown>;
+  ownContractorInvoice?: Result<unknown>;
+  otherContractorInvoice?: Result<unknown>;
+
+  async setUpContractorInvoice(): Promise<void> {
+    await this.setUpFinancePrincipal(['finance.invoice.submit.own', 'finance.invoice.read.own']);
+  }
+
+  async submitContractorInvoice(): Promise<void> {
+    const { wyatt, context } = this;
+    if (!wyatt || !context) throw new Error('Given steps must establish a contractor');
+    const result = await wyatt.modules.finance.submitContractorInvoice(context, this.contractorInvoice);
+    this.submittedContractorInvoice = result;
+    if (result.ok) this.contractorInvoiceId = result.value.id;
+    this.duplicateContractorInvoice = await wyatt.modules.finance.submitContractorInvoice(context, this.contractorInvoice);
+  }
+
+  readonly invoiceReturnReason = 'Please itemize the site inspection work';
+  readonly invoiceCorrection = { workDescription: 'Site inspection and documented findings', amountMinor: 85000 };
+
+  async returnContractorInvoice(reason = this.invoiceReturnReason, authorized = true) {
+    const { wyatt, context, contractorInvoiceId } = this;
+    if (!wyatt || !context || !contractorInvoiceId) throw new Error('Invoice must be submitted before review');
+    return wyatt.modules.finance.returnContractorInvoiceForCorrection({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: authorized ? ['finance.invoice.review'] : [],
+      },
+    }, { invoiceId: contractorInvoiceId, reason });
+  }
+
+  async correctContractorInvoice(asOtherContractor = false) {
+    const { wyatt, context, contractorInvoiceId } = this;
+    if (!wyatt || !context || !contractorInvoiceId) throw new Error('Invoice must be submitted before correction');
+    const actor = asOtherContractor ? {
+      ...context,
+      principal: { ...context.principal, id: randomUUID() as ExecutionContext['principal']['id'] },
+    } : context;
+    return wyatt.modules.finance.correctOwnContractorInvoice(actor, { invoiceId: contractorInvoiceId, ...this.invoiceCorrection });
+  }
+
+  readonly invoicePaymentNextAction = 'Contact finance to confirm your payment details';
+
+  async approveContractorInvoice() {
+    const { wyatt, context, contractorInvoiceId } = this;
+    if (!wyatt || !context || !contractorInvoiceId) throw new Error('Invoice must be submitted before approval');
+    return wyatt.modules.finance.approveContractorInvoice({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: ['finance.invoice.review'],
+      },
+    }, { invoiceId: contractorInvoiceId });
+  }
+
+  async recordInvoicePaymentRejection(authorized = true) {
+    const { wyatt, context, contractorInvoiceId } = this;
+    if (!wyatt || !context || !contractorInvoiceId) throw new Error('Invoice must be submitted before recording payment');
+    return wyatt.modules.finance.recordContractorInvoicePaymentRejection({
+      ...context,
+      principal: {
+        ...context.principal,
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        permissions: authorized ? ['finance.invoice.payment.record'] : ['finance.invoice.review'],
+      },
+    }, { invoiceId: contractorInvoiceId, nextAction: this.invoicePaymentNextAction });
+  }
+
+  async readContractorInvoiceStatus(): Promise<void> {
+    const { wyatt, context, contractorInvoiceId } = this;
+    if (!wyatt || !context || !contractorInvoiceId) throw new Error('When step must record the contractor invoice');
+    const input = { invoiceId: contractorInvoiceId };
+    this.ownContractorInvoice = await wyatt.modules.finance.getOwnContractorInvoice(context, input);
+    this.otherContractorInvoice = await wyatt.modules.finance.getOwnContractorInvoice({
+      ...context,
+      principal: { ...context.principal, id: randomUUID() as ExecutionContext['principal']['id'] },
+    }, input);
   }
 
   async submitExpense(expense: SubmitExpenseClaimInput = this.expense): Promise<void> {
@@ -273,6 +630,35 @@ export class FinanceScenario {
     });
     if (!result.ok) throw new Error('Expected the configured approver to decide the expense claim');
     await this.processWorkflowDecisionEvent();
+  }
+
+  readonly reimbursementRejectionReason = 'The bank rejected the destination account';
+  reimbursementPaymentException?: Result<unknown>;
+
+  async recordReimbursementRejection() {
+    const { wyatt, context, reviewClaimId } = this;
+    if (!wyatt || !context || !reviewClaimId) throw new Error('An expense claim must exist before recording a payment result');
+    return wyatt.modules.finance.recordReimbursementPaymentRejection({
+      ...context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['finance.reimbursement.payment.record'],
+      },
+    }, { claimId: reviewClaimId, reason: this.reimbursementRejectionReason });
+  }
+
+  async readReimbursementException(authorized: boolean) {
+    const { wyatt, context, reviewClaimId } = this;
+    if (!wyatt || !context || !reviewClaimId) throw new Error('An expense claim must exist before reviewing a payment result');
+    return wyatt.modules.finance.getReimbursementPaymentException(authorized ? {
+      ...context,
+      principal: {
+        id: randomUUID() as ExecutionContext['principal']['id'],
+        kind: 'user',
+        permissions: ['finance.reimbursement.payment.read'],
+      },
+    } : context, { claimId: reviewClaimId });
   }
 
   async reviewExpenseDecision(): Promise<void> {

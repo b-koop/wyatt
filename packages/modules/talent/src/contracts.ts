@@ -29,6 +29,16 @@ export interface LearningAssignment extends AssignDevelopmentLearningInput {
   readonly assignedAt: Date;
 }
 
+export interface ReviewLearningAssignmentStatusInput {
+  readonly learningReference: string;
+}
+
+export interface LearningAssignmentStatus {
+  readonly assignmentId: string;
+  readonly workerPrincipalId: PrincipalId;
+  readonly status: 'completed' | 'pending' | 'blocked';
+}
+
 export interface RecordOwnPerformanceObjectiveInput {
   readonly objective: string;
   readonly successMeasure: string;
@@ -119,3 +129,68 @@ export interface PerformanceReview extends CompletePerformanceReviewInput {
   readonly workerComments: readonly PerformanceReviewWorkerComment[];
   readonly recordedAt: Date;
 }
+
+export interface RecordQualificationEvidenceInput {
+  readonly workerPrincipalId: PrincipalId;
+  readonly qualification: string;
+  readonly sourceReference: string;
+  readonly validFrom: string;
+  readonly validUntil: string;
+}
+
+export interface QualificationEvidence extends RecordQualificationEvidenceInput {
+  readonly id: string;
+}
+
+export interface QualificationEvidenceStatus extends QualificationEvidence {
+  readonly status: 'upcoming' | 'current' | 'expired';
+}
+
+export type CriticalSuccessionRole = { roleId: string; title: string };
+export type SuccessionEvidence = {
+  roleId: string;
+  kind: 'readiness_assessment' | 'confirmed_appointment';
+  recordReference: string;
+};
+export type SuccessionCoverage = CriticalSuccessionRole & {
+  readinessAssessments: readonly string[];
+  confirmedAppointments: readonly string[];
+};
+
+export type PerformanceHandoffInput = { workerPrincipalId: string };
+export type RecordPerformanceFeedbackInput = PerformanceHandoffInput & {
+  objectiveId: string;
+  feedback: string;
+  feedbackDate: string;
+};
+export type PerformanceHandoff = {
+  objectives: readonly {
+    id: string;
+    objective: string;
+    successMeasure: string;
+    reviewDate: string;
+    authorPrincipalId: string;
+    recordedAt: Date;
+  }[];
+  feedback: readonly {
+    objectiveId: string;
+    feedback: string;
+    feedbackDate: string;
+    authorPrincipalId: string;
+    recordedAt: Date;
+  }[];
+};
+
+export type MissedObjectiveInput = PerformanceHandoffInput & { objectiveId: string };
+export type RecordMissedObjectiveInput = MissedObjectiveInput & {
+  contextNote?: string;
+  changedPriorities?: string;
+};
+export type MissedObjectiveOutcome = MissedObjectiveInput & {
+  status: 'missed_deadline';
+  deadline: string;
+  contextNote: string | null;
+  changedPriorities: string | null;
+  recordedBy: string;
+  recordedAt: Date;
+};

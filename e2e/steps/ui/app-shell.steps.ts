@@ -1,18 +1,9 @@
-import { readdirSync } from "node:fs";
-import path from "node:path";
 import { expect } from "@playwright/test";
 import { Given, Then, When } from "../../support/fixtures";
-
-const specAreas = () =>
-  readdirSync(path.join(process.cwd(), "e2e", "features"), { withFileTypes: true }).filter((d) => d.isDirectory()).length;
 
 // Gherkin matches on text, not keyword: this also serves "When I open the home page".
 Given("I open the home page", async ({ appShell }) => {
   await appShell.open("/");
-});
-
-Given("I open the tracking page", async ({ appShell }) => {
-  await appShell.open("/tracking");
 });
 
 Given("my system prefers a dark colour scheme", async ({ page }) => {
@@ -23,24 +14,22 @@ When("I use small mobile viewports", async ({ page }) => {
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 });
     await expect(page.locator("html")).toHaveJSProperty("scrollWidth", width);
-    await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Tracking" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Sign in" })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Customization" })).toBeVisible();
   }
   await page.setViewportSize({ width: 390, height: 844 });
 });
 
-When("I follow the link to the public home", async ({ appShell }) => {
-  await appShell.publicHomeLink().click();
-});
-
 When("I follow the {string} account entry action", async ({ appShell }, name: string) => {
-  const link = name === "Sign in" ? appShell.signInLink() : appShell.createWorkspaceLink();
+  const link = name === "Sign in" ? appShell.signInLink() : appShell.createWorkspaceLink().first();
   await link.click();
 });
 
-When("I follow the {string} product link", async ({ appShell }, name: string) => {
-  const link = name === "Tracking" ? appShell.trackingLink() : appShell.exploreProductAreasLink();
-  await link.click();
+When("I follow the Explore product areas link", async ({ appShell, page }) => {
+  await Promise.all([
+    page.waitForURL((url) => url.pathname === "/products", { waitUntil: "domcontentloaded" }),
+    appShell.exploreProductAreasLink().click(),
+  ]);
 });
 
 When("I follow the customization link", async ({ appShell }) => {
@@ -49,11 +38,11 @@ When("I follow the customization link", async ({ appShell }) => {
 
 Then("I can reach every main navigation link with the keyboard", async ({ appShell, page }) => {
   const navigationLinks = appShell.mainNavigationLinks();
-  await expect(navigationLinks).toHaveCount(3);
+  await expect(navigationLinks).toHaveCount(2);
   const homeLink = appShell.homeLink();
   const homeBounds = await homeLink.boundingBox();
   expect(homeBounds?.height).toBeGreaterThanOrEqual(44);
-  for (const name of ["Tracking", "Customization", "Sign in"]) {
+  for (const name of ["Customization", "Sign in"]) {
     const link = appShell.navigationLink(name);
     await expect(link).toBeVisible();
     const bounds = await link.boundingBox();
@@ -62,7 +51,7 @@ Then("I can reach every main navigation link with the keyboard", async ({ appShe
 
   await page.keyboard.press("Tab");
   await expect(homeLink).toBeFocused();
-  for (const name of ["Tracking", "Customization", "Sign in"]) {
+  for (const name of ["Customization", "Sign in"]) {
     await page.keyboard.press("Tab");
     const link = appShell.navigationLink(name);
     await expect(link).toBeFocused();
@@ -79,17 +68,13 @@ Then("I see the {string} heading", async ({ appShell }, name: string) => {
   await expect(appShell.heading(name)).toBeVisible();
 });
 
-Then("I see one card for each domain folder in the features", async ({ appShell }) => {
-  await expect(appShell.domainCards()).toHaveCount(specAreas());
-});
-
-Then("the organization theme sets the accent colour", async ({ appShell }) => {
-  expect(await appShell.organizationValue("--wy-color-accent-solid")).toMatch(/^#[0-9a-f]{6}$/i);
-});
-
-Then("the {string} button background is the accent colour", async ({ appShell }, name: string) => {
+Then("the create workspace action background is the accent colour", async ({ appShell }) => {
   const accent = await appShell.token("--wy-color-accent-solid");
-  await expect(appShell.button(name)).toHaveCSS("background-color", accent);
+  await expect(appShell.createWorkspaceLink()).toHaveCSS("background-color", accent);
+});
+
+Then("the workspace onboarding destination is preserved", async ({ page }) => {
+  await expect(page).toHaveURL((url) => url.pathname === "/login" && url.searchParams.get("next") === "/onboarding/organization");
 });
 
 Then("the page uses the dark scheme", async ({ page }) => {
@@ -109,6 +94,6 @@ Then("I see a link to create a workspace", async ({ appShell }) => {
   await expect(appShell.createWorkspaceLink()).toHaveAttribute("href", "/login?next=%2Fonboarding%2Forganization");
 });
 
-Then("I see a link to tracking", async ({ appShell }) => {
-  await expect(appShell.trackingLink()).toHaveAttribute("href", "/tracking");
+Then("the internal tracking catalog is absent from the public home", async ({ page }) => {
+  await expect(page.locator('a[href="/tracking"]')).toHaveCount(0);
 });

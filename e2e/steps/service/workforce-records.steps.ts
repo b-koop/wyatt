@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect } from "@playwright/test";
 import { Given, When, Then } from "../../support/fixtures";
 
@@ -248,16 +249,18 @@ When("every member of the one-of group rejects with their reasons", async ({ wor
 
 Then("the employee sees the correction declined with every rejection reason", async ({ workforceScenario }) => {
   expect(workforceScenario.correctionApprovalDecisionResult).toMatchObject({ ok: true });
-  expect(await workforceScenario.employeeCorrectionApprovalStatus()).toMatchObject({
+  const status = await workforceScenario.employeeCorrectionApprovalStatus();
+  expect(status).toMatchObject({
     ok: true,
     value: {
       status: "declined",
-      reasons: [
+      reasons: expect.arrayContaining([
         "The submitted record does not establish the occupation.",
         "The manager's record supports the existing occupation.",
-      ],
+      ]),
     },
   });
+  expect(status?.ok && status.value.reasons).toHaveLength(2);
 });
 Given("an approved contractor engagement identifies the responsible organization along with work details", async ({ workforceScenario }) => {
   await workforceScenario.confirmContractorEngagementDetails();
@@ -483,5 +486,213 @@ Then("the record shows the stated status alongside its effective date; authorize
       status: "ended",
       effectiveDate: workforceScenario.workerStatusChange.effectiveDate,
     }],
+  });
+});
+
+Given('an approved worker change was entered after its effective date', async ({ workforceScenario }) => {
+  await workforceScenario.prepareApprovedWorkerStatusChange(true);
+  expect(await workforceScenario.scheduledEmployeeAssignments()).toMatchObject({
+    ok: true, value: [{ id: expect.any(String), effectiveDate: workforceScenario.futureAssignmentChange.effectiveDate }],
+  });
+});
+
+When('an authorized administrator records the late change', async ({ workforceScenario }) => {
+  const change = workforceScenario.lateWorkerStatusChange;
+  await workforceScenario.recordApprovedWorkerStatusChange(change, false);
+  expect(workforceScenario.workerStatusChangeResult).toEqual({ ok: false, error: { code: 'forbidden' } });
+  await workforceScenario.recordApprovedWorkerStatusChange({ ...change, decisionDate: '2026-02-30' });
+  expect(workforceScenario.workerStatusChangeResult).toEqual({ ok: false, error: { code: 'invalid_input' } });
+  expect(await workforceScenario.workerStatusHistory()).toEqual({ ok: true, value: [] });
+  await workforceScenario.recordApprovedWorkerStatusChange(change);
+  expect(workforceScenario.workerStatusChangeResult).toMatchObject({ ok: true });
+});
+
+Then('the record shows the decision date alongside the effective date; it identifies any affected downstream work for review.', async ({ workforceScenario }) => {
+  const scheduled = await workforceScenario.scheduledEmployeeAssignments();
+  if (!scheduled.ok) throw new Error('Expected a scheduled assignment');
+  const [assignment] = scheduled.value as Array<{ id: string }>;
+  const { effectiveDate, decisionDate, recordedAt } = workforceScenario.lateWorkerStatusChange;
+  expect(await workforceScenario.workerStatusHistory()).toEqual({
+    ok: true,
+    value: [{
+      id: expect.any(String),
+      profileId: workforceScenario.employeeProfileId,
+      previousStatus: 'active', status: 'ended', effectiveDate, decisionDate, recordedAt,
+      affectedAssignmentIds: [assignment.id],
+    }],
+  });
+  await workforceScenario.recordApprovedWorkerStatusChange(workforceScenario.lateWorkerStatusChange);
+  expect(workforceScenario.workerStatusChangeResult).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.workerStatusHistory()).toMatchObject({ ok: true, value: [{ decisionDate }] });
+});
+
+Given('a contractor has an active workforce profile', async ({ workforceScenario }) => {
+  await workforceScenario.confirmContractorEngagementDetails();
+  await workforceScenario.createContractorProfile();
+  expect(workforceScenario.contractorProfileResult).toMatchObject({ ok: true });
+  expect(await workforceScenario.readOwnContractorProfile()).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.linkContractorAccount(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforceScenario.linkContractorAccount()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.linkContractorAccount()).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+When('the contractor reviews the profile', async ({ workforceScenario }) => {
+  expect(await workforceScenario.readOwnContractorProfile()).toMatchObject({ ok: true });
+  expect(await workforceScenario.readOwnContractorProfile('unlinked')).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.readOwnContractorProfile('other_organization')).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.readOwnContractorProfile('client')).toEqual({ ok: false, error: { code: 'forbidden' } });
+});
+
+Then('the contractor can see the profile information available to them; any information needing correction is identifiable.', async ({ workforceScenario }) => {
+  const { workDetails, occupation } = workforceScenario.contractorProfileDetails;
+  expect(await workforceScenario.readOwnContractorProfile()).toEqual({
+    ok: true,
+    value: { workDetails, occupation, engagementCategory: 'contractor', correctionFields: ['workDetails', 'occupation'] },
+  });
+});
+
+const correctedContractorOccupation = 'Payroll implementation consultant';
+
+Given('a contractor believes a personal detail in the workforce profile is inaccurate', async ({ workforceScenario }) => {
+  await workforceScenario.confirmContractorEngagementDetails();
+  await workforceScenario.createContractorProfile();
+  expect(await workforceScenario.linkContractorAccount()).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.readOwnContractorProfile()).toMatchObject({
+    ok: true, value: { occupation: workforceScenario.contractorProfileDetails.occupation },
+  });
+});
+
+When('the contractor submits a correction request with the accurate detail', async ({ workforceScenario }) => {
+  expect(await workforceScenario.submitContractorCorrection(correctedContractorOccupation, false)).toEqual({
+    ok: false, error: { code: 'not_found' },
+  });
+  expect(await workforceScenario.submitContractorCorrection('  ')).toEqual({ ok: false, error: { code: 'invalid_input' } });
+  const submitted = await workforceScenario.submitContractorCorrection(correctedContractorOccupation);
+  if (!submitted.ok) throw new Error('Expected a pending contractor correction request');
+  workforceScenario.contractorCorrectionRequestId = submitted.value.id;
+  expect(await workforceScenario.submitContractorCorrection('Different occupation')).toEqual({ ok: false, error: { code: 'conflict' } });
+});
+
+Then('an authorized record owner can review the request; its status is visible to the contractor while awaiting a decision.', async ({ workforceScenario }) => {
+  const expectedRequest = {
+    id: workforceScenario.contractorCorrectionRequestId,
+    field: 'occupation', proposedValue: correctedContractorOccupation, status: 'pending',
+  };
+  expect(await workforceScenario.reviewContractorCorrections()).toEqual({ ok: true, value: [expectedRequest] });
+  expect(await workforceScenario.reviewContractorCorrections(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforceScenario.reviewContractorCorrections(true, false)).toEqual({ ok: true, value: [] });
+  expect(await workforceScenario.readOwnContractorCorrection()).toEqual({ ok: true, value: expectedRequest });
+  expect(await workforceScenario.readOwnContractorCorrection(false)).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.readOwnContractorProfile()).toMatchObject({
+    ok: true, value: { occupation: workforceScenario.contractorProfileDetails.occupation },
+  });
+});
+
+Given('a contractor is signed in to the workforce record service', async ({ workforceScenario }) => {
+  await workforceScenario.confirmContractorEngagementDetails();
+  await workforceScenario.createContractorProfile();
+  expect(await workforceScenario.linkContractorAccount()).toEqual({ ok: true, value: true });
+  await workforceScenario.createOtherContractorProfile();
+});
+
+When("the contractor requests another person's profile", async ({ workforceScenario }) => {
+  expect(await workforceScenario.reviewContractorProfile(workforceScenario.contractorProfileId)).toEqual({
+    ok: true,
+    value: {
+      access: 'available',
+      profile: {
+        workDetails: workforceScenario.contractorProfileDetails.workDetails,
+        occupation: workforceScenario.contractorProfileDetails.occupation,
+        engagementCategory: 'contractor',
+        correctionFields: ['workDetails', 'occupation'],
+      },
+    },
+  });
+  expect(await workforceScenario.reviewContractorProfile(workforceScenario.otherContractorProfileId)).toMatchObject({
+    ok: true, value: { access: 'unavailable' },
+  });
+});
+
+Then("the other person's profile information is not disclosed; an unavailable message appears to the contractor.", async ({ workforceScenario }) => {
+  const unavailable = { ok: true, value: { access: 'unavailable', message: 'Contractor profile unavailable.' } };
+  expect(await workforceScenario.reviewContractorProfile(workforceScenario.otherContractorProfileId)).toEqual(unavailable);
+  expect(await workforceScenario.reviewContractorProfile(randomUUID())).toEqual(unavailable);
+});
+
+const requestedEmployeeInformation = 'The identifier used for my reporting manager';
+
+Given('an employee cannot see a personal-data item they believe the organization holds', async ({ workforceScenario }) => {
+  await workforceScenario.prepareOwnEmployeeProfile();
+  await workforceScenario.reviewOwnEmployeeProfile();
+  expect(workforceScenario.employeeOwnProfileResult).toMatchObject({ ok: true });
+  expect(JSON.stringify(workforceScenario.employeeOwnProfileResult)).not.toContain(workforceScenario.employeeProfileDetails.managerId);
+});
+
+When('the employee submits a request for access to that data', async ({ workforceScenario }) => {
+  expect(await workforceScenario.submitOwnEmployeeInformationRequest(requestedEmployeeInformation, true)).toEqual({
+    ok: false, error: { code: 'not_found' },
+  });
+  const result = await workforceScenario.submitOwnEmployeeInformationRequest(requestedEmployeeInformation);
+  if (!result.ok) throw new Error('Expected a routed employee information request');
+  workforceScenario.employeeInformationRequestId = result.value.requestId;
+  expect(result.value).toEqual({
+    requestId: expect.any(String), route: 'personal_data_access_review', status: 'pending',
+  });
+});
+
+Then("the request is routed under the applicable access process; the employee receives an outcome without exposing another person's data.", async ({ workforceScenario }) => {
+  const requestId = workforceScenario.employeeInformationRequestId;
+  expect(await workforceScenario.reviewEmployeeInformationQueue()).toEqual({
+    ok: true,
+    value: [{
+      requestId, employeeProfileId: workforceScenario.employeeProfileId,
+      requestedInformation: requestedEmployeeInformation, submittedAt: expect.any(Date),
+    }],
+  });
+  expect(await workforceScenario.reviewEmployeeInformationQueue(false)).toEqual({ ok: false, error: { code: 'forbidden' } });
+  expect(await workforceScenario.reviewEmployeeInformationQueue(true, false)).toEqual({ ok: true, value: [] });
+  expect(await workforceScenario.readOwnEmployeeInformationRequest()).toEqual({
+    ok: true, value: { requestId, route: 'personal_data_access_review', status: 'pending' },
+  });
+  expect(await workforceScenario.decideEmployeeInformationRequest('provided_separately', true)).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.decideEmployeeInformationRequest('unavailable')).toEqual({ ok: true, value: true });
+  expect(await workforceScenario.decideEmployeeInformationRequest('provided_separately')).toEqual({ ok: false, error: { code: 'conflict' } });
+  expect(await workforceScenario.reviewEmployeeInformationQueue()).toEqual({ ok: true, value: [] });
+  expect(await workforceScenario.readOwnEmployeeInformationRequest(true)).toEqual({ ok: false, error: { code: 'not_found' } });
+  expect(await workforceScenario.readOwnEmployeeInformationRequest()).toEqual({
+    ok: true, value: { requestId, route: 'personal_data_access_review', status: 'decided', outcome: 'unavailable' },
+  });
+});
+
+Given('the employee finds an error in personal information submitted during onboarding', async ({ workforceScenario }) => {
+  await workforceScenario.prepareOwnProfileCorrectionRequest();
+  await workforceScenario.reviewOwnEmployeeProfile();
+  expect(workforceScenario.employeeOwnProfileResult).toMatchObject({
+    ok: true, value: { occupation: workforceScenario.employeeProfileDetails.occupation },
+  });
+  expect(workforceScenario.employeeProfileDetails.occupation)
+    .not.toBe(workforceScenario.employeeCorrectionRequestDetails.proposedValue);
+});
+
+When('the employee asks the responsible contact to correct it', async ({ workforceScenario }) => {
+  await workforceScenario.submitOwnProfileCorrectionRequest();
+  expect(workforceScenario.ownProfileCorrectionRequestResult).toMatchObject({
+    ok: true, value: { ...workforceScenario.employeeCorrectionRequestDetails, status: 'pending' },
+  });
+  expect(await workforceScenario.pendingOwnProfileCorrectionRequestsForRecordOwner()).toMatchObject({
+    ok: true, value: [{ ...workforceScenario.employeeCorrectionRequestDetails, status: 'pending' }],
+  });
+});
+
+Then('the employee can identify the request status or route for resolving a disputed correction', async ({ workforceScenario }) => {
+  const reason = 'The onboarding record owner needs further documentation to confirm the requested occupation.';
+  await workforceScenario.declineOwnProfileCorrectionRequest(reason);
+  expect(workforceScenario.employeeCorrectionOutcomeResult).toMatchObject({
+    ok: true,
+    value: { ...workforceScenario.employeeCorrectionRequestDetails, status: 'declined', reasons: [reason] },
+  });
+  await workforceScenario.reviewOwnEmployeeProfile();
+  expect(workforceScenario.employeeOwnProfileResult).toMatchObject({
+    ok: true, value: { occupation: workforceScenario.employeeProfileDetails.occupation },
   });
 });

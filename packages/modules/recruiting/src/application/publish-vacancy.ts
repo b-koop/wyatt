@@ -9,7 +9,10 @@ export async function publishVacancy(
   approvalGate?: ApprovalGate,
 ): Promise<Result<PublishedVacancy>> {
   if (!context.principal.permissions.includes('recruiting.vacancy.publish')) return err({ code: 'forbidden' });
-  if (!isPublicationInput(input)) return err({ code: 'invalid_input' });
+  if (!isPublicationInput(input)
+    || (input.closesAt !== undefined && input.closesAt.getTime() <= context.now.getTime())) {
+    return err({ code: 'invalid_input' });
+  }
   const requisition = await repository.getRequisition(context.organizationId, input.requisitionId);
   if (!requisition) return err({ code: 'not_found' });
   if (requisition.status !== 'sourcing') return err({ code: 'conflict' });
@@ -33,7 +36,9 @@ function isPublicationInput(value: unknown): value is PublicationInput {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
   const record = value as Record<string, unknown>;
   const keys = ['requisitionId', 'essentialCriteria', 'applicationSteps', 'applicationRoute', 'accessNeedsContact'];
-  if (Object.keys(record).length !== keys.length || !keys.every((key) => key in record)) return false;
+  const hasClosesAt = 'closesAt' in record;
+  if (Object.keys(record).length !== keys.length + Number(hasClosesAt) || !keys.every((key) => key in record)) return false;
+  if (hasClosesAt && (!(record.closesAt instanceof Date) || !Number.isFinite(record.closesAt.getTime()))) return false;
   return typeof record.requisitionId === 'string'
     && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(record.requisitionId)
     && isTextList(record.essentialCriteria)

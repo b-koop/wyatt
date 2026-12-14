@@ -47,6 +47,7 @@ function repository(): VacancyRepository & { published?: PublishedVacancy } {
         applicationRoute: input.applicationRoute,
         accessNeedsContact: input.accessNeedsContact,
         publishedAt,
+        ...(input.closesAt ? { closesAt: input.closesAt } : {}),
       };
       state.published = organizationId === requisition.organizationId ? view : undefined;
       return view;
@@ -88,6 +89,28 @@ test('an authorized recruiter publishes approved criteria, application steps, an
   assert.deepEqual(candidateView, published);
 });
 
+test('a vacancy cannot be published when its closing time is equal to or earlier than publication time', async (t) => {
+  const approved: ApprovalGateResult = { configured: true, status: 'approved', reasons: [] };
+
+  for (const [label, closesAt] of [
+    ['equal', recruiterContext.now],
+    ['earlier', new Date(recruiterContext.now.getTime() - 1)],
+  ] as const) {
+    await t.test(label, async () => {
+      const store = repository();
+      const result = await publishVacancy(
+        recruiterContext,
+        { ...publication, closesAt },
+        store,
+        async () => approved,
+      );
+
+      assert.equal(result.ok, false);
+      assert.equal(store.published, undefined);
+    });
+  }
+});
+
 test('a configured pending organization approval prevents publication and reports reasons', async () => {
   const store = repository();
   const pending: ApprovalGateResult = { configured: true, status: 'pending', reasons: ['Hiring manager approval'] };
@@ -117,4 +140,40 @@ test('a person without vacancy-publishing authority cannot publish a requisition
   }, publication, store, async () => ({ configured: true, status: 'approved', reasons: [] }));
   assert.deepEqual(result, { ok: false, error: { code: 'forbidden' } });
   assert.equal(persisted, false);
+});
+
+test('a future vacancy closing time is included in the candidate publication', async () => {
+  const store = repository();
+  const closesAt = new Date(recruiterContext.now.getTime() + 60_000);
+  const result = await publishVacancy(
+    recruiterContext,
+    { ...publication, closesAt },
+    store,
+    async () => ({ configured: true, status: 'approved', reasons: [] }),
+  );
+
+  assert.deepEqual(result, {
+    ok: true,
+    value: { ...store.published, closesAt },
+  });
+});
+
+test('a vacancy cannot be published at or after its closing time', async (t) => {
+  for (const [label, closesAt] of [
+    ['equal', recruiterContext.now],
+    ['earlier', new Date(recruiterContext.now.getTime() - 1)],
+  ] as const) {
+    await t.test(label, async () => {
+      const store = repository();
+      const result = await publishVacancy(
+        recruiterContext,
+        { ...publication, closesAt },
+        store,
+        async () => ({ configured: true, status: 'approved', reasons: [] }),
+      );
+
+      assert.deepEqual(result, { ok: false, error: { code: 'invalid_input' } });
+      assert.equal(store.published, undefined);
+    });
+  }
 });

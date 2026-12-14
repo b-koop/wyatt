@@ -109,11 +109,11 @@ Given('its contractor invitation expiry is configured to {int} calendar days', a
   await contractorInvitationScenario.configureExpiry(expiryDays);
 });
 Given('a pending contractor invitation exists for {string} at {string}', async ({ contractorInvitationScenario }, contractorName: string, email: string) => {
-  await contractorInvitationScenario.issueExistingInvitation(contractorName, email);
+  await contractorInvitationScenario.issueExistingInvitation(contractorName, contractorInvitationScenario.isolateServiceRecipient(email));
 });
 
 When('an authorized administrator invites {string} at {string}', async ({ contractorInvitationScenario }, contractorName: string, email: string) => {
-  await contractorInvitationScenario.issueInvitation(contractorName, email);
+  await contractorInvitationScenario.issueInvitation(contractorName, contractorInvitationScenario.isolateServiceRecipient(email));
 });
 
 Then('Wyatt emails the contractor a link for {string} that expires {int} calendar days after issue', async ({ contractorInvitationScenario }, businessName: string, expiryDays: number) => {
@@ -121,7 +121,7 @@ Then('Wyatt emails the contractor a link for {string} that expires {int} calenda
   expect(email).toBeDefined();
   expect(email?.body).toContain('Riley Morgan');
   expect(email?.body).toContain(businessName);
-  expect(email?.body).toMatch(/https:\/\/workspace-[0-9a-f-]+\.example\.test\/login\?invitation=[A-Za-z0-9_-]{40,}/);
+  expectInvitationLink(email?.body, contractorInvitationScenario.getInvitedWorkspaceURL());
   expect(email?.body).toContain(`${new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(expectedInvitationExpiry(expiryDays))} (UTC)`);
 });
 
@@ -129,13 +129,14 @@ Then("Wyatt records the contractor's invitation as pending", async ({ contractor
   const expiryDays = contractorInvitationScenario.expiryDays;
   if (expiryDays === undefined) throw new Error('Given step must configure the invitation expiry before issuance');
   const expectedExpiry = expectedInvitationExpiry(expiryDays);
+  const email = contractorInvitationScenario.isolateServiceRecipient('riley.morgan@example.test');
   expect(contractorInvitationScenario.result).toMatchObject({
     ok: true,
-    value: { contractorName: 'Riley Morgan', destinationEmail: 'riley.morgan@example.test', expiresAt: expectedExpiry, status: 'pending' },
+    value: { contractorName: 'Riley Morgan', destinationEmail: email, expiresAt: expectedExpiry, status: 'pending' },
   });
   expect(await contractorInvitationScenario.readPendingInvitation()).toMatchObject({
     contractor_name: 'Riley Morgan',
-    destination_email: 'riley.morgan@example.test',
+    destination_email: email,
     status: 'pending',
     expires_at: expectedExpiry,
   });
@@ -147,7 +148,7 @@ Then('Wyatt rejects the duplicate pending invitation', async ({ contractorInvita
 
 Then('Wyatt leaves the original invitation pending', async ({ contractorInvitationScenario }) => {
   expect(await contractorInvitationScenario.readPendingInvitations()).toMatchObject([
-    { contractor_name: 'Riley Morgan', destination_email: 'riley.morgan@example.test', status: 'pending' },
+    { contractor_name: 'Riley Morgan', destination_email: contractorInvitationScenario.isolateServiceRecipient('riley.morgan@example.test'), status: 'pending' },
   ]);
 });
 
@@ -164,11 +165,21 @@ When('an authorized administrator resends the pending invitation', async ({ cont
 Then('Wyatt sends a new invitation link for the existing pending invitation', async ({ contractorInvitationScenario }) => {
   expect(contractorInvitationScenario.result).toMatchObject({ ok: true, value: { status: 'pending' } });
   expect(contractorInvitationScenario.invitationLinkBodies).toHaveLength(2);
-  const links = contractorInvitationScenario.invitationLinkBodies.map((body) => body.match(/https:\/\/[^\s]+/)?.[0]);
-  expect(links[0]).toBeDefined();
-  expect(links[1]).toBeDefined();
-  expect(links[1]).not.toBe(links[0]);
+  const workspaceURL = contractorInvitationScenario.getInvitedWorkspaceURL();
+  const tokens = contractorInvitationScenario.invitationLinkBodies.map((body) => expectInvitationLink(body, workspaceURL));
+  expect(tokens[1]).not.toBe(tokens[0]);
 });
+
+function expectInvitationLink(body: string | undefined, workspaceURL: string): string | null {
+  const link = body?.match(/https?:\/\/[^\s"'<>]+/)?.[0];
+  if (!link) throw new Error('The invitation email did not contain a continuation link');
+  const url = new URL(link);
+  expect(url.origin).toBe(new URL(workspaceURL).origin);
+  expect(url.pathname).toBe('/api/contractor-invitation/continue');
+  const token = url.searchParams.get('invitation');
+  expect(token).toMatch(/^[A-Za-z0-9_-]{40,}$/);
+  return token;
+}
 
 Then('Wyatt invalidates the previously sent invitation link', async ({ contractorInvitationScenario }) => {
   expect(await contractorInvitationScenario.resentLinkMatchesStoredTokenAndReplacesOriginal()).toBe(true);
